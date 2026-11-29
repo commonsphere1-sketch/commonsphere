@@ -1019,11 +1019,14 @@ html.dark .modal-tile.cursor-pointer:hover {
    by them, and only its edge ever lit. !important as theirs are.
    A card that is not itself pressed but holds what is - the Policy page's
    rows, a box round the button that opens them - lights up the same where it
-   is marked .cs-glow-card, as asked. */
+   is marked .cs-glow-card, as asked. A plain card (.cs-plain-card, below) so
+   marked - the Economies page's resources, as asked - stays flat at rest and
+   lights up in its own colour when pointed at. */
 html:is(.dark, .light) :is(.cursor-pointer, button, [role="button"]):is(.rounded-xl, .rounded-2xl):not(.cs-plain-card):hover,
 html:is(.dark, .light) article.cursor-pointer:not(.cs-plain-card):hover,
 html:is(.dark, .light) .modal-tile.cursor-pointer:not(.cs-plain-card):hover,
-html:is(.dark, .light) .cs-glow-card:not(.cs-plain-card):hover {
+html:is(.dark, .light) .cs-glow-card:not(.cs-plain-card):hover,
+html:is(.dark, .light) button.cs-plain-card.cs-glow-card:is(.rounded-xl, .rounded-2xl):hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--glow, var(--color-foreground)) 70%, transparent) !important;
   box-shadow:
     var(--card-glow),

@@ -2048,8 +2048,9 @@ function ResourceCard({ resource, onOpen }: { resource: ResourceSummary; onOpen:
       type="button"
       onClick={onOpen}
       aria-label={`${resource.name} details`}
-      // Plain, as asked: no bezel and no light-up (.cs-plain-card) - flat at rest, and pointed at, the World Leaders cards' own hover: a tinted edge, a lighter ground, a slight lift and a drop shadow.
-      className="cs-plain-card text-left w-full bg-card border border-border rounded-xl p-4 hover:border-secondary/40 hover:bg-card/80 hover:scale-[1.01] hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col"
+      // Flat at rest, as asked (.cs-plain-card: no bezel); and lit when pointed at as the economies cards are, as asked, in the colour the commodity is given (.cs-glow-card) - a fine edge and a soft halo, with a slight lift.
+      className="cs-plain-card cs-glow-card text-left w-full bg-card border border-border rounded-xl p-4 hover:scale-[1.01] transition-all duration-200 cursor-pointer flex flex-col"
+      style={{ "--glow": resource.color } as React.CSSProperties}
     >
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="min-w-0">
