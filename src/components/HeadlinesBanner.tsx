@@ -523,6 +523,12 @@ function dayLabel(d: Date): string {
   return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
+/**
+ * A headline in the list when pointed at, as asked: light blue in the light theme, and the site's row highlight in both - a
+ * tint, a fine edge and a soft glow (ROW_GLOW), in the banners' blue. It was the muted ground: a beige, in the light theme.
+ */
+const LIST_ROW = `[--row:#2563eb] dark:[--row:#93c5fd] ${ROW_GLOW}`;
+
 /** How many headlines the full list draws at a time: a list can run past a thousand. */
 const LIST_STEP = 100;
 
@@ -611,7 +617,7 @@ export function HeadlineList({
               <ul>
                 {g.items.map((it) => (
                   <li key={it.key} className="border-b border-border last:border-b-0">
-                    <a href={it.href} target="_blank" rel="noopener noreferrer" title={it.title} className="group flex flex-col gap-1 px-3 py-2 hover:bg-muted transition-colors">
+                    <a href={it.href} target="_blank" rel="noopener noreferrer" title={it.title} className={`group flex flex-col gap-1 px-3 py-2 ${LIST_ROW}`}>
                       <span className="text-xs font-sans text-foreground leading-snug group-hover:underline">{it.text}</span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" aria-label="A place you follow" />}
@@ -628,7 +634,7 @@ export function HeadlineList({
           <button
             type="button"
             onClick={() => setDrawn((n) => n + LIST_STEP)}
-            className="w-full px-3 py-2.5 border-t border-border text-[11px] font-semibold font-sans text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className={`w-full px-3 py-2.5 border-t border-border text-[11px] font-semibold font-sans text-foreground cursor-pointer ${LIST_ROW}`}
           >
             Show {Math.min(LIST_STEP, left)} more · {left.toLocaleString("en-US")} still to show
           </button>
