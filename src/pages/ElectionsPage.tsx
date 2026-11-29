@@ -221,7 +221,7 @@ export default function ElectionsPage() {
                 type="button"
                 onClick={() => setShow(id)}
                 aria-pressed={show === id}
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${show === id ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${show === id ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
               >
                 {label}
               </button>
@@ -483,7 +483,7 @@ function CompassWindow({ points, data, from, to, country, label, onClose }: { po
                   onClick={() =>
                     downloadCsv(`${data.cc}-political-compass-${from}-${to}.csv`, ["year", "governing", "leaning", "leaning source", "left (-1) to right (1)", "civil liberties (V-Dem, 0 to 1)"], points.map((p) => [p.y, p.who, p.lean, p.source, p.across.toFixed(3), p.civ]))
                   }
-                  className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border border-border text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                   title="Each year's place on the compass, with what it is made of, as a spreadsheet"
                 >
                   Download CSV
@@ -866,6 +866,7 @@ function Timeline({ data, today, regimeInk, turning, country }: { data: History;
         <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground flex-1 min-w-[12rem]">
           The timeline · {y0 < 0 ? `−${-y0}` : y0} to {y1}
         </p>
+        {/* Black and white, as asked, as the site's other chips are: the chosen span filled in the page's ink. */}
         {presets.length > 1 &&
           presets.map(([label, y]) => (
             <button
@@ -873,12 +874,12 @@ function Timeline({ data, today, regimeInk, turning, country }: { data: History;
               type="button"
               onClick={() => setFrom(y)}
               aria-pressed={y0 === y}
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${y0 === y ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${y0 === y ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
             >
               {label}
             </button>
           ))}
-        <button type="button" onClick={download} className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border border-border text-muted-foreground hover:text-foreground cursor-pointer" title="Every row of the timeline, with its source and link, as a spreadsheet">
+        <button type="button" onClick={download} className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer" title="Every row of the timeline, with its source and link, as a spreadsheet">
           Download CSV
         </button>
       </div>

@@ -755,7 +755,7 @@ function EventsCard({ t, accent, topic, cc, country }: { t: Tokens; accent: stri
                   type="button"
                   onClick={() => setKind(k)}
                   aria-pressed={kind === k}
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${kind === k ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${kind === k ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
                 >
                   {k === "all" ? `All · ${file.events.length}` : `${k} · ${file.events.filter((e) => e.kind === k).length}`}
                 </button>
