@@ -24,6 +24,7 @@ import { PLACE_COUNTRIES } from "../data/placesIndex";
 import { PAST_DYNASTIES, WEALTHY_FAMILIES, WEALTHY_FAMILIES_SOURCE, type WealthyFamily } from "../data/wealthyFamilies";
 import { SourceLink } from "./SourceLink";
 import { WindowTitle } from "./WindowTitle";
+import { figureText } from "./FigureText";
 
 /** How many families are shown before the rest are asked for. */
 const FIRST = 24;
@@ -71,12 +72,12 @@ function FamilyWindow({ f, onClose }: { f: WealthyFamily; onClose: () => void })
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className={tile}>
               <p className="text-[10px] text-muted-foreground">Combined wealth, as estimated</p>
-              <p className="text-sm font-bold font-mono text-amber-700 dark:text-amber-400">{wealthText(f)}</p>
+              <p className="text-sm font-bold font-mono text-amber-700 dark:text-amber-400">{figureText(wealthText(f))}</p>
               <p className="text-[9px] font-mono text-muted-foreground mt-0.5">billions of US dollars</p>
             </div>
             <div className={tile}>
               <p className="text-[10px] text-muted-foreground">Year of the estimate</p>
-              <p className="text-sm font-bold font-mono text-foreground">{f.year ?? "Not given"}</p>
+              <p className="text-sm font-bold font-mono text-foreground">{figureText(f.year ?? "Not given")}</p>
             </div>
             <div className={tile}>
               <p className="text-[10px] text-muted-foreground">Estimated by</p>
@@ -137,7 +138,7 @@ export default function WealthyFamilies({ held = [] }: { /** The families the ca
               </div>
               <p className="font-bold text-sm text-foreground mb-0.5">{f.name} family</p>
               <p className="text-xs text-muted-foreground mb-2 truncate">{f.from ?? " "}</p>
-              <p className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-400">{wealthText(f)}</p>
+              <p className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-400">{figureText(wealthText(f))}</p>
               <p className="text-[10px] text-muted-foreground">
                 estimate{f.year ? ` · ${f.year}` : ""}
                 {f.cite ? ` · ${f.cite.by}` : ""}

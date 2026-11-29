@@ -27,6 +27,7 @@ import { Megaphone, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { UNREST_ERAS, UNREST_EVENTS, UNREST_KINDS, UNREST_SOURCES, type UnrestEvent, type UnrestKind } from "../data/unrest";
 import { Block, Empty, Label, Row, useTokens } from "./DataExplorer";
 import { SourceLink } from "./SourceLink";
+import { figureText } from "./FigureText";
 
 const ACCENT = "#f97316";
 /** A colour to each kind of event, far apart in hue: amber, blue, red, violet. */
@@ -117,7 +118,7 @@ export function UnrestExplorer({ embedded = false }: { /** Shown inside another 
                   style={{ background: on ? KIND_COLOR[k] + "22" : t.tile, border: `1px solid ${on ? KIND_COLOR[k] + "88" : t.gridLine}` }}
                 >
                   <span className="block text-sm font-bold font-mono" style={{ color: KIND_COLOR[k] }}>
-                    {UNREST_EVENTS.filter((e) => e.kind === k).length}
+                    {figureText(UNREST_EVENTS.filter((e) => e.kind === k).length)}
                   </span>
                   <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
                     {KIND_PLURAL[k]}

@@ -711,7 +711,7 @@ function PeopleCounter() {
         title={`The UN's figure for 1 January ${year}, ${a[1].toLocaleString("en-US")}, and since then the year's projected births less its deaths`}
         aria-hidden
       >
-        {Math.round(people).toLocaleString("en-US")}
+        {figureText(Math.round(people).toLocaleString("en-US"))}
       </p>
       <span className="sr-only">About {compact(people)} people, on the UN's medium-variant projection.</span>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 mt-3">

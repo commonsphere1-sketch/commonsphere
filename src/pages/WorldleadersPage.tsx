@@ -15805,7 +15805,7 @@ export function LeadersExplorer({ onOpen }: { onOpen: (l: Leader) => void }) {
                   style={{ background: on ? STATUS_COLOR[s] + "22" : t.tile, border: `1px solid ${on ? STATUS_COLOR[s] + "88" : t.gridLine}` }}
                 >
                   <span className="block text-sm font-bold font-mono" style={{ color: STATUS_COLOR[s] }}>
-                    {n}
+                    {figureText(n)}
                   </span>
                   <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
                     {s}
@@ -17079,7 +17079,7 @@ export function RichestFamiliesView() {
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-bold font-mono text-amber-700 dark:text-amber-400">
-                    {sortBy === "wealth" && FAMILY_ESTIMATE[f.id] ? `#${idx + 1}` : ""}
+                    {figureText(sortBy === "wealth" && FAMILY_ESTIMATE[f.id] ? `#${idx + 1}` : "")}
                   </span>
                   <img
                     src={`https://flagcdn.com/w40/${f.countryCode.toLowerCase()}.png`}
@@ -17102,7 +17102,7 @@ export function RichestFamiliesView() {
               <div className="flex items-end justify-between">
                 <div>
                   {FAMILY_ESTIMATE[f.id] ? (
-                    <p className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-400">{wealthText(FAMILY_ESTIMATE[f.id]!)}</p>
+                    <p className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-400">{figureText(wealthText(FAMILY_ESTIMATE[f.id]!))}</p>
                   ) : (
                     <p className="text-base font-bold font-sans text-muted-foreground">Not held</p>
                   )}

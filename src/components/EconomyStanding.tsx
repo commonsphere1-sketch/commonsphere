@@ -282,12 +282,12 @@ export function EconomyHasNeeds({ economy }: { economy: Economy }) {
           <div className="grid grid-cols-2 gap-2">
             <div className="modal-tile rounded-xl p-3">
               <p className="text-[10px] font-sans text-muted-foreground">Energy it produces</p>
-              <p className="text-base font-bold font-mono text-foreground">{twh(energy.totalProductionTWh)}</p>
+              <p className="text-base font-bold font-mono text-foreground">{figureText(twh(energy.totalProductionTWh))}</p>
               <p className="text-[10px] font-mono text-muted-foreground">primary energy · {energy.y}</p>
             </div>
             <div className="modal-tile rounded-xl p-3">
               <p className="text-[10px] font-sans text-muted-foreground">Energy it uses</p>
-              <p className="text-base font-bold font-mono text-foreground">{twh(energy.totalUseTWh)}</p>
+              <p className="text-base font-bold font-mono text-foreground">{figureText(twh(energy.totalUseTWh))}</p>
               <p className="text-[10px] font-mono text-muted-foreground">primary energy · {energy.y}</p>
             </div>
           </div>

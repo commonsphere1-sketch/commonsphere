@@ -41,6 +41,7 @@ import {
 import { regionName } from "../lib/regionName";
 import { Block, Empty, Kpi, Label, Row, useTokens } from "./DataExplorer";
 import { SourceLink } from "./SourceLink";
+import { figureText } from "./FigureText";
 
 const ACCENT = "#ef4444";
 const ORANGE = "#ea580c";
@@ -180,7 +181,7 @@ export default function ClimateNowExplorer({ embedded = false }: { /** Inside th
                   style={{ background: on ? k.color + "22" : t.tile, border: `1px solid ${on ? k.color + "88" : t.gridLine}` }}
                 >
                   <span className="block text-sm font-bold font-mono" style={{ color: k.color }}>
-                    {ITEMS.filter((x) => x.kind === k.id).length}
+                    {figureText(ITEMS.filter((x) => x.kind === k.id).length)}
                   </span>
                   <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
                     {k.label}

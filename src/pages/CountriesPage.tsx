@@ -5808,7 +5808,7 @@ function CountryLegalStatusSection({ country }: { country: Country }) {
                 <p
                   className={`text-lg font-bold font-mono ${filter === s ? cfg.text : "text-foreground"}`}
                 >
-                  {counts[s]}
+                  {figureText(counts[s])}
                 </p>
                 <p className="text-[9px] font-sans capitalize leading-tight">
                   {s}
@@ -9248,7 +9248,7 @@ export function CountriesPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="min-w-0">
                       <p className="text-xs text-muted-foreground font-sans">Area</p>
-                      <p className="text-sm font-bold font-mono text-foreground">{fmtArea(country.areaKm2)}</p>
+                      <p className="text-sm font-bold font-mono text-foreground">{figureText(fmtArea(country.areaKm2))}</p>
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs text-muted-foreground font-sans">Population</p>

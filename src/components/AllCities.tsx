@@ -400,7 +400,7 @@ function CityWindow({ c, onBack, onClose }: { c: UnCity; /** Back to its country
                 </div>
                 <div className="ml-auto text-right">
                   <p className="text-xs font-sans opacity-80">Population</p>
-                  <p className="font-mono font-bold text-sm">{people(p2)}</p>
+                  <p className="font-mono font-bold text-sm">{figureText(people(p2))}</p>
                   <p className="font-mono text-xs opacity-80">UN estimate, {Y2}</p>
                 </div>
               </div>

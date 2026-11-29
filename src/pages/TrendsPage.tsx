@@ -417,7 +417,7 @@ function CountryOutlookCard() {
                 {ch.label}
               </p>
               <p className="text-base font-bold font-mono leading-tight mt-0.5" style={{ color: head }}>
-                {now !== undefined ? ch.fmt(now) : "—"}
+                {figureText(now !== undefined ? ch.fmt(now) : "—")}
               </p>
               <p className="text-[10px] font-mono" style={{ color: muted }}>
                 {first} → {ch.fmt(then)} in {thenYear}
@@ -766,7 +766,7 @@ function GenerationExplained({ lines }: { lines: readonly { key: "solar" | "hydr
               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: l.color }} aria-hidden />
               {l.label}
             </dt>
-            <dd className="text-base font-bold font-mono text-foreground leading-tight mt-1">{Math.round(now[l.key]).toLocaleString("en-US")}</dd>
+            <dd className="text-base font-bold font-mono text-foreground leading-tight mt-1">{figureText(Math.round(now[l.key]).toLocaleString("en-US"))}</dd>
             <dd className="text-[10px] font-sans text-muted-foreground leading-snug mt-0.5">
               TWh in {now.year}
               {then ? ` · ${moved(then[l.key], now[l.key])} on ${then.year}` : ""}
@@ -1142,7 +1142,7 @@ function TakeUpExplained({ lines }: { lines: readonly { key: "mobile" | "interne
               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: l.color }} aria-hidden />
               {l.label}
             </dt>
-            <dd className="text-base font-bold font-mono text-foreground leading-tight mt-1">{v(now, l.key)}</dd>
+            <dd className="text-base font-bold font-mono text-foreground leading-tight mt-1">{figureText(v(now, l.key))}</dd>
             <dd className="text-[10px] font-sans text-muted-foreground leading-snug mt-0.5">
               per 100 people in {now.year}
               {v(then, l.key) !== null ? ` · ${v(then, l.key)} in ${then?.year}` : ""}
@@ -2111,7 +2111,7 @@ export function TrendsPage() {
                       {v.label}
                     </p>
                     <p className="text-xl font-bold font-mono leading-tight mt-0.5" style={{ color: head }}>
-                      {people(at(v.series, 2100) ?? 0)}
+                      {figureText(people(at(v.series, 2100) ?? 0))}
                     </p>
                     <p className="text-[10px] font-mono" style={{ color: muted }}>
                       in 2100 · {people(at(v.series, 2050) ?? 0)} in 2050

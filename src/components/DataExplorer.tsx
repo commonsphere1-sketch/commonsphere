@@ -1126,7 +1126,7 @@ function PolicyList({
               style={{ background: p.color + (on ? "26" : "10"), border: `1px solid ${p.color}${on ? "66" : "20"}` }}
             >
               <span className="block text-sm font-bold font-mono" style={{ color: p.color }}>
-                {n}
+                {figureText(n)}
               </span>
               <span className="block text-[9px] font-sans" style={{ color: t.mutedText }}>
                 {p.label}

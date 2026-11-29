@@ -132,7 +132,7 @@ export function ClimateExplorer({
                   style={{ background: on ? k.color + "22" : t.tile, border: `1px solid ${on ? k.color + "88" : t.gridLine}` }}
                 >
                   <span className="block text-sm font-bold font-mono" style={{ color: k.color }}>
-                    {ITEMS.filter((x) => x.kind === k.id).length}
+                    {figureText(ITEMS.filter((x) => x.kind === k.id).length)}
                   </span>
                   <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
                     {k.label}

@@ -45,6 +45,7 @@ import {
   Atom,
   Fingerprint,
 } from "@phosphor-icons/react";
+import { figureText } from "../components/FigureText";
 
 // ─── Entitlement Matrix ─────────────────────────────────────────────────────
 
@@ -733,7 +734,7 @@ export function MembershipsPage() {
                   </h2>
                   <div className="flex items-end gap-1 mb-1">
                     <span className="text-3xl font-bold font-mono text-foreground">
-                      {plan.price}
+                      {figureText(plan.price)}
                     </span>
                     <span className="text-muted-foreground text-xs mb-1">
                       /{plan.period}
@@ -1171,7 +1172,7 @@ export function MembershipsPage() {
                   </div>
                   <div className="flex items-end gap-1 mb-1">
                     <span className="text-3xl font-bold font-mono text-foreground">
-                      {tier.price}
+                      {figureText(tier.price)}
                     </span>
                     <span className="text-muted-foreground text-xs mb-1">
                       /{tier.period}

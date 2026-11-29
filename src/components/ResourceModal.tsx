@@ -12,6 +12,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { SourceLink } from "./SourceLink";
 
 import type { ResourceSummary } from "../data/resourceList";
+import { figureText } from "./FigureText";
 export type { ResourceSummary };
 
 /**
@@ -489,7 +490,7 @@ export function ResourceModal({
               {price ? (
                 <>
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <span className="text-2xl font-bold font-mono text-foreground leading-none">{fmtPrice(price.value)}</span>
+                    <span className="text-2xl font-bold font-mono text-foreground leading-none">{figureText(fmtPrice(price.value))}</span>
                     <span className="text-xs font-mono text-muted-foreground">{price.price.unit}</span>
                     {price.onMonth && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-sans text-muted-foreground">

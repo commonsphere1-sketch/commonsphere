@@ -224,7 +224,7 @@ function ConflictModal({
                 Started
               </p>
               <p className="text-sm font-bold font-mono text-foreground">
-                {conflict.startYear}
+                {figureText(conflict.startYear)}
               </p>
             </div>
             <div className="px-3 py-2.5 modal-tile text-center">
@@ -232,11 +232,11 @@ function ConflictModal({
                 Casualties
               </p>
               <p className="text-sm font-bold font-mono text-red-400">
-                {conflict.casualties != null
+                {figureText(conflict.casualties != null
                   ? conflict.casualties >= 1000
                     ? `${(conflict.casualties / 1000).toFixed(0)}K+`
                     : conflict.casualties.toLocaleString()
-                  : "—"}
+                  : "—")}
               </p>
             </div>
             <div className="px-3 py-2.5 modal-tile text-center">
@@ -244,9 +244,9 @@ function ConflictModal({
                 Displaced
               </p>
               <p className="text-sm font-bold font-mono text-orange-400">
-                {conflict.displaced != null && conflict.displaced > 0
+                {figureText(conflict.displaced != null && conflict.displaced > 0
                   ? `${conflict.displaced.toFixed(1)}M`
-                  : "—"}
+                  : "—")}
               </p>
             </div>
           </div>

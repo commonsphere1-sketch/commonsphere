@@ -28,6 +28,7 @@ import { Block, Kpi, Label, type Tokens } from "./DataExplorer";
 import { ArticlePanel } from "./HistoryPanel";
 import { MeasureBars } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
+import { figureText } from "./FigureText";
 
 type Kind = "senator" | "representative" | "governor" | "mayor";
 
@@ -237,7 +238,7 @@ export default function OfficialProfile({ t, id, kind, name, color }: { t: Token
         {p.ideology ? (
           <>
             <p className="text-sm font-bold font-mono" style={{ color: t.headText }}>
-              {signed(p.ideology.score)}
+              {figureText(signed(p.ideology.score))}
               <span className="text-[10px] font-normal" style={{ color: t.mutedText }}>
                 {" "}
                 · {p.ideology.rank <= p.ideology.of / 2 ? `${ordinal(p.ideology.rank)} most liberal` : `${ordinal(p.ideology.of - p.ideology.rank + 1)} most conservative`} of the {chamber}'s {p.ideology.of} members with a score

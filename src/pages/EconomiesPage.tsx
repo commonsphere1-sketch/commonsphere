@@ -762,7 +762,7 @@ function SectorPie({ sectors }: { sectors: EconomySectors }) {
               className="text-xl font-bold font-mono"
               style={{ color: inkOf(getSectorColor(dominant.name)) }}
             >
-              {pct1(dominant.pct)}
+              {figureText(pct1(dominant.pct))}
             </span>
             <span className="text-xs font-sans text-muted-foreground">
               {dominant.name}
@@ -916,7 +916,7 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
         <div className="flex flex-col gap-1.5 flex-1 min-w-0 w-full">
           <div className="flex items-baseline gap-1.5 mb-1">
             <span className="text-xl font-bold font-mono" style={{ color: inkOf(BUDGET_COLORS[top.key]) }}>
-              {pct1(top.pct)}
+              {figureText(pct1(top.pct))}
             </span>
             <span className="text-xs font-sans text-muted-foreground">{top.name}</span>
           </div>
@@ -1202,7 +1202,7 @@ function EconomyModal({
                     return (
                       <div key={s.field} className="modal-tile rounded-lg px-3 py-2.5 min-w-0" title={none ? "Not published" : s.title}>
                         <p className="text-[10px] font-sans text-muted-foreground leading-snug">{s.label}</p>
-                        <p className={`text-base font-bold font-mono leading-tight mt-0.5 ${none ? "text-muted-foreground" : "text-foreground"}`}>{none ? "Not published" : s.value}</p>
+                        <p className={`text-base font-bold font-mono leading-tight mt-0.5 ${none ? "text-muted-foreground" : "text-foreground"}`}>{figureText(none ? "Not published" : s.value)}</p>
                         {!none && (
                           <p className="text-[9px] font-mono text-muted-foreground leading-snug mt-0.5">
                             {s.unit}
@@ -1326,11 +1326,11 @@ function EconomyModal({
                                 {sectors.topSubSector ? "Largest industry" : "Manufacturing"}
                               </p>
                               <p className="text-xl font-bold font-mono text-foreground mt-0.5">
-                                {sectors.topSubSector
+                                {figureText(sectors.topSubSector
                                   ? `${sectors.topSubSector.pct}%`
                                   : sectors.manufacturing === null
                                     ? "—"
-                                    : `${sectors.manufacturing}%`}
+                                    : `${sectors.manufacturing}%`)}
                               </p>
                               <p className="text-[10px] text-muted-foreground font-sans">
                                 {sectors.topSubSector
@@ -1347,7 +1347,7 @@ function EconomyModal({
                                 Reported
                               </p>
                               <p className="text-xl font-bold font-mono text-foreground mt-0.5">
-                                {sectors.year}
+                                {figureText(sectors.year)}
                               </p>
                               <p className="text-[10px] text-muted-foreground font-sans">
                                 World Bank
@@ -1577,7 +1577,7 @@ function EconomyModal({
                         Annual Cargo
                       </p>
                       <p className="text-base font-bold font-mono text-secondary">
-                        {economy.maritime.annualCargoMT.toLocaleString()}
+                        {figureText(economy.maritime.annualCargoMT.toLocaleString())}
                       </p>
                       <p className="text-[9px] text-muted-foreground font-sans">
                         metric tonnes
@@ -1588,7 +1588,7 @@ function EconomyModal({
                         TEU
                       </p>
                       <p className="text-base font-bold font-mono text-foreground">
-                        {(economy.maritime.containersTEU / 1000000).toFixed(1)}M
+                        {figureText((economy.maritime.containersTEU / 1000000).toFixed(1))}M
                       </p>
                       <p className="text-[9px] text-muted-foreground font-sans">
                         containers
@@ -1783,7 +1783,7 @@ function EconomyModal({
                               className="text-sm font-bold font-mono truncate"
                               style={{ color: resources[0]?.color }}
                             >
-                              {resources[0]?.name}
+                              {figureText(resources[0]?.name)}
                             </p>
                             <p className="text-[10px] text-muted-foreground font-sans">
                               {resources[0]?.share}
@@ -1855,7 +1855,7 @@ function EconomyModal({
                             Resources
                           </p>
                           <p className="text-xl font-bold font-mono text-foreground mt-0.5">
-                            {resources.length}
+                            {figureText(resources.length)}
                           </p>
                           <p className="text-[10px] text-muted-foreground font-sans">
                             tracked
@@ -2072,7 +2072,7 @@ function ResourceCard({ resource, onOpen }: { resource: ResourceSummary; onOpen:
       {price ? (
         <>
           <p className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold font-mono text-foreground leading-none">{fmtPrice(price.value)}</span>
+            <span className="text-2xl font-bold font-mono text-foreground leading-none">{figureText(fmtPrice(price.value))}</span>
             <span className="text-[10px] font-mono text-muted-foreground">{price.price.unit}</span>
           </p>
           <p className="text-[10px] font-sans text-muted-foreground mt-1">
@@ -2504,7 +2504,7 @@ export function EconomiesPage() {
                       {c.mineral}
                     </p>
                     <p className="text-2xl font-bold font-mono text-foreground leading-none">
-                      {c.pct}%
+                      {figureText(c.pct)}%
                     </p>
                     <p className="text-[11px] text-muted-foreground font-sans leading-snug mt-1">
                       of world mine production comes from {c.country} (
@@ -2626,7 +2626,7 @@ export function EconomiesPage() {
                             flag={economyCode(economy) ?? undefined}
                           />
                           <p className="text-lg font-bold font-mono text-secondary leading-tight">
-                            {na(economy.gdpTrillions, fmtUsdT)}
+                            {figureText(na(economy.gdpTrillions, fmtUsdT))}
                           </p>
                         </div>
                         {has(economy.gdpGrowthRate) && (
@@ -2651,7 +2651,7 @@ export function EconomiesPage() {
                           GDP/Capita
                         </p>
                         <p className="text-sm font-bold font-mono text-foreground leading-tight">
-                          {na(economy.gdpPerCapita, (v) => `$${v.toLocaleString()}`)}
+                          {figureText(na(economy.gdpPerCapita, (v) => `$${v.toLocaleString()}`))}
                         </p>
                       </div>
                       <div>
@@ -2661,7 +2661,7 @@ export function EconomiesPage() {
                         <p
                           className={`text-sm font-bold font-mono leading-tight ${has(economy.inflationRate) ? "text-foreground" : "text-muted-foreground"}`}
                         >
-                          {na(economy.inflationRate, (v) => `${v}%`)}
+                          {figureText(na(economy.inflationRate, (v) => `${v}%`))}
                         </p>
                       </div>
                       <div>
@@ -2669,7 +2669,7 @@ export function EconomiesPage() {
                           Unemployment
                         </p>
                         <p className="text-sm font-bold font-mono text-foreground leading-tight">
-                          {na(economy.unemploymentRate, (v) => `${v}%`)}
+                          {figureText(na(economy.unemploymentRate, (v) => `${v}%`))}
                         </p>
                       </div>
                       <div>
@@ -2679,7 +2679,7 @@ export function EconomiesPage() {
                         <p
                           className={`text-sm font-bold font-mono leading-tight ${has(economy.debtToGDPRatio) ? "text-foreground" : "text-muted-foreground"}`}
                         >
-                          {na(economy.debtToGDPRatio, (v) => `${v}%`)}
+                          {figureText(na(economy.debtToGDPRatio, (v) => `${v}%`))}
                         </p>
                       </div>
                     </div>

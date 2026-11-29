@@ -614,7 +614,7 @@ function Hero() {
                 title={`The UN's figure for 1 January ${clock.year}, ${clock.onJan1.toLocaleString("en-US")}, and since then the year's projected births less its deaths`}
                 aria-hidden
               >
-                {Math.round(pop).toLocaleString("en-US")}
+                {figureText(Math.round(pop).toLocaleString("en-US"))}
               </span>
               <span className="sr-only">About {compact(pop)} people, on the UN's medium-variant projection.</span>
               <br />
@@ -2530,7 +2530,7 @@ function WorldviewModal({ state, onChange, onClose }: { state: ModalState; onCha
                     {group ? ` · ${group.title}` : ""}
                   </button>
                   <div className="flex items-baseline gap-2 mt-1 flex-wrap">
-                    <span className="text-lg font-bold font-mono text-foreground">{valueOf(f)}</span>
+                    <span className="text-lg font-bold font-mono text-foreground">{figureText(valueOf(f))}</span>
                     <span className="text-xs font-mono text-muted-foreground">{subOf(f)}</span>
                   </div>
                   {d && (

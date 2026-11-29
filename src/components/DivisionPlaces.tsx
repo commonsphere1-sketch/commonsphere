@@ -214,7 +214,7 @@ export function DivisionPlaces({
         )}
         <div className="modal-tile rounded-lg p-3 min-w-0">
           <p className="text-xs text-muted-foreground font-sans">Towns, cities and villages</p>
-          <p className="text-base font-bold font-mono text-foreground">{whole(inside.rows.length)}</p>
+          <p className="text-base font-bold font-mono text-foreground">{figureText(whole(inside.rows.length))}</p>
           <p className="text-[10px] text-muted-foreground font-sans mt-0.5 leading-snug">listed by GeoNames</p>
         </div>
         {peopled[0] && (

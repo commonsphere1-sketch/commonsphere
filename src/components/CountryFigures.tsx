@@ -343,7 +343,7 @@ export function Tiles({ t, items }: { t: Tokens; items: { label: string; text: s
             {i.label}
           </p>
           <p className="text-sm font-bold font-mono leading-tight mt-0.5" style={{ color: t.headText }}>
-            {i.text}
+            {figureText(i.text)}
           </p>
           {i.y !== undefined && (
             <p className="text-[9px] font-mono" style={{ color: t.mutedText }}>
@@ -895,7 +895,7 @@ export default function CountryFigures({ code, name }: { code: string; name: str
           {air ? (
             <>
               <p className="text-2xl font-bold font-mono" style={{ color: t.headText }}>
-                {air.pm25} <span className="text-xs font-normal">µg/m³</span>
+                {figureText(air.pm25)} <span className="text-xs font-normal">µg/m³</span>
               </p>
               <Bars t={t} rows={[{ label: "Fine particles in the air breathed, against 35 µg/m³", text: `${air.pm25}`, share: (air.pm25 / 35) * 100, color: air.pm25 > 10 ? INK[4] : INK[1] }]} />
               <Note t={t}>
@@ -1092,7 +1092,7 @@ export default function CountryFigures({ code, name }: { code: string; name: str
               {fr && (
                 <>
                   <p className="text-2xl font-bold font-mono" style={{ color: t.headText }}>
-                    {fr[1]} <span className="text-xs font-normal">of 100 · {({ F: "Free", PF: "Partly free", NF: "Not free" } as const)[fr[4]]}</span>
+                    {figureText(fr[1])} <span className="text-xs font-normal">of 100 · {({ F: "Free", PF: "Partly free", NF: "Not free" } as const)[fr[4]]}</span>
                   </p>
                   <Bars
                     t={t}

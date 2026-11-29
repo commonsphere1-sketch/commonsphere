@@ -157,12 +157,12 @@ export default function AgendaCards() {
               <div className="grid grid-cols-2 gap-2 mt-3">
                 <div>
                   <p className="text-[10px] text-muted-foreground font-sans">Members</p>
-                  <p className="text-sm font-bold font-mono text-foreground">{a.memberCount}</p>
+                  <p className="text-sm font-bold font-mono text-foreground">{figureText(a.memberCount)}</p>
                 </div>
                 <div>
                   <p className="text-[10px] text-muted-foreground font-sans">On its agenda</p>
                   <p className="text-sm font-bold font-mono text-foreground">
-                    {items.length} {items.length === 1 ? "item" : "items"}
+                    {figureText(items.length)} {items.length === 1 ? "item" : "items"}
                   </p>
                 </div>
               </div>

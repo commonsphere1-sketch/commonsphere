@@ -220,7 +220,7 @@ function TaxCard({
             Income Tax
           </p>
           <p className="text-xl font-bold font-mono text-foreground">
-            {fmtPct(incomeTax)}
+            {figureText(fmtPct(incomeTax))}
           </p>
           <p className="text-[10px] text-muted-foreground font-sans">
             top marginal rate
@@ -232,7 +232,7 @@ function TaxCard({
             Sales Tax
           </p>
           <p className="text-xl font-bold font-mono text-foreground">
-            {fmtPct(salesTax)}
+            {figureText(fmtPct(salesTax))}
           </p>
           <p className="text-[10px] text-muted-foreground font-sans">
             state + local avg
@@ -244,7 +244,7 @@ function TaxCard({
             Min Wage
           </p>
           <p className="text-xl font-bold font-mono text-foreground">
-            {fmtWage(minimumWage)}
+            {figureText(fmtWage(minimumWage))}
           </p>
           <p className="text-[10px] text-muted-foreground font-sans">
             per hour
@@ -256,7 +256,7 @@ function TaxCard({
             Avg Income
           </p>
           <p className="text-xl font-bold font-mono text-foreground">
-            {fmtIncome(averageIncome)}
+            {figureText(fmtIncome(averageIncome))}
           </p>
           <p className="text-[10px] text-muted-foreground font-sans">
             per capita
@@ -6039,7 +6039,7 @@ function StateMapTab({ state }: { state: USState }) {
               Population Density
             </p>
             <p className="text-lg font-bold font-mono text-foreground">
-              {(state.population / state.areaKm2).toFixed(1)}
+              {figureText((state.population / state.areaKm2).toFixed(1))}
               <span className="text-xs font-normal text-muted-foreground ml-0.5">
                 /km²
               </span>
@@ -7421,7 +7421,7 @@ export function StatesPage() {
                 <div>
                   <p className="text-xs text-muted-foreground font-sans">GDP</p>
                   <p className="text-sm font-bold font-mono text-foreground">
-                    {usdFromBillions(state.gdp)}
+                    {figureText(usdFromBillions(state.gdp))}
                   </p>
                 </div>
                 <div>
@@ -7429,7 +7429,7 @@ export function StatesPage() {
                     Population
                   </p>
                   <p className="text-sm font-bold font-mono text-foreground">
-                    {(state.population / 1e6).toFixed(1)}M
+                    {figureText((state.population / 1e6).toFixed(1))}M
                   </p>
                 </div>
                 <div>
@@ -7437,11 +7437,11 @@ export function StatesPage() {
                     Income Tax
                   </p>
                   <p className="text-sm font-bold font-mono text-foreground">
-                    {state.stateTaxRate != null
+                    {figureText(state.stateTaxRate != null
                       ? state.stateTaxRate === 0
                         ? "None"
                         : `${state.stateTaxRate}%`
-                      : "—"}
+                      : "—")}
                   </p>
                 </div>
                 <div>
@@ -7449,11 +7449,11 @@ export function StatesPage() {
                     Sales Tax
                   </p>
                   <p className="text-sm font-bold font-mono text-foreground">
-                    {state.salesTaxRate != null
+                    {figureText(state.salesTaxRate != null
                       ? state.salesTaxRate === 0
                         ? "None"
                         : `${state.salesTaxRate}%`
-                      : "—"}
+                      : "—")}
                   </p>
                 </div>
               </div>

@@ -681,7 +681,7 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
                 {row && (
                   <div className="ml-auto text-right">
                     <p className="text-xs font-sans opacity-80">Population</p>
-                    <p className="font-mono font-bold text-sm">{fmtPeople(row.now.population)}</p>
+                    <p className="font-mono font-bold text-sm">{figureText(fmtPeople(row.now.population))}</p>
                     <p className="font-mono text-xs opacity-80">UN estimate, {BASE}</p>
                   </div>
                 )}

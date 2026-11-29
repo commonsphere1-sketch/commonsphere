@@ -73,6 +73,7 @@ import { PageHeader } from "../components/PageHeader";
 import { FilterSelect } from "../components/FilterSelect";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { figureText } from "../components/FigureText";
 
 /** The law a place is under, its country's: fetched when a window's Laws tab is opened. */
 const PlaceLaws = lazy(() => import("../components/PlaceLaws"));
@@ -1643,7 +1644,7 @@ function DistrictWindow({
             <div className="tile-fill gap-3 mb-3">
               <div className="modal-tile rounded-lg p-3 min-w-0">
                 <p className="text-xs text-muted-foreground font-sans">Towns, cities and villages</p>
-                <p className="text-base font-bold font-mono text-foreground">{whole(rows.length)}</p>
+                <p className="text-base font-bold font-mono text-foreground">{figureText(whole(rows.length))}</p>
                 <p className="text-[10px] text-muted-foreground font-sans mt-0.5 leading-snug">listed by GeoNames inside its outline</p>
               </div>
               {peopled[0] && (

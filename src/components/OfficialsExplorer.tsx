@@ -29,6 +29,7 @@ import { BIG_CITY_MAYORS, STATE_OFFICES, STATE_OFFICES_SOURCES } from "../data/s
 import { usStatesData } from "../data/statesData";
 import { Block, Empty, GoButton, Kpi, Label, Row, useTokens, type Tokens } from "./DataExplorer";
 import { SourceLink } from "./SourceLink";
+import { figureText } from "./FigureText";
 
 /** The person behind the office - schooling, career, votes and money - with the data it reads: loaded when a detail is first shown. */
 const OfficialProfile = lazy(() => import("./OfficialProfile"));
@@ -282,7 +283,7 @@ export function OfficialsExplorer({
                   style={{ background: on ? k.color + "22" : t.tile, border: `1px solid ${on ? k.color + "88" : t.gridLine}` }}
                 >
                   <span className="block text-sm font-bold font-mono" style={{ color: k.color }}>
-                    {OFFICIALS.filter((x) => x.kind === k.id).length}
+                    {figureText(OFFICIALS.filter((x) => x.kind === k.id).length)}
                   </span>
                   <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
                     {k.label}

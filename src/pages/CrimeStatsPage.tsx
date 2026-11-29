@@ -2148,7 +2148,7 @@ export function CrimeStatsPage() {
                       className="text-sm font-bold font-mono"
                       style={{ color: f.color }}
                     >
-                      {f.pct}%
+                      {figureText(f.pct)}%
                     </span>
                   </div>
                   <div

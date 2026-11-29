@@ -43,6 +43,7 @@ import { type Tip, TipCard } from "./TipCard";
 import { useTokens, type Tokens } from "./DataExplorer";
 import { SourceLink } from "./SourceLink";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
+import { figureText } from "./FigureText";
 
 type Source = { label: string; url: string };
 // The card's head in black and white, as asked: its icon on the tiles' ground, its badge an outlined chip, its link in the headings' ink (t.accent, lib/cardTokens).
@@ -121,7 +122,7 @@ function WorldTile({ t, x, onHover, onLeave }: { t: Tokens; x: Tile; /** Pointed
         {x.label} · {year}
       </span>
       <span className="block text-lg font-bold font-mono leading-tight mt-1" style={{ color: t.headText }}>
-        {x.print(now)}
+        {figureText(x.print(now))}
       </span>
       {change !== null && (
         <span className="flex items-center gap-1 text-[10px] font-mono leading-snug mt-0.5" style={{ color: tone }}>

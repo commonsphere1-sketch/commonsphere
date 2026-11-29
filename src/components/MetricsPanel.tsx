@@ -7,6 +7,7 @@ import {
 } from "../data/comprehensiveMetrics";
 import { SourceLink } from "./SourceLink";
 import { CaretDown, CaretUp, MagnifyingGlass, X } from "@phosphor-icons/react";
+import { figureText } from "./FigureText";
 
 const SOURCES = [
   { label: "UNDP Human Development Reports", url: "https://hdr.undp.org/" },
@@ -406,11 +407,11 @@ function MetricRow({
         </div>
         <div className="text-right shrink-0">
           <span className="text-sm font-bold font-mono text-foreground">
-            {typeof metric.value === "number"
+            {figureText(typeof metric.value === "number"
               ? metric.value % 1 !== 0
                 ? metric.value.toFixed(3)
                 : metric.value.toLocaleString()
-              : metric.value}
+              : metric.value)}
           </span>
           {metric.unit && (
             <span className="text-[10px] text-muted-foreground font-sans ml-1">

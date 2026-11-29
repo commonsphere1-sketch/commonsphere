@@ -30,6 +30,7 @@ import { useTokens } from "./DataExplorer";
 import { SourceLink } from "./SourceLink";
 import { SlimColumns, gradId } from "./SlimBars";
 import CountryFigures, { INK, None, Panel, SeriesRows } from "./CountryFigures";
+import { figureText } from "./FigureText";
 
 const usd = (b: number) => (b >= 1000 ? `$${(b / 1000).toFixed(2)}T` : b >= 1 ? `$${b.toFixed(b >= 100 ? 0 : 1)}B` : `$${Math.round(b * 1000)}M`);
 const people = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.round(v).toLocaleString("en-US"));
@@ -273,7 +274,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
                       {a.label}
                     </p>
                     <p className="text-sm font-bold font-mono" style={{ color: t.headText }}>
-                      {a.fig ? `${a.fig.v.toFixed(1)}%` : "Not held"}
+                      {figureText(a.fig ? `${a.fig.v.toFixed(1)}%` : "Not held")}
                     </p>
                     {a.fig && (
                       <p className="text-[9px] font-mono" style={{ color: t.mutedText }}>
@@ -296,7 +297,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
                       {label}
                     </p>
                     <p className="text-sm font-bold font-mono" style={{ color: t.headText }}>
-                      {panels[f] ? `${panels[f]!.v.toFixed(1)} ${unit}` : "Not held"}
+                      {figureText(panels[f] ? `${panels[f]!.v.toFixed(1)} ${unit}` : "Not held")}
                     </p>
                   </div>
                 ))}
