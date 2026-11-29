@@ -29,7 +29,7 @@ const EDU_PERKS = [
   "Every module and dataset, free",
   "Notes, links and voice recordings saved to your account",
   "Pinned countries and states on every device",
-  "CSV export on the countries and cities pages",
+  "CSV of the countries table and of charts' figures",
   "No password to remember: sign in from a link we email you",
 ];
 
