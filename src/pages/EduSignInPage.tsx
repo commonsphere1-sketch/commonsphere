@@ -18,6 +18,7 @@ import {
 } from "../lib/security";
 import { useAuth } from "../contexts/AuthContext";
 import { oauthProviders } from "../lib/supabase";
+import { AGE_PROBLEM, MIN_ACCOUNT_AGE } from "../lib/legal";
 
 const RATE_KEY_EDU_PAGE = "auth:edu:page";
 
@@ -38,6 +39,7 @@ export function EduSignInPage() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
+  const [ofAge, setOfAge] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -65,6 +67,10 @@ export function EduSignInPage() {
       return;
     }
 
+    if (!ofAge) {
+      setError(AGE_PROBLEM);
+      return;
+    }
     if (!isConfigured) {
       setError("Accounts are not open on this site yet, so no link can be sent.");
       return;
@@ -202,6 +208,10 @@ export function EduSignInPage() {
                       <p className="text-red-400 text-xs mt-1.5">{error}</p>
                     )}
                   </div>
+                  <label className="flex items-start gap-2 mb-4 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={ofAge} onChange={(e) => setOfAge(e.target.checked)} className="mt-0.5 accent-emerald-500 cursor-pointer" />
+                  <span>I am {MIN_ACCOUNT_AGE} or older.</span>
+                </label>
                   <button
                     type="submit"
                     disabled={sending}

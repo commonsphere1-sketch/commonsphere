@@ -1,5 +1,6 @@
 import React from "react";
 import { SiteMark } from "../components/SiteMark";
+import { MIN_ACCOUNT_AGE, MIN_BUYER_AGE, OPERATOR } from "../lib/legal";
 import {
   Scroll,
   ShieldCheck,
@@ -14,12 +15,14 @@ import {
  * The privacy text describes what this build actually does rather than the
  * usual boilerplate: signed out, everything a person types stays in their own
  * browser; signed in, their profile, notes, pins and recordings are kept in
- * the site's Supabase project; the only other outbound request is to the
- * World Bank. Each claim here was checked against the source, so if the app
- * gains another server or an analytics script this page has to be revisited.
+ * the site's Supabase project; what a reader's browser fetches from others is
+ * listed under "What your browser fetches from others". Each claim here was
+ * checked against the source, so if the app gains another server, stored key
+ * or analytics script this page has to be revisited. The terms are the
+ * operator's own answers; nothing undecided is filled in.
  */
 
-const EFFECTIVE = "23 September 2026";
+const EFFECTIVE = "29 November 2026";
 
 /** How the accessibility claim below was arrived at. */
 const AUDIT = { tool: "4.10.2", date: "8 September 2026" };
@@ -69,6 +72,11 @@ const STORED_KEYS = [
   ["cs-live-refresh-v1", "The World Bank figures last fetched, so they need not be fetched on every visit"],
   ["cs-watchlist", "Places watched while signed out, and their figures as last seen"],
   ["cs-plan-interest", "A plan you registered interest in"],
+  ["cs.news", "The place, subject and days last chosen on the News page"],
+  ["cs.calendarArea", "The area last chosen in the calendar"],
+  ["cs-election-season", "Whether the election season view is on"],
+  ["cs-hide-…-button", "A floating button you have hidden"],
+  ["cs-followed-dock-open", "Whether the bar of saved places is open"],
   ["cs_pins_synced_for", "Which account this browser last synced pins with"],
   ["sb-…-auth-token", "Your sign-in session, while you are signed in"],
 ] as const;
@@ -167,6 +175,15 @@ export function LegalPage() {
               terms on this page.
             </P>
 
+            <H>Who runs the site</H>
+            <P>
+              CommonSphere is run by {OPERATOR.name}, in {OPERATOR.place}. Contact:{" "}
+              <a href={`mailto:${OPERATOR.email}`} className="underline hover:text-foreground">
+                {OPERATOR.email}
+              </a>
+              .
+            </P>
+
             <H>What you may do</H>
             <P>
               Read, search, compare and export the data for personal, academic,
@@ -185,6 +202,26 @@ export function LegalPage() {
               section below.
             </P>
 
+            <H>Accounts</H>
+            <P>
+              Anyone may read the site without an account. You must be {MIN_ACCOUNT_AGE} or older to have one. Give an email address that is yours and keep your password and sign-in links to yourself. Do not try to get into another person's account or interfere with how the site works. You can delete your account at any time in Settings. An account that breaks these terms may be suspended or closed; notice is given first, by email to the account's address.
+            </P>
+
+            <H>What you add</H>
+            <P>
+              Notes, links, recordings, images and profile details you add stay yours. You allow the site to store them and show them back to you, so that your account works, and for nothing else. Do not add anything unlawful, or anything you have no right to store.
+            </P>
+
+            <H>Paid memberships</H>
+            <P>
+              Billing is not open. No membership can be bought today, and choosing a plan charges nothing. The plans and prices on the Membership page show what is intended; a feature marked as planned is not a promise that it will be built, or by when. You must be {MIN_BUYER_AGE} or older to buy a membership. How one renews, is cancelled and is refunded, and how tax is added, will be set out here before anything can be bought, and the price and billing period will be shown before anyone pays.
+            </P>
+
+            <H>Where the figures come from</H>
+            <P>
+              The figures belong to their publishers, or are in the public domain, as each panel's sources say. Nothing here gives you rights in a publisher's data beyond the publisher's own licence.
+            </P>
+
             <H>No warranty</H>
             <P>
               The site is provided as-is. Figures are gathered from public
@@ -194,10 +231,18 @@ export function LegalPage() {
               liability for decisions taken on the basis of what it shows.
             </P>
 
+            <P>
+              Nothing in these terms limits a liability or a consumer right that the law does not allow to be limited.
+            </P>
+
+            <H>Law</H>
+            <P>
+              These terms are governed by the law of the State of Maryland, United States, and disputes go to Maryland's courts. A consumer elsewhere keeps any protection their own law gives them that cannot be waived.
+            </P>
+
             <H>Changes</H>
             <P>
-              These terms may change as the site does. The effective date above
-              moves when they do.
+              These terms may change as the site does. A change is announced on the site, and the effective date above moves.
             </P>
           </Section>
 
@@ -212,7 +257,7 @@ export function LegalPage() {
               reserving rights it does not exercise.
             </P>
 
-            <H>Without an account, nothing leaves your browser</H>
+            <H>Without an account, nothing you type leaves your browser</H>
             <P>
               You can use all of CommonSphere without signing in. Then nothing
               you type — a note, a display name, an email, a search — is sent
@@ -266,6 +311,10 @@ export function LegalPage() {
               ))}
             </div>
 
+            <P>
+              Images you attach to a note are kept in your browser too, in its IndexedDB storage (cs-note-images), signed in or not: they are not uploaded, and do not follow you to another device.
+            </P>
+
             <H>Profile photos</H>
             <P>
               A photo is resized to 256 pixels in your browser first. Signed
@@ -282,6 +331,9 @@ export function LegalPage() {
 
             <H>What your browser fetches from others</H>
             <P>
+              The site is hosted by Vercel Inc., and its news headlines and latest figures are read from its database at Supabase, by every reader's browser, with an account or without. A request for news can name the place whose page is open. If you are signed in, it goes with your session. As with any web request, both see your IP address.
+            </P>
+            <P>
               To keep indicators current, the site calls the World Bank's public
               API (api.worldbank.org) from your browser. That request carries no
               account details and no identifier — only the indicator being
@@ -294,9 +346,10 @@ export function LegalPage() {
               the request itself: flag images from flagcdn.com and Wikimedia
               Commons; a place's history, and the record of who holds an office,
               from Wikipedia and Wikidata when a window that shows them is opened;
-              the typefaces from Google Fonts; the site's own images from its image
-              host; a disaster's map from the Global Disaster Alert and
-              Coordination System when its entry is opened; and an embedded Google
+              the typefaces from Google Fonts; federal spending from USAspending.gov,
+              when the window of a US state or county that shows it is opened; a
+              disaster's map from the Global Disaster Alert and Coordination System
+              when its entry is opened; and an embedded Google
               map when the Map tab of a city's or a town's window is opened. Each
               of them will see your IP address, as its own privacy policy describes.
             </P>
@@ -315,7 +368,13 @@ export function LegalPage() {
             <H>Children</H>
             <P>
               The site is not directed at children and asks for no information
-              about them.
+              about them. An account is for people aged {MIN_ACCOUNT_AGE} or over, and the forms
+              that create one ask you to confirm it. An account found to belong to
+              someone younger is deleted; if you know of one, write to{" "}
+              <a href={`mailto:${OPERATOR.email}`} className="underline hover:text-foreground">
+                {OPERATOR.email}
+              </a>
+              .
             </P>
 
             <H>Your control</H>
@@ -473,8 +532,9 @@ export function LegalPage() {
 
             <H>What personal data is processed</H>
             <P>
-              Without an account: none by us — what you enter stays in your
-              browser. With an account: your email address, password hash,
+              Without an account: only the IP address that comes with each web
+              request, which the hosts listed above see — what you enter stays in
+              your browser. With an account: your email address, password hash,
               display name, username, avatar colour and photo, notes, note
               links, voice recordings, pins, watch list and email-digest
               choice, plus the technical records the
@@ -496,8 +556,9 @@ export function LegalPage() {
             <P>
               Supabase processes account data on our behalf, as the provider
               of the database, file storage, sign-in and email service. The
-              World Bank receives your IP address when the site fetches
-              indicator data from its public API, as any web request implies.
+              Vercel hosts the site. The World Bank, and the others listed under
+              "What your browser fetches from others", receive your IP address
+              when your browser fetches from them, as any web request implies.
               If you sign in through another provider, it handles that step
               under its own privacy notice.
             </P>
@@ -529,22 +590,14 @@ export function LegalPage() {
               address.
             </P>
 
-            {/* Unmissable on the page, because shipping this section with the
-                controller unnamed would be a GDPR failure in itself. */}
-            <div className="bg-destructive/5 border border-destructive/30 rounded-xl p-3 mt-2">
-              <p className="text-[12px] font-bold font-sans text-foreground mb-1">
-                Outstanding — must be completed before publication
-              </p>
-              <p className="text-[12px] font-sans leading-relaxed text-muted-foreground">
-                GDPR requires the identity and contact details of the data
-                controller, and a contact point for privacy requests. Those are
-                facts about whoever operates CommonSphere, so they are not
-                filled in here rather than guessed. Add the operating entity's
-                legal name, address and a contact email, plus a Data Protection
-                Officer if one is appointed and the relevant supervisory
-                authority.
-              </p>
-            </div>
+            <H>The data controller</H>
+            <P>
+              {OPERATOR.name}, {OPERATOR.place}. For any privacy request, write to{" "}
+              <a href={`mailto:${OPERATOR.email}`} className="underline hover:text-foreground">
+                {OPERATOR.email}
+              </a>
+              .
+            </P>
           </Section>
 
           {/* ── Standing caveat ── */}

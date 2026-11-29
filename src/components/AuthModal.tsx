@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Eye, EyeSlash, Spinner, ArrowsIn, ArrowsOut, X } from "@phosphor-icons/react";
 import { useAuth, type AuthResult } from "../contexts/AuthContext";
 import { oauthProviders, type OAuthProvider } from "../lib/supabase";
+import { AGE_PROBLEM, MIN_ACCOUNT_AGE } from "../lib/legal";
 import {
   checkRateLimit,
   getRateLimitCooldown,
@@ -59,6 +60,8 @@ export function AuthModal({
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState(prefill?.displayName ?? "");
   const [username, setUsername] = useState(prefill?.username ?? "");
+  // Ticked by whoever is creating an account: an emailed link creates one too, for an address that has none.
+  const [ofAge, setOfAge] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -122,6 +125,11 @@ export function AuthModal({
     const ev = validateEmail(mail);
     if (!ev.ok) {
       setError(ev.message);
+      return;
+    }
+
+    if ((mode === "signup" || mode === "link") && !ofAge) {
+      setError(AGE_PROBLEM);
       return;
     }
 
@@ -318,6 +326,13 @@ export function AuthModal({
                       At least 10 characters, with letters and numbers.
                     </span>
                   )}
+                </label>
+              )}
+
+              {(mode === "signup" || mode === "link") && (
+                <label className="flex items-start gap-2 text-xs font-sans text-foreground cursor-pointer">
+                  <input type="checkbox" checked={ofAge} onChange={(e) => setOfAge(e.target.checked)} className="mt-0.5 accent-foreground cursor-pointer" />
+                  <span>I am {MIN_ACCOUNT_AGE} or older.</span>
                 </label>
               )}
 
