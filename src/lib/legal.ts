@@ -12,3 +12,6 @@ export const MIN_BUYER_AGE = 18;
 
 /** What a form says when the box is not ticked. */
 export const AGE_PROBLEM = `An account is for people aged ${MIN_ACCOUNT_AGE} or over. Tick the box to confirm that you are.`;
+
+/** What a form says when the terms are not agreed to. */
+export const TERMS_PROBLEM = "Tick the box to agree to the Terms of Use.";

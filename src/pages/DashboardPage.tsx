@@ -2,7 +2,7 @@ import { readPins, writePins } from "../lib/pins";
 import { na, has, sortKey } from "../lib/na";
 import { usdFromBillions } from "../lib/money";
 import React, { lazy, Suspense, useMemo, useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import {
   Globe,
@@ -2473,6 +2473,21 @@ export function DashboardPage() {
         <div className="text-center py-3 flex flex-col items-center gap-1">
           <p className="text-[11px] font-sans" style={{ color: mutedText }}>
             © {new Date().getFullYear()} CommonSphere · Dashboard · each figure is dated where it appears, beside its source
+          </p>
+          {/* On the home page in words, as privacy laws and iubenda's guide ask. */}
+          <p className="text-[11px] font-sans" style={{ color: mutedText }}>
+            {[
+              ["Terms of Use", "terms"],
+              ["Privacy Policy", "privacy"],
+              ["Cookie Policy", "cookies"],
+            ].map(([label, id], i) => (
+              <span key={id}>
+                {i > 0 && " · "}
+                <Link to={`/dashboard/legal#${id}`} className="underline hover:opacity-80">
+                  {label}
+                </Link>
+              </span>
+            ))}
           </p>
           <SourceLink
             sources={[

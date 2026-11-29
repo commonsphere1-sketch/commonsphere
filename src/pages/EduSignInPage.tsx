@@ -18,7 +18,7 @@ import {
 } from "../lib/security";
 import { useAuth } from "../contexts/AuthContext";
 import { oauthProviders } from "../lib/supabase";
-import { AGE_PROBLEM, MIN_ACCOUNT_AGE } from "../lib/legal";
+import { AGE_PROBLEM, MIN_ACCOUNT_AGE, TERMS_PROBLEM } from "../lib/legal";
 
 const RATE_KEY_EDU_PAGE = "auth:edu:page";
 
@@ -40,6 +40,7 @@ export function EduSignInPage() {
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [ofAge, setOfAge] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -69,6 +70,10 @@ export function EduSignInPage() {
 
     if (!ofAge) {
       setError(AGE_PROBLEM);
+      return;
+    }
+    if (!agreed) {
+      setError(TERMS_PROBLEM);
       return;
     }
     if (!isConfigured) {
@@ -212,6 +217,20 @@ export function EduSignInPage() {
                   <input type="checkbox" checked={ofAge} onChange={(e) => setOfAge(e.target.checked)} className="mt-0.5 accent-emerald-500 cursor-pointer" />
                   <span>I am {MIN_ACCOUNT_AGE} or older.</span>
                 </label>
+                  <label className="flex items-start gap-2 mb-4 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-emerald-500 cursor-pointer" />
+                  <span>
+                    I agree to the{" "}
+                    <a href="/dashboard/legal#terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
+                      Terms of Use
+                    </a>{" "}
+                    and have read the{" "}
+                    <a href="/dashboard/legal#privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
+                      Privacy Policy
+                    </a>
+                    .
+                  </span>
+                </label>
                   <button
                     type="submit"
                     disabled={sending}
@@ -220,18 +239,6 @@ export function EduSignInPage() {
                     {sending ? "Sending…" : "Send Verification Link"} <ArrowRight size={14} />
                   </button>
                 </form>
-                <p className="text-slate-500 text-[11px] mt-5 text-center">
-                  By continuing you agree to our{" "}
-                  <a href="/dashboard/legal#terms" className="underline hover:text-slate-300">
-                    Terms
-                  </a>{" "}
-                  and{" "}
-                  <a href="/dashboard/legal#privacy" className="underline hover:text-slate-300">
-                    Privacy notice
-                  </a>
-                  .
-                </p>
-
                 {/* Only providers switched on for this deployment. The two
                     buttons that used to sit here did nothing. */}
                 {isConfigured && oauthProviders.some((p) => p === "google" || p === "azure") && (

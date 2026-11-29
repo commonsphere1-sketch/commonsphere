@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Eye, EyeSlash, Spinner, ArrowsIn, ArrowsOut, X } from "@phosphor-icons/react";
 import { useAuth, type AuthResult } from "../contexts/AuthContext";
 import { oauthProviders, type OAuthProvider } from "../lib/supabase";
-import { AGE_PROBLEM, MIN_ACCOUNT_AGE } from "../lib/legal";
+import { AGE_PROBLEM, MIN_ACCOUNT_AGE, TERMS_PROBLEM } from "../lib/legal";
 import {
   checkRateLimit,
   getRateLimitCooldown,
@@ -62,6 +62,7 @@ export function AuthModal({
   const [username, setUsername] = useState(prefill?.username ?? "");
   // Ticked by whoever is creating an account: an emailed link creates one too, for an address that has none.
   const [ofAge, setOfAge] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -130,6 +131,10 @@ export function AuthModal({
 
     if ((mode === "signup" || mode === "link") && !ofAge) {
       setError(AGE_PROBLEM);
+      return;
+    }
+    if ((mode === "signup" || mode === "link") && !agreed) {
+      setError(TERMS_PROBLEM);
       return;
     }
 
@@ -335,6 +340,22 @@ export function AuthModal({
                   <span>I am {MIN_ACCOUNT_AGE} or older.</span>
                 </label>
               )}
+              {(mode === "signup" || mode === "link") && (
+                <label className="flex items-start gap-2 text-xs font-sans text-foreground cursor-pointer">
+                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-foreground cursor-pointer" />
+                  <span>
+                    I agree to the{" "}
+                    <a href="/dashboard/legal#terms" target="_blank" rel="noopener noreferrer" className="underline">
+                      Terms of Use
+                    </a>{" "}
+                    and have read the{" "}
+                    <a href="/dashboard/legal#privacy" target="_blank" rel="noopener noreferrer" className="underline">
+                      Privacy Policy
+                    </a>
+                    .
+                  </span>
+                </label>
+              )}
 
               {error && (
                 <div className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
@@ -368,19 +389,6 @@ export function AuthModal({
                       : "Send sign-in link"}
               </button>
 
-              {mode === "signup" && (
-                <p className="text-[11px] text-muted-foreground font-sans leading-snug">
-                  By creating an account you agree to the{" "}
-                  <a href="/dashboard/legal#terms" className="underline hover:text-foreground">
-                    Terms
-                  </a>{" "}
-                  and the{" "}
-                  <a href="/dashboard/legal#privacy" className="underline hover:text-foreground">
-                    Privacy notice
-                  </a>
-                  .
-                </p>
-              )}
             </form>
           )}
 

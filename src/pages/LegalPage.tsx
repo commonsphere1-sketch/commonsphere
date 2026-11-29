@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { SiteMark } from "../components/SiteMark";
 import { MIN_ACCOUNT_AGE, MIN_BUYER_AGE, OPERATOR } from "../lib/legal";
 import {
+  Cookie,
   Scroll,
   ShieldCheck,
   Database,
@@ -16,7 +18,10 @@ import {
  * usual boilerplate: signed out, everything a person types stays in their own
  * browser; signed in, their profile, notes, pins and recordings are kept in
  * the site's Supabase project; what a reader's browser fetches from others is
- * listed under "What your browser fetches from others". Each claim here was
+ * listed under "Who else receives data". It holds the points iubenda's guides
+ * list for a site's terms, privacy policy and cookie policy (its pages 19482,
+ * 5720 and 43610, read 29 November 2026), in the site's own words, and what
+ * its scan of the site found. Each claim here was
  * checked against the source, so if the app gains another server, stored key
  * or analytics script this page has to be revisited. The terms are the
  * operator's own answers; nothing undecided is filled in.
@@ -53,33 +58,6 @@ const KNOWN_ISSUES = [
       "At least one inline source link is smaller than the 24×24 pixel minimum.",
   },
 ];
-
-/** The keys this app writes, so the privacy section can be specific. */
-const STORED_KEYS = [
-  ["cs-display-name", "The name shown in the header"],
-  ["cs-email", "The email on the profile screen"],
-  ["cs-username", "The chosen username"],
-  ["cs-profile-photo", "The avatar image, downscaled in the browser"],
-  ["cs-avatar-color", "The avatar colour, or the glass option"],
-  ["cs-theme", "Light or dark"],
-  ["cs-filters-open", "Whether the filter row is folded away"],
-  ["cs_pinned_countries", "Countries pinned to the dashboard strip"],
-  ["cs_pinned_states", "States pinned to the dashboard strip"],
-  ["cs_focus", "The country or state you follow on the dashboard"],
-  ["cs-notes", "Notes written while signed out"],
-  ["cs-followed-cities", "The cities and municipalities you follow with a star"],
-  ["cs-followed-names", "Their names, and the page each opens on"],
-  ["cs-live-refresh-v1", "The World Bank figures last fetched, so they need not be fetched on every visit"],
-  ["cs-watchlist", "Places watched while signed out, and their figures as last seen"],
-  ["cs-plan-interest", "A plan you registered interest in"],
-  ["cs.news", "The place, subject and days last chosen on the News page"],
-  ["cs.calendarArea", "The area last chosen in the calendar"],
-  ["cs-election-season", "Whether the election season view is on"],
-  ["cs-hide-…-button", "A floating button you have hidden"],
-  ["cs-followed-dock-open", "Whether the bar of saved places is open"],
-  ["cs_pins_synced_for", "Which account this browser last synced pins with"],
-  ["sb-…-auth-token", "Your sign-in session, while you are signed in"],
-] as const;
 
 function Section({
   id,
@@ -122,13 +100,42 @@ function H({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Words that lead a point. */
+function B({ children }: { children: React.ReactNode }) {
+  return <strong className="font-semibold text-foreground">{children}</strong>;
+}
+
+function A({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
+      {children}
+    </a>
+  );
+}
+
+/** Where to write to. */
+function Mail() {
+  return (
+    <a href={`mailto:${OPERATOR.email}`} className="underline hover:text-foreground">
+      {OPERATOR.email}
+    </a>
+  );
+}
+
 export function LegalPage() {
+  // A link to a part of this page from another (/dashboard/legal#privacy) opens on it: the page is drawn after the address is
+  // read, so the browser has nothing to scroll to by itself.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
   const sections = [
     { id: "terms", label: "Terms of Use" },
-    { id: "privacy", label: "Privacy & Your Data" },
+    { id: "privacy", label: "Privacy Policy" },
+    { id: "cookies", label: "Cookie Policy" },
+    { id: "gdpr", label: "Your Privacy Rights" },
     { id: "sources", label: "Data & Accuracy" },
     { id: "accessibility", label: "Accessibility" },
-    { id: "gdpr", label: "Your Rights (GDPR)" },
   ];
 
   return (
@@ -162,82 +169,87 @@ export function LegalPage() {
         </nav>
 
         <div className="flex flex-col gap-4">
-          {/* ── Terms ── */}
+          {/* ── Terms ── the points iubenda lists as the least a site's terms hold, in the site's own words */}
           <Section
             id="terms"
             icon={<Scroll size={18} weight="fill" />}
             title="Terms of Use"
           >
             <P>
-              CommonSphere presents public-interest data — economies, states,
-              countries, cities, policy, conflict and environmental indicators —
-              for research and reference. Using the site means accepting the
-              terms on this page.
+              CommonSphere presents public-interest data (economies, states, countries, cities, policy, conflict and environmental indicators) for research and reference. Using the site means accepting these terms. To create an account you tick a box saying that you agree to them.
             </P>
 
             <H>Who runs the site</H>
             <P>
-              CommonSphere is run by {OPERATOR.name}, in {OPERATOR.place}. Contact:{" "}
-              <a href={`mailto:${OPERATOR.email}`} className="underline hover:text-foreground">
-                {OPERATOR.email}
-              </a>
-              .
+              CommonSphere is run by {OPERATOR.name}, in {OPERATOR.place}. Contact: <Mail />.
+            </P>
+
+            <H>The service</H>
+            <P>
+              The site is free to read, and is delivered online only: nothing is shipped. It is open to readers anywhere. It may change, be interrupted for maintenance or by a fault, or come to an end; no particular availability is promised.
             </P>
 
             <H>What you may do</H>
             <P>
-              Read, search, compare and export the data for personal, academic,
-              journalistic or professional research, including commercial
-              research. Exported CSVs are yours to keep and cite. Where a figure
-              carries a source, cite that source rather than this site, since
-              the underlying publishers set their own licences.
+              Read, search, compare and export the data for personal, academic, journalistic or professional research, including commercial research. Exported CSVs are yours to keep and cite. Where a figure carries a source, cite that source rather than this site, since the underlying publishers set their own licences.
             </P>
 
             <H>What you may not do</H>
             <P>
-              Do not present the site's figures as your own original
-              measurements, scrape it in a way that degrades it for others, or
-              re-publish it as a competing mirror. Do not use it to make
-              decisions that require verified, current data — see the accuracy
-              section below.
+              Do not present the site's figures as your own original measurements, collect pages from it in a way that degrades it for others, re-publish it as a competing mirror, try to get into another person's account, interfere with how the site works, or use it for anything unlawful.
+            </P>
+
+            <H>Using the figures safely</H>
+            <P>
+              Do not rely on the site alone for a decision that needs verified, current data, or one with legal, financial, medical or safety consequences: check the figure with its primary publisher. Travel advice, hazards and health notices shown here are copies of what an agency published, and may have changed since.
+            </P>
+
+            <H>Whose the content is</H>
+            <P>
+              The figures belong to their publishers, or are in the public domain, as each panel's sources say, and nothing here gives you rights in a publisher's data beyond the publisher's own licence. The site's own writing, design, code and logo belong to its operator; beyond what these terms allow, no right in them is given. If something on the site infringes your rights, write to <Mail /> saying what it is and where.
             </P>
 
             <H>Accounts</H>
             <P>
-              Anyone may read the site without an account. You must be {MIN_ACCOUNT_AGE} or older to have one. Give an email address that is yours and keep your password and sign-in links to yourself. Do not try to get into another person's account or interfere with how the site works. You can delete your account at any time in Settings. An account that breaks these terms may be suspended or closed; notice is given first, by email to the account's address.
+              Anyone may read the site without an account. You must be {MIN_ACCOUNT_AGE} or older to have one. Give an email address that is yours and keep your password and sign-in links to yourself. You can end your account at any time in Settings, which deletes it. An account that breaks these terms may be suspended or closed; notice is given first, by email to the account's address.
             </P>
 
             <H>What you add</H>
             <P>
-              Notes, links, recordings, images and profile details you add stay yours. You allow the site to store them and show them back to you, so that your account works, and for nothing else. Do not add anything unlawful, or anything you have no right to store.
+              Notes, links, recordings, images and profile details you add stay yours, and you are responsible for them. You allow the site to store them and show them back to you, so that your account works, and for nothing else. Do not add anything unlawful, or anything you have no right to store.
             </P>
 
-            <H>Paid memberships</H>
+            <H>Other sites</H>
             <P>
-              Billing is not open. No membership can be bought today, and choosing a plan charges nothing. The plans and prices on the Membership page show what is intended; a feature marked as planned is not a promise that it will be built, or by when. You must be {MIN_BUYER_AGE} or older to buy a membership. How one renews, is cancelled and is refunded, and how tax is added, will be set out here before anything can be bought, and the price and billing period will be shown before anyone pays.
+              The site links to other sites, and news headlines link to the outlet that published them. They are not under the site's control, and their own terms apply.
             </P>
 
-            <H>Where the figures come from</H>
+            <H>Paid memberships, payment and refunds</H>
             <P>
-              The figures belong to their publishers, or are in the public domain, as each panel's sources say. Nothing here gives you rights in a publisher's data beyond the publisher's own licence.
+              Billing is not open. No membership can be bought today, no method of payment is accepted, and choosing a plan charges nothing, so there is nothing to refund. The plans and prices on the Membership page show what is intended; a feature marked as planned is not a promise that it will be built, or by when. You must be {MIN_BUYER_AGE} or older to buy a membership.
+            </P>
+            <P>
+              Before anything can be bought, these terms will say how a membership renews, is cancelled and is refunded, how it is paid for and how tax is added, and the price and billing period will be shown before anyone pays. They will also say how the right to withdraw from a purchase applies, which consumers in the EU and the UK generally have for 14 days.
             </P>
 
             <H>No warranty</H>
             <P>
-              The site is provided as-is. Figures are gathered from public
-              sources and curated datasets, and may be out of date, incomplete
-              or wrong. Nothing here is legal, financial, medical or investment
-              advice. To the extent the law allows, CommonSphere accepts no
-              liability for decisions taken on the basis of what it shows.
+              The site is provided as-is and as available. Figures are gathered from public sources and curated datasets, and may be out of date, incomplete or wrong. To the extent the law allows, no warranty is given, express or implied, including of merchantability, of fitness for a particular purpose, of accuracy and of non-infringement. Nothing here is legal, financial, medical or investment advice.
             </P>
 
+            <H>Liability</H>
             <P>
-              Nothing in these terms limits a liability or a consumer right that the law does not allow to be limited.
+              To the extent the law allows, CommonSphere and its operator are not liable for decisions taken on the basis of what the site shows, for indirect or consequential loss, or for loss of data or profit. Nothing in these terms limits a liability or a consumer right that the law does not allow to be limited.
             </P>
 
-            <H>Law</H>
+            <H>Law and courts</H>
             <P>
-              These terms are governed by the law of the State of Maryland, United States, and disputes go to Maryland's courts. A consumer elsewhere keeps any protection their own law gives them that cannot be waived.
+              These terms are governed by the law of the State of Maryland, United States, and disputes go to Maryland's courts. A consumer elsewhere keeps any protection, and any right to go to their own courts, that their law gives them and that cannot be waived.
+            </P>
+
+            <H>General</H>
+            <P>
+              If one part of these terms cannot be enforced, the rest stands. Not enforcing a part is not giving it up. The parts on whose the content is, warranty, liability and law still apply after an account ends.
             </P>
 
             <H>Changes</H>
@@ -246,144 +258,177 @@ export function LegalPage() {
             </P>
           </Section>
 
-          {/* ── Privacy ── */}
+          {/* ── Privacy ── what iubenda lists as the least a privacy policy tells people, each point checked against the build.
+              The list of stored keys, name by name, stood here and was taken off, as asked: the Cookie Policy says what they are. */}
           <Section
             id="privacy"
             icon={<ShieldCheck size={18} weight="fill" />}
-            title="Privacy &amp; Your Data"
+            title="Privacy Policy"
           >
             <P>
-              This section describes what this build actually does, rather than
-              reserving rights it does not exercise.
+              This policy describes what the site actually does, rather than reserving rights it does not exercise.
+            </P>
+
+            <H>The owner and data controller</H>
+            <P>
+              {OPERATOR.name}, {OPERATOR.place}. For any privacy question or request, write to <Mail />.
             </P>
 
             <H>Without an account, nothing you type leaves your browser</H>
             <P>
-              You can use all of CommonSphere without signing in. Then nothing
-              you type — a note, a display name, an email, a search — is sent
-              to us: it is kept in your own browser, on the device you are
-              using, and clearing your browser data removes it permanently.
+              You can use all of CommonSphere without signing in. Then nothing you type (a note, a display name, an email, a search) is sent to us: it is kept in your own browser, on the device you are using, and clearing your browser data removes it permanently.
             </P>
 
-            <H>With an account, we keep what you save</H>
+            <H>What data is collected, why, and for how long</H>
             <P>
-              If you create an account, we store what you give us so it can
-              follow you between devices: your email address and a password
-              (held only as a one-way hash by our authentication service),
-              your display name, username and avatar colour, a profile photo
-              if you upload one, your notes and the links attached to them,
-              voice recordings you attach to notes, the countries and states
-              you pin or watch (with the figures as you last saw them, which
-              is how alerts are worked out), and whether you want an email
-              digest. Searches, pages visited and data you look at are not
-              recorded.
+              <B>From every reader:</B> the IP address, and the technical details a browser sends with any request, such as its type and what it asks for. They reach the services listed below, which need them to deliver the pages and keep them secure (a legitimate interest). The site keeps no record of them itself; each service keeps its logs as its own policy says.
             </P>
             <P>
-              This is held in a Supabase project (Supabase, Inc. provides the
-              database, file storage and sign-in service). Every table and
-              file is locked to its owner: the database itself refuses to show
-              one account's data to any other, and voice recordings are
-              private files that only their owner can open. A profile photo is
-              the exception — like a profile picture on most sites, anyone who
-              has its link can view it.
+              <B>To have an account, you must give:</B> an email address and, unless you sign in by an emailed link, a password, which is held only as a one-way hash by the sign-in service. Without them an account cannot be made. They are used to give you the account you asked for (performance of a contract), and kept until you delete it.
+            </P>
+            <P>
+              <B>With an account, if you choose to add them:</B> a display name, username, avatar colour and profile photo; your notes and the links attached to them; voice recordings you attach to notes, made only when you press record and allow the microphone; the countries and states you pin or watch, with the figures as you last saw them, which is how alerts are worked out; and whether you want an email digest. They are used to show them back to you on your devices (performance of a contract), and kept until you delete them or the account.
+            </P>
+            <P>
+              <B>When you sign in:</B> the sign-in service keeps technical records to run and protect sessions, such as the time of your last sign-in and the IP address it came from.
+            </P>
+            <P>
+              <B>If you write to us:</B> your address and message, to answer you.
+            </P>
+            <P>
+              All of it comes from you or from your browser; none is bought or gathered elsewhere. Searches, pages visited and data you look at are not recorded by the site. Every table and file of an account is locked to its owner: the database itself refuses to show one account's data to any other. A profile photo is the exception: anyone who has its link can view it. Images you attach to a note are never uploaded.
             </P>
 
-            <H>What your browser keeps</H>
+            <H>What is not done with it</H>
             <P>
-              These are the keys this site writes to your browser's
-              localStorage. None of them is a tracking identifier.
-            </P>
-            <div className="rounded-xl border border-border overflow-hidden mt-1">
-              {STORED_KEYS.map(([key, what], i) => (
-                <div
-                  key={key}
-                  className={`flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 ${
-                    i % 2 ? "bg-muted/30" : ""
-                  }`}
-                >
-                  <code className="text-[11px] font-mono text-foreground">
-                    {key}
-                  </code>
-                  <span className="text-[11px] font-sans text-muted-foreground">
-                    {what}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <P>
-              Images you attach to a note are kept in your browser too, in its IndexedDB storage (cs-note-images), signed in or not: they are not uploaded, and do not follow you to another device.
+              Personal data is not sold, not shared for advertising, and not used for targeted advertising, marketing, profiling or automated decisions. There is no analytics script, advertising network, tag manager or tracking pixel.
             </P>
 
-            <H>Profile photos</H>
+            <H>Who else receives data</H>
             <P>
-              A photo is resized to 256 pixels in your browser first. Signed
-              out, it is kept in localStorage and never uploaded. Signed in,
-              it is uploaded to your account's own folder, replacing any
-              earlier one.
+              These services see your IP address and the request itself, when your browser fetches something from them. Each name links to its own policy, where one could be confirmed.
+            </P>
+            <ul className="flex flex-col gap-1.5 list-disc pl-5 text-[13px] font-sans leading-relaxed text-muted-foreground">
+              <li>
+                <A href="https://vercel.com/legal/privacy-notice">Vercel</A> hosts the site.
+              </li>
+              <li>
+                <A href="https://supabase.com/privacy">Supabase</A> provides the database, file storage, sign-in and the emails that confirm an address, reset a password or sign you in. It holds account data on our behalf. News and the latest figures are read from it by every reader's browser; a request for news can name the place whose page is open, and goes with your session if you are signed in. It is reached through <A href="https://www.cloudflare.com/privacypolicy/">Cloudflare</A>, which checks that requests are not from bots.
+              </li>
+              <li>
+                The <A href="https://www.worldbank.org/ext/en/legal/world-bank-group-privacy-notice">World Bank</A>, for indicators: the request names the indicator wanted.
+              </li>
+              <li>
+                <A href="https://flagpedia.net/privacy-policy">Flagpedia</A> (flagcdn.com), for flags.
+              </li>
+              <li>
+                <A href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia</A>, for images from Commons, and for a place's history and who holds an office, from Wikipedia and Wikidata, when a window that shows them is opened.
+              </li>
+              <li>
+                <A href="https://policies.google.com/privacy">Google</A>, for the typefaces, and for an embedded map when the Map tab of a place's window is opened.
+              </li>
+              <li>
+                USAspending.gov, of the <A href="https://home.treasury.gov/subfooter/privacy-policy">US Treasury</A>, for federal spending, when the window of a US state or county that shows it is opened.
+              </li>
+              <li>The Global Disaster Alert and Coordination System (gdacs.org), for a disaster's map, when its entry is opened.</li>
+            </ul>
+            <P>
+              If you choose to sign in with another provider, such as Google, that provider shares your name and email with us under its own policy. Data is otherwise passed on only where the law requires it.
             </P>
 
-            <H>No analytics, no advertising, no third-party tracking</H>
+            <H>Where it is processed</H>
             <P>
-              There is no analytics script, no advertising network, no tag
-              manager and no tracking pixel. No cookies are set for tracking.
+              Account data is stored in the region chosen for the site's Supabase project. The services above work from the United States and other countries, so data may leave the European Economic Area, the United Kingdom or Switzerland.
             </P>
 
-            <H>What your browser fetches from others</H>
+            <H>Security</H>
             <P>
-              The site is hosted by Vercel Inc., and its news headlines and latest figures are read from its database at Supabase, by every reader's browser, with an account or without. A request for news can name the place whose page is open. If you are signed in, it goes with your session. As with any web request, both see your IP address.
-            </P>
-            <P>
-              To keep indicators current, the site calls the World Bank's public
-              API (api.worldbank.org) from your browser. That request carries no
-              account details and no identifier — only the indicator being
-              fetched. As with any web request, the World Bank will see your IP
-              address, as its own privacy policy describes.
-            </P>
-            <P>
-              The same is true of the other things your browser fetches from
-              outside this site, none of which is sent anything about you beyond
-              the request itself: flag images from flagcdn.com and Wikimedia
-              Commons; a place's history, and the record of who holds an office,
-              from Wikipedia and Wikidata when a window that shows them is opened;
-              the typefaces from Google Fonts; federal spending from USAspending.gov,
-              when the window of a US state or county that shows it is opened; a
-              disaster's map from the Global Disaster Alert and Coordination System
-              when its entry is opened; and an embedded Google
-              map when the Map tab of a city's or a town's window is opened. Each
-              of them will see your IP address, as its own privacy policy describes.
+              Connections are encrypted, passwords are stored only as a hash that nobody at CommonSphere can read, and recordings are private files that only their owner can open. If a breach affects your personal data, you are told of it as the law requires.
             </P>
 
-            <H>Signing in</H>
+            <H>Do Not Track and Global Privacy Control</H>
             <P>
-              Sign-in is handled by Supabase Auth. Your password goes straight
-              to it over an encrypted connection and is stored only as a hash;
-              nobody at CommonSphere can read it. Emails for confirming an
-              address, resetting a password or signing in with a link are sent
-              by the same service. If you choose to sign in with another
-              provider, such as Google, that provider shares your name and
-              email with us under its own privacy policy.
+              The site does not track anyone, and sells and shares nothing, so it behaves the same whether or not your browser sends these signals.
             </P>
 
             <H>Children</H>
             <P>
-              The site is not directed at children and asks for no information
-              about them. An account is for people aged {MIN_ACCOUNT_AGE} or over, and the forms
-              that create one ask you to confirm it. An account found to belong to
-              someone younger is deleted; if you know of one, write to{" "}
-              <a href={`mailto:${OPERATOR.email}`} className="underline hover:text-foreground">
-                {OPERATOR.email}
-              </a>
-              .
+              The site is not directed at children and asks for no information about them. An account is for people aged {MIN_ACCOUNT_AGE} or over, and the forms that create one ask you to confirm it. An account found to belong to someone younger is deleted; if you know of one, write to <Mail />.
             </P>
 
-            <H>Your control</H>
+            <H>Changing or deleting your data</H>
             <P>
-              Settings shows and edits everything in your profile, and lets
-              you download a copy of your account's data or delete the
-              account. Deleting it removes your profile, photo, notes, links,
-              recordings, pins and watch list at once. What is kept in your browser you
-              erase by clearing site data.
+              Settings shows and edits everything in your profile, downloads your profile, notes, links, pins and watch list as a file, and deletes the account, which removes your profile, photo, notes, links, recordings, pins and watch list at once. What is kept in your browser you erase by clearing the site's data. For a copy of a photo or a recording, or for anything else, write to <Mail />.
+            </P>
+
+            <H>Changes to this policy</H>
+            <P>
+              A change is announced on the site, and the effective date above moves.
+            </P>
+          </Section>
+
+          {/* ── Cookies ── */}
+          <Section
+            id="cookies"
+            icon={<Cookie size={18} weight="fill" />}
+            title="Cookie Policy"
+          >
+            <P>
+              The site sets no cookies of its own, and uses none to track you.
+            </P>
+
+            <H>What your browser keeps for the site</H>
+            <P>
+              In its local storage: your choices, such as light or dark, the filters and areas last chosen and the buttons you have hidden; what you save while signed out, such as notes, places pinned, followed or watched, and your profile; the figures last fetched; and, while you are signed in, your session. Images attached to a note are kept in its IndexedDB storage. The sign-in software also writes and removes a test entry, to see whether storage works. All of it is needed for what you asked the site to do, stays on your device, and is erased by clearing the site's data.
+            </P>
+
+            <H>Cookies of other services</H>
+            <P>
+              Some of the services the site fetches from answer with a cookie of their own. The site does not read them. It asks for data without cookies, so a browser does not keep one that comes with an answer of that kind; one that comes with an image may be kept, if your settings allow it. Those seen when this was checked, on 29 November 2026: with data, <B>__cf_bm</B>, of <A href="https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/">Cloudflare</A>, from Supabase and the World Bank, which tells people from bots and ends after 30 minutes without use, <B>_cfuvid</B>, from the World Bank, for the session, <B>WMF-Last-Access</B>, from Wikipedia and Wikidata, and USAspending.gov's own; with images, <B>WMF-Uniq</B>, an identifier that <A href="https://foundation.wikimedia.org/wiki/Policy:Cookie_statement">Wikimedia</A> gives a browser, for up to a year. An embedded Google map may set Google's own.
+            </P>
+
+            <H>Refusing them</H>
+            <P>
+              Your browser's settings can block or delete cookies and stored data. Blocking the cookies of other sites does not stop this one from working; blocking storage means that your choices are not remembered, and that you cannot stay signed in.
+            </P>
+          </Section>
+
+          {/* ── Rights ── for the laws the operator's iubenda policy is set to: the GDPR, Switzerland, Brazil and the US states */}
+          <Section
+            id="gdpr"
+            icon={<Database size={18} weight="fill" />}
+            title="Your Privacy Rights"
+          >
+            <P>
+              Wherever you live, you can use Settings to see, correct, download and delete your account's data. The rights below come from the law where you are, where that law applies.
+            </P>
+
+            <H>How to make a request</H>
+            <P>
+              Write to <Mail /> from your account's address, so that we know it is you. It is free, and you are not treated differently for asking. You are answered within the time your law sets: one month under the GDPR, 45 days under the US state laws, 15 days under Brazil's.
+            </P>
+
+            <H>European Economic Area and United Kingdom (GDPR)</H>
+            <P>
+              You may ask for access to your data, for it to be corrected or erased, for its use to be restricted, and for a copy to take elsewhere. You may object to its use where that rests on a legitimate interest, and withdraw a consent you have given, such as the microphone's. No decision about you is made by automated means. You may complain to your data protection authority. The purposes, legal bases and periods are in the Privacy Policy above.
+            </P>
+
+            <H>Switzerland</H>
+            <P>
+              You may ask for access to your data, for it to be corrected or deleted, for a copy to take elsewhere, and object to its use, under the Federal Act on Data Protection, and complain to the Federal Data Protection and Information Commissioner.
+            </P>
+
+            <H>Brazil (LGPD)</H>
+            <P>
+              You may ask whether your data is processed, for access to it, for it to be corrected, made anonymous, blocked or deleted, for a copy to take elsewhere, and with whom it is shared; object to its use; withdraw a consent; and complain to the national authority, the ANPD.
+            </P>
+
+            <H>United States</H>
+            <P>
+              Notice at collection: the categories collected are identifiers (an IP address, and with an account an email address and username), internet activity (the technical details of requests), and, only if you add them, a photo and voice recordings. They are used, kept and received as the Privacy Policy above says. None is sold or shared for cross-context behavioural advertising, so there is nothing to opt out of.
+            </P>
+            <P>
+              Where your state's law gives them, Maryland's and California's among them, you have the right to know and access your data, to correct it, to delete it, to have a copy, to opt out of its sale, sharing, use for targeted advertising or profiling (none of which happens here), and not to be treated worse for using these rights. You may act through an authorised agent. If a request is refused, you may appeal by replying to the answer, and complain to your state's attorney general; in Maryland, to its Consumer Protection Division.
             </P>
           </Section>
 
@@ -516,87 +561,6 @@ export function LegalPage() {
               high zoom, that is a defect worth reporting — including the page
               and the assistive technology in use. Reports about accessibility
               are treated as bugs, not requests.
-            </P>
-          </Section>
-
-          {/* ── GDPR ── */}
-          <Section
-            id="gdpr"
-            icon={<Database size={18} weight="fill" />}
-            title="Your Rights (GDPR)"
-          >
-            <P>
-              Where the General Data Protection Regulation applies, these are
-              the rights it gives you and how they work here.
-            </P>
-
-            <H>What personal data is processed</H>
-            <P>
-              Without an account: only the IP address that comes with each web
-              request, which the hosts listed above see — what you enter stays in
-              your browser. With an account: your email address, password hash,
-              display name, username, avatar colour and photo, notes, note
-              links, voice recordings, pins, watch list and email-digest
-              choice, plus the technical records the
-              sign-in service keeps to run sessions (such as the time of your
-              last sign-in and the IP address a session came from).
-            </P>
-
-            <H>Legal basis</H>
-            <P>
-              Account data is processed to provide the account you asked for
-              (performance of a contract), and you can end that at any time
-              by deleting the account. Preferences such as theme are strictly
-              necessary for the interface you requested. No processing is
-              carried out for marketing, profiling or automated
-              decision-making — none of those happen here.
-            </P>
-
-            <H>Who else is involved</H>
-            <P>
-              Supabase processes account data on our behalf, as the provider
-              of the database, file storage, sign-in and email service. The
-              Vercel hosts the site. The World Bank, and the others listed under
-              "What your browser fetches from others", receive your IP address
-              when your browser fetches from them, as any web request implies.
-              If you sign in through another provider, it handles that step
-              under its own privacy notice.
-            </P>
-
-            <H>Retention</H>
-            <P>
-              Account data is kept until you delete it or the account.
-              Deleting a note removes it and its recording; deleting the
-              account removes everything tied to it. Data kept in your
-              browser stays there until you clear it.
-            </P>
-
-            <H>Your rights</H>
-            <P>
-              You have the right to access your data, correct it, erase it,
-              restrict or object to its processing, and to data portability.
-              You can exercise most of these yourself: Settings shows and
-              edits your profile, downloads a copy of your account's data as a
-              file, and deletes the account; clearing site data in your
-              browser erases what is kept there. You also have the right to
-              lodge a complaint with your national supervisory authority.
-            </P>
-
-            <H>Transfers outside the EEA</H>
-            <P>
-              Account data is stored in the region chosen for the site's
-              Supabase project, which may be outside the EEA. Requests to the
-              World Bank's API reach servers outside the EEA and carry your IP
-              address.
-            </P>
-
-            <H>The data controller</H>
-            <P>
-              {OPERATOR.name}, {OPERATOR.place}. For any privacy request, write to{" "}
-              <a href={`mailto:${OPERATOR.email}`} className="underline hover:text-foreground">
-                {OPERATOR.email}
-              </a>
-              .
             </P>
           </Section>
 
