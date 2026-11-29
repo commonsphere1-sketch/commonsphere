@@ -6,14 +6,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { sanitizeText, validateEmail, LIMITS } from "@/lib/security";
 import { countriesData } from "@/data/countriesData";
 import { usStatesData } from "@/data/statesData";
-import { citiesData } from "@/data/citiesData";
-import { economiesData } from "@/data/economiesData";
-import { ROYAL_FAMILIES } from "@/data/royalFamiliesData";
-import { CITY_FIGURES_SOURCE } from "@/data/cityFigures";
-import { PLACES_TOTAL } from "@/data/placesIndex";
-import { RESOURCES } from "@/data/resourceList";
-import { ALLIANCES } from "@/data/alliances";
-import { ChartTitle } from "../components/ModalCharts";
 import {
   CheckCircle,
   Star,
@@ -31,11 +23,8 @@ import {
   Seal,
   Globe,
   MapTrifold,
-  ChartBar,
   ChartLineUp,
-  Buildings,
   Newspaper,
-  Flag,
   UserCircle,
   BookOpen,
   Cpu,
@@ -44,7 +33,6 @@ import {
   MagnifyingGlass,
   Briefcase,
   TreeStructure,
-  Scales,
 } from "@phosphor-icons/react";
 import { figureText } from "../components/FigureText";
 
@@ -58,15 +46,7 @@ import { figureText } from "../components/FigureText";
 const COUNTS = {
   countries: countriesData.length,
   states: usStatesData.length,
-  cities: citiesData.length,
-  economies: economiesData.length,
-  royals: ROYAL_FAMILIES.length,
   ranked: countriesData.length + usStatesData.length,
-  /** The cities the United Nations counts, each with a window; and the towns and villages GeoNames lists. */
-  unCities: CITY_FIGURES_SOURCE.cities,
-  places: PLACES_TOTAL,
-  resources: RESOURCES.length,
-  alliances: ALLIANCES.length,
 };
 
 type PlanId = "free" | "supporter" | "professional" | "team";
@@ -195,26 +175,6 @@ const PLANS: {
     ],
   },
 ];
-
-// ─── What the site offers (shown below the plans) ────────────────────────────
-
-/** Every page in the side menu that holds figures, with what is on it, its counts read from the data; each tile opens its page. */
-const FEATURE_GRID = [
-  { icon: Globe, label: "Worldview", desc: "The world, and any country, state, county or city, picked on a map", to: "/dashboard/worldview", color: "#0ea5e9" },
-  { icon: Flag, label: "Countries", desc: `${COUNTS.countries} countries and territories: figures, politics, law and history`, to: "/dashboard/countries", color: "#3b82f6" },
-  { icon: Buildings, label: "US States", desc: `All ${COUNTS.states}, with their counties`, to: "/dashboard/states", color: "#b31942" },
-  { icon: TreeStructure, label: "Municipalities", desc: "Countries' states, provinces and regions, and US counties", to: "/dashboard/subnations", color: "#14b8a6" },
-  { icon: MapTrifold, label: "Cities", desc: `${COUNTS.unCities.toLocaleString("en-US")} cities the UN counts, and ${COUNTS.places.toLocaleString("en-US")} towns and villages`, to: "/dashboard/cities", color: "#f97316" },
-  { icon: ChartLineUp, label: "Economies", desc: `${COUNTS.economies} economies, ${COUNTS.resources} commodities and a currency converter`, to: "/dashboard/economies", color: "#22c55e" },
-  { icon: UserCircle, label: "World Leaders", desc: `Leaders, ${COUNTS.royals} royal families and ${COUNTS.alliances} alliances, blocs and agencies`, to: "/dashboard/world-leaders", color: "#a855f7" },
-  { icon: CheckCircle, label: "Polls & Elections", desc: "Each country's elections, governments and regimes on a timeline", to: "/dashboard/elections", color: "#ef4444" },
-  { icon: Scales, label: "Policy", desc: "Policy by area, for countries and US states, and a calculator", to: "/dashboard/policy", color: "#eab308" },
-  { icon: ChartBar, label: "Compare", desc: `${COUNTS.ranked} countries and US states, ranked and set side by side`, to: "/dashboard/rankings", color: "#6366f1" },
-  { icon: Newspaper, label: "News", desc: "Outlets' headlines, by place, subject and event", to: "/dashboard/news", color: "#2563eb" },
-  { icon: MagnifyingGlass, label: "World Maps", desc: "The G7, the Global North and South, ports, resources and more", to: "/dashboard/maps", color: "#059669" },
-  { icon: PencilLine, label: "My Notes", desc: "Your notes, with links, images and recordings", to: "/dashboard/notes", color: "#64748b" },
-];
-
 
 // ─── Comparison table rows ────────────────────────────────────────────────────
 
@@ -763,30 +723,7 @@ export function MembershipsPage() {
               )}
             </div>
 
-            {/* What the site offers: every page that holds figures, each tile opening it, lit in its colour when pointed at. */}
-            <div className="modal-tile rounded-2xl p-5">
-              <ChartTitle className="!mb-3">What the site offers, on every plan</ChartTitle>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {FEATURE_GRID.map(({ icon: Icon, label, desc, to, color }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => navigate(to)}
-                    className="cs-glow-card modal-tile rounded-xl p-3 flex items-start gap-3 text-left cursor-pointer transition-all duration-200 hover:scale-[1.01]"
-                    style={{ "--glow": color } as React.CSSProperties}
-                  >
-                    <span className="w-8 h-8 rounded-lg bg-muted/60 flex items-center justify-center shrink-0">
-                      <Icon size={15} weight="fill" style={{ color }} aria-hidden />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-semibold font-sans text-foreground">{label}</span>
-                      <span className="block text-[11px] font-sans text-muted-foreground leading-snug">{desc}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
+            {/* What the site offers, a tile for each page, stood here and was taken off, as asked. */}
             {/* Where to next */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button type="button" onClick={() => setTab("compare")} className={`${PILL_LINE} inline-flex items-center gap-2`}>
