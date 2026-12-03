@@ -41,6 +41,7 @@ import { geoAzimuthalEqualArea, geoCentroid, geoMercator, geoPath } from "d3-geo
 import type { PlaceRow, PlacesFile } from "../data/placesIndex";
 import { outlineParts, type Outline } from "../lib/outlines";
 import { MapLabels, placeLabels, type LabelCandidate } from "./MapLabels";
+import { FloatingTip } from "./FloatingTip";
 
 const W = 640;
 const H = 260;
@@ -498,22 +499,19 @@ export function OutlineMap({
           </button>
         </div>
       )}
-      {/* Its name, and what it belongs to: above the dot, turned to the side that keeps it on the map. */}
+      {/* Its name, and what it belongs to: above the dot, turned to the side that keeps it on the map. Drawn on the page
+          itself (FloatingTip), so that it is frosted in a place's window too, in the dark theme as in the light, as asked. */}
       {tip && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1 && (
-        <div
-          role="status"
-          className="absolute z-10 pointer-events-none modal-glass border rounded-lg px-2.5 py-1.5 shadow-lg max-w-[16rem]"
-          style={{
-            left: `${100 * fx}%`,
-            top: `${100 * fy}%`,
-            transform: `translate(${fx < 0.25 ? "0%" : fx > 0.75 ? "-100%" : "-50%"}, ${fy < 0.3 ? "14px" : "calc(-100% - 12px)"})`,
-          }}
+        <FloatingTip
+          left={`${100 * fx}%`}
+          top={`${100 * fy}%`}
+          shift={`translate(${fx < 0.25 ? "0%" : fx > 0.75 ? "-100%" : "-50%"}, ${fy < 0.3 ? "14px" : "calc(-100% - 12px)"})`}
+          className="modal-glass border rounded-lg px-2.5 py-1.5 shadow-lg max-w-[16rem]"
         >
           <p className="text-[12px] font-bold font-sans text-foreground leading-tight">{tip.name}</p>
           {"figure" in tip && tip.figure && <p className="text-[11px] font-sans text-foreground leading-snug mt-0.5 tabular-nums">{tip.figure}</p>}
           {tip.sub && <p className="text-[10px] font-sans text-muted-foreground leading-snug mt-0.5">{tip.sub}</p>}
-
-        </div>
+        </FloatingTip>
       )}
     </div>
   );
