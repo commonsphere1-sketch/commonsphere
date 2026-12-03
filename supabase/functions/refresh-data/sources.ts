@@ -200,7 +200,8 @@ async function sparql(query: string): Promise<Binding[]> {
 
 /**
  * The current governor of each state, with build-states.cjs's checks: a
- * position held with a start date and no end date, a living holder, and
+ * position held with a start date and no end date that has passed, a living
+ * holder, and
  * exactly one per state - a state with none or two (as in a handover being
  * edited) is left out, and the site keeps the governor it was built with. A
  * start date in the future (a governor-elect) is not current yet.
@@ -209,7 +210,7 @@ export async function governors(): Promise<FigureRow[]> {
   const rows = await sparql(`SELECT ?stateLabel ?govLabel ?start (GROUP_CONCAT(DISTINCT ?partyLabel;separator="|") AS ?parties) WHERE {
     ?state wdt:P31 wd:Q35657 ; wdt:P1313 ?office .
     ?gov p:P39 ?st . ?st ps:P39 ?office ; pq:P580 ?start .
-    FILTER NOT EXISTS { ?st pq:P582 ?end }
+    FILTER NOT EXISTS { ?st pq:P582 ?end . FILTER(?end <= NOW()) }
     FILTER NOT EXISTS { ?gov wdt:P570 ?died }
     FILTER(YEAR(?start) >= 2010)
     OPTIONAL { ?gov p:P102 ?ps . ?ps ps:P102 ?party . FILTER NOT EXISTS { ?ps pq:P582 ?pend }
