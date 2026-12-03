@@ -67,6 +67,7 @@ import { has } from "@/lib/na";
 import { SeeAlso } from "../components/SeeAlso";
 import { StateOutline } from "../components/PlaceOutlines";
 import { PlaceTopics } from "../components/PlaceTopics";
+import { PlaceEvents } from "../components/PlaceEvents";
 import { AgainstAverage } from "../components/AgainstAverage";
 import { STATE_PEERS, stateAverageRows } from "../lib/placeAverages";
 
@@ -6298,6 +6299,8 @@ function StateModal({
                   <FederalMoney scope={{ kind: "state", abbr: state.abbreviation, name: state.name }} />
                 </Suspense>
               </div>
+              {/* What official bodies have published about it lately, then what outlets are reporting about it. */}
+              <PlaceEvents tag={`s:${state.id}`} name={state.name} className="mt-4" />
               <PlaceTopics tag={`s:${state.id}`} name={state.name} className="mt-4" />
             </>
           )}

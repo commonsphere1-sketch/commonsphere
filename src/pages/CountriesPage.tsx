@@ -15,6 +15,7 @@ import { BASES_ABROAD, BASES_DISPUTED, BASES_HOSTED, BASES_IN_DISPUTED, MILITARY
 import { JUSTICE_OUTCOMES, JUSTICE_SOURCES, type OffenceKind } from "../data/justice";
 import { semanticColor } from "../lib/semanticColors";
 import { PlaceTopics } from "../components/PlaceTopics";
+import { PlaceEvents } from "../components/PlaceEvents";
 import { figureText } from "../components/FigureText";
 
 /* Every country's parties and chambers: loaded when a Politics tab opens, not with the page. */
@@ -938,6 +939,8 @@ function CountryModal({
               <PoliticalClimate code={country.code} country={country.name} className="mb-5" />
               <PoliticalParties code={country.code} name={country.name} className="" />
               <SovereigntyReport country={country} />
+              {/* What official bodies have published about it lately, then what outlets are reporting about it. */}
+              <PlaceEvents tag={`c:${country.code}`} name={country.name} className="mt-4" />
               <PlaceTopics tag={`c:${country.code}`} name={country.name} className="mt-4" />
             </Suspense>
           )}

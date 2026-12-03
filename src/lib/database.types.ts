@@ -269,6 +269,45 @@ export type Database = {
         }
         Relationships: []
       }
+      place_events: {
+        Row: {
+          fetched_at: string
+          happened_at: string
+          id: string
+          kind: string
+          level: string | null
+          places: string[]
+          source: string
+          source_url: string
+          summary: string | null
+          title: string
+        }
+        Insert: {
+          fetched_at?: string
+          happened_at: string
+          id: string
+          kind: string
+          level?: string | null
+          places: string[]
+          source: string
+          source_url: string
+          summary?: string | null
+          title: string
+        }
+        Update: {
+          fetched_at?: string
+          happened_at?: string
+          id?: string
+          kind?: string
+          level?: string | null
+          places?: string[]
+          source?: string
+          source_url?: string
+          summary?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       pinned_items: {
         Row: {
           created_at: string
