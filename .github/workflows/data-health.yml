@@ -1,0 +1,56 @@
+# Every day: are the site's live data jobs working? check-data-jobs.cjs reads
+# the jobs' own log (data_refresh_runs) with the publishable key - nothing
+# secret - and this opens an issue, "Live data jobs need attention", when a
+# job has failed, stopped, stuck, or written nothing, updates it while that
+# lasts, and closes it once all is well.
+#
+# GitHub runs scheduled workflows only from the repository's default branch,
+# so this file must be there; it checks out TARGET, the branch the site is
+# deployed from, to run the check.
+name: Data jobs health
+
+on:
+  schedule:
+    - cron: "35 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  TARGET: claude/world-leaders-audit
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: check
+        run: node check-data-jobs.cjs > data-health.md
+      - uses: actions/github-script@v7
+        env:
+          PROBLEMS: ${{ steps.check.outputs.problems }}
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.readFileSync("data-health.md", "utf8");
+            const title = "Live data jobs need attention";
+            const { owner, repo } = context.repo;
+            const open = (await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: "open", per_page: 100 }))
+              .filter((i) => !i.pull_request && i.title === title);
+            if (Number(process.env.PROBLEMS) > 0) {
+              if (open.length) await github.rest.issues.update({ owner, repo, issue_number: open[0].number, body });
+              else await github.rest.issues.create({ owner, repo, title, body });
+            } else {
+              for (const i of open) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body });
+                await github.rest.issues.update({ owner, repo, issue_number: i.number, state: "closed" });
+              }
+            }
