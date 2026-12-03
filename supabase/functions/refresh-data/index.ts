@@ -29,6 +29,7 @@ import {
   type FigureRow,
 } from "./sources.ts";
 import { KEEP_DAYS, newsHeadlines } from "./news.ts";
+import { EVENTS_KEEP_DAYS, placeEvents } from "./events.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -44,6 +45,23 @@ type Job = {
   /** A job that writes its own table; returns rows written and a note. */
   custom?: (admin: Admin) => Promise<{ written: number; note: string }>;
 };
+
+/** What is happening in each place, from the official feeds (events.ts): kept, updated when seen again, gone when old. */
+async function runEvents(admin: Admin): Promise<{ written: number; note: string }> {
+  const { rows, failed } = await placeEvents();
+  const now = new Date().toISOString();
+  let written = 0;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const chunk = rows.slice(i, i + CHUNK).map((r) => ({ ...r, fetched_at: now }));
+    const { error } = await admin.from("place_events").upsert(chunk, { onConflict: "id" });
+    if (error) throw new Error(`place_events: ${error.message}`);
+    written += chunk.length;
+  }
+  const cutoff = new Date(Date.now() - EVENTS_KEEP_DAYS * 86_400_000).toISOString();
+  const { error } = await admin.from("place_events").delete().lt("happened_at", cutoff);
+  if (error) throw new Error(`place_events prune: ${error.message}`);
+  return { written, note: failed.length ? `${written} rows; feeds not read: ${failed.join("; ")}` : `${written} rows` };
+}
 
 /** Headlines: new ones added, a headline seen again updated, old ones gone. */
 async function runNews(admin: Admin): Promise<{ written: number; note: string }> {
@@ -69,6 +87,7 @@ const JOBS: Record<string, Job> = {
   elections: { events: stateElections, source: "wikidata" },
   bea: { events: beaStateReleases, source: "bea" },
   news: { custom: runNews },
+  events: { custom: runEvents },
 };
 
 /** A job still running from under ten minutes ago is not started again. */

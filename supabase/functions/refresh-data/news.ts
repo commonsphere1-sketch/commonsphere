@@ -339,7 +339,7 @@ export function placesIn(title: string, us: boolean): string[] {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-function decode(s: string): string {
+export function decode(s: string): string {
   return s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/<[^>]+>/g, "")
@@ -350,7 +350,7 @@ function decode(s: string): string {
     .trim();
 }
 
-const tag = (block: string, name: string) =>
+export const tag = (block: string, name: string) =>
   new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i").exec(block)?.[1];
 
 /** Drops tracking parameters, so the same story from two feeds is one row. */
