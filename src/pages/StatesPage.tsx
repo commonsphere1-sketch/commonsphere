@@ -61,7 +61,8 @@ import { FilterBar } from "../components/FilterBar";
 import { TONE, CHIP_TEXT } from "@/lib/chipTone";
 import { BLUE_HUE } from "@/lib/blueHue";
 import { useWatchlist } from "@/contexts/WatchlistContext";
-import { HistoryPanel } from "@/components/HistoryPanel";
+import { HistoryPanel, preloadStory } from "@/components/HistoryPanel";
+import { storyKey } from "@/lib/wikiHistory";
 import { usdFromBillions } from "@/lib/money";
 import { has } from "@/lib/na";
 import { SeeAlso } from "../components/SeeAlso";
@@ -6117,6 +6118,8 @@ function StateModal({
       : {};
   const pressable = onOfficial ? " cursor-pointer transition-colors hover:border-secondary/40" : "";
   const [activeTab, setActiveTab] = useState<ModalTab>("overview");
+  // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
+  useEffect(() => preloadStory(storyKey.place(`US-${state.id.toUpperCase()}`)), [state.id]);
   const [isExpanded, setIsExpanded] = useState(false);
   const watch = useWatchlist();
   const navigate = useNavigate();

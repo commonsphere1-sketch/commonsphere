@@ -83,7 +83,8 @@ import { HeadlinesBanner, ALL_TOPICS, followedFirst, namesAbroad, useFollowedTag
 import { FilterBar } from "../components/FilterBar";
 import { TONE } from "@/lib/chipTone";
 import { useWatchlist } from "@/contexts/WatchlistContext";
-import { HistoryPanel } from "@/components/HistoryPanel";
+import { HistoryPanel, preloadStory } from "@/components/HistoryPanel";
+import { storyKey } from "@/lib/wikiHistory";
 import { fmtArea, fmtGDP, fmtPop } from "@/lib/placeFormat";
 import { CountryOutline } from "@/components/PlaceOutlines";
 import PlaceIndexes from "@/components/PlaceIndexes";
@@ -625,6 +626,8 @@ function CountryModal({
   React.useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [country.id]);
+  // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
+  React.useEffect(() => preloadStory(storyKey.place(country.code)), [country.code]);
   const [activeTab, setActiveTab] = React.useState<
     "overview" | "map" | "constitution" | "politics" | "history"
   >("overview");

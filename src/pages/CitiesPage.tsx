@@ -46,7 +46,8 @@ import {
 import { citiesData, type City } from "../data/citiesData";
 import { CITY_FIGURES, CITY_FIGURES_SOURCE, type CityFigures } from "../data/cityFigures";
 import { CITY_YEARS, cityYear, cityFirstYear, cityGrowth, type CityYear } from "../lib/cityFigures";
-import { ArticlePanel } from "../components/HistoryPanel";
+import { ArticlePanel, preloadStory } from "../components/HistoryPanel";
+import { storyKey } from "../lib/wikiHistory";
 import { WindowTitle } from "../components/WindowTitle";
 import { LocalTime } from "../components/LocalTime";
 import { ACCENT, ChartNote } from "../components/ModalCharts";
@@ -417,6 +418,10 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
   const [activeTab, setActiveTab] = useState<"overview" | "laws" | "map" | "history">("overview");
   /* The city's article and where it is. */
   const place = CITY_PLACES[city.id];
+  // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
+  useEffect(() => {
+    if (place?.wiki) preloadStory(storyKey.article(place.wiki, "history"));
+  }, [place?.wiki]);
   const row = rowOf(city.id);
   const follow = useFollowedCities();
   const followed = follow.isFollowed(city.id);

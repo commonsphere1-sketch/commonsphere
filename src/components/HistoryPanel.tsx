@@ -1,5 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowSquareOut, Spinner } from "@phosphor-icons/react";
+import {
+  articleLead,
+  articleStory,
+  placeArticle,
+  placeHistory,
+  placeHistoryQuery,
+  savedPath,
+  storyKey,
+  wikiUrl,
+  type History,
+  type Page,
+  type Saved,
+} from "../lib/wikiHistory";
 
 /**
  * History in Wikipedia's words, two ways.
@@ -20,68 +33,51 @@ import { ArrowSquareOut, Spinner } from "@phosphor-icons/react";
  * parts.
  *
  * Shown either way: the opening, then each part with its first paragraph,
- * each linking to the full section. Fetched when the panel opens, and kept
- * for the visit. The text is Wikipedia's, under CC BY-SA 4.0, and says so
- * with a link to the article.
+ * each linking to the full section (lib/wikiHistory.ts cuts it).
+ *
+ * Saved on the site, as asked: every history whose article the site's data
+ * names - each country's and state's, each city's, province's and county's,
+ * and each life and history on the World Leaders page and in the officials'
+ * profiles - is read from Wikipedia by build-histories.cjs and served from
+ * static/wiki/, so it opens at once and does not wait on Wikipedia or
+ * Wikidata. A window that opens a place starts reading its saved copy then
+ * (preloadStory), before its History tab is pressed. A history the site has
+ * no saved copy of - an article found by a search as its window opens - is
+ * read from Wikipedia as before. The text is Wikipedia's, under CC BY-SA
+ * 4.0, and says so with a link to the article and the day it was read.
  */
 
-type Era = { title: string; text: string };
-type History = { article: string; fromSection: boolean; lead: string[]; eras: Era[] };
 type State = { status: "loading" } | { status: "error" } | { status: "none" } | { status: "ok"; history: History };
 
+/** What was read this visit, saved copy or live: undefined not yet read, null where there is none to show. */
 const cache = new Map<string, History | null>();
+/** The saved copies being read, so a window's preload and its tab share one request. */
+const reading = new Map<string, Promise<History | null | undefined>>();
 
-/** Sections that are the article's apparatus, not its history. */
-const APPARATUS = /^(see also|references|notes|citations|sources|bibliography|further reading|external links|footnotes|works cited|historiography|general and cited references|explanatory notes|notes and references)$/i;
-
-/** Sections of a biography or an organisation's article that are lists and honours, not its story. */
-const NOT_STORY =
-  /^(honou?rs|awards|awards and honou?rs|honou?rs and awards|titles.*|arms|ancestry|issue|family tree|electoral history|publications|selected works|works|writings|filmography|discography|gallery|in popular culture|members|member states|membership|list of .*|organi[sz]ation|structure|organi[sz]ational structure|summits|secretaries[- ]general|leadership)$/i;
-
-const wikiUrl = (title: string, section?: string) =>
-  `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}${section ? `#${encodeURIComponent(section.replace(/ /g, "_"))}` : ""}`;
-
-/** The opening sentences of a paragraph, to about `max` characters, ending where a sentence does. */
-function opening(p: string, max = 480): string {
-  if (p.length <= max) return p;
-  const cut = p.slice(0, max);
-  const end = [...cut.matchAll(/[.!?]["”’)]?(?=\s)/g)].pop();
-  return end?.index !== undefined && end.index > max * 0.4 ? cut.slice(0, end.index + end[0].length) : `${cut.replace(/\s+\S*$/, "")}…`;
+/** A key's saved copy: the history, null where the site saved that Wikipedia had none, undefined where nothing is saved. */
+function readSaved(key: string): Promise<History | null | undefined> {
+  let p = reading.get(key);
+  if (!p) {
+    p = fetch(savedPath(key))
+      .then((r) => (r.ok ? (r.json() as Promise<Saved>) : undefined))
+      // A path that is not a file comes back as the site's own page, which is not JSON: nothing saved.
+      .catch(() => undefined)
+      .then((s) => (s && s.key === key ? (s.history ? { ...s.history, read: s.read } : null) : undefined));
+    reading.set(key, p);
+  }
+  return p;
 }
 
-type Section = { level: number; title: string; paras: string[] };
-
-/** A plain-text extract with "== Heading ==" lines, split into its opening and its sections. */
-function split(text: string): { lead: string[]; sections: Section[] } {
-  const lead: string[] = [];
-  const sections: Section[] = [];
-  let cur: Section | null = null;
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    const h = /^(={2,6})\s*(.+?)\s*\1$/.exec(line);
-    if (h) {
-      cur = { level: h[1].length, title: h[2], paras: [] };
-      sections.push(cur);
-    } else if (line) (cur ? cur.paras : lead).push(line);
-  }
-  return { lead, sections };
-}
-
-/** Each section at `level` with the first paragraph found in it or its subsections. */
-function eras(sections: Section[], level: number, skip?: RegExp): Era[] {
-  const out: Era[] = [];
-  for (let i = 0; i < sections.length; i++) {
-    const s = sections[i];
-    if (s.level !== level || APPARATUS.test(s.title) || skip?.test(s.title)) continue;
-    let text = s.paras[0];
-    for (let j = i + 1; !text && j < sections.length && sections[j].level > level; j++) text = sections[j].paras[0];
-    if (text) out.push({ title: s.title, text: opening(text) });
-  }
-  return out;
+/** Starts reading a saved history before it is shown, so its tab opens with it. */
+export function preloadStory(key: string): void {
+  if (cache.has(key)) return;
+  void readSaved(key).then((h) => {
+    if (h !== undefined && !cache.has(key)) cache.set(key, h);
+  });
 }
 
 /** An article's plain text, by title, following redirects. */
-async function extractOf(article: string): Promise<{ title: string; extract: string } | null> {
+async function getPage(article: string): Promise<Page> {
   const api = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&format=json&origin=*&titles=${encodeURIComponent(article)}`;
   const wr = await fetch(api);
   if (!wr.ok) throw new Error(`Wikipedia ${wr.status}`);
@@ -90,78 +86,20 @@ async function extractOf(article: string): Promise<{ title: string; extract: str
   return page?.extract ? { title: page.title ?? article, extract: page.extract } : null;
 }
 
-/** The History section of an article, its subsections as eras; null where it has none. */
-function historySection(title: string, sections: Section[]): History | null {
-  const at = sections.findIndex((s) => s.level === 2 && /^history/i.test(s.title));
-  if (at < 0) return null;
-  let end = at + 1;
-  while (end < sections.length && sections[end].level > 2) end++;
-  const part = sections.slice(at + 1, end);
-  const lead = sections[at].paras.slice(0, 2).map((p) => opening(p, 640));
-  const parts = eras(part, 3);
-  return lead.length || parts.length ? { article: title, fromSection: true, lead, eras: parts } : null;
-}
-
 async function loadHistory(code: string): Promise<History | null> {
-  // ISO 3166-1 alpha-2 for a country, ISO 3166-2 for a state; nothing else reaches the query.
-  const prop = /^[A-Z]{2}$/.test(code) ? "P297" : /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(code) ? "P300" : null;
-  if (!prop) return null;
-  const q = `SELECT ?hist ?main WHERE {
-    ?item wdt:${prop} "${code}" .
-    OPTIONAL { ?item wdt:P2184 ?h . ?hist schema:about ?h ; schema:isPartOf <https://en.wikipedia.org/> . }
-    OPTIONAL { ?main schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> . }
-  }`;
+  const q = placeHistoryQuery(code);
+  if (!q) return null;
   const res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`);
   if (!res.ok) throw new Error(`Wikidata ${res.status}`);
   const rows = ((await res.json()) as { results: { bindings: Record<string, { value: string } | undefined>[] } }).results.bindings;
-  const title = (url?: string) => (url ? decodeURIComponent(url.split("/wiki/")[1] ?? "").replace(/_/g, " ") : "");
-  const main = title(rows.find((b) => b.main)?.main?.value);
-  const histories = [...new Set(rows.map((b) => title(b.hist?.value)).filter(Boolean))];
-  // "History of France" over "History of Ivory Coast (1960–1999)": the one named for the place, else the shortest.
-  const history =
-    histories.find((t) => t === `History of ${main}` || t === `History of the ${main}`) ??
-    [...histories].sort((a, b) => a.length - b.length)[0];
-  const article = history || main;
-  if (!article) return null;
-
-  const page = await extractOf(article);
-  if (!page) return null;
-  const { lead, sections } = split(page.extract);
-
-  if (history) {
-    const whole: History = { article: page.title, fromSection: false, lead: lead.slice(0, 2).map((p) => opening(p, 640)), eras: eras(sections, 2) };
-    // A history article with no parts of its own is an index of others: "History of California" names its two halves
-    // and stops. The place's own article has a History section, and that is read instead where it has more to tell.
-    if (whole.eras.length >= 2 || !main || main === article) return whole;
-    const own = await extractOf(main);
-    const section = own ? historySection(own.title, split(own.extract).sections) : null;
-    return section && section.eras.length > whole.eras.length ? section : whole;
-  }
-
-  // No history article: the History section of the place's own article, its subsections as eras.
-  return historySection(page.title, sections);
+  return placeHistory(rows, getPage);
 }
 
 /**
- * An article's story. A life: its opening and each part of the biography.
- * A history: its History section where it has one, else its opening and its
- * parts.
+ * Loads once per key and keeps the answer for the visit: the saved copy where
+ * the site has one (`saved`), else Wikipedia's article as it stands.
  */
-async function loadArticle(article: string, mode: "life" | "history"): Promise<History | null> {
-  const page = await extractOf(article);
-  if (!page) return null;
-  const { lead, sections } = split(page.extract);
-  if (mode === "history") {
-    const h = historySection(page.title, sections);
-    if (h) return h;
-  }
-  const parts = eras(sections, 2, NOT_STORY);
-  const open = lead.slice(0, 2).map((p) => opening(p, 640));
-  return open.length || parts.length ? { article: page.title, fromSection: false, lead: open, eras: parts } : null;
-}
-
-/** Loads once per key and keeps the answer for the visit. */
-function useLoaded(key: string, load: () => Promise<History | null>): State {
+function useLoaded(key: string, load: () => Promise<History | null>, saved = true): State {
   const [state, setState] = useState<State>(() => {
     const hit = cache.get(key);
     return hit === undefined ? { status: "loading" } : hit ? { status: "ok", history: hit } : { status: "none" };
@@ -175,7 +113,8 @@ function useLoaded(key: string, load: () => Promise<History | null>): State {
     }
     let live = true;
     setState({ status: "loading" });
-    load()
+    (saved ? readSaved(key) : Promise.resolve(undefined))
+      .then((s) => (s !== undefined ? s : load()))
       .then((h) => {
         cache.set(key, h);
         if (live) setState(h ? { status: "ok", history: h } : { status: "none" });
@@ -192,13 +131,19 @@ function useLoaded(key: string, load: () => Promise<History | null>): State {
   return state;
 }
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const day = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+};
+
 /** The opening, then each part with its first paragraph, then where it is from. */
 function HistoryView({ state, what, none, note }: { state: State; what: string; none: string; note: (h: History) => ReactNode }) {
   if (state.status === "loading")
     return (
       <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
         <Spinner size={16} className="animate-spin" />
-        <span className="text-xs font-sans">Loading {what} from Wikipedia…</span>
+        <span className="text-xs font-sans">Opening {what}…</span>
       </div>
     );
   if (state.status === "error")
@@ -242,7 +187,8 @@ function HistoryView({ state, what, none, note }: { state: State; what: string; 
       )}
 
       <p className="text-[10px] font-sans text-muted-foreground leading-snug">
-        {note(history)} Text under{" "}
+        {note(history)}
+        {history.read ? <> Saved on this site as Wikipedia had it on {day(history.read)}; the article itself may have changed since.</> : null} Text under{" "}
         <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
           CC BY-SA 4.0
         </a>
@@ -263,7 +209,7 @@ const articleLink = (h: History) => {
 };
 
 export function HistoryPanel({ code, name }: { code: string; name: string }) {
-  const state = useLoaded(`place:${code}`, () => loadHistory(code));
+  const state = useLoaded(storyKey.place(code), () => loadHistory(code));
   return (
     <HistoryView
       state={state}
@@ -279,17 +225,9 @@ export function HistoryPanel({ code, name }: { code: string; name: string }) {
   );
 }
 
-/** The opening of an article and nothing else: what a place is, in Wikipedia's words. */
-async function loadLead(article: string): Promise<History | null> {
-  const page = await extractOf(article);
-  if (!page) return null;
-  const open = split(page.extract).lead.slice(0, 2).map((p) => opening(p, 640));
-  return open.length ? { article: page.title, fromSection: false, lead: open, eras: [] } : null;
-}
-
 /** A description of a place from the opening of its Wikipedia article, named by title. */
 export function ArticleLead({ title, name }: { title: string; name: string }) {
-  const state = useLoaded(`lead:${title}`, () => loadLead(title));
+  const state = useLoaded(storyKey.lead(title), async () => articleLead(await getPage(title)));
   return (
     <HistoryView
       state={state}
@@ -307,7 +245,7 @@ export function ArticleLead({ title, name }: { title: string; name: string }) {
  * data/wikiArticles.ts names it.
  */
 export function ArticlePanel({ title, name, mode }: { title: string; name: string; mode: "life" | "history" }) {
-  const state = useLoaded(`${mode}:${title}`, () => loadArticle(title, mode));
+  const state = useLoaded(storyKey.article(title, mode), async () => articleStory(await getPage(title), mode));
   return (
     <HistoryView
       state={state}
@@ -321,12 +259,6 @@ export function ArticlePanel({ title, name, mode }: { title: string; name: strin
     />
   );
 }
-
-/** Parts of a place's article that are lists, not a description of the place. */
-const NOT_PLACE =
-  /^(notable (people|residents|natives|persons|inhabitants|individuals).*|notable.*|famous.*|people|personalities|gallery|images?|twin towns.*|sister cit.*|twinning.*|town twinning|international relations|partner (cities|towns).*|in popular culture|climate data|panorama.*)$/i;
-/** Parts below an article's main ones that say what the people of a place speak, believe and keep. */
-const PEOPLE_AND_CULTURE = /language|dialect|religio|ethnic|cultur|cuisine|tradition|festival|music|architecture|heritage|etymolog|toponym/i;
 
 /**
  * The English Wikipedia article of the place a GeoNames record is for: the one Wikidata links to the item that carries
@@ -346,39 +278,21 @@ async function articleOfPlace(geonames: number): Promise<string | null> {
   return entity?.sitelinks?.enwiki?.title ?? null;
 }
 
-/** A place's article as its opening and its parts: history, geography, people, and what they speak, believe and keep. */
-async function loadPlace(geonames: number, title?: string): Promise<History | null> {
-  const article = title || (await articleOfPlace(geonames));
-  if (!article) return null;
-  const page = await extractOf(article);
-  if (!page) return null;
-  const { lead, sections } = split(page.extract);
-  const parts: Era[] = [];
-  let skipping = false;
-  sections.forEach((s, i) => {
-    if (s.level === 2) {
-      skipping = APPARATUS.test(s.title) || NOT_PLACE.test(s.title);
-      if (skipping) return;
-      let text = s.paras[0];
-      for (let j = i + 1; !text && j < sections.length && sections[j].level > 2; j++) text = sections[j].paras[0];
-      if (text) parts.push({ title: s.title, text: opening(text) });
-    } else if (!skipping && s.level === 3 && PEOPLE_AND_CULTURE.test(s.title) && s.paras[0]) {
-      // Not the paragraph its main part has already opened with.
-      const text = opening(s.paras[0]);
-      if (!parts.some((p) => p.text === text)) parts.push({ title: s.title, text });
-    }
-  });
-  const open = lead.slice(0, 2).map((p) => opening(p, 640));
-  return open.length || parts.length ? { article: page.title, fromSection: false, lead: open, eras: parts.slice(0, 14) } : null;
-}
-
 /**
  * A place in Wikipedia's words: what it is, then each part of its article - its history, its geography, its people
  * and what they speak, its culture. The article is the one named, or the one Wikidata links to the place's GeoNames
- * record. Fetched when the panel is shown, and kept for the visit; where no article is linked, it says so.
+ * record. Fetched when the panel is shown, and kept for the visit; where no article is linked, it says so. The places
+ * reached this way are any town a reader picks, so none is saved on the site.
  */
 export function PlacePanel({ geonames, title, name }: { /** The place's GeoNames id, or 0. */ geonames: number; /** Its article, where that is already known. */ title?: string; name: string }) {
-  const state = useLoaded(`place:${title || geonames}`, () => loadPlace(geonames, title));
+  const state = useLoaded(
+    `town:${title || geonames}`,
+    async () => {
+      const article = title || (await articleOfPlace(geonames));
+      return article ? placeArticle(await getPage(article)) : null;
+    },
+    false,
+  );
   return (
     <HistoryView
       state={state}

@@ -105,7 +105,8 @@ import { lockScroll } from "../lib/scrollLock";
 import CountryQuality, { inSentence, qualityOf } from "../components/CountryQuality";
 import { DivisionPlaces, PlaceHost, PlacesAnalysis, PlacesInside, insideOf, usePlaces, type Inside } from "../components/DivisionPlaces";
 import { FilterBar } from "../components/FilterBar";
-import { ArticlePanel } from "../components/HistoryPanel";
+import { ArticlePanel, preloadStory } from "../components/HistoryPanel";
+import { storyKey } from "../lib/wikiHistory";
 import { WindowTitle } from "../components/WindowTitle";
 import { LocalTime, type ZoneOf } from "../components/LocalTime";
 import { ChartNote, ChartTitle, CsvButton, FigureRow, MeasureBars, PartsBar, PartsDonut } from "../components/ModalCharts";
@@ -942,6 +943,10 @@ function SubnationWindow({ s, onBack, onClose, onCounties }: { s: Subnation; /**
   const within = useMemo(() => (listed ? insideOf(listed, s) : null), [listed, s]);
   const dots = useMemo(() => placeDots(within?.rows ?? [], 300, listed), [within, listed]);
   const [tab, setTab] = useState<WinTab>("overview");
+  // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
+  useEffect(() => {
+    if (s.article) preloadStory(storyKey.article(s.article, "history"));
+  }, [s.article]);
   /** The place whose dot on the map was pressed: its window opens over this one. */
   const [picked, setPicked] = useState<PlaceRow | null>(null);
   const pick = (d: MapDot) => setPicked(listed?.places.find((p) => p[6] === d.id) ?? null);
@@ -1179,6 +1184,10 @@ function CountyWindow({ county, data, onBack, onClose }: { county: UsCounty; dat
   /** Whether one of its places has its window open: this one is then out of sight, until the reader comes back. */
   const [placeOpen, setPlaceOpen] = useState(false);
   const [tab, setTab] = useState<WinTab>("overview");
+  // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
+  useEffect(() => {
+    if (state) preloadStory(storyKey.article(`${name}, ${state.name}`, "history"));
+  }, [name, state]);
   /** The place whose dot on the map was pressed: its window opens over this one. */
   const [picked, setPicked] = useState<PlaceRow | null>(null);
   /* Its outline, and the places of GeoNames' list whose point lies inside it. */
