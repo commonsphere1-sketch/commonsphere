@@ -20,3 +20,13 @@
   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Strict-Transport-Security: max-age=31536000
+
+# The saved histories (static/wiki), the map shapes (static/geo) and the
+# places on the maps (static/places): kept by the browser for a day, so a
+# window opened again shows them at once; vercel.json carries the same.
+/wiki/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/geo/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/places/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
