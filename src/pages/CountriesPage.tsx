@@ -84,6 +84,7 @@ import { FilterBar } from "../components/FilterBar";
 import { TONE } from "@/lib/chipTone";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { HistoryPanel, preloadStory } from "@/components/HistoryPanel";
+import { notePlaceOpened } from "@/lib/sponsorPlaces";
 import { storyKey } from "@/lib/wikiHistory";
 import { fmtArea, fmtGDP, fmtPop } from "@/lib/placeFormat";
 import { CountryOutline } from "@/components/PlaceOutlines";
@@ -628,6 +629,8 @@ function CountryModal({
   }, [country.id]);
   // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
   React.useEffect(() => preloadStory(storyKey.place(country.code)), [country.code]);
+  // Counted in this browser only, for the banners of the places the reader opens most (lib/sponsorPlaces).
+  React.useEffect(() => notePlaceOpened(`c:${country.code}`), [country.code]);
   const [activeTab, setActiveTab] = React.useState<
     "overview" | "map" | "constitution" | "politics" | "history"
   >("overview");

@@ -33,8 +33,10 @@ import {
   MagnifyingGlass,
   Briefcase,
   TreeStructure,
+  Megaphone,
 } from "@phosphor-icons/react";
 import { figureText } from "../components/FigureText";
+import { AdvertiseBody } from "./AdvertisePage";
 
 // ─── Entitlement Matrix ─────────────────────────────────────────────────────
 
@@ -324,7 +326,7 @@ const priceOf = (id: PlanId) => PLANS.find((p) => p.id === id)!.price;
 
 // ─── Tab definition ───────────────────────────────────────────────────────────
 
-type Tab = "plans" | "compare" | "edu" | "analyst";
+type Tab = "plans" | "compare" | "edu" | "analyst" | "advertise";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -359,7 +361,8 @@ export function MembershipsPage() {
     const plan = PLANS.find((p) => p.id === id);
     noteInterest(plan ? plan.name : id);
   };
-  const [tab, setTab] = useState<Tab>("plans");
+  // The Advertise tab can be linked to: /dashboard/membership?tab=advertise (where /dashboard/advertise leads).
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get("tab") === "advertise" ? "advertise" : "plans"));
   const showPlan = (id: PlanId) => document.getElementById(`plan-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -442,6 +445,8 @@ export function MembershipsPage() {
       icon: <IdentificationBadge size={14} />,
     },
     { id: "edu", label: "Edu / Students", icon: <GraduationCap size={14} /> },
+    // Beside Edu / Students, as asked: where candidates, nonprofits and outreach initiatives make and book a banner.
+    { id: "advertise", label: "Advertise", icon: <Megaphone size={14} /> },
   ];
 
   const inputCls =
@@ -1154,6 +1159,11 @@ export function MembershipsPage() {
             </div>
           </div>
         )}
+
+        {/* ══════════════════════════════════════════
+            TAB: Advertise - banners booked by candidates, nonprofits and outreach initiatives, as asked
+        ══════════════════════════════════════════ */}
+        {tab === "advertise" && <AdvertiseBody />}
       </div>
     </div>
   );

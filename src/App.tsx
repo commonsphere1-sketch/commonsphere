@@ -127,6 +127,8 @@ export default function App() {
               <Route path="about" element={<AboutPage />} />
               <Route path="legal" element={<LegalPage />} />
               <Route path="membership" element={<MembershipsPage />} />
+              {/* Banners booked by candidates, nonprofits and outreach initiatives, as asked: a tab of the Membership page, beside Edu / Students. */}
+              <Route path="advertise" element={<Navigate to="/dashboard/membership?tab=advertise" replace />} />
               <Route path="maps" element={<WorldMapsPage />} />
               {/* The Climate and Crime pages were taken off the site, as asked (pages/PlanetaryBoundariesPage and pages/CrimeStatsPage,
                   kept unmounted): a link to either lands on the Dashboard. News and My Notes took their places in the side menu. */}

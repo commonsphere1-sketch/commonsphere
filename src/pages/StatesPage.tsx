@@ -62,6 +62,7 @@ import { TONE, CHIP_TEXT } from "@/lib/chipTone";
 import { BLUE_HUE } from "@/lib/blueHue";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { HistoryPanel, preloadStory } from "@/components/HistoryPanel";
+import { notePlaceOpened } from "@/lib/sponsorPlaces";
 import { storyKey } from "@/lib/wikiHistory";
 import { usdFromBillions } from "@/lib/money";
 import { has } from "@/lib/na";
@@ -6120,6 +6121,8 @@ function StateModal({
   const [activeTab, setActiveTab] = useState<ModalTab>("overview");
   // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
   useEffect(() => preloadStory(storyKey.place(`US-${state.id.toUpperCase()}`)), [state.id]);
+  // Counted in this browser only, for the banners of the places the reader opens most (lib/sponsorPlaces).
+  useEffect(() => notePlaceOpened(`s:${state.id}`), [state.id]);
   const [isExpanded, setIsExpanded] = useState(false);
   const watch = useWatchlist();
   const navigate = useNavigate();
