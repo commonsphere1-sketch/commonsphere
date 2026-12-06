@@ -7,7 +7,7 @@
  * - one large statement in their own words, a supporting statement under it in smaller type, and their key points as
  *   bullets beside them;
  * - up to three links to their own pages;
- * - their social accounts, as asked: an icon each, beside the links (SPONSOR_SOCIALS).
+ * - their social accounts, as asked, as many as they need: an icon each, beside the links (SPONSOR_SOCIALS).
  *
  * Pressed, it opens a window of the advertiser's own, as asked (SponsorWindow). The window holds their personal picture,
  * their mission statement, up to four sections they head and write themselves, and their key points, links and social
@@ -71,8 +71,8 @@ export interface Sponsor {
   /** Their key points, a bullet each. */
   points: string[];
   links: { label: string; url: string }[];
-  /** Their social accounts, as asked: the address of their page on each network they give. */
-  socials?: Partial<Record<SponsorSocial, string>>;
+  /** Their social accounts, as asked: as many as they need, each the address of their page on the network they choose, in the order they add them. */
+  socials?: { net: SponsorSocial; url: string }[];
   /** A candidate's "Paid for by" line, shown exactly as they give it. */
   paidFor?: string;
   /** The window the banner opens: their mission statement, ... */
@@ -121,7 +121,7 @@ export const SPONSOR_LIMITS = { points: 4, links: 3, sections: 4, name: 60, line
 export type SponsorSocial = "x" | "instagram" | "facebook" | "tiktok" | "youtube" | "linkedin" | "threads" | "bluesky";
 
 /**
- * The social networks a banner can show an account on, as asked, in the order their icons stand. Each address must be on
+ * The social networks a banner can show an account on, as asked, in the order the maker lists them. Each address must be on
  * the network's own site (hosts), so that an icon goes where it says. Bluesky has no icon of its own in the site's icon
  * set: its butterfly stands for it.
  */
@@ -192,8 +192,8 @@ function Links({ links }: { links: { label: string; href: string }[] }) {
 }
 
 const socialsOf = (s: Sponsor) =>
-  (Object.keys(SPONSOR_SOCIALS) as SponsorSocial[]).flatMap((net) => {
-    const href = socialUrl(net, s.socials?.[net] ?? "");
+  (s.socials ?? []).flatMap(({ net, url }) => {
+    const href = socialUrl(net, url);
     return href ? [{ net, href }] : [];
   });
 
@@ -201,11 +201,11 @@ const socialsOf = (s: Sponsor) =>
 function Socials({ socials, name }: { socials: { net: SponsorSocial; href: string }[]; name: string }) {
   return (
     <>
-      {socials.map(({ net, href }) => {
+      {socials.map(({ net, href }, i) => {
         const { label, icon: NetIcon } = SPONSOR_SOCIALS[net];
         return (
           <a
-            key={net}
+            key={`${i}-${href}`}
             href={href}
             target="_blank"
             rel="sponsored noopener noreferrer"

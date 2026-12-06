@@ -13,7 +13,8 @@
  * - a picture behind it, a logo and a personal picture;
  * - a glow;
  * - one large statement, a supporting one, up to four key points, and three links;
- * - their social accounts, as asked: an address for each network they are on, shown as its icon;
+ * - their social accounts, as asked: as many as they need, each added from one box (its network chosen, its address
+ *   typed) and shown as its icon;
  * - the window the banner opens: a mission statement, four sections, and a picture behind it;
  * - what each kind needs, as asked (FORM):
  *   - a candidate: the office, a party if they give one, and election day, by which the banner comes down; the "Paid for
@@ -27,6 +28,8 @@
  * Nothing is sent from here yet. Pictures are shown from the reader's own device. Booking and payment are not open.
  */
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { X } from "@phosphor-icons/react";
+import { StyledSelect } from "../components/StyledSelect";
 import {
   SponsorBanner,
   SponsorSlot,
@@ -99,7 +102,12 @@ const EXAMPLES: Sponsor[] = [
       { label: "Volunteer", url: "https://example.com/volunteer" },
       { label: "Where to vote", url: "https://example.com/vote" },
     ],
-    socials: { x: "https://x.com/", instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/", youtube: "https://www.youtube.com/" },
+    socials: [
+      { net: "x", url: "https://x.com/" },
+      { net: "instagram", url: "https://www.instagram.com/" },
+      { net: "facebook", url: "https://www.facebook.com/" },
+      { net: "youtube", url: "https://www.youtube.com/" },
+    ],
     paidFor: "Paid for by Friends of Jordan Example, Sam Sample, Treasurer (an example line)",
     mission: "The candidate's platform, shown large at the head of its window beside their picture: what they mean to do in office, and for whom, in a few sentences of their own.",
     sections: [
@@ -129,7 +137,10 @@ const EXAMPLES: Sponsor[] = [
       { label: "Donate", url: "https://example.com/donate" },
       { label: "Our reports", url: "https://example.com/reports" },
     ],
-    socials: { facebook: "https://www.facebook.com/", linkedin: "https://www.linkedin.com/" },
+    socials: [
+      { net: "facebook", url: "https://www.facebook.com/" },
+      { net: "linkedin", url: "https://www.linkedin.com/" },
+    ],
     mission: "The organisation's mission statement, in its own words: what it exists to do.",
     sections: [
       { heading: "Our work", text: "What it does day to day, and where." },
@@ -327,7 +338,19 @@ export function AdvertiseBody() {
   const [support, setSupport] = useState("");
   const [points, setPoints] = useState<string[]>(() => Array.from({ length: SPONSOR_LIMITS.points }, () => ""));
   const [links, setLinks] = useState(() => Array.from({ length: SPONSOR_LIMITS.links }, () => ({ label: "", url: "" })));
-  const [socials, setSocials] = useState<Partial<Record<SponsorSocial, string>>>({});
+  // Their social accounts, as asked: as many as they need, each added from one box - its network chosen, its address typed.
+  const [socials, setSocials] = useState<{ net: SponsorSocial; url: string }[]>([]);
+  const [socialNet, setSocialNet] = useState<SponsorSocial>("x");
+  const [socialDraft, setSocialDraft] = useState("");
+  const [socialProblem, setSocialProblem] = useState("");
+  const addSocial = () => {
+    const href = socialUrl(socialNet, socialDraft);
+    if (!href) return setSocialProblem(`For ${SPONSOR_SOCIALS[socialNet].label}, an address on ${SPONSOR_SOCIALS[socialNet].hosts.join(" or ")}, starting https://`);
+    if (socials.some((x) => x.url === href)) return setSocialProblem("That account is on the banner already.");
+    setSocials((all) => [...all, { net: socialNet, url: href }]);
+    setSocialDraft("");
+    setSocialProblem("");
+  };
   const [paidFor, setPaidFor] = useState("");
   const [committee, setCommittee] = useState("");
   // What each kind needs, as asked: a candidate's party and election day and the promise about foreign money; a
@@ -398,7 +421,6 @@ export function AdvertiseBody() {
     windowImage: windowPicture.url,
   };
   const badLinks = links.filter((l) => l.url.trim() && !sponsorUrl(l.url)).length;
-  const badSocials = (Object.keys(SPONSOR_SOCIALS) as SponsorSocial[]).filter((net) => socials[net]?.trim() && !socialUrl(net, socials[net]!)).length;
   // What is still missing before it could be booked, as each kind needs.
   const needed = [
     !name.trim() && "a name",
@@ -413,7 +435,7 @@ export function AdvertiseBody() {
     kind === "outreach" && !venue.trim() && "where it takes place",
     !capOk && (kind === "candidate" ? "a first day on or before election day" : "a first day on or before the initiative's last"),
     badLinks > 0 && "a full address for each link",
-    badSocials > 0 && "an address on its own network for each social account",
+    socialDraft.trim() !== "" && "a press of Add for the social account typed",
   ].filter((x): x is string => Boolean(x));
 
   return (
@@ -673,34 +695,80 @@ export function AdvertiseBody() {
           </div>
         </div>
 
-        {/* Their social accounts, as asked: the address of their page on each network they are on, shown as its icon. */}
+        {/* Their social accounts, as asked: one box - the network chosen, the address typed - adding as many as they need,
+            each shown as its icon on the banner and in its window. */}
         <div className="space-y-3">
           <p className={LABEL}>Your social accounts</p>
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-            {(Object.keys(SPONSOR_SOCIALS) as SponsorSocial[]).map((net) => {
-              const { label, icon: NetIcon, hosts, placeholder } = SPONSOR_SOCIALS[net];
-              const v = socials[net] ?? "";
-              return (
-                <label key={net} className="block min-w-0">
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-sans mb-1">
-                    <NetIcon size={13} aria-hidden />
-                    {label}
-                  </span>
-                  <input
-                    value={v}
-                    type="url"
-                    inputMode="url"
-                    maxLength={SPONSOR_LIMITS.social}
-                    onChange={(e) => setSocials((all) => ({ ...all, [net]: e.target.value }))}
-                    placeholder={placeholder}
-                    className={INPUT}
-                  />
-                  {v.trim() && !socialUrl(net, v) && <span className="block text-[11px] text-foreground font-sans mt-1">An address on {hosts.join(" or ")}, starting https://</span>}
-                </label>
-              );
-            })}
+          <div className="modal-tile border border-border/60 rounded-lg flex items-center min-w-0 focus-within:ring-2 focus-within:ring-secondary/50">
+            <StyledSelect
+              value={socialNet}
+              onValueChange={(v) => {
+                setSocialNet(v as SponsorSocial);
+                setSocialProblem("");
+              }}
+              options={(Object.keys(SPONSOR_SOCIALS) as SponsorSocial[]).map((net) => {
+                const NetIcon = SPONSOR_SOCIALS[net].icon;
+                return { value: net, label: SPONSOR_SOCIALS[net].label, icon: <NetIcon size={13} aria-hidden /> };
+              })}
+              ariaLabel="The social network"
+              triggerClassName="pl-3 pr-2.5 py-2 text-sm text-foreground border-r border-border/60 rounded-none"
+            />
+            <input
+              value={socialDraft}
+              type="url"
+              inputMode="url"
+              maxLength={SPONSOR_LIMITS.social}
+              aria-label={`Your ${SPONSOR_SOCIALS[socialNet].label} address`}
+              onChange={(e) => {
+                setSocialDraft(e.target.value);
+                setSocialProblem("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addSocial();
+                }
+              }}
+              placeholder={SPONSOR_SOCIALS[socialNet].placeholder}
+              className="flex-1 min-w-0 bg-transparent px-3 py-2 text-sm font-sans text-foreground placeholder:text-muted-foreground focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={addSocial}
+              disabled={!socialDraft.trim()}
+              className="m-1 px-3 py-1 rounded-md text-xs font-semibold font-sans border chip-selected cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            >
+              Add
+            </button>
           </div>
-          <p className="text-[11px] text-muted-foreground font-sans">The address of your page on each network you are on. An empty one is left off; each shows as its icon, on the banner and in its window.</p>
+          {socialProblem && <p className="text-[11px] text-foreground font-sans">{socialProblem}</p>}
+          {socials.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Your social accounts on the banner">
+              {socials.map((x, i) => {
+                const { label, icon: NetIcon } = SPONSOR_SOCIALS[x.net];
+                const shown = x.url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+                return (
+                  <li key={`${i}-${x.url}`} className="inline-flex items-center gap-1.5 text-xs font-sans pl-2.5 pr-1 py-1 rounded-full border border-border text-foreground bg-background/40 min-w-0 max-w-full">
+                    <NetIcon size={13} aria-hidden className="shrink-0" />
+                    <span className="sr-only">{label}: </span>
+                    <span className="truncate">{shown}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSocials((all) => all.filter((_, j) => j !== i))}
+                      aria-label={`Remove ${label}, ${shown}`}
+                      className="p-0.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer shrink-0"
+                    >
+                      <X size={11} aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="text-[11px] text-muted-foreground font-sans">
+            Choose the network, give the address of your page on it, and press Add; add as many as you need. Each shows as its icon, on the banner and in its window, in the
+            order added.
+          </p>
         </div>
 
         {/* The window the banner opens, as asked: a mission statement, sections of their own, over a picture they choose. */}

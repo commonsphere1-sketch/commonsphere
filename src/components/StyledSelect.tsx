@@ -4,6 +4,8 @@ import { CaretDown, CaretUp, Check } from "@phosphor-icons/react";
 export interface StyledSelectOption {
   value: string;
   label: string;
+  /** An icon before the label, in the list and on the closed control. */
+  icon?: React.ReactNode;
 }
 
 /**
@@ -60,7 +62,16 @@ export function StyledSelect({
                 <SelectPrimitive.ItemIndicator className="absolute left-2 flex items-center">
                   <Check size={11} weight="bold" />
                 </SelectPrimitive.ItemIndicator>
-                <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>
+                <SelectPrimitive.ItemText>
+                  {o.icon ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      {o.icon}
+                      {o.label}
+                    </span>
+                  ) : (
+                    o.label
+                  )}
+                </SelectPrimitive.ItemText>
               </SelectPrimitive.Item>
             ))}
           </SelectPrimitive.Viewport>
