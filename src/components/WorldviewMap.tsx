@@ -68,9 +68,8 @@ import { OccurrencePanel, type Occurrence } from "./OccurrencePanel";
 import { useGdacsLive, type HazardAlert } from "../lib/gdacsLive";
 import { alertInks, conflictInks, useConflictAreas, useConflictEvents } from "../lib/conflictEvents";
 import { criticalRows, namedBy, useCriticalZones } from "../lib/criticalZones";
-import { conflictPinRows, conflictsByCountry, countryConflictRow, countryDisastersRow, disastersByCountry, hazardName, hazardPinRows } from "../lib/layerSaid";
+import { conflictAreaRows, conflictsByCountry, countryConflictRow, countryDisastersRow, disastersByCountry, hazardName, hazardPinRows } from "../lib/layerSaid";
 import { HAZARD_KINDS } from "../lib/gdacsLive";
-import { CONFLICT_KINDS } from "../data/conflictEventsMeta";
 import { CriticalZonesPanel } from "./CriticalZonesPanel";
 import { Link } from "react-router-dom";
 import { usStatesData } from "../data/statesData";
@@ -694,19 +693,24 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
   const [live, setLive] = useState({ conflicts: false, hazards: false, critical: false });
   const [occurrence, setOccurrence] = useState<Occurrence | null>(null);
   const [hoverPin, setHoverPin] = useState<string | null>(null);
+  const [hoverArea, setHoverArea] = useState<string | null>(null);
   // The critical zones read the conflicts and the disasters too, without pinning them.
   const conflictData = useConflictEvents(live.conflicts || live.critical);
   const gdacs = useGdacsLive(live.hazards || live.critical);
   const critical = useCriticalZones(live.critical, conflictData.data, gdacs.events);
   /* The regions the conflicts were in, shaded red while the Conflicts chip is pressed, as asked. A county or district is
      shaded where UCDP placed the events that closely, a province where it knew only the province. They are drawn only
-     where they were worked out from the same month's places as the pins. */
+     where they were worked out from the same month's places as the layer's. The places are no longer pinned over them,
+     as asked: a region tells its own figures by the pointer, and pressed gives the account of its deadliest place. */
   const conflictAreas = useConflictAreas(live.conflicts);
   const conflictAreaPaths = useMemo(() => {
-    if (!conflictAreas || !conflictData.data || conflictAreas.month !== conflictData.data.month || conflictAreas.version !== conflictData.data.version) return null;
+    const data = conflictData.data;
+    if (!conflictAreas || !data || conflictAreas.month !== data.month || conflictAreas.version !== data.version) return null;
     return conflictAreas.areas.flatMap((a, i) => {
       const d = PATH(a as never);
-      return d ? [{ key: `${a.properties.c}-${a.properties.l}-${i}`, d, county: a.properties.l === 2 }] : [];
+      const p = a.properties;
+      const deadliest = p.r.reduce((best, j) => ((data.rows[j]?.[4] ?? -1) > (data.rows[best]?.[4] ?? -1) ? j : best), p.r[0]);
+      return d && data.rows[deadliest] ? [{ key: `${p.c}-${p.l}-${i}`, d, county: p.l === 2, cc: p.c, name: p.p ? `${p.n}, ${p.p}` : p.n, rows: p.r, deaths: p.d, deadliest }] : [];
     });
   }, [conflictAreas, conflictData.data]);
   /* Each country's conflicts and disasters, for the card by the pointer, as asked: said while their layers - or the critical zones - are on. */
@@ -1144,43 +1148,12 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
     const top = panelRef.current?.getBoundingClientRect().top;
     if (top !== undefined && top > window.innerHeight - 160) window.scrollBy({ top: top - (window.innerHeight - 280), behavior: "smooth" });
   };
-  /* The pins, made once for a scale so the map's redrawing on hover passes over them; the biggest first, so none hides a smaller. */
+  /* The disasters' pins, made once for a scale so the map's redrawing on hover passes over them; the biggest first, so none
+     hides a smaller. The conflicts are no longer pinned, as asked: the regions they were in are shaded instead. */
   const pins = useMemo(() => {
     const z = view.k;
     const halo = t.isLight ? "#ffffff" : "#000000";
-    const cInk = conflictInks(t.isLight);
     const aInk = alertInks(t.isLight);
-    const conflicts =
-      live.conflicts && conflictData.data
-        ? conflictData.data.rows.map((r, i) => {
-            const p = PROJECTION([r[0], r[1]]);
-            if (!p) return null;
-            return (
-              <circle
-                key={`c${i}`}
-                cx={p[0]}
-                cy={p[1]}
-                r={Math.min(14, 1.6 + Math.sqrt(r[4]) * 0.35) / z}
-                fill={cInk[r[2]]}
-                fillOpacity={0.85}
-                stroke={halo}
-                strokeWidth={1 / z}
-                className="cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!dragged.current) choose({ kind: "conflict", i });
-                }}
-                onMouseEnter={() => setHoverPin(`${r[5]}: ${r[4].toLocaleString("en")} killed`)}
-                // Described in the card by the pointer, as asked: its deaths, its kind of violence, its sides.
-                onMouseMove={(e) => conflictData.data && card.current?.show(e, { name: r[5], kicker: `${CONFLICT_KINDS[r[2]]} · ${shapeOf(r[11])?.name ?? r[11]}`, zone: { kind: "country", cc: r[11] }, figures: conflictPinRows(conflictData.data, r) }, PROJECTION)}
-                onMouseLeave={() => {
-                  setHoverPin(null);
-                  card.current?.hide();
-                }}
-              />
-            );
-          })
-        : null;
     const order: HazardAlert[] = ["Green", "Orange", "Red"];
     const hazards =
       live.hazards && gdacs.events
@@ -1212,9 +1185,9 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
               );
             })
         : null;
-    return { conflicts, hazards };
+    return { hazards };
     // The inks follow the theme, so the theme stands for them here.
-  }, [view.k, live.conflicts, live.hazards, conflictData.data, gdacs.events, t.isLight]);
+  }, [view.k, live.hazards, gdacs.events, t.isLight]);
   /* The one pressed, ringed in the map's ink over the pins. */
   const chosenAt = (() => {
     if (occurrence?.kind === "conflict" && live.conflicts && conflictData.data) {
@@ -1339,7 +1312,7 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              ["conflicts", "Conflicts", conflictInks(t.isLight)[0], conflictData, "Pin the armed conflicts of the latest month: every event in which someone was killed, as the Uppsala Conflict Data Program recorded it"],
+              ["conflicts", "Conflicts", conflictInks(t.isLight)[0], conflictData, "Shade in red the counties, districts and provinces of the armed conflicts of the latest month: where someone was killed, as the Uppsala Conflict Data Program recorded it"],
               ["hazards", "Disasters", alertInks(t.isLight).Red, gdacs, "Pin the disasters going on now - earthquakes, cyclones, floods, volcanoes, droughts, forest fires - read live from GDACS"],
               [
                 "critical",
@@ -1470,19 +1443,41 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
               </g>
             )}
             {/* The counties, districts and provinces the conflicts were in, as asked: in the Conflicts layer's red. A county or
-                district is more solid, a province UCDP could place its events only in fainter; the pins stay over them. */}
-            {live.conflicts && conflictAreaPaths && (
-              <g pointerEvents="none" aria-hidden>
+                district is more solid, a province UCDP could place its events only in fainter. With no pins over them now, as
+                asked, each tells its own figures by the pointer, and pressed gives the account of its deadliest place. */}
+            {live.conflicts && conflictAreaPaths && conflictData.data && (
+              <g>
                 {conflictAreaPaths.map((a) => (
                   <path
                     key={a.key}
                     d={a.d}
                     fill={conflictInks(t.isLight)[0]}
-                    fillOpacity={a.county ? 0.5 : 0.22}
+                    fillOpacity={(a.county ? 0.5 : 0.22) + (hoverArea === a.key ? 0.2 : 0)}
                     stroke={conflictInks(t.isLight)[0]}
                     strokeOpacity={0.85}
                     strokeWidth={(a.county ? 0.4 : 0.7) / view.k}
                     strokeLinejoin="round"
+                    className="cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!dragged.current) choose({ kind: "conflict", i: a.deadliest });
+                    }}
+                    onMouseEnter={() => {
+                      setHover(a.cc);
+                      setHoverArea(a.key);
+                      setHoverPin(`${a.name}: ${a.deaths.toLocaleString("en")} killed`);
+                    }}
+                    onMouseMove={(e) =>
+                      conflictData.data &&
+                      !drag.current?.moved &&
+                      card.current?.show(e, { name: a.name, kicker: `${a.county ? "County or district" : "Province"} · ${shapeOf(a.cc)?.name ?? a.cc}`, zone: { kind: "country", cc: a.cc }, figures: conflictAreaRows(conflictData.data, a.rows, a.county) }, PROJECTION)
+                    }
+                    onMouseLeave={() => {
+                      setHover(null);
+                      setHoverArea(null);
+                      setHoverPin(null);
+                      card.current?.hide();
+                    }}
                   />
                 ))}
               </g>
@@ -1585,7 +1580,6 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
               })}
             {/* The names of the places on it, as asked. */}
             {/* The conflicts and the disasters going on, as asked: over the countries and under the names. */}
-            {pins.conflicts && <g>{pins.conflicts}</g>}
             {pins.hazards && <g>{pins.hazards}</g>}
             {chosenAt && (
               <circle cx={chosenAt.p[0]} cy={chosenAt.p[1]} r={(chosenAt.r + 3) / view.k} fill="none" stroke={t.headText} strokeWidth={1.6 / view.k} pointerEvents="none" />
@@ -1621,7 +1615,7 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
             {hoverPin ? (
               <>
                 <span className="font-sans font-semibold text-foreground truncate">{hoverPin}</span>
-                <span>press for its account</span>
+                <span>{hoverArea ? "press for its deadliest place" : "press for its account"}</span>
               </>
             ) : hoverRegion && view.k >= REGIONS_FROM ? (
               <>

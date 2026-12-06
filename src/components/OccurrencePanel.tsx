@@ -411,7 +411,11 @@ export function OccurrencePanel({
             </p>
           ) : (
             <p className="text-[12px] font-sans" style={{ color: t.mutedText }}>
-              Press a pin on the map for its account, or one of those listed.
+              {show.conflicts && show.hazards
+                ? "Press a region in red or a disaster's pin on the map for its account, or one of those listed."
+                : show.conflicts
+                  ? "Press a region in red on the map for the account of its deadliest place, or one of those listed."
+                  : "Press a pin on the map for its account, or one of those listed."}
             </p>
           )}
         </div>
@@ -493,8 +497,8 @@ export function OccurrencePanel({
               Program recorded it - {CONFLICT_EVENTS_META.events.toLocaleString("en")} events at {CONFLICT_EVENTS_META.places.toLocaleString("en")} places - from
               its monthly Candidate Events release {CONFLICT_EVENTS_META.version}
               {CONFLICT_EVENTS_META.released ? ` of ${dayOf(CONFLICT_EVENTS_META.released)}` : ""}. UCDP releases a month at a time, not more than a month behind,
-              so this is the latest month there is, not today. A pin is a place and its size the deaths there, UCDP's best estimate; who they were is UCDP's
-              split of it. The region in red is the county or district a place lies in, where UCDP placed its events within the district or more closely; a province in fainter red is one where it knew only the province; an event it could place only more roughly, or at sea, shades none.
+              so this is the latest month there is, not today. The deaths are UCDP's best estimate; who they were is UCDP's split of it. The places are not
+              pinned on the map, as asked: the region in red is the county or district a place lies in, where UCDP placed its events within the district or more closely; a province in fainter red is one where it knew only the province. An event it could place only more roughly, as somewhere in a country or a wide region of it, or at sea, shades none: it is counted in its country's figures, by the pointer, and listed here if it is among the deadliest places.
               The regions' outlines are geoBoundaries', Natural Earth's for provinces, and the Census Bureau's for US counties. The events are candidates, which UCDP may still revise, add to or drop, and {CONFLICT_EVENTS_META.unchecked.toLocaleString("en")} of
               them it is still checking. {CONFLICT_KINDS.map((k, i) => `${k}: ${CONFLICT_EVENTS_META.deaths[i].toLocaleString("en")} killed`).join("; ")}. A
               government's incursions and strikes across a border are among them where someone was killed, and so are armed groups' attacks on civilians - UCDP

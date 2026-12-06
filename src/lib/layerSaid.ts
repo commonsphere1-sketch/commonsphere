@@ -74,6 +74,40 @@ export function conflictPinRows(layer: ConflictLayer, r: ConflictRow): [string, 
   return rows;
 }
 
+/**
+ * The card's rows for a region shaded red - a county, a district or a province the conflicts were in - now that the
+ * Worldview map draws the regions and not the pins, as asked: the sums of UCDP's counts at the places in it, its days,
+ * its kinds of violence and the sides with the most, and how closely UCDP placed them.
+ */
+export function conflictAreaRows(layer: ConflictLayer, rowIds: number[], county: boolean): [string, string][] {
+  const rows = rowIds.map((i) => layer.rows[i]).filter((r): r is ConflictRow => Boolean(r));
+  const deaths = rows.reduce((s, r) => s + r[4], 0);
+  const events = rows.reduce((s, r) => s + r[3], 0);
+  const from = rows.reduce((m, r) => (r[7] < m ? r[7] : m), rows[0]?.[7] ?? "");
+  const to = rows.reduce((m, r) => (r[8] > m ? r[8] : m), rows[0]?.[8] ?? "");
+  const kinds = [0, 0, 0, 0];
+  const dyads = new Map<number, number>();
+  let civilians = 0;
+  for (const r of rows)
+    for (const p of r[6]) {
+      const d = layer.dyads[p[0]];
+      if (d) kinds[d[3]] += p[2];
+      dyads.set(p[0], (dyads.get(p[0]) ?? 0) + p[2]);
+      civilians += p[5] ?? 0;
+    }
+  const most = [...dyads.entries()].sort((a, b) => b[1] - a[1]).filter(([, v]) => v > 0);
+  const checking = rows.reduce((s, r) => s + r[9], 0);
+  const out: [string, string][] = [["Killed", `${n(deaths)} in ${n(events)} event${events === 1 ? "" : "s"}${from ? `, ${daysOf(from, to)}` : ""} - UCDP's best estimate`]];
+  const said = kinds.flatMap((v, k) => (v > 0 ? [`${CONFLICT_KINDS[k].toLowerCase()} (${n(v)})`] : []));
+  if (said.length) out.push(["Kind", said.join(", ")]);
+  if (most.length) out.push(["Sides", most.slice(0, 3).map(([d, v]) => `${against(layer.dyads[d])} (${n(v)})`).join("; ") + (most.length > 3 ? `; and ${most.length - 3} more` : "")]);
+  if (civilians > 0) out.push(["Civilians", `${n(civilians)} of the dead, as UCDP splits them`]);
+  if (checking > 0) out.push(["Checking", `UCDP is still checking ${n(checking)} of these events`]);
+  out.push(["Placed", county ? "UCDP placed these events within this district or more closely" : "UCDP placed these events only as closely as this province"]);
+  out.push(["By", `Uppsala Conflict Data Program, ${monthOf(layer.month)}`]);
+  return out;
+}
+
 /** The card's rows for a disaster's pin: what its alert means, its severity, its days, where it reaches, and whose it is. */
 export function hazardPinRows(h: Hazard): [string, string][] {
   const rows: [string, string][] = [["Alert", ALERT_SAID[h.alert]]];
