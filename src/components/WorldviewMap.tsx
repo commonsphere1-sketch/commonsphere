@@ -648,7 +648,7 @@ function AreaMiniMap({ t, code, country, place, city }: { t: Tokens; code: strin
  * `onPlace` is told the place chosen on the map - its country, and the region and county or city pressed within it, the
  * nearest first - for the page's other sections to follow (the climate strip and the species, as asked).
  */
-export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: string; country: string; divisions: string[] } | undefined) => void } = {}) {
+export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where: { cc: string; country: string; divisions: string[] } | undefined) => void; worldFoot?: ReactNode } = {}) {
   const t = useTokens();
   const [hover, setHover] = useState<string | null>(null);
   /** The country whose figures fill the panels under the map: "" is the whole world, picked when the page opens, as asked. */
@@ -1636,7 +1636,7 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
         {column.code ? (
           <PickedColumn code={column.code} name={column.name} t={t} region={column.region} onClearRegion={() => setRegion(null)} pressed={column.pressed} onClearPressed={() => setPressed(null)} pointing={column.pointing} />
         ) : (
-          <WorldColumn />
+          <WorldColumn overviewFoot={worldFoot} />
         )}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-t" style={{ borderColor: t.gridLine }}>
@@ -1682,7 +1682,7 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
     )}
     {/* The world as one place, as asked: the Dashboard's World card - the same card and the same window - under the map, while
         the whole world is shown only, as asked; a country picked has its own figures there instead. */}
-    {!picked && <WorldCard />}
+    {!picked && <WorldCard overviewFoot={worldFoot} />}
     {/* While no country is picked - as the page opens, as asked - the world's own figures, every one the site holds, by subject:
         the World window's body, set out here. A country picked fills the panels under the map with its own instead. */}
     {!picked ? (

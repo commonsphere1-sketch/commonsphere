@@ -12,7 +12,7 @@
  * before, where the series reaches back, is the site's own sum and said as such. Nothing is estimated: a figure the
  * source does not give is not drawn. Parts are drawn as a ring only where they are of one whole and one year.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Atom,
   Bank,
@@ -684,19 +684,32 @@ const day = (iso: string) =>
  * year's projected births and deaths (data/worldview.ts POPULATION_PROJECTION), run between them by the second - the
  * Worldview page's counter. A projection, not a count, and said so; nothing is drawn for a year the UN's table does not hold.
  */
-function PeopleCounter() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, []);
+/**
+ * The people alive at a moment on the UN's medium-variant projection: its figure for 1 January of the year and of the
+ * next, run between them. Worked out here; null for a year the UN's table does not hold.
+ */
+export function projectedPeople(now = Date.now()) {
   const year = new Date(now).getUTCFullYear();
   const a = POPULATION_PROJECTION.years.find((r) => r[0] === year);
   const b = POPULATION_PROJECTION.years.find((r) => r[0] === year + 1);
   if (!a || !b) return null;
   const start = Date.UTC(year, 0, 1);
   const yearMs = Date.UTC(year + 1, 0, 1) - start;
-  const people = a[1] + ((b[1] - a[1]) * (now - start)) / yearMs;
+  return { people: a[1] + ((b[1] - a[1]) * (now - start)) / yearMs, year, a, b, start, yearMs };
+}
+/** What the card and the column say of the projected figure, beside the World Bank's count it stands in for. */
+const projectedTitle = (count: WorldPoint | null) =>
+  `The UN's World Population Prospects ${POPULATION_PROJECTION.revision}, medium variant, run to today - a projection, worked out here, not a count.${count ? ` The World Bank's count for ${count[0]}, in the window, is ${compact(count[1])}.` : ""}`;
+
+function PeopleCounter() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const p = projectedPeople(now);
+  if (!p) return null;
+  const { year, a, start, yearMs, people } = p;
   const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
   // The year's births and deaths spread evenly over it: so many by this time of day, and of the year.
@@ -1050,8 +1063,11 @@ export const WORLD_SECTIONS: { id: string; label: string }[] = ALL_TABS.filter((
  * Overview, the tab's panels and the note on reading them. On the Worldview page (`inline`), while no country is picked
  * on its map, as asked: every subject at once, down the page, each a section headed as a country's sections are - so the
  * page shows all of it, as it shows a country's - with the page's bar of sections going to each.
+ *
+ * `overviewFoot`, in the window only, goes at the foot of its Overview: the Worldview page puts its wheel of the world's
+ * pillars there, as asked, in place of the page's own overview section.
  */
-export function WorldFigures({ inline = false }: { inline?: boolean }) {
+export function WorldFigures({ inline = false, overviewFoot }: { inline?: boolean; overviewFoot?: ReactNode }) {
   const [tab, setTab] = useState(ALL_TABS[0].id);
   const current = ALL_TABS.find((t) => t.id === tab) ?? ALL_TABS[0];
   if (inline)
@@ -1112,15 +1128,23 @@ export function WorldFigures({ inline = false }: { inline?: boolean }) {
         ))}
       </div>
       <ChartNote className="mt-3">{READING_NOTE}</ChartNote>
+      {tab === "overview" && overviewFoot && <div className="mt-5">{overviewFoot}</div>}
     </>
   );
 }
 
-export function WorldModal({ onClose }: { onClose: () => void }) {
+export function WorldModal({ onClose, overviewFoot }: { onClose: () => void; overviewFoot?: ReactNode }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const unlock = lockScroll();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Escape closes the window on top only: a pillar's window opened from the wheel at the Overview's foot closes first.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const open = document.querySelectorAll('[aria-modal="true"]');
+      if (open.length && open[open.length - 1] !== dialog.current) return;
+      onClose();
+    };
     window.addEventListener("keydown", key);
     return () => {
       unlock();
@@ -1135,6 +1159,7 @@ export function WorldModal({ onClose }: { onClose: () => void }) {
       }}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label="The world's figures"
@@ -1155,7 +1180,7 @@ export function WorldModal({ onClose }: { onClose: () => void }) {
             </button>
           </WindowTitle>
 
-          <WorldFigures />
+          <WorldFigures overviewFoot={overviewFoot} />
         </div>
       </div>
     </div>
@@ -1163,7 +1188,7 @@ export function WorldModal({ onClose }: { onClose: () => void }) {
 }
 
 /** The card on the Dashboard: the flag on its face, the world's headline figures across it; the whole card opens the window. */
-export function WorldCard() {
+export function WorldCard({ overviewFoot }: { overviewFoot?: ReactNode } = {}) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const head = ["population", "gdp", "gdpGrowth", "inflation", "lifeExpectancy", "extremePoverty"].flatMap((id) => {
@@ -1199,19 +1224,21 @@ export function WorldCard() {
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3">
-            {head.map(({ ind, last }) => (
-              <div key={ind.id} className="min-w-0">
-                <p className="text-[11px] font-sans text-muted-foreground truncate">{ind.label}</p>
-                <p className="text-base font-bold font-mono text-foreground leading-tight">{figureText(fmt(ind, last[1]))}</p>
-                <p className="text-[10px] font-sans text-muted-foreground truncate">
-                  {ind.unit} · {last[0]}
-                </p>
-              </div>
-            ))}
+            {head.map(({ ind, last }) => {
+              // The world's people as of today, as asked: the UN's projection run to now, as the window's counter runs it.
+              const now = ind.id === "population" ? projectedPeople() : null;
+              return (
+                <div key={ind.id} className="min-w-0" title={now ? projectedTitle(last) : undefined}>
+                  <p className="text-[11px] font-sans text-muted-foreground truncate">{ind.label}</p>
+                  <p className="text-base font-bold font-mono text-foreground leading-tight">{figureText(fmt(ind, now ? now.people : last[1]))}</p>
+                  <p className="text-[10px] font-sans text-muted-foreground truncate">{now ? `${ind.unit} now · UN projection` : `${ind.unit} · ${last[0]}`}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </article>
-      {open && <WorldModal onClose={close} />}
+      {open && <WorldModal onClose={close} overviewFoot={overviewFoot} />}
     </>
   );
 }
@@ -1219,11 +1246,12 @@ export function WorldCard() {
 
 /**
  * The world beside the Worldview map, as asked, in the place a picked country's column takes: its flag and name, its
- * headline figures, each its publisher's latest with its year - the World Bank's people, output, growth, life
- * expectancy and inflation, UNDP's Human Development Index - how many nations the United Nations counts, and a way into
+ * headline figures, each its publisher's latest with its year - its people now on the UN's projection, as asked, the
+ * World Bank's output, growth, life expectancy and inflation, UNDP's Human Development Index - how many nations the
+ * United Nations counts, and a way into
  * every world figure the site holds. The column's look is the country column's.
  */
-export function WorldColumn() {
+export function WorldColumn({ overviewFoot }: { overviewFoot?: ReactNode } = {}) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const rows = (["population", "gdp", "gdpGrowth", "lifeExpectancy", "inflation", "hdi"] as const).flatMap((id) => {
@@ -1233,7 +1261,9 @@ export function WorldColumn() {
   });
   const members = Object.keys(COUNTRY_UN).length;
   const observers = Object.keys(UN_OBSERVERS).length;
-  const sources = [...rows.map((r) => r.ind.source), COUNTRY_UN_SOURCES.members, COUNTRY_UN_SOURCES.observers].filter(
+  // The world's people as of today, as asked: the UN's projection run to now, as the window's counter runs it.
+  const peopleNow = projectedPeople();
+  const sources = [...(peopleNow ? [POPULATION_PROJECTION.source] : []), ...rows.map((r) => r.ind.source), COUNTRY_UN_SOURCES.members, COUNTRY_UN_SOURCES.observers].filter(
     (x, i, all) => all.findIndex((y) => y.label === x.label) === i,
   );
   const label = "text-[9px] font-mono uppercase tracking-widest text-muted-foreground";
@@ -1248,15 +1278,18 @@ export function WorldColumn() {
       </div>
       <div className="flex flex-col gap-1 py-2 border-b border-border">
         <p className={label}>Its figures</p>
-        {rows.map(({ ind, last }) => (
-          <div key={ind.id} className="flex items-baseline justify-between gap-3">
-            <span className="text-[11px] font-sans text-foreground">{ind.label}</span>
-            <span className="text-[11px] font-mono font-semibold text-foreground text-right">
-              {figureText(fmt(ind, last[1]))}
-              <span className="font-sans font-normal text-muted-foreground"> · {last[0]}</span>
-            </span>
-          </div>
-        ))}
+        {rows.map(({ ind, last }) => {
+          const now = ind.id === "population" ? peopleNow : null;
+          return (
+            <div key={ind.id} className="flex items-baseline justify-between gap-3" title={now ? projectedTitle(last) : undefined}>
+              <span className="text-[11px] font-sans text-foreground">{ind.label}</span>
+              <span className="text-[11px] font-mono font-semibold text-foreground text-right">
+                {figureText(fmt(ind, now ? now.people : last[1]))}
+                <span className="font-sans font-normal text-muted-foreground"> · {now ? "now, UN projection" : last[0]}</span>
+              </span>
+            </div>
+          );
+        })}
       </div>
       <div className="flex flex-col gap-1 py-2 border-b border-border">
         <p className={label}>Its nations</p>
@@ -1272,7 +1305,7 @@ export function WorldColumn() {
         Every world figure · {Object.keys(WORLD).length}
       </button>
       <SourceLink sources={sources} className="mt-1" />
-      {open && <WorldModal onClose={close} />}
+      {open && <WorldModal onClose={close} overviewFoot={overviewFoot} />}
     </div>
   );
 }

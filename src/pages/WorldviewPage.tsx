@@ -668,8 +668,12 @@ const VERDICT_RULE =
  * with few judged measures is not drawn as all good or all bad. Hovering a
  * pillar, here or in the list beside, reads it out in the centre; picking
  * one opens its window.
+ *
+ * `inWindow`: at the foot of the World window's Overview, as asked - drawn as
+ * the window's own tiles are, with the list under the wheel, as the window is
+ * narrower than the page.
  */
-function WorldWheel() {
+function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
   const { isLight, card, head, muted } = useLook();
   const open = useContext(OpenWorldview);
   const [hover, setHover] = useState<Pillar["id"] | null>(null);
@@ -702,7 +706,7 @@ function WorldWheel() {
     `${r.p.title}: of ${r.total} measures, ${r.better} improved and ${r.worse} worsened over about ten years; ${r.none} have no verdict. Opens the pillar.`;
 
   return (
-    <div className="rounded-2xl p-5" style={card}>
+    <div className={inWindow ? "modal-tile rounded-xl p-4" : "rounded-2xl p-5"} style={inWindow ? undefined : card}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div>
           <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color: muted }}>
@@ -730,12 +734,12 @@ function WorldWheel() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        <div className="lg:col-span-7 flex items-center justify-center">
+      <div className={`grid grid-cols-1 gap-5 items-center ${inWindow ? "" : "lg:grid-cols-12"}`}>
+        <div className={`flex items-center justify-center ${inWindow ? "" : "lg:col-span-7"}`}>
           <svg
             viewBox="0 0 520 520"
             width="100%"
-            style={{ maxWidth: 440, overflow: "visible" }}
+            style={{ maxWidth: inWindow ? 400 : 440, overflow: "visible" }}
             role="img"
             aria-label={`The world's ${rows.length} pillars: of ${all.better + all.worse + all.none} measures, ${all.better} improved and ${all.worse} worsened over about ten years, and ${all.none} have no verdict.`}
           >
@@ -836,7 +840,7 @@ function WorldWheel() {
           </svg>
         </div>
 
-        <ul className="lg:col-span-5 flex flex-col gap-1">
+        <ul className={`flex flex-col gap-1 ${inWindow ? "" : "lg:col-span-5"}`}>
           {rows.map((r) => (
             <li key={r.p.id}>
               <button
@@ -1624,7 +1628,6 @@ const SECTIONS: NavSection[] = [
   { id: "place-infrastructure", label: "Infrastructure" },
   { id: "place-standing", label: "Standing" },
   { id: "place-history", label: "History" },
-  { id: "overview", label: "The world" },
 ];
 
 /** How many of a pillar's measures improved, worsened, or have no verdict, over about ten years. */
@@ -3230,19 +3233,16 @@ export function WorldviewPage() {
 
         {/* ── The world, country by country, across the top: the page is set out after the reference design it was given -
             the map first, then a mosaic of panels - in the site's own colours, as asked. ── */}
+        {/* The wheel of the world's pillars stood in its own overview section at the foot of the page; it is at the foot of
+            the World window's Overview now, as asked, opened from The World card under the map or the column beside it. */}
         <Suspense fallback={<div className="rounded-2xl h-[28rem] modal-tile animate-pulse" aria-hidden />}>
-          <WorldviewMap onPlace={setWhere} />
+          <WorldviewMap onPlace={setWhere} worldFoot={<WorldWheel inWindow />} />
         </Suspense>
 
         {/* ── The place chosen on the map, as asked: its own years of temperature in colour, and Life on Earth - its species,
             and what ecological projects have done - both moved here from the Climate page. ── */}
         <PlaceStripes where={where} />
         <LifeOnEarth where={where} />
-
-        {/* ── Overview: the wheel of the pillars. The headline figures beside it (HeadlinePills) were taken off, as asked. ── */}
-        <section id="overview" className="scroll-mt-36">
-          <WorldWheel />
-        </section>
 
         <HeadlinesBanner
           label="World headlines"
