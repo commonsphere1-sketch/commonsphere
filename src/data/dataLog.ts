@@ -518,7 +518,7 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "The armed conflicts of the latest month: each fatal event, where it happened, pinned on the world map (with static/geo/conflicts.json)",
+    "what": "The armed conflicts of the latest month: each fatal event, where it happened, pinned on the world map, and on the Worldview map the counties, districts and provinces they were in shaded red (with static/geo/conflicts.json and conflict-areas.json)",
     "from": "UCDP (Candidate Events; UCDP/PRIO Armed Conflict Dataset)",
     "page": "/dashboard/maps",
     "where": "World maps",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Topology } from "topojson-specification";
 import type { HazardAlert, HazardKind } from "./gdacsLive";
 
 /**
@@ -97,6 +98,43 @@ export const monthOf = (month: string) => new Date(`${month}-01T00:00:00Z`).toLo
 
 /** A pair of sides as UCDP names them: "Government of Pakistan - TTP". */
 export const sidesOf = (d: ConflictDyad) => `${d[1]} - ${d[2]}`;
+
+/**
+ * The regions the layer shades red, as asked (conflict-areas.cjs writes them): for each place, the smallest division
+ * UCDP's own precision vouches for. That is the county or district where UCDP placed its events within the district or
+ * more closely (its "where_prec" 1 to 3), and the province where it knew only the province (4). Each region has:
+ * - c, its country;
+ * - l, its level: 2 a county or district, 1 a province;
+ * - n, its name, and p, the province a county lies in;
+ * - e and d, the events and deaths at its places;
+ * - r, which places they are (rows of the layer).
+ */
+export type ConflictArea = { type: "Feature"; geometry: { type: string; coordinates: unknown[] }; properties: { c: string; l: 1 | 2; n: string; p?: string; e: number; d: number; r: number[] } };
+export type ConflictAreas = { version: string; month: string; areas: ConflictArea[] };
+
+/** The layer's red regions, read once when first wanted: null until they come, or where they did not. */
+export function useConflictAreas(enabled: boolean): ConflictAreas | null {
+  const [data, setData] = useState<ConflictAreas | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!enabled || data || failed) return;
+    let cancelled = false;
+    Promise.all([fetch("/geo/conflict-areas.json"), import("topojson-client"), import("./admin2")])
+      .then(async ([r, { feature }, { rewind }]) => {
+        if (!r.ok) throw new Error(String(r.status));
+        const topo = (await r.json()) as Topology & { version: string; month: string };
+        const areas = (feature(topo, topo.objects.a) as unknown as { features: ConflictArea[] }).features.map((f) => rewind(f as never) as unknown as ConflictArea);
+        if (!cancelled) setData({ version: topo.version, month: topo.month, areas });
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, data, failed]);
+  return data;
+}
 
 /** The layer's places, read once when it is first wanted. */
 export function useConflictEvents(enabled: boolean) {

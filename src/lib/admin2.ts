@@ -26,7 +26,7 @@ export const ADMIN2_SOURCE = {
 };
 
 /* As the maps do it: a ring wound backwards is "everything but this island" to d3, so anything over a hemisphere is reversed. */
-function rewind(f: Admin2Shape): Admin2Shape {
+export function rewind(f: Admin2Shape): Admin2Shape {
   const fix = (rings: number[][][]) => {
     if (geoArea({ type: "Polygon", coordinates: rings } as never) > 2 * Math.PI) for (const ring of rings) ring.reverse();
   };

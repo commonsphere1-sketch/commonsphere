@@ -66,7 +66,7 @@ import { useMidterms, type Office } from "../lib/elections2026";
 import { useElectionSeason } from "../lib/electionSeason";
 import { OccurrencePanel, type Occurrence } from "./OccurrencePanel";
 import { useGdacsLive, type HazardAlert } from "../lib/gdacsLive";
-import { alertInks, conflictInks, useConflictEvents } from "../lib/conflictEvents";
+import { alertInks, conflictInks, useConflictAreas, useConflictEvents } from "../lib/conflictEvents";
 import { criticalRows, namedBy, useCriticalZones } from "../lib/criticalZones";
 import { conflictPinRows, conflictsByCountry, countryConflictRow, countryDisastersRow, disastersByCountry, hazardName, hazardPinRows } from "../lib/layerSaid";
 import { HAZARD_KINDS } from "../lib/gdacsLive";
@@ -698,6 +698,17 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
   const conflictData = useConflictEvents(live.conflicts || live.critical);
   const gdacs = useGdacsLive(live.hazards || live.critical);
   const critical = useCriticalZones(live.critical, conflictData.data, gdacs.events);
+  /* The regions the conflicts were in, shaded red while the Conflicts chip is pressed, as asked. A county or district is
+     shaded where UCDP placed the events that closely, a province where it knew only the province. They are drawn only
+     where they were worked out from the same month's places as the pins. */
+  const conflictAreas = useConflictAreas(live.conflicts);
+  const conflictAreaPaths = useMemo(() => {
+    if (!conflictAreas || !conflictData.data || conflictAreas.month !== conflictData.data.month || conflictAreas.version !== conflictData.data.version) return null;
+    return conflictAreas.areas.flatMap((a, i) => {
+      const d = PATH(a as never);
+      return d ? [{ key: `${a.properties.c}-${a.properties.l}-${i}`, d, county: a.properties.l === 2 }] : [];
+    });
+  }, [conflictAreas, conflictData.data]);
   /* Each country's conflicts and disasters, for the card by the pointer, as asked: said while their layers - or the critical zones - are on. */
   const conflictOf = useMemo(() => (conflictData.data ? conflictsByCountry(conflictData.data) : null), [conflictData.data]);
   const disastersOf = useMemo(() => (gdacs.events ? disastersByCountry(gdacs.events) : null), [gdacs.events]);
@@ -1456,6 +1467,24 @@ export default function WorldviewMap({ onPlace }: { onPlace?: (where: { cc: stri
                   // Named by one of the four, a faint red; by each more, more solid and a heavier edge.
                   return <path key={`crit-${i}`} d={s.d} fill={criticalInk(t.isLight)} fillOpacity={0.06 + 0.13 * (n - 1)} stroke={criticalInk(t.isLight)} strokeOpacity={0.45 + 0.18 * (n - 1)} strokeWidth={(0.6 + 0.5 * (n - 1)) / view.k} strokeLinejoin="round" />;
                 })}
+              </g>
+            )}
+            {/* The counties, districts and provinces the conflicts were in, as asked: in the Conflicts layer's red. A county or
+                district is more solid, a province UCDP could place its events only in fainter; the pins stay over them. */}
+            {live.conflicts && conflictAreaPaths && (
+              <g pointerEvents="none" aria-hidden>
+                {conflictAreaPaths.map((a) => (
+                  <path
+                    key={a.key}
+                    d={a.d}
+                    fill={conflictInks(t.isLight)[0]}
+                    fillOpacity={a.county ? 0.5 : 0.22}
+                    stroke={conflictInks(t.isLight)[0]}
+                    strokeOpacity={0.85}
+                    strokeWidth={(a.county ? 0.4 : 0.7) / view.k}
+                    strokeLinejoin="round"
+                  />
+                ))}
               </g>
             )}
             {/* The borders inside each country, in its own colour and dimmer than its edge, kept inside the land as drawn here. */}

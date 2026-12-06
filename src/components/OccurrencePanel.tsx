@@ -9,6 +9,7 @@ import { countriesData } from "../data/countriesData";
 import type { Tokens } from "./DataExplorer";
 import { SourceLink } from "./SourceLink";
 import { CONFLICT_EVENTS_META, CONFLICT_KINDS, CONFLICT_SOURCES } from "../data/conflictEventsMeta";
+import { ADMIN2_SOURCE } from "../lib/admin2";
 import { GDACS_SOURCES, HAZARD_KINDS, HAZARD_PLURAL, type Hazard, type HazardAlert, type HazardKind } from "../lib/gdacsLive";
 import {
   ALERT_SAID,
@@ -493,13 +494,14 @@ export function OccurrencePanel({
               its monthly Candidate Events release {CONFLICT_EVENTS_META.version}
               {CONFLICT_EVENTS_META.released ? ` of ${dayOf(CONFLICT_EVENTS_META.released)}` : ""}. UCDP releases a month at a time, not more than a month behind,
               so this is the latest month there is, not today. A pin is a place and its size the deaths there, UCDP's best estimate; who they were is UCDP's
-              split of it. The events are candidates, which UCDP may still revise, add to or drop, and {CONFLICT_EVENTS_META.unchecked.toLocaleString("en")} of
+              split of it. The region in red is the county or district a place lies in, where UCDP placed its events within the district or more closely; a province in fainter red is one where it knew only the province; an event it could place only more roughly, or at sea, shades none.
+              The regions' outlines are geoBoundaries', Natural Earth's for provinces, and the Census Bureau's for US counties. The events are candidates, which UCDP may still revise, add to or drop, and {CONFLICT_EVENTS_META.unchecked.toLocaleString("en")} of
               them it is still checking. {CONFLICT_KINDS.map((k, i) => `${k}: ${CONFLICT_EVENTS_META.deaths[i].toLocaleString("en")} killed`).join("; ")}. A
               government's incursions and strikes across a border are among them where someone was killed, and so are armed groups' attacks on civilians - UCDP
               has no class called terrorism - but an incident in which no one died, a ship seized or an airspace crossed, is not in UCDP's records, and no open,
               checked source of those is held. UCDP files the Gaza Strip and the West Bank under Israel; they are set here under Palestine, as the site holds it.
             </p>
-            <SourceLink sources={CONFLICT_SOURCES} />
+            <SourceLink sources={[...CONFLICT_SOURCES, ADMIN2_SOURCE, { label: "Natural Earth — admin-1 divisions (public domain)", url: "https://www.naturalearthdata.com/" }]} />
           </div>
         )}
         {show.hazards && (

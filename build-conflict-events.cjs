@@ -24,6 +24,9 @@
  * not the news articles and headlines it cites.
  *
  *   node build-conflict-events.cjs
+ *
+ * It then writes static/geo/conflict-areas.json (conflict-areas.cjs): the county, district or province of each place,
+ * as far down as UCDP's own precision allows, for the layer's red regions.
  */
 const fs = require("fs");
 const os = require("os");
@@ -266,3 +269,5 @@ console.log(`wrote ${path.relative(__dirname, OUT)}: ${events} events at ${out.l
 console.log(`  biggest: ${out.slice(0, 6).map((r) => `${r[5]} ${r[4]}`).join("; ")}`);
 console.log(`  between states: ${[...new Set(dyads.filter((c) => c[3] === 0).map((c) => c[0]))].join("; ")}`);
 console.log(`  ${unsplit} events whose deaths UCDP's split does not add up to, shown unsplit`);
+// The counties and provinces the layer shades red, from the places just written (conflict-areas.cjs).
+require("./conflict-areas.cjs").buildConflictAreas();
