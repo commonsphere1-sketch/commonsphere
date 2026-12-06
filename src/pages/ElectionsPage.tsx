@@ -7,6 +7,10 @@
  * source. The CIA World Factbook's most recent election for each chamber stands beside it.
  *
  * Opinion polls are not held: no open record of them is published that the site may use. Nothing here is estimated.
+ *
+ * A bar under the page's head, as the Policy page has, toggles between the Polls view - first, and the one the page opens
+ * on, as asked - and the Elections view: the site's own polls on the world's most pressing issues, for readers to answer
+ * (components/PollsView), with chips for their topics and a search.
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
@@ -23,7 +27,15 @@ import { lockScroll } from "../lib/scrollLock";
 import { WindowTitle } from "../components/WindowTitle";
 import { type Tip, TipCard } from "../components/TipCard";
 import { CompassPlot, CompassPositions, inQuarter, type CompassDot, type Quarter } from "../components/PoliticalCompass";
-import { ArrowsIn, ArrowsOut, CaretDown, X } from "@phosphor-icons/react";
+import { ArrowsIn, ArrowsOut, CaretDown, ClockCounterClockwise, ListChecks, X } from "@phosphor-icons/react";
+import { FilterBar } from "../components/FilterBar";
+import { POLL_ICON, PollsView, pollsShown } from "../components/PollsView";
+import { POLL_TOPICS, type PollTopic } from "../data/polls";
+
+/** The page's two views, toggled from its bar, as asked: the elections' history, and the site's polls. */
+type View = "elections" | "polls";
+const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 flex items-center gap-1";
+const CHIP_OFF = "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60";
 
 /** A party's result: its share of the vote, its seats, and its place from left (0) to right (10) on ParlGov's scale. */
 type Party = [name: string, vote: number | null, seats: number | null, leftRight?: number | null];
@@ -84,6 +96,17 @@ export default function ElectionsPage() {
   const ramp = theme === "light" ? LIVING_LIGHT : LIVING_DARK;
   const regimeInk = (r: number) => ramp[[0, 2, 4, 5][r]];
   const [country, setCountry] = useState<{ code: string; name: string }>({ code: "US", name: NAME.get("US") ?? "United States" });
+  // The view the bar shows: the polls first, by default, as asked; the elections kept in the address (?view=elections)
+  // so that a link can open them.
+  const [view, setView] = useState<View>(() => (new URLSearchParams(window.location.search).get("view") === "elections" ? "elections" : "polls"));
+  const [pollTopic, setPollTopic] = useState<PollTopic | "all">("all");
+  const [pollQuery, setPollQuery] = useState("");
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (view === "elections") u.searchParams.set("view", "elections");
+    else u.searchParams.delete("view");
+    if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u);
+  }, [view]);
   const [data, setData] = useState<History | null | undefined>(undefined);
   const [show, setShow] = useState<"all" | "election" | "cabinet" | "regime" | "leader" | "turning">("all");
   const [turning, setTurning] = useState<Turning[]>([]);
@@ -145,6 +168,45 @@ export default function ElectionsPage() {
     <div className="px-6 py-6 max-w-screen-xl mx-auto">
       <PageHeader title="Polls & Elections" className="mb-6" />
 
+      {/* The bar, as the Policy page's: the two views, and while the polls are shown their topics and a search. */}
+      <FilterBar
+        label="Polls and elections"
+        className="mb-4"
+        search={view === "polls" ? { value: pollQuery, onChange: setPollQuery, placeholder: "Search the polls…" } : undefined}
+        status={view === "polls" ? <>{pollsShown(pollTopic, pollQuery).length === 1 ? "1 poll" : `${pollsShown(pollTopic, pollQuery).length} polls`} · examples</> : undefined}
+      >
+        {(
+          [
+            ["polls", "Polls", <ListChecks key="p" size={11} />],
+            ["elections", "Elections", <ClockCounterClockwise key="e" size={11} />],
+          ] as const
+        ).map(([id, label, icon]) => (
+          <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} className={`${CHIP} ${view === id ? "chip-selected" : CHIP_OFF}`}>
+            {icon}
+            {label}
+          </button>
+        ))}
+        {view === "polls" && (
+          <>
+            <div className="w-px h-4 bg-border shrink-0" />
+            {POLL_TOPICS.map((t) => {
+              const on = pollTopic === t.id;
+              const Icon = POLL_ICON[t.id];
+              return (
+                <button key={t.id} type="button" onClick={() => setPollTopic(on ? "all" : t.id)} aria-pressed={on} className={`${CHIP} ${on ? "chip-selected" : CHIP_OFF}`}>
+                  <Icon size={11} />
+                  {t.label}
+                </button>
+              );
+            })}
+          </>
+        )}
+      </FilterBar>
+
+      {view === "polls" ? (
+        <PollsView topic={pollTopic} query={pollQuery} />
+      ) : (
+      <>
       {/* The country, and what its history holds. */}
       <section className="modal-tile rounded-xl px-4 py-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <CountryFind onPick={setCountry} label="Choose a country to see its elections, leaders and regimes" />
@@ -262,6 +324,8 @@ export default function ElectionsPage() {
         </p>
         <SourceLink sources={[ELECTION_HISTORY_SOURCES.wikidata, ELECTION_HISTORY_SOURCES.parlgov, ELECTION_HISTORY_SOURCES.vdem, { label: COUNTRY_POLITICS_SOURCE.label, url: COUNTRY_POLITICS_SOURCE.url }]} />
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -234,7 +234,7 @@ function CompassWindow({ onClose }: { onClose: () => void }) {
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-2">
               <SourceLink sources={COMPASS_MODEL_SOURCES} />
-              <button type="button" onClick={() => navigate("/dashboard/elections")} className="px-2.5 py-1 rounded-full text-[10px] font-semibold font-sans cursor-pointer chip-selected">
+              <button type="button" onClick={() => navigate("/dashboard/elections?view=elections")} className="px-2.5 py-1 rounded-full text-[10px] font-semibold font-sans cursor-pointer chip-selected">
                 A country's place on it, year by year
               </button>
             </div>
