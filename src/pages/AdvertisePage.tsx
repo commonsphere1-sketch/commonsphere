@@ -13,6 +13,7 @@
  * - a picture behind it, a logo and a personal picture;
  * - a glow;
  * - one large statement, a supporting one, up to four key points, and three links;
+ * - their social accounts, as asked: an address for each network they are on, shown as its icon;
  * - the window the banner opens: a mission statement, four sections, and a picture behind it;
  * - what each kind needs, as asked (FORM):
  *   - a candidate: the office, a party if they give one, and election day, by which the banner comes down; the "Paid for
@@ -26,7 +27,23 @@
  * Nothing is sent from here yet. Pictures are shown from the reader's own device. Booking and payment are not open.
  */
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { SponsorBanner, SponsorSlot, SponsorWindow, SPONSOR_COLOURS, SPONSOR_KIND, SPONSOR_LIMITS, dayPlus, sponsorDate, sponsorDay, sponsorUrl, type Sponsor, type SponsorKind } from "../components/SponsorBanner";
+import {
+  SponsorBanner,
+  SponsorSlot,
+  SponsorWindow,
+  SPONSOR_COLOURS,
+  SPONSOR_KIND,
+  SPONSOR_LIMITS,
+  SPONSOR_SOCIALS,
+  dayPlus,
+  socialUrl,
+  sponsorDate,
+  sponsorDay,
+  sponsorUrl,
+  type Sponsor,
+  type SponsorKind,
+  type SponsorSocial,
+} from "../components/SponsorBanner";
 import { DatePick } from "../components/DatePick";
 import { useReaderPlaces } from "../lib/sponsorPlaces";
 import { countriesData } from "../data/countriesData";
@@ -56,7 +73,10 @@ const figure = (bg: string, ink: string) =>
 const TODAY = sponsorDay();
 const FOUR_WEEKS = dayPlus(TODAY, 27);
 
-/** Three examples, one of each kind. Their names say they are examples, and their links go to example.com, the address kept for examples. */
+/**
+ * Three examples, one of each kind. Their names say they are examples, and their links go to example.com, the address
+ * kept for examples. Their social icons go to each network's front page, not to anyone's account.
+ */
 const EXAMPLES: Sponsor[] = [
   {
     id: "ex-candidate",
@@ -79,6 +99,7 @@ const EXAMPLES: Sponsor[] = [
       { label: "Volunteer", url: "https://example.com/volunteer" },
       { label: "Where to vote", url: "https://example.com/vote" },
     ],
+    socials: { x: "https://x.com/", instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/", youtube: "https://www.youtube.com/" },
     paidFor: "Paid for by Friends of Jordan Example, Sam Sample, Treasurer (an example line)",
     mission: "The candidate's platform, shown large at the head of its window beside their picture: what they mean to do in office, and for whom, in a few sentences of their own.",
     sections: [
@@ -108,6 +129,7 @@ const EXAMPLES: Sponsor[] = [
       { label: "Donate", url: "https://example.com/donate" },
       { label: "Our reports", url: "https://example.com/reports" },
     ],
+    socials: { facebook: "https://www.facebook.com/", linkedin: "https://www.linkedin.com/" },
     mission: "The organisation's mission statement, in its own words: what it exists to do.",
     sections: [
       { heading: "Our work", text: "What it does day to day, and where." },
@@ -305,6 +327,7 @@ export function AdvertiseBody() {
   const [support, setSupport] = useState("");
   const [points, setPoints] = useState<string[]>(() => Array.from({ length: SPONSOR_LIMITS.points }, () => ""));
   const [links, setLinks] = useState(() => Array.from({ length: SPONSOR_LIMITS.links }, () => ({ label: "", url: "" })));
+  const [socials, setSocials] = useState<Partial<Record<SponsorSocial, string>>>({});
   const [paidFor, setPaidFor] = useState("");
   const [committee, setCommittee] = useState("");
   // What each kind needs, as asked: a candidate's party and election day and the promise about foreign money; a
@@ -362,6 +385,7 @@ export function AdvertiseBody() {
     support,
     points,
     links,
+    socials,
     paidFor: kind === "candidate" ? paidFor : undefined,
     party: kind === "candidate" ? party : undefined,
     electionDay: kind === "candidate" ? electionDay || undefined : undefined,
@@ -374,6 +398,7 @@ export function AdvertiseBody() {
     windowImage: windowPicture.url,
   };
   const badLinks = links.filter((l) => l.url.trim() && !sponsorUrl(l.url)).length;
+  const badSocials = (Object.keys(SPONSOR_SOCIALS) as SponsorSocial[]).filter((net) => socials[net]?.trim() && !socialUrl(net, socials[net]!)).length;
   // What is still missing before it could be booked, as each kind needs.
   const needed = [
     !name.trim() && "a name",
@@ -388,6 +413,7 @@ export function AdvertiseBody() {
     kind === "outreach" && !venue.trim() && "where it takes place",
     !capOk && (kind === "candidate" ? "a first day on or before election day" : "a first day on or before the initiative's last"),
     badLinks > 0 && "a full address for each link",
+    badSocials > 0 && "an address on its own network for each social account",
   ].filter((x): x is string => Boolean(x));
 
   return (
@@ -647,6 +673,36 @@ export function AdvertiseBody() {
           </div>
         </div>
 
+        {/* Their social accounts, as asked: the address of their page on each network they are on, shown as its icon. */}
+        <div className="space-y-3">
+          <p className={LABEL}>Your social accounts</p>
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+            {(Object.keys(SPONSOR_SOCIALS) as SponsorSocial[]).map((net) => {
+              const { label, icon: NetIcon, hosts, placeholder } = SPONSOR_SOCIALS[net];
+              const v = socials[net] ?? "";
+              return (
+                <label key={net} className="block min-w-0">
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-sans mb-1">
+                    <NetIcon size={13} aria-hidden />
+                    {label}
+                  </span>
+                  <input
+                    value={v}
+                    type="url"
+                    inputMode="url"
+                    maxLength={SPONSOR_LIMITS.social}
+                    onChange={(e) => setSocials((all) => ({ ...all, [net]: e.target.value }))}
+                    placeholder={placeholder}
+                    className={INPUT}
+                  />
+                  {v.trim() && !socialUrl(net, v) && <span className="block text-[11px] text-foreground font-sans mt-1">An address on {hosts.join(" or ")}, starting https://</span>}
+                </label>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-muted-foreground font-sans">The address of your page on each network you are on. An empty one is left off; each shows as its icon, on the banner and in its window.</p>
+        </div>
+
         {/* The window the banner opens, as asked: a mission statement, sections of their own, over a picture they choose. */}
         <div className="space-y-3 pt-2 border-t border-border">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -682,7 +738,7 @@ export function AdvertiseBody() {
             ))}
           </div>
           <p className="text-[11px] text-muted-foreground font-sans">
-            An empty section is left off. The window also shows your {SPONSOR_KIND[kind].points.toLowerCase()}, links, the days it is shown
+            An empty section is left off. The window also shows your {SPONSOR_KIND[kind].points.toLowerCase()}, links, social accounts, the days it is shown
             {kind === "candidate" ? ', your party and election day, and the "Paid for by" line' : kind === "outreach" ? ", and who runs it, where and when" : ""}.
           </p>
         </div>

@@ -6,11 +6,12 @@
  * - a personal picture of theirs on a card of its own;
  * - one large statement in their own words, a supporting statement under it in smaller type, and their key points as
  *   bullets beside them;
- * - up to three links to their own pages.
+ * - up to three links to their own pages;
+ * - their social accounts, as asked: an icon each, beside the links (SPONSOR_SOCIALS).
  *
  * Pressed, it opens a window of the advertiser's own, as asked (SponsorWindow). The window holds their personal picture,
- * their mission statement, up to four sections they head and write themselves, and their key points and links, over a
- * picture they choose.
+ * their mission statement, up to four sections they head and write themselves, and their key points, links and social
+ * accounts, over a picture they choose.
  *
  * Every banner has a first day and a last, as booked: it shows from the one to the other and then comes down by itself
  * (isLive). It is always marked as an advertisement, and a candidate's as a paid political one with the "Paid for by"
@@ -19,7 +20,24 @@
  */
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, HandHeart, Megaphone, Pause, Play, UsersThree, X, type Icon } from "@phosphor-icons/react";
+import {
+  ArrowUpRight,
+  Butterfly,
+  FacebookLogo,
+  HandHeart,
+  InstagramLogo,
+  LinkedinLogo,
+  Megaphone,
+  Pause,
+  Play,
+  ThreadsLogo,
+  TiktokLogo,
+  UsersThree,
+  X,
+  XLogo,
+  YoutubeLogo,
+  type Icon,
+} from "@phosphor-icons/react";
 import { WindowTitle } from "./WindowTitle";
 import { lockScroll } from "../lib/scrollLock";
 
@@ -53,6 +71,8 @@ export interface Sponsor {
   /** Their key points, a bullet each. */
   points: string[];
   links: { label: string; url: string }[];
+  /** Their social accounts, as asked: the address of their page on each network they give. */
+  socials?: Partial<Record<SponsorSocial, string>>;
   /** A candidate's "Paid for by" line, shown exactly as they give it. */
   paidFor?: string;
   /** The window the banner opens: their mission statement, ... */
@@ -96,7 +116,33 @@ export function sponsorDetails(s: Sponsor): string[] {
 }
 
 /** How much a banner and its window hold: on the banner, each short enough to read at a glance. */
-export const SPONSOR_LIMITS = { points: 4, links: 3, sections: 4, name: 60, line: 40, label: 24, statement: 120, support: 240, point: 70, paidFor: 160, mission: 600, heading: 40, section: 800, weeks: 12, party: 40, runBy: 60, venue: 60 } as const;
+export const SPONSOR_LIMITS = { points: 4, links: 3, sections: 4, name: 60, line: 40, label: 24, statement: 120, support: 240, point: 70, paidFor: 160, mission: 600, heading: 40, section: 800, weeks: 12, party: 40, runBy: 60, venue: 60, social: 200 } as const;
+
+export type SponsorSocial = "x" | "instagram" | "facebook" | "tiktok" | "youtube" | "linkedin" | "threads" | "bluesky";
+
+/**
+ * The social networks a banner can show an account on, as asked, in the order their icons stand. Each address must be on
+ * the network's own site (hosts), so that an icon goes where it says. Bluesky has no icon of its own in the site's icon
+ * set: its butterfly stands for it.
+ */
+export const SPONSOR_SOCIALS: Record<SponsorSocial, { label: string; icon: Icon; hosts: string[]; placeholder: string }> = {
+  x: { label: "X", icon: XLogo, hosts: ["x.com", "twitter.com"], placeholder: "https://x.com/yourname" },
+  instagram: { label: "Instagram", icon: InstagramLogo, hosts: ["instagram.com"], placeholder: "https://www.instagram.com/yourname" },
+  facebook: { label: "Facebook", icon: FacebookLogo, hosts: ["facebook.com", "fb.com"], placeholder: "https://www.facebook.com/yourpage" },
+  tiktok: { label: "TikTok", icon: TiktokLogo, hosts: ["tiktok.com"], placeholder: "https://www.tiktok.com/@yourname" },
+  youtube: { label: "YouTube", icon: YoutubeLogo, hosts: ["youtube.com", "youtu.be"], placeholder: "https://www.youtube.com/@yourname" },
+  linkedin: { label: "LinkedIn", icon: LinkedinLogo, hosts: ["linkedin.com"], placeholder: "https://www.linkedin.com/in/yourname" },
+  threads: { label: "Threads", icon: ThreadsLogo, hosts: ["threads.com", "threads.net"], placeholder: "https://www.threads.com/@yourname" },
+  bluesky: { label: "Bluesky", icon: Butterfly, hosts: ["bsky.app"], placeholder: "https://bsky.app/profile/yourname" },
+};
+
+/** A social account's address, as a link: only a secure (https://) address on the network's own site. */
+export function socialUrl(net: SponsorSocial, u: string): string | null {
+  const href = sponsorUrl(u);
+  if (!href) return null;
+  const x = new URL(href);
+  return x.protocol === "https:" && SPONSOR_SOCIALS[net].hosts.some((h) => x.hostname === h || x.hostname.endsWith(`.${h}`)) ? href : null;
+}
 
 /** The glows an advertiser may choose from: the site's own colours. */
 export const SPONSOR_COLOURS = ["#013ba6", "#0ea5e9", "#10b981", "#8b5cf6", "#d97706", "#e11d48"] as const;
@@ -145,6 +191,36 @@ function Links({ links }: { links: { label: string; href: string }[] }) {
   );
 }
 
+const socialsOf = (s: Sponsor) =>
+  (Object.keys(SPONSOR_SOCIALS) as SponsorSocial[]).flatMap((net) => {
+    const href = socialUrl(net, s.socials?.[net] ?? "");
+    return href ? [{ net, href }] : [];
+  });
+
+/** Their social accounts, an icon each, as asked: round, as the site's own buttons are, and named for readers who do not see them. */
+function Socials({ socials, name }: { socials: { net: SponsorSocial; href: string }[]; name: string }) {
+  return (
+    <>
+      {socials.map(({ net, href }) => {
+        const { label, icon: NetIcon } = SPONSOR_SOCIALS[net];
+        return (
+          <a
+            key={net}
+            href={href}
+            target="_blank"
+            rel="sponsored noopener noreferrer"
+            aria-label={`${name} on ${label}`}
+            title={label}
+            className="inline-flex items-center justify-center w-7 h-7 rounded-full border border-border bg-background/40 text-foreground hover:border-muted transition-colors"
+          >
+            <NetIcon size={14} aria-hidden />
+          </a>
+        );
+      })}
+    </>
+  );
+}
+
 function Points({ points }: { points: string[] }) {
   return (
     <ul className="mt-1 space-y-1">
@@ -168,6 +244,7 @@ export function SponsorBanner({ s, className = "", onOpen }: { s: Sponsor; class
   const support = s.support.trim();
   const points = s.points.map((p) => p.trim()).filter(Boolean);
   const links = linksOf(s);
+  const socials = socialsOf(s);
   const details = sponsorDetails(s);
   return (
     <>
@@ -214,9 +291,10 @@ export function SponsorBanner({ s, className = "", onOpen }: { s: Sponsor; class
               </div>
             </div>
           )}
-          {(links.length > 0 || s.paidFor?.trim()) && (
+          {(links.length > 0 || socials.length > 0 || s.paidFor?.trim()) && (
             <div className="flex items-center gap-x-2 gap-y-2 flex-wrap">
               <Links links={links} />
+              <Socials socials={socials} name={name} />
               {s.paidFor?.trim() && <span className="ml-auto text-[10px] font-sans text-muted-foreground">{s.paidFor}</span>}
             </div>
           )}
@@ -234,7 +312,7 @@ export function SponsorBanner({ s, className = "", onOpen }: { s: Sponsor; class
  * - the advertisement mark, and the days it is shown;
  * - their personal picture, beside their mission statement;
  * - up to four sections they head and write;
- * - their key points and links;
+ * - their key points, links and social accounts;
  * - a candidate's "Paid for by" line.
  * It is the site's window: Escape, the cross or a press outside closes it.
  */
@@ -258,6 +336,7 @@ export function SponsorWindow({ s, onClose }: { s: Sponsor; onClose: () => void 
   const support = s.support.trim();
   const points = s.points.map((p) => p.trim()).filter(Boolean);
   const links = linksOf(s);
+  const socials = socialsOf(s);
   const details = sponsorDetails(s);
   return createPortal(
     <div
@@ -331,9 +410,10 @@ export function SponsorWindow({ s, onClose }: { s: Sponsor; onClose: () => void 
                 </section>
               )}
 
-              {(links.length > 0 || s.paidFor?.trim()) && (
+              {(links.length > 0 || socials.length > 0 || s.paidFor?.trim()) && (
                 <div className="flex items-center gap-x-2 gap-y-2 flex-wrap pt-3 border-t border-border">
                   <Links links={links} />
+                  <Socials socials={socials} name={name} />
                   {s.paidFor?.trim() && <span className="ml-auto text-[11px] font-sans text-muted-foreground">{s.paidFor}</span>}
                 </div>
               )}
