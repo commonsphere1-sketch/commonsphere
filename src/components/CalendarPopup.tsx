@@ -14,7 +14,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarBlank, CaretDown, CaretLeft, CaretRight, NavigationArrow, X } from "@phosphor-icons/react";
 import { CALENDAR_CHECKED } from "../data/calendar2026";
-import { CIVIC_RETRIEVED, COUNCIL_CITIES } from "../data/civicCalendar";
+import { CIVIC_ELECTIONS, COUNCIL_CITIES, COUNCIL_RETRIEVED } from "../data/civicCalendar";
+
+/** Whether the general election of 3 November 2026 is still among the dates held: after it, the note says it has passed. */
+const US_GENERAL_HELD = CIVIC_ELECTIONS.some((e) => e.cc === "US");
 import { AREA_OPTIONS, CALENDAR_ENTRIES, areaLabel, inArea, useCalendarArea, type CalendarEntry, type EntryKind } from "../lib/calendarArea";
 import { StyledSelect } from "./StyledSelect";
 import { useTokens } from "./DataExplorer";
@@ -248,8 +251,11 @@ function MonthCalendar({ wide = false }: { wide?: boolean } = {}) {
         )}
         <p className="text-[10px] font-sans mt-3 leading-snug" style={{ color: t.mutedText }}>
           Meetings and conferences are taken from the convening body's own page, checked on {CALENDAR_CHECKED}. Elections outside the United States are Wikidata's, kept where a date
-          cites a page, which is listed first; US elections are the general election of 3 November 2026 in every state, with its ballot from the Senate's and the National Governors
-          Association's records - special elections for appointed seats are not given. City council meetings are those {COUNCIL_CITIES.length} US cities listed on {CIVIC_RETRIEVED}; the
+          cites a page, which is listed first;{" "}
+          {US_GENERAL_HELD
+            ? "US elections are the general election of 3 November 2026 in every state, with its ballot from the Senate's and the National Governors Association's records - special elections for appointed seats are not given."
+            : "the US general election of 3 November 2026 has passed, and special elections for appointed seats are not given."}{" "}
+          City council meetings are those {COUNCIL_CITIES.length} US cities listed on {COUNCIL_RETRIEVED}; the
           city's own page is the record. Town halls are not listed: no open source gathers them. Scheduled dates can move. The quarters are the quarter tracker's, worked out from the date: the calendar year's, and the US federal fiscal year's, which begins on 1 October.
         </p>
       </div>

@@ -186,19 +186,44 @@ const CITIES = [
   ["fresno", "Fresno", "CA"], ["sacramento", "Sacramento", "CA"], ["kansascity", "Kansas City", "MO"], ["mesa", "Mesa", "AZ"], ["oakland", "Oakland", "CA"],
   ["pittsburgh", "Pittsburgh", "PA"], ["madison", "Madison", "WI"], ["baltimore", "Baltimore", "MD"],
 ];
+/**
+ * The meetings the file already holds that are still to come, and the day they were read - kept where Legistar refuses
+ * every city on this run (from December 2026 it answers this build "Access Denied"), so the calendar keeps what was read
+ * rather than emptying. Past meetings are dropped; nothing is added that Legistar did not list.
+ */
+function previousCouncils() {
+  if (!fs.existsSync(OUT)) return null;
+  const t = fs.readFileSync(OUT, "utf8");
+  const m = /export const COUNCIL_MEETINGS: CouncilMeeting\[\] = (\[.*\]);/.exec(t);
+  const asOf = /export const COUNCIL_RETRIEVED = "(\d{4}-\d{2}-\d{2})"/.exec(t)?.[1] ?? /Legistar on (\d{4}-\d{2}-\d{2})/.exec(t)?.[1];
+  if (!m || !asOf) return null;
+  const meetings = JSON.parse(m[1]).filter((x) => x.date >= today);
+  const read = [];
+  for (const [client, city, st] of CITIES) {
+    const n = meetings.filter((x) => x.id.startsWith(`lg-${client}-`)).length;
+    if (n) read.push([city, st, client, n]);
+  }
+  return { meetings, read, asOf };
+}
+
 function councils() {
   const end = new Date(Date.now() + 75 * 86400e3).toISOString().slice(0, 10);
   const out = [];
   const read = [];
+  let refused = 0;
   for (const [client, city, st] of CITIES) {
     let list;
     try {
       const url = `https://webapi.legistar.com/v1/${client}/events?$filter=EventDate+ge+datetime'${today}'+and+EventDate+lt+datetime'${end}'&$orderby=EventDate&$top=500`;
       list = JSON.parse(curl([url], `legistar-${client}-${today}.json`));
     } catch {
+      refused++;
       continue;
     }
-    if (!Array.isArray(list)) continue;
+    if (!Array.isArray(list)) {
+      refused++;
+      continue;
+    }
     let n = 0;
     for (const e of list) {
       const comment = tidy(e.EventComment);
@@ -219,7 +244,14 @@ function councils() {
     }
     if (n) read.push([city, st, client, n]);
   }
-  return { meetings: out.sort((a, b) => a.date.localeCompare(b.date) || a.city.localeCompare(b.city)), read };
+  if (refused === CITIES.length) {
+    const kept = previousCouncils();
+    if (kept) {
+      console.warn(`Legistar refused every city: keeping the ${kept.meetings.length} meetings still to come from the reading of ${kept.asOf}`);
+      return kept;
+    }
+  }
+  return { meetings: out.sort((a, b) => a.date.localeCompare(b.date) || a.city.localeCompare(b.city)), read, asOf: today };
 }
 
 const W = wikidataElections();
@@ -237,9 +269,11 @@ fs.writeFileSync(
  * source it is stated in, which is listed first; a date cited only to the Inter-Parliamentary Union's database is left out. US elections are the general election
  * of 3 November 2026 in every state, with what is on its ballot from the Senate's and the National Governors Association's own
  * records; special elections for appointed Senate seats are not given. Council meetings are those the cities listed in
- * Legistar on ${today}, to 75 days on; cities move and cancel meetings, and the city's own page is the record.
+ * Legistar on ${C.asOf}, to 75 days on${C.asOf !== today ? `, still to come on ${today} (Legistar refused the reading of ${today})` : ""}; cities move and cancel meetings, and the city's own page is the record.
  */
 export const CIVIC_RETRIEVED = "${today}";
+/** The day the council meetings were read from Legistar. */
+export const COUNCIL_RETRIEVED = "${C.asOf}";
 export type CivicSource = { label: string; url: string };
 /** An election: its day, its name, its country (ISO2) and, where it is a region's, the region's ISO 3166-2 code. */
 export interface CivicElection { id: string; date: string; name: string; cc: string; region: string; level: "National" | "Regional"; what?: string; sources: CivicSource[] }
