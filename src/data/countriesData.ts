@@ -1711,7 +1711,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.5,
     currency: "CHF",
     governmentType: "Federal Council Republic",
-    headOfState: "Karin Keller-Sutter (Federal Council President 2025)",
+    headOfState: "Guy Parmelin (President of the Swiss Confederation for 2026)",
     officialLanguages: ["German", "French", "Italian", "Romansh"],
     keyIndustries: [
       { name: "Finance & Banking", gdpShare: 24, color: "hsl(200,85%,55%)" },
@@ -2138,7 +2138,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.8,
     currency: "CZK",
     governmentType: "Parliamentary Republic",
-    headOfState: "Petr Fiala (PM, since Dec 2021)",
+    headOfState: "Andrej Babiš (PM, since Dec 2025)",
     officialLanguages: ["Czech"],
     keyIndustries: [
       { name: "Automotive (Skoda)", gdpShare: 24, color: "hsl(200,85%,55%)" },
@@ -2400,7 +2400,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.5,
     currency: "RSD",
     governmentType: "Parliamentary Republic",
-    headOfState: "Aleksandar Vučić (President, since 2017)",
+    headOfState: "Aleksandar Čupić (Acting President, since Nov 2026)",
     officialLanguages: ["Serbian"],
     keyIndustries: [
       {
@@ -2906,7 +2906,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.7,
     currency: "BAM",
     governmentType: "Federal Parliamentary Republic",
-    headOfState: "Denis Bećirović (Chairman of Presidency, since 2022)",
+    headOfState: "Željka Cvijanović (Chair of the Presidency, since Nov 2026)",
     officialLanguages: ["Bosnian", "Croatian", "Serbian"],
     keyIndustries: [
       {
@@ -3170,7 +3170,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 4.1,
     currency: "ISK",
     governmentType: "Parliamentary Republic",
-    headOfState: "Kristín Frostadóttir (PM, since Nov 2024)",
+    headOfState: "Kristrún Frostadóttir (PM, since Dec 2024)",
     officialLanguages: ["Icelandic"],
     keyIndustries: [
       {
@@ -4182,7 +4182,7 @@ export const countriesData: Country[] = [
     gdpGrowth: -1.0,
     currency: "MMK",
     governmentType: "Military Junta",
-    headOfState: "Min Aung Hlaing (SAC Chair/PM, coup leader since Feb 2021)",
+    headOfState: "Min Aung Hlaing (President, since Apr 2026; in power since the Feb 2021 coup)",
     officialLanguages: ["Burmese"],
     keyIndustries: [
       {
@@ -5475,7 +5475,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.1,
     currency: "MAD",
     governmentType: "Constitutional Monarchy",
-    headOfState: "King Mohammed VI (Monarch); Aziz Akhannouch (PM since 2021)",
+    headOfState: "King Mohammed VI (Monarch); Fatima Ezzahra El Mansouri (PM, since Sep 2026)",
     officialLanguages: ["Arabic", "Amazigh"],
     keyIndustries: [
       { name: "Tourism", gdpShare: 22, color: "hsl(150,60%,45%)" },
@@ -6856,7 +6856,7 @@ export const countriesData: Country[] = [
     currency: "GNF",
     governmentType: "Military Junta",
     headOfState:
-      "Mamadi Doumbouya (Transitional President, Junta since Sep 2021)",
+      "Mamadi Doumbouya (President; in power since the Sep 2021 coup, elected Dec 2025)",
     officialLanguages: ["French"],
     keyIndustries: [
       {
@@ -8008,7 +8008,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.6,
     currency: "USD",
     governmentType: "Parliamentary Republic",
-    headOfState: "Hilde Heine (President, since Jan 2023)",
+    headOfState: "Hilda Heine (President, since Jan 2024)",
     officialLanguages: ["Marshallese", "English"],
     keyIndustries: [
       { name: "US Compact Aid", gdpShare: 36, color: "hsl(270,60%,60%)" },
@@ -8313,7 +8313,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.8,
     currency: "DKK",
     governmentType: "Autonomous Territory of Denmark",
-    headOfState: "Aksel V. Johannesen (Løgmaður/PM, since Dec 2022)",
+    headOfState: "Beinir Johannesen (Løgmaður/PM, since Apr 2026)",
     officialLanguages: ["Faroese", "Danish"],
     spokenLanguages: ["Faroese", "Danish", "English"],
     landmarks: [
@@ -8379,7 +8379,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.8,
     currency: "DKK",
     governmentType: "Autonomous Territory of Denmark",
-    headOfState: "Múte Egede (PM/Naalakkersuisooq, since Apr 2021)",
+    headOfState: "Jens-Frederik Nielsen (PM/Naalakkersuisooq, since Apr 2025)",
     officialLanguages: ["Greenlandic (Kalaallisut)", "Danish"],
     spokenLanguages: ["Greenlandic (Kalaallisut)", "Danish", "English"],
     landmarks: [
@@ -9068,7 +9068,7 @@ export const countriesData: Country[] = [
     currency: "EUR",
     governmentType: "Parliamentary Republic (Diarchy)",
     headOfState:
-      "Rotating Captains Regent (6-month terms); PM: Alessandro Bevitori",
+      "Captains Regent Gerardo Giovagnoli and William Casali (Oct 2026 to Apr 2027); Secretary of State for Foreign Affairs: Luca Beccari",
     officialLanguages: ["Italian"],
     keyIndustries: [
       { name: "Finance & Banking", gdpShare: 28, color: "hsl(200,85%,55%)" },

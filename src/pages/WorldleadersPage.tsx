@@ -6121,7 +6121,7 @@ export const LEADERS: Leader[] = [
     country: "Serbia",
     countryCode: "RS",
     flag: "🇷🇸",
-    title: "Acting President",
+    title: "Former Acting President",
     photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Ana_Brnabi%C4%87_in_2026_3x4_%28cropped%29.jpg/500px-Ana_Brnabi%C4%87_in_2026_3x4_%28cropped%29.jpg",
     age: 51,
     birthYear: 1975,
@@ -6132,9 +6132,9 @@ export const LEADERS: Leader[] = [
     ],
     party: "Serbian Progressive Party (SNS)",
     ideology: null,
-    termsInOffice: [{ from: 2026, to: "present" }],
+    termsInOffice: [{ from: 2026, to: 2026 }],
     background:
-      "Prime Minister of Serbia from 2017 to 2024 - the first woman, the first openly lesbian person and the longest-serving holder of that office - and President of the National Assembly since 2024. Elected as a non-partisan, she joined the Serbian Progressive Party in 2019. She has been acting President since 28 September 2026.",
+      "Prime Minister of Serbia from 2017 to 2024 - the first woman, the first openly lesbian person and the longest-serving holder of that office - and President of the National Assembly from 2024 to November 2026. Elected as a non-partisan, she joined the Serbian Progressive Party in 2019. She was acting President of Serbia from September to November 2026, after Aleksandar Vučić resigned.",
     significantEvents: [
       {
         year: 2017,
@@ -6148,13 +6148,45 @@ export const LEADERS: Leader[] = [
       },
       {
         year: 2026,
-        event: "Became acting President on 28 September",
+        event: "Acting President from September to November, after Aleksandar Vučić resigned",
         impact: "neutral",
       },
     ],
     achievements: [
       "First woman to be Prime Minister of Serbia, and the longest-serving",
     ],
+    politicalViews: "",
+    status: "Former",
+    impact: "",
+    region: "Europe",
+  },
+  // Serbia's acting President since 19 November 2026, checked on 6 Dec 2026 against Wikipedia's list of current heads of
+  // state and government, his own article, and N1's reporting.
+  {
+    id: "cupic",
+    name: "Aleksandar Čupić",
+    country: "Serbia",
+    countryCode: "RS",
+    flag: "🇷🇸",
+    title: "Acting President",
+    photo: "",
+    age: 48,
+    birthYear: 1978,
+    birthPlace: "Prokuplje, Serbia",
+    education: [{ institution: "University of Belgrade", degree: "" }],
+    party: "Independent",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "A docent at the University of Belgrade's Faculty of Transport and Traffic Engineering, where he has worked since 2004. He supported the student protests and became a member of the National Assembly on 17 November 2026. Elected President of the National Assembly on 19 November 2026, he has been acting President of Serbia in that capacity since that day.",
+    significantEvents: [
+      {
+        year: 2026,
+        event: "Elected President of the National Assembly on 19 November, becoming acting President",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
     politicalViews: "",
     status: "Transitional",
     impact: "",
@@ -6249,7 +6281,7 @@ export const LEADERS: Leader[] = [
         year: 2000,
       },
     ],
-    party: "The Centre / FDP (The Liberals)",
+    party: "FDP.The Liberals",
     ideology: "Conservative",
     termsInOffice: [{ from: 2019, to: "present" }],
     background:
@@ -6843,7 +6875,7 @@ export const LEADERS: Leader[] = [
     country: "Bosnia & Herzegovina",
     countryCode: "BA",
     flag: "🇧🇦",
-    title: "Chairman, Presidency of Bosnia and Herzegovina",
+    title: "Bosniak Member, Presidency of Bosnia and Herzegovina",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Denis_Be%C4%87irovi%C4%87_2022_%28cropped%29.jpg/440px-Denis_Be%C4%87irovi%C4%87_2022_%28cropped%29.jpg",
     age: 52,
@@ -12402,7 +12434,7 @@ export const LEADERS: Leader[] = [
         year: 2012,
       },
     ],
-    party: "National Committee of Rally and Development (CNRD)",
+    party: "Generation for Modernity and Development (GMD)",
     ideology: "Military Junta",
     termsInOffice: [{ from: 2021, to: "present" }],
     background:
@@ -15045,7 +15077,7 @@ export const LEADERS: Leader[] = [
     country: "Bosnia & Herzegovina (Republika Srpska)",
     countryCode: "BA",
     flag: "🇧🇦",
-    title: "President, Republika Srpska",
+    title: "Former President, Republika Srpska",
     photo: "",
     age: 64,
     birthYear: 1962,
@@ -15056,9 +15088,9 @@ export const LEADERS: Leader[] = [
     ],
     party: "Alliance of Independent Social Democrats (SNSD)",
     ideology: null,
-    termsInOffice: [{ from: 2026, to: "present" }],
+    termsInOffice: [{ from: 2026, to: 2026 }],
     background:
-      "Minister of Interior of Republika Srpska from 2022 to 2025 and its Minister of Scientific-Technological Development and Higher Education from 2025 to 2026. He became President of Republika Srpska on 17 February 2026.",
+      "Minister of Interior of Republika Srpska from 2022 to 2025 and its Minister of Scientific-Technological Development and Higher Education from 2025 to 2026. He was President of Republika Srpska from 17 February to November 2026, when Savo Minić succeeded him.",
     significantEvents: [
       {
         year: 2022,
@@ -15068,6 +15100,48 @@ export const LEADERS: Leader[] = [
       {
         year: 2026,
         event: "Became President of Republika Srpska on 17 February",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Succeeded as President by Savo Minić in November",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "Former",
+    impact: "",
+    region: "Europe",
+  },
+  // President of Republika Srpska since 16 November 2026, checked on 6 Dec 2026 against his own Wikipedia article,
+  // Wikipedia's list of current heads of state and government, and European Western Balkans' reporting.
+  {
+    id: "minic",
+    name: "Savo Minić",
+    country: "Bosnia & Herzegovina (Republika Srpska)",
+    countryCode: "BA",
+    flag: "🇧🇦",
+    title: "President, Republika Srpska",
+    photo: "",
+    age: 52,
+    birthYear: 1974,
+    birthPlace: "Bosanski Šamac, Bosnia and Herzegovina",
+    education: [{ institution: "University of Banja Luka", degree: "LLB, LLM, LLD" }],
+    party: "Alliance of Independent Social Democrats (SNSD)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Minister of Agriculture, Forestry and Water Management of Republika Srpska, then its Prime Minister from 2 September 2025 to 9 November 2026. He became President of Republika Srpska on 16 November 2026.",
+    significantEvents: [
+      {
+        year: 2025,
+        event: "Became Prime Minister of Republika Srpska on 2 September",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became President of Republika Srpska on 16 November",
         impact: "neutral",
       },
     ],
