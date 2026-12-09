@@ -157,7 +157,7 @@ function fromFactbook(j) {
     OPTIONAL { ?item wdt:P625 ?coord. }
     OPTIONAL { ?item p:P2046 ?aS. ?aS psv:P2046 ?aV. ?aV wikibase:quantityAmount ?area; wikibase:quantityUnit wd:Q712226. }
     OPTIONAL { ?item wdt:P610 ?hp. OPTIONAL { ?hp wdt:P2044 ?hpElev. } }
-    SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`;
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". } }`;
   const wd = JSON.parse(await cached("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), "wikidata.json"));
   for (const b of wd.results.bindings) {
     const code = b.code.value;

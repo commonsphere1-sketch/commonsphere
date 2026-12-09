@@ -161,7 +161,7 @@ async function recordOf(ideas) {
       `SELECT ?x ?k ?vLabel ?when ?precision WHERE { VALUES ?x { ${ids} }
   { ?x wdt:P112 ?v BIND("by" AS ?k) } UNION { ?x wdt:P138 ?v BIND("named" AS ?k) } UNION { ?x wdt:P495 ?v BIND("where" AS ?k) } UNION { ?x wdt:P740 ?v BIND("where" AS ?k) }
   UNION { ?x p:P571/psv:P571 [ wikibase:timeValue ?when ; wikibase:timePrecision ?precision ] BIND("when" AS ?k) }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`,
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". } }`,
     );
     for (const b of j.results.bindings) {
       const m = out.get(b.x.value.split("/").pop());
@@ -175,7 +175,7 @@ async function recordOf(ideas) {
   }
   for (const e of ideas) {
     // The parties whose record gives it as theirs, with the country of each: counted, and none named.
-    const parties = await sparql(`parties-${e.id}`, `SELECT ?o ?oLabel ?n ?cLabel WHERE { ?o wdt:P1142 wd:${e.id} ; wdt:P31/wdt:P279* wd:Q7278 ; wikibase:sitelinks ?n . OPTIONAL { ?o wdt:P17 ?c } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`);
+    const parties = await sparql(`parties-${e.id}`, `SELECT ?o ?oLabel ?n ?cLabel WHERE { ?o wdt:P1142 wd:${e.id} ; wdt:P31/wdt:P279* wd:Q7278 ; wikibase:sitelinks ?n . OPTIONAL { ?o wdt:P17 ?c } SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". } }`);
     const lands = new Set();
     const all = new Set();
     for (const b of parties.results.bindings) {
@@ -274,7 +274,7 @@ async function humansOf(titles) {
   const human = new Map();
   for (let i = 0; i < ids.length; i += 150) {
     const batch = ids.slice(i, i + 150);
-    const j = await sparql(`humans-${batch.join(" ")}`, `SELECT ?p ?pLabel ?n ?dead WHERE { VALUES ?p { ${batch.map((q) => `wd:${q}`).join(" ")} } ?p wdt:P31 wd:Q5 ; wikibase:sitelinks ?n . BIND(EXISTS { ?p wdt:P570 ?died } AS ?dead) SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`);
+    const j = await sparql(`humans-${batch.join(" ")}`, `SELECT ?p ?pLabel ?n ?dead WHERE { VALUES ?p { ${batch.map((q) => `wd:${q}`).join(" ")} } ?p wdt:P31 wd:Q5 ; wikibase:sitelinks ?n . BIND(EXISTS { ?p wdt:P570 ?died } AS ?dead) SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". } }`);
     for (const b of j.results.bindings) if (named(b.pLabel)) human.set(b.p.value.split("/").pop(), { name: b.pLabel.value, n: Number(b.n.value), dead: b.dead.value === "true" });
   }
   return new Map([...item].flatMap(([t, q]) => (human.has(q) ? [[t, human.get(q)]] : [])));

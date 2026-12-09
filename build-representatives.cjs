@@ -368,7 +368,7 @@ async function legislaturePresidents(countries, national) {
 (async () => {
   // ── The countries: every one with an ISO code that still exists ──
   const countries = new Map(
-    (await cached("countries.json", () => sparql(`SELECT ?country ?code ?countryLabel WHERE { ?country wdt:P297 ?code . FILTER NOT EXISTS { ?country wdt:P576 ?gone } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`)))
+    (await cached("countries.json", () => sparql(`SELECT ?country ?code ?countryLabel WHERE { ?country wdt:P297 ?code . FILTER NOT EXISTS { ?country wdt:P576 ?gone } SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". } }`)))
       .filter((r) => /^[A-Z]{2}$/.test(r.code))
       .map((r) => [qid(r.country), { code: r.code, name: r.countryLabel }]),
   );
