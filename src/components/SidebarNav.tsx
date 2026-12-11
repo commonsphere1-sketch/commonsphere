@@ -425,6 +425,8 @@ function NavItem({
       <NavLink
         to={to}
         end={end}
+        // What the tour of the site lights it by (OnboardingTutorial): nav-settings, nav-rankings and the rest.
+        data-tour={`nav-${to.split("/").pop()}`}
         // A circle round the icon while the bar is closed, as asked; open, an oval round the page's name.
         className={({ isActive }) =>
           `flex items-center rounded-full transition-all duration-250 ease-in-out cursor-pointer group ${

@@ -394,6 +394,7 @@ export function SavedBar() {
       <div className={`${place} flex justify-center px-16 pb-4`}>
         <button
           type="button"
+          data-tour="saved"
           onClick={() => show(true)}
           aria-expanded={false}
           aria-label={`Show what you follow: ${items.length}`}
@@ -415,7 +416,7 @@ export function SavedBar() {
 
   return (
     <section aria-labelledby="saved-bar-head" className={`${place} pl-3 sm:pl-4 pr-16 pb-3`}>
-      <div className="pointer-events-auto modal-glass border rounded-2xl shadow-2xl p-3 animate-fade-in">
+      <div data-tour="saved" className="pointer-events-auto modal-glass border rounded-2xl shadow-2xl p-3 animate-fade-in">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2.5">
           <h2 id="saved-bar-head" className="flex items-center gap-2 text-xs font-bold font-sans uppercase tracking-widest text-foreground">
             <Star size={13} weight="fill" className="text-amber-500" />

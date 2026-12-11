@@ -7,6 +7,7 @@ import { NotesPopup } from "./NotesPopup";
 import { CalendarPopup } from "./CalendarPopup";
 import { ElectionBroadcast } from "./ElectionBroadcast";
 import { SavedBar } from "./FollowedPlaces";
+import { OnboardingTutorial } from "./OnboardingTutorial";
 
 /** Tablet widths: where the desktop sidebar shows (768px up) but the page is not yet desktop-wide. */
 const TABLET = "(max-width: 1023px)";
@@ -50,6 +51,7 @@ export function DashboardLayout() {
       <div className="flex flex-1 pt-16">
         {/* Desktop Sidebar */}
         <aside
+          data-tour="side-menu"
           className={`sidebar-bar hidden md:flex flex-col fixed left-0 top-16 bottom-0 z-30 border-r border-transparent transition-all duration-300 ease-in-out ${
             sidebarOpen ? "w-44" : "w-14"
           }`}
@@ -132,6 +134,8 @@ export function DashboardLayout() {
       {/* Everything followed - countries, states, cities, municipalities, leaders, economies - on a bar at the foot of every
           page, folded until opened, as asked. */}
       <SavedBar />
+      {/* The tour of the site: by itself on a first visit, and from Settings whenever asked. */}
+      <OnboardingTutorial />
     </div>
   );
 }

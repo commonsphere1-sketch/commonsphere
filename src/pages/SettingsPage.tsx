@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarBlank,
   CheckSquare,
+  Compass,
   Lock,
   Palette,
   Moon,
@@ -42,6 +43,7 @@ import { StyledSelect } from "@/components/StyledSelect";
 import { AREA_OPTIONS, useCalendarArea } from "@/lib/calendarArea";
 import { useElectionSeason } from "../lib/electionSeason";
 import { useFloatingButton } from "../lib/floatingButtons";
+import { openTour } from "../components/OnboardingTutorial";
 
 /** A search result: "country-ke" / "state-ca" plus what to show. */
 interface WatchedEntity {
@@ -809,6 +811,31 @@ export function SettingsPage() {
                   <span className="text-foreground">Light</span>
                 </>
               )}
+            </button>
+          </div>
+        </section>
+
+        {/* The tour of the site, to take again, as asked: it opens by itself on a first visit, and here whenever it is wanted. */}
+        <section aria-labelledby="site-tour" className="bg-card border border-border rounded-lg p-6 mb-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Compass size={20} weight="fill" className="text-secondary" />
+            <h2 id="site-tour" className="text-base font-semibold font-sans text-foreground">
+              Tour of the site
+            </h2>
+          </div>
+          <p className="text-xs text-muted-foreground font-sans mb-4 leading-relaxed">
+            A short walk round the site: the menu, search, a place's window, where each figure comes from, following places,
+            comparing them, the calendar, notes, the theme and your account. It opens by itself on a first visit; take it again
+            here whenever you like.
+          </p>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm font-sans text-foreground">How to use and find your way round CommonSphere</p>
+            <button
+              type="button"
+              onClick={openTour}
+              className="px-3.5 py-1.5 rounded-full text-sm font-sans font-medium chip-selected border transition-colors cursor-pointer shrink-0"
+            >
+              Take the tour
             </button>
           </div>
         </section>

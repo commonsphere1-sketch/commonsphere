@@ -327,6 +327,7 @@ export function NotesPopup() {
   if (!open) {
     return buttonShown ? (
       <button
+        data-tour="notes"
         onClick={() => setOpen(true)}
         className="notes-fab fixed bottom-4 right-4 z-50 w-9 h-9 rounded-full flex items-center justify-center hover:scale-105"
         aria-label="Open notes"

@@ -286,7 +286,7 @@ export function CalendarPopup() {
   // The button, unless the reader has taken it off in Settings, as asked - there alone, not on the button itself.
   if (!open)
     return shown ? (
-      <button onClick={() => setOpen(true)} className="notes-fab fixed top-20 right-4 z-40 w-9 h-9 rounded-full flex items-center justify-center hover:scale-105" aria-label="Open the calendar" title="Calendar and quarter tracker">
+      <button data-tour="calendar" onClick={() => setOpen(true)} className="notes-fab fixed top-20 right-4 z-40 w-9 h-9 rounded-full flex items-center justify-center hover:scale-105" aria-label="Open the calendar" title="Calendar and quarter tracker">
         <CalendarBlank size={16} weight="fill" />
       </button>
     ) : null;

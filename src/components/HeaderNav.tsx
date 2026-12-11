@@ -381,7 +381,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
 
       {/* Search */}
       <div className="flex-1 flex justify-center">
-        <div ref={wrapperRef} className="relative w-full max-w-xl">
+        <div ref={wrapperRef} data-tour="search" className="relative w-full max-w-xl">
           <MagnifyingGlass
             size={18}
             weight="bold"
@@ -459,7 +459,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-2 ml-auto">
+      <div data-tour="header-actions" className="flex items-center gap-2 ml-auto">
         <button
           onClick={toggleTheme}
           // Lit when pointed at, as asked - the tint, fine edge and glow of the explorer's rows and tabs (ROW_GLOW), in the
@@ -607,6 +607,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
 
         {/* Mobile hamburger */}
         <button
+          data-tour="menu-button"
           className="header-action-icon md:hidden p-2 text-primary-foreground hover:text-secondary transition-colors duration-150 rounded-md"
           onClick={onMenuToggle}
           aria-label={
