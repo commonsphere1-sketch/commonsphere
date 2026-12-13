@@ -37,6 +37,7 @@ import {
   X,
   TreeStructure,
   CheckSquareOffset,
+  BookOpen,
 } from "@phosphor-icons/react";
 import { figureText } from "./FigureText";
 
@@ -213,18 +214,18 @@ function AboutModal({ onClose }: { onClose: () => void }) {
                 <h3 className="text-base font-bold text-foreground font-sans mb-2 leading-snug">
                   An atlas of the world as it stands
                 </h3>
-                <p className="text-sm text-muted-foreground font-sans leading-relaxed">
-                  CommonSphere sets the world's nations, economies, people,
-                  climate, law and the news side by side - for researchers,
-                  journalists and anyone who wants to understand how the world is
-                  governed and how it is changing, without wading through dozens of
-                  disconnected sources.
+                {/* The mission statement, as written with the operator on 12 Dec 2026 and asked for here. */}
+                <p className="text-sm text-foreground font-sans leading-relaxed">
+                  CommonSphere exists to show the true condition of the world,
+                  clearly and honestly. We bring the world's official statistics
+                  together in one place, from whole countries down to states,
+                  counties and cities, so anyone can see how the world is governed,
+                  how people live, and how both are changing. Every figure carries
+                  its source and its year, and nothing is estimated.
                 </p>
                 <p className="text-sm text-muted-foreground font-sans leading-relaxed mt-3">
-                  Every figure is its publisher's, named beside it with the year it
-                  describes. Nothing is estimated or made up: a figure the site does
-                  not hold is left out or marked Not held, and anything worked out
-                  here - a share, a change, a score - says so.
+                  A figure the site does not hold is left out or marked Not held,
+                  and anything worked out here - a share, a change, a score - says so.
                 </p>
               </div>
 
@@ -251,36 +252,53 @@ function AboutModal({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
 
-              {/* Values */}
+              {/* The site in a paragraph, as asked: what it brings together, what a reader can do with it, and for whom. Its count
+                  is read from the data, as the counts above are. */}
+              <div className="modal-tile rounded-xl p-4">
+                <p className="text-sm text-muted-foreground font-sans leading-relaxed">
+                  Understanding the world shouldn't mean digging through dozens of
+                  disconnected databases. CommonSphere brings the world's official
+                  statistics together in one place - for the planet, {figureText(String(countriesData.length))} countries
+                  and territories, every US state, and the cities, counties and towns
+                  within them. Open any place to see its economy, leaders, laws,
+                  history and people. Compare up to six places side by side, map the
+                  world by any measure, and follow the latest headlines. It is built
+                  for journalists, researchers, students, teachers and the simply
+                  curious. Every number carries its source and its year: no guesses,
+                  no spin, just the world as it stands.
+                </p>
+              </div>
+
+              {/* What sets it apart, as asked: four points, each true of the site today. */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
+                  {
+                    icon: Scales,
+                    color: "text-blue-400",
+                    bg: "bg-blue-500/10",
+                    title: "Sourced, every time",
+                    desc: "Each figure names its publisher and year - official and reference publishers first, Wikipedia last and never alone - and only data whose licence lets the site use it.",
+                  },
                   {
                     icon: Globe,
                     color: "text-emerald-400",
                     bg: "bg-emerald-500/10",
-                    title: "Global Coverage",
-                    desc: "Every country and territory, their divisions, districts and towns, and the US states and counties, on one map.",
+                    title: "The finest detail available",
+                    desc: "From the whole world down to its states, counties, districts and towns, on one map.",
+                  },
+                  {
+                    icon: BookOpen,
+                    color: "text-purple-400",
+                    bg: "bg-purple-500/10",
+                    title: "Free to read",
+                    desc: "Every page, chart and download, with no account needed.",
                   },
                   {
                     icon: Lightning,
                     color: "text-secondary",
                     bg: "bg-secondary/10",
                     title: "Kept current",
-                    desc: "The headlines are read every half hour, and each dataset gives the day it was read from its publisher.",
-                  },
-                  {
-                    icon: Scales,
-                    color: "text-blue-400",
-                    bg: "bg-blue-500/10",
-                    title: "Sourced, never estimated",
-                    desc: "Facts, not opinions: official and reference publishers first, several a reader can open, Wikipedia last and never alone.",
-                  },
-                  {
-                    icon: Newspaper,
-                    color: "text-purple-400",
-                    bg: "bg-purple-500/10",
-                    title: "Open to use",
-                    desc: "Only data whose licence lets the site use it: public domain, the open Creative Commons licences and the Open Government Licence.",
+                    desc: "Headlines every half hour, world events every hour and key economic figures twice a day; each dataset gives the day it was read from its publisher.",
                   },
                 ].map((v) => {
                   const Icon = v.icon;
