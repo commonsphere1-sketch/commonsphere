@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pages in the side menu, for search engines. A reader's own Settings and Notes are left out, as in robots.txt.
+     When a page is added to or taken off the menu (components/SidebarNav.tsx), change this list too. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://commonsphere.org/dashboard</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/worldview</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/states</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/countries</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/subnations</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/cities</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/economies</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/world-leaders</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/elections</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/policy</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/rankings</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/news</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/maps</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/membership</loc></url>
+  <url><loc>https://commonsphere.org/dashboard/legal</loc></url>
+</urlset>

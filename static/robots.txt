@@ -1,0 +1,8 @@
+# Every page may be read and indexed, except the sign-in returns and a reader's own Settings and Notes.
+User-agent: *
+Allow: /
+Disallow: /auth/
+Disallow: /dashboard/settings
+Disallow: /dashboard/notes
+
+Sitemap: https://commonsphere.org/sitemap.xml

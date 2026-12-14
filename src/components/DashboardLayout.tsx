@@ -8,6 +8,7 @@ import { CalendarPopup } from "./CalendarPopup";
 import { ElectionBroadcast } from "./ElectionBroadcast";
 import { SavedBar } from "./FollowedPlaces";
 import { OnboardingTutorial } from "./OnboardingTutorial";
+import { pageTitle } from "../lib/pageTitle";
 
 /** Tablet widths: where the desktop sidebar shows (768px up) but the page is not yet desktop-wide. */
 const TABLET = "(max-width: 1023px)";
@@ -37,6 +38,11 @@ export function DashboardLayout() {
     if (navigationType === "POP") return;
     window.scrollTo(0, 0);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The tab's title names the page, as the side menu does.
+  useEffect(() => {
+    document.title = pageTitle(pathname);
+  }, [pathname]);
 
   return (
     <div
