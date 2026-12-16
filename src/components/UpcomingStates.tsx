@@ -127,9 +127,16 @@ function useStateHeadlines(all = false, enabled = true): { rows: Headline[]; don
       .then(({ data }) => {
         if (!live) return;
         if (data) {
-          const clean = data.filter(
-            (r): r is Headline => typeof r.title === "string" && /^https:\/\//.test(r.url) && Array.isArray(r.places),
-          );
+          // An outlet can publish one story at two addresses, and a wire story runs at several outlets under one
+          // headline: the newest copy is enough, as on the other headline banners (HeadlinesBanner, PlaceTopics).
+          const titles = new Set<string>();
+          const clean = data.filter((r): r is Headline => {
+            if (typeof r.title !== "string" || !/^https:\/\//.test(r.url) || !Array.isArray(r.places)) return false;
+            const t = r.title.toLowerCase().replace(/\s+/g, " ").trim();
+            if (titles.has(t)) return false;
+            titles.add(t);
+            return true;
+          });
           headlineCache[slot] = { at: Date.now(), rows: clean };
           setRows(clean);
         }
