@@ -576,7 +576,7 @@ function CountriesTab({ t }: { t: Tokens }) {
                       <td className="py-1.5 pl-2 text-right text-[11px] font-mono tabular-nums whitespace-nowrap" style={{ color: t.mutedText, borderBottom: `1px solid ${t.gridLine}` }}>
                         <span className="inline-flex items-center gap-1 justify-end">
                           {ordinal(r.was)}
-                          {moved > 0 ? <ArrowUp size={9} weight="bold" style={{ color: UP }} aria-label={`up ${moved}`} /> : moved < 0 ? <ArrowDown size={9} weight="bold" style={{ color: DOWN }} aria-label={`down ${-moved}`} /> : <Minus size={9} weight="bold" aria-label="unchanged" />}
+                          {moved > 0 ? <ArrowUp size={9} weight="bold" style={{ color: UP }} role="img" aria-hidden={false} aria-label={`up ${moved}`} /> : moved < 0 ? <ArrowDown size={9} weight="bold" style={{ color: DOWN }} role="img" aria-hidden={false} aria-label={`down ${-moved}`} /> : <Minus size={9} weight="bold" role="img" aria-hidden={false} aria-label="unchanged" />}
                         </span>
                       </td>
                     </tr>

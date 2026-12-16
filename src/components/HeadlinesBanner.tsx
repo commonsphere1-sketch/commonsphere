@@ -453,7 +453,7 @@ export function Ticker({
         tabIndex={copy ? -1 : undefined}
         className="group inline-flex items-center gap-2 shrink-0 whitespace-nowrap pr-6 text-xs font-sans text-foreground/90"
       >
-        {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" aria-label="A place you follow" />}
+        {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />}
         {it.tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}>{it.tag.text}</span>}
         <span className="group-hover:underline">{it.text}</span>
         {it.meta && <span className="text-[10px] text-muted-foreground">{it.meta}</span>}
@@ -620,7 +620,7 @@ export function HeadlineList({
                     <a href={it.href} target="_blank" rel="noopener noreferrer" title={it.title} className={`group flex flex-col gap-1 px-3 py-2 ${LIST_ROW}`}>
                       <span className="text-xs font-sans text-foreground leading-snug group-hover:underline">{it.text}</span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" aria-label="A place you follow" />}
+                        {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />}
                         {it.tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}>{it.tag.text}</span>}
                         {it.meta && <span className="text-[10px] text-muted-foreground">{it.meta}</span>}
                       </span>

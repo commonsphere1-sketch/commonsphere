@@ -97,7 +97,7 @@ export default function PolicyCalculator({ className = "" }: { className?: strin
           <div className={pill}>
             <StyledSelect value={from} onValueChange={(v) => setFrom(v as BudgetDivision)} options={AREAS} ariaLabel="The area spending is moved from" triggerClassName={trigger} />
           </div>
-          <ArrowRight size={13} className="text-muted-foreground" aria-label="to" />
+          <ArrowRight size={13} className="text-muted-foreground" role="img" aria-hidden={false} aria-label="to" />
           <div className={pill}>
             <StyledSelect value={to} onValueChange={(v) => setTo(v as BudgetDivision)} options={AREAS} ariaLabel="The area spending is moved to" triggerClassName={trigger} />
           </div>

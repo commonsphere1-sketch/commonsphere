@@ -6,6 +6,7 @@ import "@/lib/windowKeys";
 // any page reads it (see lib/liveFigures.ts).
 import "@/lib/liveFigures";
 import ReactDOM from "react-dom/client";
+import { IconContext } from "@phosphor-icons/react";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProfilePhotoProvider } from "@/contexts/ProfilePhotoContext";
@@ -19,7 +20,13 @@ import "./index.css";
 // Order matters: the profile reads the signed-in account from AuthProvider,
 // and the avatar and the watch list read the profile. ErrorBoundary wraps everything so a
 // render error shows a message instead of a blank white screen.
+// Every icon is hidden from screen readers unless it says otherwise: nearly all sit beside the words they stand for, or in a
+// button that has its own name, and an unnamed icon is read out as "image" or "graphic". The few that carry a meaning of their
+// own are given a name and aria-hidden={false} where they are drawn.
+const ICONS = { "aria-hidden": true } as const;
+
 ReactDOM.createRoot(document.getElementById("app")!).render(
+  <IconContext.Provider value={ICONS}>
   <ErrorBoundary>
     <AuthProvider>
       <ProfileProvider>
@@ -34,5 +41,6 @@ ReactDOM.createRoot(document.getElementById("app")!).render(
         </ProfilePhotoProvider>
       </ProfileProvider>
     </AuthProvider>
-  </ErrorBoundary>,
+  </ErrorBoundary>
+  </IconContext.Provider>,
 );
