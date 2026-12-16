@@ -27,10 +27,10 @@ import {
  * operator's own answers; nothing undecided is filled in.
  */
 
-const EFFECTIVE = "15 December 2026";
+const EFFECTIVE = "16 December 2026";
 
 /** How the accessibility claim below was arrived at. */
-const AUDIT = { tool: "4.14.1", date: "15 December 2026" };
+const AUDIT = { tool: "4.14.1", date: "16 December 2026" };
 
 /**
  * Known WCAG failures, as measured on AUDIT.date. Listing them is what an
@@ -38,19 +38,9 @@ const AUDIT = { tool: "4.14.1", date: "15 December 2026" };
  */
 const KNOWN_ISSUES = [
   {
-    criterion: "1.4.3 Contrast (Minimum) — AA",
+    criterion: "2.1.1 Keyboard — A",
     detail:
-      "Some small text falls below the 4.5:1 ratio, mostly in the light theme: the faint labels on the Dashboard's country cards (1.8:1 in light, 2.4:1 in dark), coloured labels and figures such as greens (2.5:1 in light) and reds (4.1:1 in dark), and labels on Compare, Policy, US States and Countries. The figures are always written out and never told by colour alone, but the contrast is short of the standard. The lighter half of the logo is flagged too, though the standard exempts logos.",
-  },
-  {
-    criterion: "4.1.2 Name, Role, Value — A",
-    detail:
-      "On World Leaders, each leader's card is a button with a Follow button inside it, so a screen reader may not reach or announce the inner one properly.",
-  },
-  {
-    criterion: "2.5.3 Label in Name — A",
-    detail:
-      "Some cards are given a spoken name that does not include their visible text: the country cards on Municipalities, the city cards on Cities, a few cards on the Dashboard, News and Worldview, and one control in Settings. Someone using speech input who says the words on the card may not reach it.",
+      "A place on a map (the world map, a country's or a state's outline, the map of representatives, the planetary-boundaries wheel) is chosen by clicking or tapping it. The keyboard can move and zoom the outline maps, but cannot pick a place on a map itself; the same places open from the site's lists, cards and search.",
   },
 ];
 
@@ -206,7 +196,7 @@ export function LegalPage() {
 
             <H>Accounts</H>
             <P>
-              Anyone may read the site without an account. You must be {MIN_ACCOUNT_AGE} or older to have one. Give an email address that is yours and keep your password and sign-in links to yourself. You can end your account at any time in Settings, which deletes it. An account that breaks these terms may be suspended or closed; notice is given first, by email to the account's address.
+              Anyone may read the site without an account. You must be {MIN_ACCOUNT_AGE} or older to have one: the forms that make an account ask for your date of birth. Give an email address that is yours and keep your password and sign-in links to yourself. You can end your account at any time in Settings, which deletes it. An account that breaks these terms may be suspended or closed; notice is given first, by email to the account's address.
             </P>
 
             <H>What you add</H>
@@ -219,12 +209,38 @@ export function LegalPage() {
               The site links to other sites, and news headlines link to the outlet that published them. They are not under the site's control, and their own terms apply.
             </P>
 
-            <H>Paid memberships, payment and refunds</H>
+            <H>Paid memberships: renewal, cancelling and refunds</H>
             <P>
-              Billing is not open. No membership can be bought today, no method of payment is accepted, and choosing a plan charges nothing, so there is nothing to refund. The plans and prices on the Membership page show what is intended; a feature marked as planned is not a promise that it will be built, or by when. You must be {MIN_BUYER_AGE} or older to buy a membership.
+              Billing is not open. No membership can be bought today, no method of payment is accepted, and choosing a plan charges nothing, so nothing can renew and there is nothing to refund. The plans and prices on the Membership page show what is intended; a feature marked as planned is not a promise that it will be built, or by when. You must be {MIN_BUYER_AGE} or older to buy a membership.
             </P>
+            <P>When billing opens, these rules apply to every membership bought:</P>
+            <ul className="flex flex-col gap-1.5 list-disc pl-5 text-[13px] font-sans leading-relaxed text-muted-foreground">
+              <li>
+                <B>Before you pay,</B> the plan, its price, how often it is charged, that it renews automatically until you cancel, and how to cancel are shown beside the button that buys it.
+              </li>
+              <li>
+                <B>Renewal.</B> A monthly membership renews every month and a yearly one every year, charged to the payment method you gave, until you cancel.
+              </li>
+              <li>
+                <B>Reminder.</B> Between 15 and 45 days before a yearly membership renews, you are emailed that it will renew unless you cancel, for how long and at what price, and how to cancel.
+              </li>
+              <li>
+                <B>Cancelling.</B> Cancel at any time in Settings, online, with a button that is as easy to use as buying was: no call or message to anyone is needed. You can also cancel by writing to <Mail />. Cancelling stops every later charge at once; the membership stays until the end of the period already paid for, then ends.
+              </li>
+              <li>
+                <B>Refunds.</B> A month or a year that has begun is not refunded, in whole or in part, except where the law requires it.
+              </li>
+              <li>
+                <B>In the EU and the UK,</B> a consumer may withdraw from a purchase within 14 days of making it, without giving a reason, by writing to <Mail />. If you asked for the membership to start within those 14 days, the refund is reduced in proportion to the days you had it.
+              </li>
+            </ul>
             <P>
-              Before anything can be bought, these terms will say how a membership renews, is cancelled and is refunded, how it is paid for and how tax is added, and the price and billing period will be shown before anyone pays. They will also say how the right to withdraw from a purchase applies, which consumers in the EU and the UK generally have for 14 days.
+              How a membership is paid for, and how tax is added, will be set out here before billing opens.
+            </P>
+
+            <H>Advertising and endorsements</H>
+            <P>
+              The site carries no advertising today, and publishes no reviews, ratings or testimonials. If it carries paid banners, each is marked as paid, as “Sponsored” or, for a candidate, “Paid political advertisement”.
             </P>
 
             <H>No warranty</H>
@@ -282,6 +298,9 @@ export function LegalPage() {
               <B>To have an account, you must give:</B> an email address and, unless you sign in by an emailed link, a password, which is held only as a one-way hash by the sign-in service. Without them an account cannot be made. They are used to give you the account you asked for (performance of a contract), and kept until you delete it.
             </P>
             <P>
+              <B>When you make an account, your date of birth</B> is asked for, to keep out anyone under {MIN_ACCOUNT_AGE}. It is checked in your browser, and is neither sent to us nor kept. If it shows that you are younger, your browser keeps a note that it was turned away, with no date and no address, so that the form is not simply tried again; clearing the site's data removes it.
+            </P>
+            <P>
               <B>With an account, if you choose to add them:</B> a display name, username, avatar colour and profile photo; your notes and the links attached to them; voice recordings you attach to notes, made only when you press record and allow the microphone; the countries and states you pin or watch, with the figures as you last saw them, which is how alerts are worked out; and whether you want an email digest. They are used to show them back to you on your devices (performance of a contract), and kept until you delete them or the account.
             </P>
             <P>
@@ -291,15 +310,18 @@ export function LegalPage() {
               <B>When you sign in:</B> the sign-in service keeps technical records to run and protect sessions, such as the time of your last sign-in and the IP address it came from.
             </P>
             <P>
-              <B>If you write to us:</B> your address and message, to answer you.
+              <B>If you write to us:</B> your address and message, used to answer you (a legitimate interest, or the contract if it is about your account), and kept until the matter is settled, then deleted, unless the law requires them to be kept longer.
             </P>
             <P>
-              All of it comes from you or from your browser; none is bought or gathered elsewhere. Searches, pages visited and data you look at are not recorded by the site. Every table and file of an account is locked to its owner: the database itself refuses to show one account's data to any other. A profile photo is the exception: anyone who has its link can view it. Images you attach to a note are never uploaded.
+              All of it comes from you or from your browser; none is bought or gathered elsewhere. The site asks for no telephone number, and sends no text messages and makes no calls. Searches, pages visited and data you look at are not recorded by the site. Every table and file of an account is locked to its owner: the database itself refuses to show one account's data to any other. A profile photo is the exception: anyone who has its link can view it. Images you attach to a note are never uploaded.
             </P>
 
             <H>What is not done with it</H>
             <P>
               Personal data is not sold, not shared for advertising, and not used for targeted advertising, marketing, profiling or automated decisions. There is no analytics script, advertising network, tag manager or tracking pixel.
+            </P>
+            <P>
+              Email is sent only to run your account: to confirm an address, reset a password or sign you in. No marketing email is sent. The digest of changes you can ask for in Settings is not sent yet.
             </P>
 
             <H>Who else receives data</H>
@@ -338,6 +360,9 @@ export function LegalPage() {
             <P>
               Account data is stored by Supabase in the United States, in Oregon. The services above work from the United States and other countries, so data may leave the European Economic Area, the United Kingdom or Switzerland.
             </P>
+            <P>
+              Supabase's data processing agreement, part of its terms, includes the European Commission's Standard Contractual Clauses for these transfers. Vercel states in its privacy notice that it complies with the EU-U.S. Data Privacy Framework, its UK extension and the Swiss-U.S. Data Privacy Framework, and uses Standard Contractual Clauses. The other services receive a request straight from your browser, under their own policies.
+            </P>
 
             <H>Security</H>
             <P>
@@ -351,7 +376,7 @@ export function LegalPage() {
 
             <H>Children</H>
             <P>
-              The site is not directed at children and asks for no information about them. An account is for people aged {MIN_ACCOUNT_AGE} or over, and the forms that create one ask you to confirm it. An account found to belong to someone younger is deleted; if you know of one, write to <Mail />.
+              The site is not directed at children and asks for no information about them. An account is for people aged {MIN_ACCOUNT_AGE} or over: the forms that make one ask for a date of birth, and turn away anyone younger without keeping it. An account found to belong to someone younger is deleted; if you know of one, write to <Mail />.
             </P>
 
             <H>Changing or deleting your data</H>
@@ -377,7 +402,7 @@ export function LegalPage() {
 
             <H>What your browser keeps for the site</H>
             <P>
-              In its local storage: your choices, such as light or dark, the filters and areas last chosen, the buttons you have hidden, whether you have taken the site's tour and whether Google's maps show without asking; what you save while signed out, such as notes, places pinned, followed or watched, and your profile; the figures last fetched; and, while you are signed in, your session. Images attached to a note are kept in its IndexedDB storage. The sign-in software also writes and removes a test entry, to see whether storage works. All of it is needed for what you asked the site to do, stays on your device, and is erased by clearing the site's data.
+              In its local storage: your choices, such as light or dark, the filters and areas last chosen, the buttons you have hidden, whether you have taken the site's tour and whether Google's maps show without asking; whether the age check for a new account turned this browser away; what you save while signed out, such as notes, places pinned, followed or watched, and your profile; the figures last fetched; and, while you are signed in, your session. Images attached to a note are kept in its IndexedDB storage. The sign-in software also writes and removes a test entry, to see whether storage works. All of it is needed for what you asked the site to do, stays on your device, and is erased by clearing the site's data.
             </P>
 
             <H>Cookies of other services</H>
@@ -388,6 +413,17 @@ export function LegalPage() {
             <H>Refusing them</H>
             <P>
               Your browser's settings can block or delete cookies and stored data. Blocking the cookies of other sites does not stop this one from working; blocking storage means that your choices are not remembered, and that you cannot stay signed in.
+            </P>
+
+            <H>Why there is no cookie banner</H>
+            <P>
+              A cookie banner asks your permission for what a site does not need in order to do what you asked of it: analytics, advertising, tracking pixels and the like. The site has none of them. What it keeps in your browser, listed above, is for something you asked it to do, and stays on your device, so there is nothing to ask permission for.
+            </P>
+            <P>
+              The exception is a Google map, which may set Google's own cookies. It is not loaded until you press “Show the map”, and the line beside that button says so. You can choose to see Google's maps without being asked, on the Map tab or in Settings, and undo that choice in Settings.
+            </P>
+            <P>
+              The site also tells your browser, in its security settings, to refuse any script that does not come from the site itself, so no script from another site can run in its pages; a Google map, once shown, runs in a frame of Google's own. If the site ever adds analytics or advertising, it will ask for your consent first, and none of it will load until you accept.
             </P>
           </Section>
 
@@ -519,9 +555,13 @@ export function LegalPage() {
             <H>How this was assessed</H>
             <P>
               Automated testing with axe-core {AUDIT.tool} against WCAG 2.0 and
-              2.1 A and AA rules, run over seventeen pages, a country's window
-              among them, in both light and dark themes on {AUDIT.date}. One
-              list on Compare that had no name was given one the same day.
+              2.1 A and AA rules, run over twenty-three pages, a country's and a
+              state's window among them, in both light and dark themes on{" "}
+              {AUDIT.date}, after that day's fixes to contrast, keyboard use and
+              the names of controls. It found no failures, other than the lighter
+              half of the logo, which the standard exempts. Keyboard use was
+              also tried by hand the same day: the skip link, a window opening,
+              keeping the keyboard and closing, and the date of birth's lists.
               WCAG 2.2's added rules, such as target size, were not run.
               Automated tools catch only part of the
               standard — roughly a third of the success criteria — so the
@@ -555,8 +595,14 @@ export function LegalPage() {
               Charts do not rely on colour alone: series carry a legend or
               direct labels, and figures appear as text beside the graphic.
               Chart palettes are checked for separation under colour-vision
-              deficiency. Interactive controls carry accessible names, and the
-              interface is operable with a keyboard.
+              deficiency. Interactive controls carry accessible names that
+              include their visible words. A “Skip to the page” link leads past
+              the menus. A window takes the keyboard when it opens, keeps it
+              inside until it closes, closes with Escape (a list open in it
+              closes first) and hands the keyboard back to what opened it. A card
+              or a row that opens with a click also opens from a button on its
+              name. Wherever the check found text short of 4.5:1 against its
+              background, in either theme, its colour was changed to reach it.
             </P>
 
             <H>Feedback</H>
