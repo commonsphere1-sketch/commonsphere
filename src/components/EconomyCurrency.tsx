@@ -92,7 +92,7 @@ function Tile({ title, children }: { title: string; children: React.ReactNode })
 /** One line over time, its latest figure and its highest and lowest named under it. */
 function RateChart({ points, unit, label, daily }: { points: Point[]; unit: string; label: string; daily: boolean }) {
   const { theme } = useTheme();
-  const muted = theme === "light" ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const muted = theme === "light" ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const grid = theme === "light" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)";
   const tick = { fontSize: 9, fill: muted, fontFamily: "monospace" };
   const data = points.map(([d, v]) => ({ d, v }));

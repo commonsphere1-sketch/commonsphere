@@ -63,7 +63,7 @@ export function UnrestExplorer({ embedded = false }: { /** Shown inside another 
     text || none ? (
       <>
         <Label t={t}>{label}</Label>
-        <p className="text-[11px] font-sans leading-snug" style={{ color: text ? t.bodyText : t.mutedText }}>
+        <p className="text-[11px] font-sans leading-snug" style={{ color: t.ink(text ? t.bodyText : t.mutedText) }}>
           {text ?? none}
         </p>
       </>
@@ -72,7 +72,7 @@ export function UnrestExplorer({ embedded = false }: { /** Shown inside another 
   return (
     <div className={embedded ? "flex flex-col w-full" : "explorer flex flex-col rounded-2xl overflow-hidden w-full"} style={embedded ? undefined : { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
       {!embedded && (
-        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: ACCENT }}>
+        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: t.ink(ACCENT) }}>
           <Megaphone size={12} weight="fill" aria-hidden />
           <h2 className="text-[11px] font-bold font-sans">Revolutions, protests, boycotts and internal conflicts</h2>
           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: ACCENT + "15" }}>
@@ -117,7 +117,7 @@ export function UnrestExplorer({ embedded = false }: { /** Shown inside another 
                   className="rounded-lg px-2.5 py-1.5 text-left cursor-pointer transition-opacity hover:opacity-80"
                   style={{ background: on ? KIND_COLOR[k] + "22" : t.tile, border: `1px solid ${on ? KIND_COLOR[k] + "88" : t.gridLine}` }}
                 >
-                  <span className="block text-sm font-bold font-mono" style={{ color: KIND_COLOR[k] }}>
+                  <span className="block text-sm font-bold font-mono" style={{ color: t.ink(KIND_COLOR[k]) }}>
                     {figureText(UNREST_EVENTS.filter((e) => e.kind === k).length)}
                   </span>
                   <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
@@ -141,7 +141,7 @@ export function UnrestExplorer({ embedded = false }: { /** Shown inside another 
                     setPickedKey(null);
                   }}
                   className="text-[9px] font-mono px-2 py-1 rounded-full cursor-pointer"
-                  style={{ background: on ? ACCENT + "22" : t.tile, border: `1px solid ${on ? ACCENT + "88" : t.gridLine}`, color: on ? t.headText : t.mutedText }}
+                  style={{ background: on ? ACCENT + "22" : t.tile, border: `1px solid ${on ? ACCENT + "88" : t.gridLine}`, color: t.ink(on ? t.headText : t.mutedText) }}
                 >
                   {label}
                 </button>
@@ -167,7 +167,7 @@ export function UnrestExplorer({ embedded = false }: { /** Shown inside another 
                   {e.title}
                 </span>
                 <span className="block text-[10px] font-mono truncate" style={{ color: t.mutedText }}>
-                  <span className="font-bold" style={{ color: KIND_COLOR[e.kind] }}>
+                  <span className="font-bold" style={{ color: t.ink(KIND_COLOR[e.kind]) }}>
                     {e.kind}
                   </span>{" "}
                   · {e.when}
@@ -184,7 +184,7 @@ export function UnrestExplorer({ embedded = false }: { /** Shown inside another 
             <>
               <Block>
                 <div className="min-w-0">
-                  <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: KIND_COLOR[shown.kind] }}>
+                  <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(KIND_COLOR[shown.kind]) }}>
                     {shown.kind} · {eraOf(shown.year)}
                     {shown.ongoing ? " · ongoing" : ""}
                   </p>

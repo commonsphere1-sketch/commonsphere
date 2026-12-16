@@ -44,7 +44,7 @@ function changeOver(p: HpiPoint[], years: number) {
 /** FHFA's index over the years: the place's line and, where given, the nation's. */
 function IndexChart({ lines }: { lines: { key: string; label: string; color: string; points: HpiPoint[] }[] }) {
   const { theme } = useTheme();
-  const muted = theme === "light" ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const muted = theme === "light" ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const grid = theme === "light" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)";
   const tick = { fontSize: 9, fill: muted, fontFamily: "monospace" };
   const keys = [...new Set(lines.flatMap((l) => l.points.map(([y, q]) => `${y} Q${q}`)))].sort();

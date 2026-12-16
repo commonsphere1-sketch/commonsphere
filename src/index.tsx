@@ -1,5 +1,7 @@
 // Before anything draws a picture: Wikimedia's are loaded without its cookies (see lib/imageCookies.ts).
 import "@/lib/imageCookies";
+// Every window behaves as a dialog for the keyboard: focus in, kept in, Escape, focus back (see lib/windowKeys.ts).
+import "@/lib/windowKeys";
 // First of the data, so the last refresh this browser saw is applied before
 // any page reads it (see lib/liveFigures.ts).
 import "@/lib/liveFigures";

@@ -391,7 +391,7 @@ function Window({
   useEffect(() => {
     if (!top) return;
     // Escape goes back one window, as the back button does.
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && (onBack ?? onClose)();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && (onBack ?? onClose)();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose, onBack, top]);
@@ -1876,19 +1876,12 @@ function CountryCard({ row, matching, onOpen }: { row: CountryRow; /** How many 
   ];
   const pop = countryPeople(row.cc);
   return (
+    // The whole card opens on a click; for the keyboard and screen readers the control is the button on the country's name,
+    // so what is said is what is shown (WCAG 2.5.3), and the card's figures are read as its text, not squeezed into a label.
     <article
-      role="button"
-      tabIndex={0}
       onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
-      aria-label={`${row.name}: its ${row.divisions.length} divisions`}
       // Lit in its country's flag colour when pointed at, as asked: the flag the card is drawn on.
-      className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.01]"
+      className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.01] focus-within:ring-2 focus-within:ring-ring"
       style={{ "--glow": flagColor(row.cc) ?? undefined } as React.CSSProperties}
     >
       {/* The country's flag behind the whole card, top to bottom, dimmed as it was behind the head alone: under the writing, which stays as it was, and over the card's own ground. */}
@@ -1900,7 +1893,22 @@ function CountryCard({ row, matching, onOpen }: { row: CountryRow; /** How many 
             <img src={flag(row.cc, 80)} alt={`${row.name} flag`} className="w-full h-full object-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
           </div>
           <div className="min-w-0">
-            <h3 className="font-semibold font-sans text-foreground text-sm">{row.name}</h3>
+            <h3 className="font-semibold font-sans text-foreground text-sm">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpen();
+                }}
+                aria-describedby={`divisions-of-${row.cc}`}
+                className="text-left cursor-pointer focus-visible:outline-none"
+              >
+                {row.name}
+              </button>
+              <span id={`divisions-of-${row.cc}`} className="sr-only">
+                Opens its {row.divisions.length} divisions
+              </span>
+            </h3>
             <p className="text-xs text-muted-foreground font-sans flex items-center gap-1">
               <MapPin size={10} />
               {[row.capital, row.continent].filter(Boolean).join(" · ")}

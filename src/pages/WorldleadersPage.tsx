@@ -15196,10 +15196,12 @@ function LeaderCard({
       : currentTerm.to - currentTerm.from;
 
   return (
-    <button
+    // A card that opens on a click anywhere, with the button on the leader's name for the keyboard and screen readers: it
+    // was itself a button with the Follow button inside it, which a screen reader cannot reach (WCAG 4.1.2).
+    <div
       onClick={onClick}
       // Lit in its country's flag's colour when pointed at, as the state cards are, as asked (it was plain, .cs-plain-card, before).
-      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group ${
+      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group cursor-pointer focus-within:ring-2 focus-within:ring-ring ${
         isSelected
           ? "border-secondary/70 bg-secondary/5 ring-1 ring-secondary/30"
           : "border-border bg-card hover:border-secondary/40 hover:bg-card/80 hover:scale-[1.01] hover:shadow-lg"
@@ -15228,7 +15230,17 @@ function LeaderCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-0.5">
             <p className="font-semibold text-sm text-foreground leading-tight truncate">
-              {leader.name}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClick();
+                }}
+                aria-pressed={isSelected}
+                className="text-left cursor-pointer focus-visible:outline-none max-w-full truncate"
+              >
+                {leader.name}
+              </button>
             </p>
             {leader.ideology && <span className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded border ${IDEOLOGY_COLORS[leader.ideology]}`}>{leader.ideology}</span>}
           </div>
@@ -15253,7 +15265,7 @@ function LeaderCard({
           flag={leader.countryCode}
         />
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -16064,10 +16076,12 @@ function MonarchCard({
 }) {
   const role = royalRole(monarch);
   return (
-    <button
+    // A card that opens on a click anywhere, with the button on the leader's name for the keyboard and screen readers: it
+    // was itself a button with the Follow button inside it, which a screen reader cannot reach (WCAG 4.1.2).
+    <div
       onClick={onClick}
       // Lit in its country's flag's colour when pointed at, as the state cards are, as asked (it was plain, .cs-plain-card, before).
-      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group ${
+      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group cursor-pointer focus-within:ring-2 focus-within:ring-ring ${
         isSelected
           ? "border-yellow-500/50 bg-yellow-500/5 ring-1 ring-yellow-500/20"
           : "border-border bg-card hover:border-yellow-500/30 hover:bg-card/80 hover:scale-[1.01] hover:shadow-lg"
@@ -16109,7 +16123,16 @@ function MonarchCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-0.5">
             <p className="font-semibold text-sm text-foreground leading-tight truncate">
-              {monarch.name}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClick();
+                }}
+                className="text-left cursor-pointer focus-visible:outline-none max-w-full truncate"
+              >
+                {monarch.name}
+              </button>
             </p>
             <span
               className={`shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded border ${SYSTEM_COLORS[monarch.systemType]}`}
@@ -16144,7 +16167,7 @@ function MonarchCard({
           flag={monarch.countryCode}
         />
       </div>
-    </button>
+    </div>
   );
 }
 

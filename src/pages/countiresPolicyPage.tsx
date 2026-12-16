@@ -10868,7 +10868,7 @@ function EntityRow({ group }: { group: EntityGroup }) {
                     <Icon size={11} weight="fill" />
                     <span>{largest.cat}</span>
                     <span className="opacity-40 font-normal mx-0.5">·</span>
-                    <span className="font-medium opacity-80">
+                    <span className="font-medium">
                       largest of these, {largest.share!.toFixed(1)}% of {whose} spending
                     </span>
                   </span>

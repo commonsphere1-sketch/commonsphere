@@ -125,7 +125,7 @@ function WorldTile({ t, x, onHover, onLeave }: { t: Tokens; x: Tile; /** Pointed
         {figureText(x.print(now))}
       </span>
       {change !== null && (
-        <span className="flex items-center gap-1 text-[10px] font-mono leading-snug mt-0.5" style={{ color: tone }}>
+        <span className="flex items-center gap-1 text-[10px] font-mono leading-snug mt-0.5" style={{ color: t.ink(tone) }}>
           {change > 0 ? <ArrowUp size={9} weight="bold" aria-hidden /> : change < 0 ? <ArrowDown size={9} weight="bold" aria-hidden /> : null}
           {change > 0 ? "+" : change < 0 ? "−" : ""}
           {Math.abs(change).toFixed(1)}

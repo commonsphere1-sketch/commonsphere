@@ -53,7 +53,7 @@ export function StatWheel({
     });
   const all = rows.reduce((t, r) => ({ better: t.better + r.better, worse: t.worse + r.worse, none: t.none + r.none, total: t.total + r.total }), { better: 0, worse: 0, none: 0, total: 0 });
   const colors = { better: isLight ? "#059669" : "#10b981", worse: isLight ? "#dc2626" : "#ef4444", none: isLight ? "#d4d4d8" : "#52525b" };
-  const muted = isLight ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const muted = isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const { cx, cy, core, edge } = WHEEL;
   const step = 360 / Math.max(1, rows.length);
   const polar = (deg: number, r: number) => {
@@ -124,7 +124,7 @@ export function StatWheel({
                   tabIndex={0}
                   aria-label={describe(r)}
                   aria-haspopup="dialog"
-                  className="cursor-pointer focus:outline-none"
+                  className="cursor-pointer"
                   onClick={() => setOpen(r.c)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {

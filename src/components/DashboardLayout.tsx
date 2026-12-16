@@ -50,6 +50,13 @@ export function DashboardLayout() {
       // The side menu's width, for what is fixed to the screen beside it (the bar of followed places).
       style={{ ["--side" as string]: sidebarOpen ? "11rem" : "3.5rem" } as React.CSSProperties}
     >
+      {/* The first thing a keyboard reaches: past the header and the side menu, straight to the page (WCAG 2.4.1). Unseen until focused. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-card focus:text-foreground focus:text-sm focus:font-semibold focus:font-sans focus:border focus:border-border focus:shadow-lg"
+      >
+        Skip to the page
+      </a>
       <HeaderNav
         onMenuToggle={() => setMobileSidebarOpen((v) => !v)}
         mobileSidebarOpen={mobileSidebarOpen}
@@ -124,10 +131,12 @@ export function DashboardLayout() {
 
         {/* Main Content */}
         <main
-          className={`flex-1 min-h-0 min-w-0 transition-all duration-300 ease-in-out ${
+          className={`flex-1 min-h-0 min-w-0 transition-all duration-300 ease-in-out focus:outline-none ${
             sidebarOpen ? "md:ml-44" : "md:ml-14"
           }`}
           id="main-content"
+          // Focusable by the skip link only, so the keyboard carries on from the page's head.
+          tabIndex={-1}
         >
           {/* Election season: the 2026 midterm counts at the head of every page while it is on. */}
           <ElectionBroadcast />

@@ -103,7 +103,7 @@ function ExpandableCard({ t, icon, title, badge, description, accent, children }
               {title}
             </span>
             {badge && (
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full" style={{ background: accent + "15", color: accent }}>
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full" style={{ background: accent + "15", color: t.ink(accent) }}>
                 {badge}
               </span>
             )}
@@ -112,7 +112,7 @@ function ExpandableCard({ t, icon, title, badge, description, accent, children }
             {description}
           </p>
         </div>
-        <div className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)", color: hover ? accent : t.mutedText }} aria-hidden>
+        <div className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)", color: t.ink(hover ? accent : t.mutedText) }} aria-hidden>
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -463,11 +463,11 @@ function Alliances({ t, accent }: { t: Tokens; accent: string }) {
       </ul>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3">
         {mine.length > 6 && (
-          <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="show-more text-[11px] font-semibold font-sans hover:opacity-70 transition-opacity cursor-pointer" style={{ color: accent }}>
+          <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="show-more text-[11px] font-semibold font-sans hover:opacity-70 transition-opacity cursor-pointer" style={{ color: t.ink(accent) }}>
             {all ? "Show six" : `Show all ${mine.length}`}
           </button>
         )}
-        <button type="button" onClick={() => navigate("/dashboard/world-leaders")} className="flex items-center gap-1 text-[11px] font-semibold font-sans hover:opacity-70 transition-opacity cursor-pointer" style={{ color: accent }}>
+        <button type="button" onClick={() => navigate("/dashboard/world-leaders")} className="flex items-center gap-1 text-[11px] font-semibold font-sans hover:opacity-70 transition-opacity cursor-pointer" style={{ color: t.ink(accent) }}>
           Every alliance and bloc <ArrowRight size={11} weight="bold" aria-hidden />
         </button>
       </div>
@@ -592,7 +592,7 @@ function Research({ t, accent }: { t: Tokens; accent: string }) {
       <ul className="flex flex-col">
         {NOBEL_SCIENCE.filter(([y]) => y === NOBEL_SCIENCE[0]?.[0]).map(([, field, who, why]) => (
           <li key={field} className="py-2" style={{ borderBottom: `1px solid ${t.gridLine}` }}>
-            <span className="text-[9px] font-mono uppercase tracking-widest" style={{ color: accent }}>
+            <span className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(accent) }}>
               {field}
             </span>
             <p className="text-[11px] font-sans font-semibold leading-snug" style={{ color: t.headText }}>
@@ -631,7 +631,7 @@ export function DashboardDrops({ only }: { /** Some of the cards and not the res
       {show("industries") && (
         <ExpandableCard
           t={t}
-          icon={<Sparkle size={14} weight="fill" style={{ color: "#f97316" }} />}
+          icon={<Sparkle size={14} weight="fill" style={{ color: t.ink("#f97316") }} />}
           title="Up-and-coming Industries"
           badge="World · latest year"
           description="The fastest-growing of the industries and technologies the site follows, by each one's latest year against the year before."
@@ -643,7 +643,7 @@ export function DashboardDrops({ only }: { /** Some of the cards and not the res
       {show("funding") && (
         <ExpandableCard
           t={t}
-          icon={<Bank size={14} weight="fill" style={{ color: "#6366f1" }} />}
+          icon={<Bank size={14} weight="fill" style={{ color: t.ink("#6366f1") }} />}
           title="Funding Raised"
           badge={`AI · ${places.year}`}
           description="Private money put into AI companies, by where it was raised and by kind of deal."
@@ -655,7 +655,7 @@ export function DashboardDrops({ only }: { /** Some of the cards and not the res
       {show("alliances") && (
         <ExpandableCard
           t={t}
-          icon={<Handshake size={14} weight="fill" style={{ color: "#ef4444" }} />}
+          icon={<Handshake size={14} weight="fill" style={{ color: t.ink("#ef4444") }} />}
           title="Alliances"
           badge={`${usAlliances} with the US`}
           description="The alliances, blocs and agencies the United States belongs to, each from the body's own page."
@@ -667,7 +667,7 @@ export function DashboardDrops({ only }: { /** Some of the cards and not the res
       {show("research") && (
         <ExpandableCard
           t={t}
-          icon={<Atom size={14} weight="fill" style={{ color: "#06b6d4" }} />}
+          icon={<Atom size={14} weight="fill" style={{ color: t.ink("#06b6d4") }} />}
           title="R&D Breakthroughs"
           badge="Then and now"
           description="What research has delivered, measured: the cost of a genome, chips, the fastest computer, AI training, satellites in orbit; the latest Nobel Prizes in the sciences; and what governments budget for research, and on what."

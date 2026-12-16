@@ -115,7 +115,7 @@ function SignalRow({ t, ind, color, last }: { t: Tokens; ind: WorldIndicator; co
           {year}
         </span>
       </span>
-      <span className="flex items-center justify-end gap-0.5 text-[10px] font-mono font-semibold shrink-0 w-[4.5rem]" style={{ color: change === null ? t.mutedText : tone }}>
+      <span className="flex items-center justify-end gap-0.5 text-[10px] font-mono font-semibold shrink-0 w-[4.5rem]" style={{ color: t.ink(change === null ? t.mutedText : tone) }}>
         {change === null ? (
           "—"
         ) : (
@@ -254,10 +254,10 @@ export function PlanetNow() {
                 <li key={b.id} className="min-w-0" title={`${b.name}: ${b.verdict}`}>
                   <button type="button" onClick={() => setPicked(b.id)} aria-pressed={b.id === chosen.id} className="flex items-baseline gap-2 w-full min-w-0 text-left cursor-pointer">
                     <span className="w-1.5 h-1.5 rounded-full shrink-0 self-center" style={{ background: ZONE[b.zone].color }} aria-hidden />
-                    <span className={`text-[10px] font-sans shrink-0 ${b.id === chosen.id ? "font-bold underline underline-offset-2" : ""}`} style={{ color: b.id === chosen.id ? t.headText : t.bodyText }}>
+                    <span className={`text-[10px] font-sans shrink-0 ${b.id === chosen.id ? "font-bold underline underline-offset-2" : ""}`} style={{ color: t.ink(b.id === chosen.id ? t.headText : t.bodyText) }}>
                       {b.shortName}
                     </span>
-                    <span className="text-[9px] font-mono flex-1 min-w-0 text-right leading-snug" style={{ color: ZONE[b.zone].color }}>
+                    <span className="text-[9px] font-mono flex-1 min-w-0 text-right leading-snug" style={{ color: t.ink(ZONE[b.zone].color) }}>
                       {b.verdict}
                     </span>
                   </button>

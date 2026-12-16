@@ -1197,7 +1197,18 @@ function MobileCard({
         {/* Name */}
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium text-foreground truncate">
-            {row.name}
+            {/* The row opens on a click anywhere; for the keyboard and screen readers, on its name. */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClick();
+              }}
+              aria-expanded={isExpanded}
+              className="text-left cursor-pointer max-w-full truncate"
+            >
+              {row.name}
+            </button>
           </p>
           <span
             className={`text-[9px] font-semibold uppercase tracking-wide ${row.type === "country" ? "text-blue-400" : "text-emerald-400"}`}
@@ -2352,9 +2363,18 @@ export function RankingsPage() {
                               iconSize={9}
                             />
                           </div>
-                          <span className="font-medium text-foreground leading-tight truncate">
+                          {/* The row opens on a click anywhere; for the keyboard and screen readers, on its name. */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedRowId((prev) => (prev === row.id ? null : row.id));
+                            }}
+                            aria-expanded={isExpanded}
+                            className="font-medium text-foreground leading-tight truncate text-left cursor-pointer"
+                          >
                             {row.name}
-                          </span>
+                          </button>
                           <span className="ml-auto text-muted-foreground/40 shrink-0">
                             {isExpanded ? (
                               <CaretUp size={9} />

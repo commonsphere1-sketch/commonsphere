@@ -135,7 +135,7 @@ export default function ClimateNowExplorer({ embedded = false }: { /** Inside th
   return (
     <div className={embedded ? "flex flex-col w-full" : "explorer flex flex-col rounded-2xl overflow-hidden w-full mb-6"} style={embedded ? undefined : { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
       {!embedded && (
-        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: ACCENT }}>
+        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: t.ink(ACCENT) }}>
           <Warning size={12} weight="fill" aria-hidden />
           <h2 className="text-[11px] font-bold font-sans">Climate crises, natural disasters and events now</h2>
           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: ACCENT + "15" }}>
@@ -180,7 +180,7 @@ export default function ClimateNowExplorer({ embedded = false }: { /** Inside th
                   className="rounded-lg px-2.5 py-1.5 text-left cursor-pointer transition-opacity hover:opacity-80"
                   style={{ background: on ? k.color + "22" : t.tile, border: `1px solid ${on ? k.color + "88" : t.gridLine}` }}
                 >
-                  <span className="block text-sm font-bold font-mono" style={{ color: k.color }}>
+                  <span className="block text-sm font-bold font-mono" style={{ color: t.ink(k.color) }}>
                     {figureText(ITEMS.filter((x) => x.kind === k.id).length)}
                   </span>
                   <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
@@ -223,7 +223,7 @@ export default function ClimateNowExplorer({ embedded = false }: { /** Inside th
             <>
               <Block>
                 <div className="min-w-0">
-                  <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: "e" in shown ? (shown.e.alert === "Red" ? RED : ORANGE) : KINDS.find((k) => k.id === shown.kind)!.color }}>
+                  <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink("e" in shown ? (shown.e.alert === "Red" ? RED : ORANGE) : KINDS.find((k) => k.id === shown.kind)!.color) }}>
                     {KINDS.find((k) => k.id === shown.kind)!.one}
                   </p>
                   <p className="text-sm font-bold font-sans leading-tight mt-0.5" style={{ color: t.headText }}>

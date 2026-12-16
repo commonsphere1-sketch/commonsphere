@@ -94,7 +94,7 @@ function CompassWindow({ onClose }: { onClose: () => void }) {
   // What is being read beside the grid: the last idea or quarter pointed at, kept until another is.
   const [reading, setReading] = useState<{ idea: CompassIdea } | { quarter: Quarter } | null>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     document.addEventListener("keydown", onKey);
     const unlock = lockScroll();
     return () => {

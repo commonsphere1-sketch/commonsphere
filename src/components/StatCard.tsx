@@ -325,7 +325,7 @@ export function StatWindow({ s, onClose }: { s: StatCardData; onClose: () => voi
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -336,7 +336,7 @@ export function StatWindow({ s, onClose }: { s: StatCardData; onClose: () => voi
     };
   }, [onClose]);
 
-  const muted = isLight ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const muted = isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const ink = isLight ? "#0f172a" : "#f1f0ff";
   const data = series.map(([y, v]) => ({ year: String(y), a: !split || y < split ? v : null, p: split && y >= split - 1 ? v : null }));
   const given = [...(s.facts ?? []), ...(s.moreFacts ?? [])];
@@ -609,7 +609,7 @@ export function StatCategoryWindow({ c, onClose }: { c: StatCategoryData; onClos
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // A figure's window on top closes itself first.
-      if (e.key === "Escape" && !inner) onClose();
+      if (e.key === "Escape" && !e.defaultPrevented && !inner) onClose();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;

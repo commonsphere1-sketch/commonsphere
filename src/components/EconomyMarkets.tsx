@@ -48,7 +48,7 @@ type LineSpec = { key: string; label: string; color: string; points: Point[] };
 /** Several series on one set of axes, each named in the legend with its latest figure. */
 function Chart({ lines, label, zero = false }: { lines: LineSpec[]; label: string; zero?: boolean }) {
   const { theme } = useTheme();
-  const muted = theme === "light" ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const muted = theme === "light" ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const grid = theme === "light" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)";
   const years = [...new Set(lines.flatMap((l) => l.points.map(([y]) => y)))].sort((a, b) => a - b);
   const data = years.map((y) => {

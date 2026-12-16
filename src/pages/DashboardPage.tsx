@@ -1,5 +1,6 @@
 import { readPins, writePins } from "../lib/pins";
 import { na, has, sortKey } from "../lib/na";
+import { legible } from "../lib/legible";
 import { usdFromBillions } from "../lib/money";
 import React, { lazy, Suspense, useMemo, useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -332,9 +333,19 @@ function CountryCarousel({
                       }}
                     />
                     <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between">
-                      <span className="text-white text-xs font-bold font-sans leading-tight drop-shadow">
+                      {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name. The carousel
+                          repeats its cards to loop, so only the first copy is reached by the keyboard. */}
+                      <button
+                        type="button"
+                        tabIndex={idx < sorted.length ? 0 : -1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNav(`/dashboard/countries?open=${country.id}`);
+                        }}
+                        className="text-left text-white text-xs font-bold font-sans leading-tight drop-shadow cursor-pointer"
+                      >
                         {country.name}
-                      </span>
+                      </button>
                       <span
                         className="text-[9px] font-mono px-1.5 py-0.5 rounded-full font-semibold"
                         style={{
@@ -374,7 +385,7 @@ function CountryCarousel({
                       </span>
                       <span
                         className="text-[11px] font-bold font-mono"
-                        style={{ color: gdpGrowthUp ? "#10b981" : "#ef4444" }}
+                        style={{ color: legible(gdpGrowthUp ? "#10b981" : "#ef4444", isLight) }}
                       >
                         {gdpGrowthUp ? "+" : ""}
                         {na(country.gdpGrowth, (v) => `${v}%`)}
@@ -629,7 +640,18 @@ function StatesCarousel({
                       className="text-[11px] font-bold font-sans truncate"
                       style={{ color: headText }}
                     >
-                      {state.name}
+                      {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name (first copy only). */}
+                      <button
+                        type="button"
+                        tabIndex={idx < sorted.length ? 0 : -1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNav(`/dashboard/states?open=${state.id}`);
+                        }}
+                        className="text-left cursor-pointer"
+                      >
+                        {state.name}
+                      </button>
                     </p>
                     <div className="flex items-center justify-between">
                       <span
@@ -669,12 +691,14 @@ function StatesCarousel({
                       <span
                         className="text-[11px] font-bold font-mono"
                         style={{
-                          color:
+                          color: legible(
                             state.unemploymentRate < 4
                               ? "#10b981"
                               : state.unemploymentRate < 6
                                 ? "#f59e0b"
                                 : "#ef4444",
+                            isLight,
+                          ),
                         }}
                       >
                         {state.unemploymentRate.toFixed(1)}%
@@ -1074,7 +1098,7 @@ function CompareCountriesTool({
             type="button"
             onClick={() => openNote(comparisonNote(compared.map((p) => p.name), compared.map((p) => p.id)))}
             className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer"
-            style={{ color: accent }}
+            style={{ color: legible(accent, isLight) }}
             title="Take a note on this comparison: it is kept in My Notes with the places and a link back to it"
           >
             <NotePencil size={11} weight="bold" aria-hidden /> Note
@@ -1093,7 +1117,7 @@ function CompareCountriesTool({
             onNav(`/dashboard/rankings${ids ? `?compare=${ids}` : ""}`);
           }}
           className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70"
-          style={{ color: accent }}
+          style={{ color: legible(accent, isLight) }}
         >
           Full explorer <ArrowRight size={10} weight="bold" />
         </button>
@@ -1349,10 +1373,10 @@ function CompareCountriesTool({
                               className="text-[12px] font-mono font-bold leading-tight"
                               style={{
                                 color: isBest
-                                  ? m.color
+                                  ? legible(m.color, isLight)
                                   : isWorst
                                     ? isLight
-                                      ? "rgba(30,41,59,0.45)"
+                                      ? "rgba(30,41,59,0.7)"
                                       : "rgba(255,255,255,0.66)"
                                     : headText,
                               }}
@@ -1361,7 +1385,7 @@ function CompareCountriesTool({
                               {isBest && selectedCountries.length >= 2 && (
                                 <span
                                   className="ml-0.5 text-[8px]"
-                                  style={{ color: m.color }}
+                                  style={{ color: legible(m.color, isLight) }}
                                 >
                                   ▲
                                 </span>
@@ -1423,7 +1447,7 @@ function CompareCountriesTool({
                     <div className="min-w-0">
                       <p
                         className="text-[9px] font-mono uppercase tracking-wide"
-                        style={{ color: s.color }}
+                        style={{ color: legible(s.color, isLight) }}
                       >
                         {s.label}
                       </p>
@@ -1528,7 +1552,7 @@ function CompareCountriesTool({
                                 className="text-[10px] font-mono font-bold w-7 shrink-0 text-center rounded"
                                 style={{
                                   background: accent + "15",
-                                  color: accent,
+                                  color: legible(accent, isLight),
                                 }}
                               >
                                 {st.abbreviation}
@@ -1619,7 +1643,7 @@ function CompareCountriesTool({
                         className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded"
                         style={{
                           background: accent + "18",
-                          color: accent,
+                          color: legible(accent, isLight),
                         }}
                       >
                         {s.abbreviation}
@@ -1700,10 +1724,10 @@ function CompareCountriesTool({
                               className="text-[12px] font-mono font-bold leading-tight"
                               style={{
                                 color: isBest
-                                  ? m.color
+                                  ? legible(m.color, isLight)
                                   : isWorst
                                     ? isLight
-                                      ? "rgba(30,41,59,0.45)"
+                                      ? "rgba(30,41,59,0.7)"
                                       : "rgba(255,255,255,0.66)"
                                     : headText,
                               }}
@@ -1712,7 +1736,7 @@ function CompareCountriesTool({
                               {isBest && selectedStates.length >= 2 && (
                                 <span
                                   className="ml-0.5 text-[8px]"
-                                  style={{ color: m.color }}
+                                  style={{ color: legible(m.color, isLight) }}
                                 >
                                   ▲
                                 </span>
@@ -1769,14 +1793,14 @@ function CompareCountriesTool({
                   >
                     <span
                       className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0"
-                      style={{ background: s.color + "20", color: s.color }}
+                      style={{ background: s.color + "20", color: legible(s.color, isLight) }}
                     >
                       {s.entity.abbreviation}
                     </span>
                     <div className="min-w-0">
                       <p
                         className="text-[9px] font-mono uppercase tracking-wide"
-                        style={{ color: s.color }}
+                        style={{ color: legible(s.color, isLight) }}
                       >
                         {s.label}
                       </p>
@@ -2063,10 +2087,12 @@ function FocusCarousel({
         <button
           type="button"
           onClick={onActivate}
-          aria-label={label}
           tabIndex={tabIndex}
           className="block w-full text-left cursor-pointer"
         >
+        {/* What pressing does, said before the card's own words rather than in place of them, so a reader using speech
+            can name the card by what it shows (WCAG 2.5.3). */}
+        <span className="sr-only">{label}: </span>
         {/* Banner: the flag, for a state as for a country. flagcdn serves the
             state flags as us-<code> (all fifty checked; see RankingsPage). A
             state's abbreviation sits underneath and shows only if its image
@@ -2130,7 +2156,7 @@ function FocusCarousel({
               </span>
               <span
                 className="text-[11px] font-bold font-mono truncate"
-                style={{ color: colour ?? headText }}
+                style={{ color: colour ? legible(colour, isLight) : headText }}
               >
                 {figureText(value)}
               </span>
@@ -2293,7 +2319,9 @@ function FocusCarousel({
               className="absolute transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none"
               style={{
                 transform: `translateX(${o * 172}px) scale(${o === 0 ? 1 : 0.82})`,
-                opacity: away === 0 ? 1 : away === 1 ? 0.45 : 0,
+                // The cards either side are buttons a reader can read and press, so their text must reach 4.5:1 (WCAG 1.4.3):
+                // at 0.45 it fell to 1.8:1. They still sit back by their smaller size and by lying under the middle card.
+                opacity: away === 0 ? 1 : away === 1 ? 0.92 : 0,
                 zIndex: 2 - away,
                 pointerEvents: away === 2 ? "none" : undefined,
               }}
@@ -2331,7 +2359,7 @@ export function DashboardPage() {
   const cardShadow = isLight
     ? "var(--card-glow), 0 1px 10px rgba(0,0,0,0.07)"
     : "var(--card-glow)";
-  const mutedText = isLight ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const mutedText = isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const bodyText = isLight ? "#1e293b" : "#e2e8f0";
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";

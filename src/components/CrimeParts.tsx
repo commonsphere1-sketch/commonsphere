@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { ChartNote, MeasureBars } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
+import { legible } from "../lib/legible";
 
 export const ACCENT = "#ef4444";
 /** A place counts as large enough for its rate to be steady from year to year. */
@@ -26,7 +27,7 @@ export function useLook() {
   return {
     isLight,
     head: isLight ? "#0f172a" : "#f1f0ff",
-    muted: isLight ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)",
+    muted: isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)",
     grid: isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)",
     card: {
       background: isLight ? "#ffffff" : "rgba(255,255,255,0.04)",
@@ -62,7 +63,7 @@ export function Pick<T extends string>({ look, value, onChange, options, label }
             onClick={() => onChange(o.id)}
             aria-pressed={on}
             className="text-[10px] font-sans font-semibold px-2 py-1 rounded-full transition-opacity hover:opacity-80 cursor-pointer"
-            style={{ background: on ? ACCENT + "22" : "transparent", border: `1px solid ${on ? ACCENT + "66" : look.grid}`, color: on ? ACCENT : look.head }}
+            style={{ background: on ? ACCENT + "22" : "transparent", border: `1px solid ${on ? ACCENT + "66" : look.grid}`, color: on ? legible(ACCENT, look.isLight) : look.head }}
           >
             {o.label}
           </button>

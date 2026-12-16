@@ -48,7 +48,7 @@ function Flag({ country, big = false }: { country?: string; big?: boolean }) {
 function FamilyWindow({ f, onClose }: { f: WealthyFamily; onClose: () => void }) {
   const [wide, setWide] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);

@@ -319,7 +319,7 @@ export function SponsorBanner({ s, className = "", onOpen }: { s: Sponsor; class
 export function SponsorWindow({ s, onClose }: { s: Sponsor; onClose: () => void }) {
   useEffect(() => {
     const unlock = lockScroll();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     window.addEventListener("keydown", key);
     return () => {
       unlock();

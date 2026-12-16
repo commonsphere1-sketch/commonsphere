@@ -82,7 +82,7 @@ function fuelArea(abbr: string, fuel: "gasoline" | "diesel") {
 /** A year of weekly prices: the place's line and the nation's. */
 function FuelChart({ lines }: { lines: { key: string; label: string; color: string; points: [string, number][] }[] }) {
   const { theme } = useTheme();
-  const muted = theme === "light" ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const muted = theme === "light" ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const grid = theme === "light" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)";
   const tick = { fontSize: 9, fill: muted, fontFamily: "monospace" };
   const weeks = [...new Set(lines.flatMap((l) => l.points.map(([w]) => w)))].sort();

@@ -60,7 +60,7 @@ function Listed({ title, items }: { title: string; items?: string[] }) {
 function AgendaWindow({ a, onClose }: { a: Alliance; onClose: () => void }) {
   const [wide, setWide] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";

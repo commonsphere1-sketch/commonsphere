@@ -218,7 +218,7 @@ export function GeopoliticsExplorer({
   return (
     <div className={embedded ? "flex flex-col w-full" : "explorer flex flex-col rounded-2xl overflow-hidden w-full"} style={embedded ? undefined : { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
       {!embedded && (
-        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: ACCENT }}>
+        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: t.ink(ACCENT) }}>
           <Globe size={12} weight="fill" aria-hidden />
           <h2 className="text-[11px] font-bold font-sans">{half.title}</h2>
           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: ACCENT + "15" }}>
@@ -313,7 +313,7 @@ export function GeopoliticsExplorer({
               return (
                 <Block>
                   <div className="min-w-0">
-                    <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: shown.color }}>
+                    <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(shown.color) }}>
                       {shown.group}
                     </p>
                     <p className="text-sm font-bold font-sans leading-tight mt-0.5" style={{ color: t.headText }}>
@@ -373,7 +373,7 @@ export function GeopoliticsExplorer({
                 <>
                   <Block>
                     <div className="min-w-0">
-                      <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: shown.color }}>
+                      <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(shown.color) }}>
                         {shown.group} · classed as a {p.classed}
                       </p>
                       <p className="text-sm font-bold font-sans leading-tight mt-0.5" style={{ color: t.headText }}>
@@ -493,7 +493,7 @@ export function GeopoliticsExplorer({
               return (
                 <Block>
                   <div className="min-w-0">
-                    <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: shown.color }}>
+                    <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(shown.color) }}>
                       {a.kind}
                     </p>
                     <p className="text-sm font-bold font-sans leading-tight mt-0.5" style={{ color: t.headText }}>

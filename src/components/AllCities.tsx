@@ -191,7 +191,7 @@ function CityWindow({ c, onBack, onClose }: { c: UnCity; /** Back to its country
   const mark = useMemo(() => (lat !== null && lon !== null ? { id: unCityId(c), name, lon, lat, sub: `${land} · ${whole(p2)} people in ${Y2}, as the UN estimates${capital ? " · the capital" : ""}` } : undefined), [c, name, lat, lon, land, p2, capital]);
   useEffect(() => {
     // Escape goes back one window, as the back arrow does.
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onBack();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onBack();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onBack]);
@@ -513,19 +513,12 @@ function CountryCard({ row, matching, onOpen }: { row: Row; /** How many of its 
   const share = (100 * largest[8]) / row.people;
   const pop = countryPeople(row.cc);
   return (
+    // The whole card opens on a click; for the keyboard and screen readers the control is the button on the country's name,
+    // so what is said is what is shown (WCAG 2.5.3), and the card's figures are read as its text, not squeezed into a label.
     <article
-      role="button"
-      tabIndex={0}
       onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
-      aria-label={`${row.name}: its ${row.cities.length} cities`}
       // Lit in its country's flag colour when pointed at, as asked: the flag the card is drawn on.
-      className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.01]"
+      className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.01] focus-within:ring-2 focus-within:ring-ring"
       style={{ "--glow": flagColor(row.cc) ?? undefined } as React.CSSProperties}
     >
       {/* The country's flag behind the whole card, top to bottom, dimmed as it was behind the head alone: under the writing, which stays as it was, and over the card's own ground. */}
@@ -536,7 +529,22 @@ function CountryCard({ row, matching, onOpen }: { row: Row; /** How many of its 
             <img src={flag(row.cc, 80)} alt={`${row.name} flag`} className="w-full h-full object-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
           </div>
           <div className="min-w-0">
-            <h3 className="font-semibold font-sans text-foreground text-sm">{row.name}</h3>
+            <h3 className="font-semibold font-sans text-foreground text-sm">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpen();
+                }}
+                aria-describedby={`cities-of-${row.cc}`}
+                className="text-left cursor-pointer focus-visible:outline-none"
+              >
+                {row.name}
+              </button>
+              <span id={`cities-of-${row.cc}`} className="sr-only">
+                Opens its {row.cities.length} cities
+              </span>
+            </h3>
             <p className="text-xs text-muted-foreground font-sans flex items-center gap-1">
               <MapPin size={10} />
               {[COUNTRY.get(row.cc)?.capital, row.continent].filter((x) => x && x !== "None").join(" · ")}
@@ -602,7 +610,7 @@ function CountryWindow({ row, top, asked, onOpen, onClose }: { row: Row; /** Whe
   );
   useEffect(() => {
     if (!top) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose, top]);

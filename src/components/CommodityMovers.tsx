@@ -118,7 +118,7 @@ export function CommodityMovers() {
               </span>
             </span>
             <YearLine points={m.year} color={t.mutedText} />
-            <span className="text-[11px] font-mono font-bold tabular-nums w-14 text-right shrink-0" style={{ color: m.before ? (m.before.pct >= 0 ? UP : DOWN) : t.mutedText }}>
+            <span className="text-[11px] font-mono font-bold tabular-nums w-14 text-right shrink-0" style={{ color: t.ink(m.before ? (m.before.pct >= 0 ? UP : DOWN) : t.mutedText) }}>
               {m.before ? `${m.before.pct > 0 ? "+" : ""}${m.before.pct.toFixed(1)}%` : "—"}
             </span>
             <Caret open={open === m.name} color={t.mutedText} />

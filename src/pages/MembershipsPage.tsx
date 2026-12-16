@@ -254,7 +254,7 @@ const ANALYST_TIERS = [
     borderClass: "border-sky-500/40 ring-2 ring-sky-500/20",
     badge: "Most Popular",
     btnClass:
-      "bg-sky-500 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/20",
+      "bg-sky-700 hover:bg-sky-800 text-white shadow-lg shadow-sky-500/20",
     accentClass: "text-sky-400",
     features: [
       "Unlimited data report publishing",
@@ -274,7 +274,7 @@ const ANALYST_TIERS = [
     borderClass: "border-violet-500/40",
     badge: null,
     btnClass:
-      "bg-violet-500 hover:bg-violet-400 text-white shadow-lg shadow-violet-500/20",
+      "bg-violet-700 hover:bg-violet-800 text-white shadow-lg shadow-violet-500/20",
     accentClass: "text-violet-400",
     features: [
       "Everything in Analyst",
@@ -880,7 +880,7 @@ export function MembershipsPage() {
                   className={`relative rounded-xl border p-6 flex flex-col bg-card transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${tier.borderClass}`}
                 >
                   {tier.badge && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sky-500 text-white text-[10px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sky-700 text-white text-[10px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
                       <Star size={10} weight="fill" /> {tier.badge}
                     </div>
                   )}
@@ -1138,7 +1138,7 @@ export function MembershipsPage() {
                       </div>
                       <button
                         type="submit"
-                        className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-emerald-600/20"
+                        className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-emerald-600/20"
                       >
                         Check the address <ArrowRight size={14} />
                       </button>

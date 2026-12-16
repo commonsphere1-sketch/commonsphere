@@ -188,10 +188,18 @@ function IndicatorCard({
           {indicator.tier === "primary" ? "Core" : "Ext"}
         </span>
 
-        {/* Label */}
-        <span className="text-xs font-semibold text-foreground flex-1 leading-snug">
+        {/* Label: the row opens on a click anywhere; for the keyboard and screen readers, on this button. */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          aria-expanded={expanded}
+          className="text-xs font-semibold text-foreground flex-1 leading-snug text-left cursor-pointer"
+        >
           {indicator.label}
-        </span>
+        </button>
 
         {/* Unit */}
         <span className="text-[10px] font-mono text-muted-foreground shrink-0">

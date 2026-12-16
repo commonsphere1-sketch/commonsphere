@@ -157,7 +157,7 @@ function Chips<T extends string>({ t, value, onChange, options, label }: { t: To
             onClick={() => onChange(o.id)}
             aria-pressed={on}
             className="text-[10px] font-sans font-semibold px-2 py-1 rounded-full transition-opacity hover:opacity-80 cursor-pointer"
-            style={{ background: on ? ACCENT + "22" : t.tile, border: `1px solid ${on ? ACCENT + "66" : t.gridLine}`, color: on ? ACCENT : t.headText }}
+            style={{ background: on ? ACCENT + "22" : t.tile, border: `1px solid ${on ? ACCENT + "66" : t.gridLine}`, color: on ? t.ink(ACCENT) : t.headText }}
           >
             {o.label}
           </button>

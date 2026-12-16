@@ -3,6 +3,7 @@
  * and dying, what ecological projects have done (data/lifeOnEarth.ts), and the lists of newly described and endangered
  * species - which follow the place chosen on the Worldview map (`where`), with "All the world" a press away.
  */
+import { legible } from "../lib/legible";
 import { Leaf } from "@phosphor-icons/react";
 import { SourceLink } from "./SourceLink";
 import { EndangeredSpeciesList, NewSpeciesList, type SpeciesWhere } from "./SpeciesLists";
@@ -98,7 +99,7 @@ function FigureCardView({
 
       {card.callout && (
         <div className="rounded-xl px-3 py-2.5 mb-1" style={{ background: card.callout.color + "12", border: `1px solid ${card.callout.color}25` }}>
-          <p className="text-[10px] font-bold font-sans" style={{ color: card.callout.color }}>
+          <p className="text-[10px] font-bold font-sans" style={{ color: legible(card.callout.color, isLight) }}>
             {card.callout.title}
           </p>
           <p className="text-[9px] font-sans mt-0.5" style={{ color: mutedText }}>
@@ -115,7 +116,7 @@ function FigureCardView({
 export function LifeOnEarth({ where }: { where?: SpeciesWhere }) {
   const { theme } = useTheme();
   const isLight = theme === "light";
-  const mutedText = isLight ? "rgba(30,41,59,0.64)" : "rgba(255,255,255,0.66)";
+  const mutedText = isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
   return (

@@ -974,7 +974,7 @@ function EconomyModal({
 
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", handler);
     document.body.style.overflow = "hidden";
@@ -2556,7 +2556,7 @@ export function EconomiesPage() {
                   {/* ── Main card ── */}
                   <article
                     onClick={() => setModalEconomy(economy)}
-                    className="cs-glow-card modal-tile relative overflow-hidden rounded-xl p-2 pl-3.5 cursor-pointer transition-all duration-200 hover:scale-[1.01] flex-1 min-w-0"
+                    className="cs-glow-card modal-tile relative overflow-hidden rounded-xl p-2 pl-3.5 cursor-pointer focus-within:ring-2 focus-within:ring-ring transition-all duration-200 hover:scale-[1.01] flex-1 min-w-0"
                     // Lit in its flag's colour when pointed at, as every card is.
                     style={{ "--glow": (economyCode(economy) && flagColor(economyCode(economy)!)) || undefined } as React.CSSProperties}
                     title={statusOf(economy).detail}
@@ -2581,7 +2581,10 @@ export function EconomiesPage() {
                       <div>
                         <div className="flex items-center gap-1.5 mb-0.5">
                           <h3 className="text-base font-semibold font-sans text-foreground leading-tight">
-                            {economy.name}
+                            {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name. */}
+                            <button type="button" onClick={(e) => { e.stopPropagation(); setModalEconomy(economy); }} className="text-left cursor-pointer focus-visible:outline-none">
+                              {economy.name}
+                            </button>
                           </h3>
                           {economy.creditRating && (
                             <span

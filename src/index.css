@@ -186,6 +186,34 @@ html.light {
   --figline: rgba(0, 0, 0, 0.06);
 }
 
+/* Coloured text in the light theme. The 300-500 shades are drawn for the dark theme; on white they fell to 1.5-3.8:1
+   (yellow 1.5:1, emerald 2.5:1). Each hue takes the lightest shade of its own that reaches 4.5:1 (WCAG 1.4.3) on every
+   light surface it sits on: white, the #f7f7f7 card, the muted fill, and its own 15% badge tint. Worked out with
+   Tailwind 3.4's palette on 16 December 2026; the dark theme is unchanged. */
+/* The warning red as text on the dark theme: hsl(0 70% 50%) was 4.1:1 on the page; Tailwind's red-400 is 7.3:1 there and 5.6:1
+   on its own 10% tint (an error box). Fills (bg-destructive) keep the red. */
+html.dark .text-destructive { color: #f87171; }
+/* A page or panel drawn dark in both themes (the student sign-in page) keeps the bright text it was designed with: class always-dark. */
+html.light .text-emerald-300:not(.always-dark *), html.light .text-emerald-400:not(.always-dark *), html.light .text-emerald-500:not(.always-dark *) { color: #047857; }
+html.light .text-yellow-300:not(.always-dark *), html.light .text-yellow-400:not(.always-dark *), html.light .text-yellow-500:not(.always-dark *) { color: #854d0e; }
+html.light .text-blue-300:not(.always-dark *), html.light .text-blue-400:not(.always-dark *), html.light .text-blue-500:not(.always-dark *) { color: #1d4ed8; }
+html.light .text-rose-300:not(.always-dark *), html.light .text-rose-400:not(.always-dark *), html.light .text-rose-500:not(.always-dark *) { color: #be123c; }
+html.light .text-violet-300:not(.always-dark *), html.light .text-violet-400:not(.always-dark *), html.light .text-violet-500:not(.always-dark *) { color: #7c3aed; }
+html.light .text-green-300:not(.always-dark *), html.light .text-green-400:not(.always-dark *), html.light .text-green-500:not(.always-dark *) { color: #166534; }
+html.light .text-red-300:not(.always-dark *), html.light .text-red-400:not(.always-dark *), html.light .text-red-500:not(.always-dark *) { color: #b91c1c; }
+html.light .text-amber-300:not(.always-dark *), html.light .text-amber-400:not(.always-dark *), html.light .text-amber-500:not(.always-dark *) { color: #92400e; }
+html.light .text-sky-300:not(.always-dark *), html.light .text-sky-400:not(.always-dark *), html.light .text-sky-500:not(.always-dark *) { color: #0369a1; }
+html.light .text-cyan-300:not(.always-dark *), html.light .text-cyan-400:not(.always-dark *), html.light .text-cyan-500:not(.always-dark *) { color: #0e7490; }
+html.light .text-orange-300:not(.always-dark *), html.light .text-orange-400:not(.always-dark *), html.light .text-orange-500:not(.always-dark *) { color: #9a3412; }
+html.light .text-purple-300:not(.always-dark *), html.light .text-purple-400:not(.always-dark *), html.light .text-purple-500:not(.always-dark *) { color: #7e22ce; }
+html.light .text-indigo-300:not(.always-dark *), html.light .text-indigo-400:not(.always-dark *), html.light .text-indigo-500:not(.always-dark *) { color: #4f46e5; }
+html.light .text-teal-300:not(.always-dark *), html.light .text-teal-400:not(.always-dark *), html.light .text-teal-500:not(.always-dark *) { color: #0f766e; }
+html.light .text-pink-300:not(.always-dark *), html.light .text-pink-400:not(.always-dark *), html.light .text-pink-500:not(.always-dark *) { color: #be185d; }
+html.light .text-lime-300:not(.always-dark *), html.light .text-lime-400:not(.always-dark *), html.light .text-lime-500:not(.always-dark *) { color: #3f6212; }
+html.light .text-fuchsia-300:not(.always-dark *), html.light .text-fuchsia-400:not(.always-dark *), html.light .text-fuchsia-500:not(.always-dark *) { color: #a21caf; }
+html.light .text-slate-300:not(.always-dark *), html.light .text-slate-400:not(.always-dark *), html.light .text-slate-500:not(.always-dark *) { color: #475569; }
+html.light .text-yellow-400\/70:not(.always-dark *) { color: rgb(133 77 14 / 0.85); }
+
 html.light body {
   background-color: hsl(0, 0%, 100%);
   color: hsl(38, 18%, 8%);
@@ -804,6 +832,26 @@ html.light {
 *:focus-visible {
   outline: 2px solid rgba(240, 240, 240, 0.75);
   outline-offset: 2px;
+}
+
+/* The same ring in ink on the light theme: the pale one above was about 1.1:1 on white, so a keyboard user could not see
+   where they were (WCAG 2.4.7). This one is about 7:1. */
+html.light *:focus-visible {
+  outline-color: rgba(15, 23, 42, 0.75);
+}
+/* Except on a page drawn dark in both themes, where the pale ring is the one that shows. */
+html.light .always-dark *:focus-visible {
+  outline-color: rgba(240, 240, 240, 0.75);
+}
+
+/* A search or note field that draws no outline of its own (and no focus ring or border) shows its focus on the box
+   around it, in the same ring. */
+:is(div, label, span, form):has(> :is(input, textarea):is(.outline-none, .focus\:outline-none):not([class*="focus:ring"], [class*="focus:border"]):focus-visible) {
+  outline: 2px solid rgba(240, 240, 240, 0.75);
+  outline-offset: 2px;
+}
+html.light :is(div, label, span, form):has(> :is(input, textarea):is(.outline-none, .focus\:outline-none):not([class*="focus:ring"], [class*="focus:border"]):focus-visible) {
+  outline-color: rgba(15, 23, 42, 0.75);
 }
 
 ::-webkit-scrollbar {

@@ -1198,18 +1198,11 @@ export function WorldCard({ overviewFoot }: { overviewFoot?: ReactNode } = {}) {
   });
   return (
     <>
+      {/* Opens on a click anywhere; for the keyboard and screen readers, on its heading, so what is said is what is shown
+          (WCAG 2.5.3) and the card's figures are read as its text. */}
       <article
-        role="button"
-        tabIndex={0}
         onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-        aria-label="Open the world's figures"
-        className="cs-glow-card modal-tile relative overflow-hidden rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.005] min-w-0"
+        className="cs-glow-card modal-tile relative overflow-hidden rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.005] min-w-0 focus-within:ring-2 focus-within:ring-ring"
         style={{ "--glow": FLAG_BLUE } as React.CSSProperties}
       >
         {/* The flag behind the whole card, dimmed, as a country's card has its own. */}
@@ -1217,7 +1210,19 @@ export function WorldCard({ overviewFoot }: { overviewFoot?: ReactNode } = {}) {
         <div className="relative flex flex-col gap-4">
           <div className="flex items-center gap-3 flex-wrap">
             <Globe size={20} weight="fill" className="text-foreground shrink-0" aria-hidden />
-            <h2 className="text-lg font-bold font-sans text-foreground leading-tight">The World</h2>
+            <h2 className="text-lg font-bold font-sans text-foreground leading-tight">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(true);
+                }}
+                aria-haspopup="dialog"
+                className="text-left cursor-pointer focus-visible:outline-none"
+              >
+                The World
+              </button>
+            </h2>
             <span className="text-xs border border-border px-2 py-0.5 rounded-full font-sans text-muted-foreground bg-background/40">Every country together</span>
             <span className="ml-auto text-[11px] font-sans text-muted-foreground flex items-center gap-1">
               <Atom size={12} aria-hidden /> {Object.keys(WORLD).length} figures · open the window →

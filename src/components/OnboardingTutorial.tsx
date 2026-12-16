@@ -250,7 +250,7 @@ export function OnboardingTutorial() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape" && !e.defaultPrevented) close();
       else if (e.key === "ArrowRight") setAt((i) => Math.min(STEPS.length - 1, i + 1));
       else if (e.key === "ArrowLeft") setAt((i) => Math.max(0, i - 1));
     };

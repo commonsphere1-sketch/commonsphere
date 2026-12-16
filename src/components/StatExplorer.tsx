@@ -124,7 +124,7 @@ export function StatExplorer({
                     <span className="text-[11px] font-mono shrink-0" style={{ color: t.headText }}>
                       {figureText(s.value)}
                     </span>
-                    <span className="text-[10px] font-mono shrink-0 w-16 text-right truncate" style={{ color: toneOf(t, s) }}>
+                    <span className="text-[10px] font-mono shrink-0 w-16 text-right truncate" style={{ color: t.ink(toneOf(t, s)) }}>
                       {s.change?.chip ?? "—"}
                     </span>
                   </Row>
@@ -142,7 +142,7 @@ export function StatExplorer({
           {list.length} of {all.length} {noun} · {groups.length} groups · each from its publisher, with its year
         </span>
         {action && (
-          <button type="button" onClick={action.onClick} className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer shrink-0" style={{ color: color }}>
+          <button type="button" onClick={action.onClick} className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer shrink-0" style={{ color: t.ink(color) }}>
             {action.label} <ArrowRight size={10} weight="bold" />
           </button>
         )}
@@ -173,7 +173,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
     <>
       <Block>
       <div>
-        <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: group.color }}>
+        <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(group.color) }}>
           {group.title}
         </p>
         <p className="text-sm font-bold font-sans flex items-center gap-2 mt-0.5" style={{ color: t.headText }}>

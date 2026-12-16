@@ -312,7 +312,7 @@ function NoteCard({ note, formatDate, onDelete, isMutating }: {
   const [large, setLarge] = useState<{ id: string; name: string; url: string } | null>(null);
   useEffect(() => {
     if (!large) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setLarge(null);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setLarge(null);
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [large]);

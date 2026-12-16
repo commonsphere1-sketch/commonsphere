@@ -6134,7 +6134,7 @@ function StateModal({
 
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", handler);
     document.body.style.overflow = "hidden";
@@ -6549,7 +6549,13 @@ function StateModal({
                           {Object.keys(houseCalls).length < state.houseSeats ? ", the rest not yet" : ""}. Those elected take their seats on 3 January 2027.
                         </p>
                       )}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+                      {/* A list that scrolls in its box: focusable, so the keyboard's arrows can scroll it too (WCAG 2.1.1). */}
+                      <div
+                        tabIndex={0}
+                        role="region"
+                        aria-label={`${state.name}'s members of the House`}
+                        className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1"
+                      >
                         {state.representatives.map((rep, i) => (
                           <div
                             key={i}
@@ -6980,7 +6986,7 @@ function StateSnapshot() {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
         {picks.map(({ spec, winners, value, year }) => {
           const accent = STATE_SNAPSHOT_ACCENTS[spec.label] ?? "#8b8fa3";
-          const ink = `color-mix(in srgb, ${accent} 72%, var(--color-foreground))`;
+          const ink = `color-mix(in srgb, ${accent} 62%, var(--color-foreground))`; // 62%, not 72%: at 72% the label was 4.1:1 on its tint, short of WCAG 1.4.3
           return (
           <div
             key={spec.label}
@@ -7345,7 +7351,7 @@ export function StatesPage() {
               // Lit in its flag's colour when pointed at, as asked: the state's own flag, read off it (subnationFlagColors), lifted where too dark to show.
               // The dimensions of the Countries page's cards at every width, with the side menu open or not, as asked: the same rows,
               // spaced as theirs are, and as tall as its content, as theirs is.
-              className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.01]"
+              className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.01] focus-within:ring-2 focus-within:ring-ring"
               style={{ "--glow": SUBNATION_FLAG_COLOR.US?.[state.name] ? seen(SUBNATION_FLAG_COLOR.US[state.name]) : undefined } as React.CSSProperties}
             >
               {/* Card header. The flag behind it runs the whole height of the card, dimmed, under everything the card carries. */}
@@ -7381,7 +7387,10 @@ export function StatesPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold font-sans text-foreground text-sm">
-                      {state.name}
+                      {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name. */}
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setModalState(state); }} className="text-left cursor-pointer focus-visible:outline-none">
+                        {state.name}
+                      </button>
                     </h3>
                     <p className="text-xs text-muted-foreground font-sans">
                       {state.capital} · {state.region}

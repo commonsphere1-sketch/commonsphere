@@ -987,7 +987,7 @@ export default function PolicyContext({
                     onClick={() => setPicked(p.key)}
                     aria-pressed={on}
                     className="text-[10px] font-sans font-semibold px-2 py-1 rounded-full transition-opacity hover:opacity-80 cursor-pointer"
-                    style={{ background: on ? ACCENT + "26" : t.tile, border: `1px solid ${on ? ACCENT + "66" : t.gridLine}`, color: on ? ACCENT : t.headText }}
+                    style={{ background: on ? ACCENT + "26" : t.tile, border: `1px solid ${on ? ACCENT + "66" : t.gridLine}`, color: on ? t.ink(ACCENT) : t.headText }}
                   >
                     {p.name}
                   </button>

@@ -96,7 +96,7 @@ export function EduSignInPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#06101f] text-white font-sans flex flex-col">
+    <div className="always-dark min-h-screen bg-[#06101f] text-white font-sans flex flex-col">
       {/* Nav */}
       <nav className="h-14 flex items-center px-6 border-b border-slate-800 bg-[#06101f]/90 backdrop-blur-md fixed top-0 inset-x-0 z-50">
         <button
@@ -234,7 +234,7 @@ export function EduSignInPage() {
                   <button
                     type="submit"
                     disabled={sending}
-                    className="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-60"
+                    className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-60"
                   >
                     {sending ? "Sending…" : "Send Verification Link"} <ArrowRight size={14} />
                   </button>

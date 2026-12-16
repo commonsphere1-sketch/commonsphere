@@ -66,7 +66,7 @@ export function ResourceExplorer({
   return (
     <div className={embedded ? "flex flex-col" : "explorer flex flex-col rounded-2xl overflow-hidden w-full max-w-6xl mx-auto"} style={embedded ? undefined : { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
       {!embedded && (
-      <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: COLOR }}>
+      <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: t.ink(COLOR) }}>
         <Tree size={12} weight="fill" aria-hidden />
         <h2 className="text-[11px] font-bold font-sans">Resources</h2>
         <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: COLOR + "15" }}>
@@ -105,7 +105,7 @@ export function ResourceExplorer({
           {list.length} of {resources.length} commodities · prices are monthly averages, the newest for {fmtMonth(LATEST_PRICE_MONTH)}
         </span>
         {action && (
-          <button type="button" onClick={action.onClick} className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer shrink-0" style={{ color: COLOR }}>
+          <button type="button" onClick={action.onClick} className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer shrink-0" style={{ color: t.ink(COLOR) }}>
             {action.label} <ArrowRight size={10} weight="bold" />
           </button>
         )}
@@ -140,7 +140,7 @@ function ResourceList({ t, entries, list, selected, onPick }: { t: Tokens; entri
             <p className="text-[15px] font-semibold font-sans leading-snug truncate mt-0.5" style={{ color: t.headText }}>
               {m.value}
             </p>
-            <p className="text-[10px] font-sans leading-snug mt-0.5" style={{ color: m.color === t.headText ? t.mutedText : m.color }}>
+            <p className="text-[10px] font-sans leading-snug mt-0.5" style={{ color: t.ink(m.color === t.headText ? t.mutedText : m.color) }}>
               {m.sub}
             </p>
           </div>
@@ -167,7 +167,7 @@ function ResourceList({ t, entries, list, selected, onPick }: { t: Tokens; entri
           <span className="text-[11px] font-mono shrink-0" style={{ color: t.headText }}>
             {price ? fmtPrice(price.value) : "—"}
           </span>
-          <span className="text-[11px] font-mono shrink-0 w-14 text-right" style={{ color: price?.onYear ? (price.onYear.pct >= 0 ? GREEN : RED) : t.mutedText }}>
+          <span className="text-[11px] font-mono shrink-0 w-14 text-right" style={{ color: t.ink(price?.onYear ? (price.onYear.pct >= 0 ? GREEN : RED) : t.mutedText) }}>
             {price?.onYear ? signedPct(price.onYear.pct) : "—"}
           </span>
         </Row>
@@ -335,7 +335,7 @@ function ResourceDetail({ t, entry: { r, price }, onOpen }: { t: Tokens; entry: 
             <ol className="flex flex-col gap-1.5">
               {detail.made.map((step, i) => (
                 <li key={i} className="flex gap-2">
-                  <span className="text-[10px] font-mono font-bold shrink-0 w-3" style={{ color: r.color }}>
+                  <span className="text-[10px] font-mono font-bold shrink-0 w-3" style={{ color: t.ink(r.color) }}>
                     {i + 1}
                   </span>
                   <span className="text-[10px] font-sans leading-snug" style={{ color: t.bodyText }}>

@@ -216,7 +216,7 @@ export function DataExplorer({
     <div ref={rootRef} className="explorer scroll-mt-24 flex flex-col rounded-2xl overflow-hidden w-full max-w-6xl mx-auto" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
       {/* One category alone is headed by its name; all three are tabs. */}
       {only ? (
-        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: cur.color }}>
+        <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: t.ink(cur.color) }}>
           <h2 className="text-[11px] font-bold font-sans">{cur.label}</h2>
           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: cur.color + "15" }}>
             {badge[cur.id]}
@@ -244,7 +244,7 @@ export function DataExplorer({
                 style={
                   {
                     "--row": x.color,
-                    color: on ? x.color : t.mutedText,
+                    color: on ? t.ink(x.color) : t.mutedText,
                     ...(on ? { background: t.tile } : {}),
                     borderBottom: `2px solid ${on ? x.color : "transparent"}`,
                   } as React.CSSProperties
@@ -252,7 +252,7 @@ export function DataExplorer({
               >
                 {x.label}
                 {badge[x.id] && (
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: x.color + "15", color: x.color }}>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: x.color + "15", color: t.ink(x.color) }}>
                     {badge[x.id]}
                   </span>
                 )}
@@ -361,7 +361,7 @@ export function DataExplorer({
             type="button"
             onClick={() => navigate(cur.path)}
             className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer shrink-0"
-            style={{ color: cur.color }}
+            style={{ color: t.ink(cur.color) }}
           >
             View all <ArrowRight size={10} weight="bold" />
           </button>
@@ -407,7 +407,7 @@ export function Kpi({ t, label, value, color, sub }: { t: Tokens; label: string;
       <p className="text-[9px] font-mono" style={{ color: t.mutedText }}>
         {label}
       </p>
-      <p className="text-sm font-bold font-mono" style={{ color }}>
+      <p className="text-sm font-bold font-mono" style={{ color: t.ink(color) }}>
         {figureText(value)}
       </p>
       {sub && (
@@ -433,7 +433,7 @@ export function Row({ t, selected, color, onClick, children }: { t: Tokens; sele
       style={{ "--row": color, borderBottom: `1px solid ${t.gridLine}`, ...(selected ? { background: color + (t.isLight ? "12" : "1f") } : {}) } as React.CSSProperties}
     >
       {children}
-      <ArrowRight size={10} weight="bold" style={{ color: selected ? color : t.mutedText, flexShrink: 0 }} aria-hidden />
+      <ArrowRight size={10} weight="bold" style={{ color: t.ink(selected ? color : t.mutedText), flexShrink: 0 }} aria-hidden />
     </button>
   );
 }
@@ -534,7 +534,7 @@ function CountryList({ t, countries, selected, onPick, searching }: { t: Tokens;
             <span className="block text-[11px] font-mono font-bold" style={{ color: t.headText }}>
               {na(c.gdp, gdpShort)}
             </span>
-            <span className="block text-[10px] font-mono" style={{ color: has(c.gdpGrowth) ? (c.gdpGrowth >= 0 ? GREEN : RED) : t.mutedText }}>
+            <span className="block text-[10px] font-mono" style={{ color: t.ink(has(c.gdpGrowth) ? (c.gdpGrowth >= 0 ? GREEN : RED) : t.mutedText) }}>
               {na(c.gdpGrowth, (v) => `${signed(v)}%`)}
             </span>
           </span>
@@ -643,7 +643,7 @@ function CountryDetail({ t, c, all, onOpen }: { t: Tokens; c: Country; all: Coun
             value: has(c.tradeBalance) ? usdFromBillions(c.tradeBalance, true) : "—",
             year: yr("tradeBalance"),
             icon: <Scales size={10} weight="fill" />,
-            color: !has(c.tradeBalance) ? t.mutedText : c.tradeBalance >= 0 ? GREEN : RED,
+            color: !has(c.tradeBalance) ? t.mutedText : t.ink(c.tradeBalance >= 0 ? GREEN : RED),
           },
           {
             label: "Area",
@@ -654,13 +654,13 @@ function CountryDetail({ t, c, all, onOpen }: { t: Tokens; c: Country; all: Coun
           },
         ].map((m) => (
           <div key={m.label} className="rounded-lg px-2.5 py-2 flex items-center gap-2" style={{ background: t.tile, border: `1px solid ${t.gridLine}` }}>
-            <span style={{ color: m.color }}>{m.icon}</span>
+            <span style={{ color: t.ink(m.color) }}>{m.icon}</span>
             <div className="min-w-0">
               <p className="text-[9px] font-mono truncate" style={{ color: t.mutedText }}>
                 {m.label}
                 {m.year && m.value !== "—" ? ` · ${m.year}` : ""}
               </p>
-              <p className="text-[12px] font-bold font-mono" style={{ color: m.color }}>
+              <p className="text-[12px] font-bold font-mono" style={{ color: t.ink(m.color) }}>
                 {figureText(m.value)}
               </p>
             </div>
@@ -720,7 +720,7 @@ function CountryDetail({ t, c, all, onOpen }: { t: Tokens; c: Country; all: Coun
         <section className="pt-3 min-w-0" style={{ borderTop: `1px solid ${t.gridLine}` }}>
           <div className="flex items-center justify-between mb-1">
             <Label t={t}>Macro health score</Label>
-            <span className="text-[13px] font-bold font-mono" style={{ color: scoreColor }}>
+            <span className="text-[13px] font-bold font-mono" style={{ color: t.ink(scoreColor) }}>
               {total}/100
             </span>
           </div>
@@ -735,7 +735,7 @@ function CountryDetail({ t, c, all, onOpen }: { t: Tokens; c: Country; all: Coun
               { label: "Jobs", v: score.jobs, max: 20, color: "#3b82f6" },
             ].map((x) => (
               <div key={x.label} className="text-center">
-                <p className="text-[10px] font-bold font-mono" style={{ color: x.color }}>
+                <p className="text-[10px] font-bold font-mono" style={{ color: t.ink(x.color) }}>
                   {Math.round(x.v)}/{x.max}
                 </p>
                 <p className="text-[8px] font-mono" style={{ color: t.mutedText }}>
@@ -817,7 +817,7 @@ function EconomyList({ t, regions, selected, onPick }: { t: Tokens; regions: Reg
               {figureText(m.value)}
             </p>
             {m.change && (
-              <p className="text-[10px] font-mono" style={{ color: m.change.good === null ? t.mutedText : m.change.good ? GREEN : RED }}>
+              <p className="text-[10px] font-mono" style={{ color: t.ink(m.change.good === null ? t.mutedText : m.change.good ? GREEN : RED) }}>
                 {m.change.text}
               </p>
             )}
@@ -848,7 +848,7 @@ function EconomyList({ t, regions, selected, onPick }: { t: Tokens; regions: Reg
             <span className="text-[11px] font-mono shrink-0" style={{ color: t.headText }}>
               {trillions(gdp)}
             </span>
-            <span className="text-[11px] font-mono shrink-0 w-12 text-right" style={{ color: g >= 0 ? GREEN : RED }}>
+            <span className="text-[11px] font-mono shrink-0 w-12 text-right" style={{ color: t.ink(g >= 0 ? GREEN : RED) }}>
               {signed(g)}%
             </span>
           </Row>
@@ -922,7 +922,7 @@ function RegionDetail({ t, region: r, byGdp, onExplorer }: { t: Tokens; region: 
       <span className="text-[11px] font-mono shrink-0" style={{ color: t.headText }}>
         {na(c.gdp, gdpShort)}
       </span>
-      <span className="text-[10px] font-mono shrink-0 w-12 text-right" style={{ color: has(c.gdpGrowth) ? (c.gdpGrowth >= 0 ? GREEN : RED) : t.mutedText }}>
+      <span className="text-[10px] font-mono shrink-0 w-12 text-right" style={{ color: t.ink(has(c.gdpGrowth) ? (c.gdpGrowth >= 0 ? GREEN : RED) : t.mutedText) }}>
         {na(c.gdpGrowth, (v) => `${signed(v)}%`)}
       </span>
     </div>
@@ -1039,7 +1039,7 @@ function RegionDetail({ t, region: r, byGdp, onExplorer }: { t: Tokens; region: 
                       <span className="truncate font-semibold" style={{ color: t.headText }}>
                         {c.name}
                       </span>
-                      <span className="font-mono shrink-0" style={{ color: c.gdpGrowth >= 0 ? GREEN : RED }}>
+                      <span className="font-mono shrink-0" style={{ color: t.ink(c.gdpGrowth >= 0 ? GREEN : RED) }}>
                         {signed(c.gdpGrowth)}%
                       </span>
                     </p>
@@ -1125,7 +1125,7 @@ function PolicyList({
               className="rounded-xl px-2 py-2 text-center transition-opacity hover:opacity-80 cursor-pointer"
               style={{ background: p.color + (on ? "26" : "10"), border: `1px solid ${p.color}${on ? "66" : "20"}` }}
             >
-              <span className="block text-sm font-bold font-mono" style={{ color: p.color }}>
+              <span className="block text-sm font-bold font-mono" style={{ color: t.ink(p.color) }}>
                 {figureText(n)}
               </span>
               <span className="block text-[9px] font-sans" style={{ color: t.mutedText }}>
@@ -1152,7 +1152,7 @@ function PolicyList({
             className={`flex items-start gap-3 px-4 py-3 text-left cursor-pointer ${ROW_GLOW}`}
             style={{ "--row": "#a855f7", borderBottom: `1px solid ${t.gridLine}`, ...(selected?.url === h.url ? { background: "#a855f7" + (t.isLight ? "10" : "1a") } : {}) } as React.CSSProperties}
           >
-            <span className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5" style={{ background: "#a855f718", color: "#a855f7" }}>
+            <span className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5" style={{ background: "#a855f718", color: t.ink("#a855f7") }}>
               <Scales size={11} weight="fill" />
             </span>
             <span className="flex-1 min-w-0">
@@ -1161,7 +1161,7 @@ function PolicyList({
               </span>
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
                 {places.length > 0 && (
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: "#3b82f615", color: "#3b82f6" }}>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: "#3b82f615", color: t.ink("#3b82f6") }}>
                     {places.slice(0, 2).join(" · ")}
                     {places.length > 2 ? ` +${places.length - 2}` : ""}
                   </span>
@@ -1171,7 +1171,7 @@ function PolicyList({
                 </span>
               </span>
             </span>
-            <ArrowRight size={10} weight="bold" style={{ color: selected?.url === h.url ? "#a855f7" : t.mutedText, flexShrink: 0, marginTop: 4 }} aria-hidden />
+            <ArrowRight size={10} weight="bold" style={{ color: t.ink(selected?.url === h.url ? "#a855f7" : t.mutedText), flexShrink: 0, marginTop: 4 }} aria-hidden />
           </button>
         );
       })}
@@ -1202,11 +1202,11 @@ function PolicyDetail({ t, h, onHub, more }: { t: Tokens; h: Headline; onHub: ((
   return (
     <>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "#a855f718", color: "#a855f7" }}>
+        <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "#a855f718", color: t.ink("#a855f7") }}>
           <Scales size={14} weight="fill" />
         </span>
         {topics.map((p) => (
-          <span key={p.label} className="text-[10px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: p.color + "15", color: p.color }}>
+          <span key={p.label} className="text-[10px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: p.color + "15", color: t.ink(p.color) }}>
             {p.label}
           </span>
         ))}

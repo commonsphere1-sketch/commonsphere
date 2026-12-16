@@ -103,8 +103,9 @@ export const Caret = ({ open, color }: { open: boolean; color: string }) => (
 
 /** The way from an open row to the page that holds the rest. */
 export function Go({ color, onClick, children }: { color: string; onClick: () => void; children: ReactNode }) {
+  const t = useTokens();
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer" style={{ color }}>
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer" style={{ color: t.ink(color) }}>
       {children} <ArrowRight size={10} weight="bold" aria-hidden />
     </button>
   );
@@ -199,7 +200,7 @@ export function CitiesContainer() {
                       {millions(c[8])}
                     </span>
                     {pct !== null && (
-                      <span className="block text-[10px] font-mono" style={{ color: pct >= 0 ? GREEN : RED }}>
+                      <span className="block text-[10px] font-mono" style={{ color: t.ink(pct >= 0 ? GREEN : RED) }}>
                         {signed(pct, 0)}
                       </span>
                     )}
@@ -352,7 +353,7 @@ export function SectorOutlook() {
                 </span>
                 <span className="flex items-center gap-0.5 shrink-0 w-16 justify-end mt-0.5" title={`${s.year} against ${s.year - 1}`}>
                   {up ? <TrendUp size={9} weight="fill" color={GREEN} /> : <TrendDown size={9} weight="fill" color={RED} />}
-                  <span className="text-[10px] font-mono font-semibold" style={{ color: up ? GREEN : RED }}>
+                  <span className="text-[10px] font-mono font-semibold" style={{ color: t.ink(up ? GREEN : RED) }}>
                     {signed(s.change)}
                   </span>
                 </span>
@@ -388,11 +389,11 @@ export function SectorOutlook() {
               </div>
               {SECTOR_MEANING[s.sector] && (
                 <p className="text-[10px] font-sans leading-snug mt-1.5 pl-3.5" style={{ color: t.bodyText }}>
-                  <span className="font-semibold" style={{ color: s.color }}>
+                  <span className="font-semibold" style={{ color: t.ink(s.color) }}>
                     Why it matters
                   </span>{" "}
                   {SECTOR_MEANING[s.sector].why}{" "}
-                  <span className="font-semibold" style={{ color: s.color }}>
+                  <span className="font-semibold" style={{ color: t.ink(s.color) }}>
                     In practice
                   </span>{" "}
                   {SECTOR_MEANING[s.sector].use}

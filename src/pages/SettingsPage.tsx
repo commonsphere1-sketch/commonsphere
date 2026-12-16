@@ -795,7 +795,7 @@ export function SettingsPage() {
           </div>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-sans text-foreground">Dark Mode</p>
+              <p id="theme-switch-label" className="text-sm font-sans text-foreground">Dark Mode</p>
               <p className="text-xs text-muted-foreground font-sans">
                 Toggle between light and dark themes
               </p>
@@ -803,19 +803,20 @@ export function SettingsPage() {
             <button
               onClick={toggleTheme}
               className="flex items-center gap-2 px-4 py-2 rounded-md bg-muted text-muted-foreground hover:bg-border hover:text-foreground transition-colors duration-150 cursor-pointer text-sm font-normal font-sans"
-              aria-label={
-                isDark ? "Switch to light mode" : "Switch to dark mode"
-              }
+              // A switch named by the words beside it and the theme it shows, so what is said is what is seen (WCAG 2.5.3).
+              role="switch"
+              aria-checked={isDark}
+              aria-labelledby="theme-switch-label theme-switch-state"
             >
               {isDark ? (
                 <>
                   <Moon size={18} weight="fill" className="text-secondary" />
-                  <span className="text-foreground">Dark</span>
+                  <span id="theme-switch-state" className="text-foreground">Dark</span>
                 </>
               ) : (
                 <>
                   <Sun size={18} weight="fill" className="text-warning" />
-                  <span className="text-foreground">Light</span>
+                  <span id="theme-switch-state" className="text-foreground">Light</span>
                 </>
               )}
             </button>

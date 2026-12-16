@@ -324,7 +324,7 @@ export function NewsTracker({
                           onClick={() => onPick(`cont:${c}`, e.id)}
                           disabled={!n}
                           className="text-[10px] tabular-nums text-muted-foreground underline decoration-dotted hover:text-foreground disabled:no-underline disabled:cursor-default cursor-pointer"
-                          aria-label={`List the ${n} headlines about ${e.label.toLowerCase()} in ${c}`}
+                          aria-label={`List the ${fmt(n)} ${n === 1 ? "headline" : "headlines"} about ${e.label.toLowerCase()} in ${c}`}
                         >
                           {fmt(n)} headline{n === 1 ? "" : "s"}
                         </button>
