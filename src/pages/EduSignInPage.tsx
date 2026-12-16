@@ -18,7 +18,8 @@ import {
 } from "../lib/security";
 import { useAuth } from "../contexts/AuthContext";
 import { oauthProviders } from "../lib/supabase";
-import { AGE_PROBLEM, MIN_ACCOUNT_AGE, TERMS_PROBLEM } from "../lib/legal";
+import { TERMS_PROBLEM } from "../lib/legal";
+import { AgeBlockedNote, BirthDateFields, useBirthDate } from "../components/BirthDate";
 
 const RATE_KEY_EDU_PAGE = "auth:edu:page";
 
@@ -39,7 +40,7 @@ export function EduSignInPage() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
-  const [ofAge, setOfAge] = useState(false);
+  const birth = useBirthDate();
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,8 +69,13 @@ export function EduSignInPage() {
       return;
     }
 
-    if (!ofAge) {
-      setError(AGE_PROBLEM);
+    const age = birth.check();
+    if (!age.ok) {
+      if ("under" in age) {
+        // Turned away: the address is not kept, and nothing was sent.
+        setEmail("");
+        setError("");
+      } else setError(age.message);
       return;
     }
     if (!agreed) {
@@ -190,6 +196,9 @@ export function EduSignInPage() {
                     ? `You are signed in as ${user.email}.`
                     : "Enter your institutional email address. We\u2019ll send a link that verifies it and signs you in."}
                 </p>
+                {birth.blocked ? (
+                  <AgeBlockedNote className="text-sm text-slate-300 leading-relaxed border border-slate-700 rounded-lg px-4 py-3" />
+                ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label className="block text-xs text-slate-400 mb-1.5">
@@ -213,10 +222,16 @@ export function EduSignInPage() {
                       <p className="text-red-400 text-xs mt-1.5">{error}</p>
                     )}
                   </div>
-                  <label className="flex items-start gap-2 mb-4 text-xs text-slate-300 cursor-pointer">
-                  <input type="checkbox" checked={ofAge} onChange={(e) => setOfAge(e.target.checked)} className="mt-0.5 accent-emerald-500 cursor-pointer" />
-                  <span>I am {MIN_ACCOUNT_AGE} or older.</span>
-                </label>
+                  <div className="mb-4 space-y-3">
+                    <BirthDateFields
+                      b={birth}
+                      fieldClass="w-full bg-[#06101f] border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-white"
+                      legendClass="block text-xs text-slate-400 mb-1.5"
+                      noteClass="block text-[11px] text-slate-400 mt-1"
+                      checkClass="flex items-start gap-2 text-xs text-slate-300 cursor-pointer"
+                      boxClass="mt-0.5 accent-emerald-500 cursor-pointer"
+                    />
+                  </div>
                   <label className="flex items-start gap-2 mb-4 text-xs text-slate-300 cursor-pointer">
                   <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-emerald-500 cursor-pointer" />
                   <span>
@@ -239,6 +254,7 @@ export function EduSignInPage() {
                     {sending ? "Sending…" : "Send Verification Link"} <ArrowRight size={14} />
                   </button>
                 </form>
+                )}
                 {/* Only providers switched on for this deployment. The two
                     buttons that used to sit here did nothing. */}
                 {isConfigured && oauthProviders.some((p) => p === "google" || p === "azure") && (

@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Eye, EyeSlash, Spinner, ArrowsIn, ArrowsOut, X } from "@phosphor-icons/react";
 import { useAuth, type AuthResult } from "../contexts/AuthContext";
 import { oauthProviders, type OAuthProvider } from "../lib/supabase";
-import { AGE_PROBLEM, MIN_ACCOUNT_AGE, TERMS_PROBLEM } from "../lib/legal";
+import { TERMS_PROBLEM } from "../lib/legal";
+import { AgeBlockedNote, BirthDateFields, useBirthDate } from "./BirthDate";
 import {
   checkRateLimit,
   getRateLimitCooldown,
@@ -60,8 +61,8 @@ export function AuthModal({
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState(prefill?.displayName ?? "");
   const [username, setUsername] = useState(prefill?.username ?? "");
-  // Ticked by whoever is creating an account: an emailed link creates one too, for an address that has none.
-  const [ofAge, setOfAge] = useState(false);
+  // Asked of whoever may be creating an account: an emailed link creates one too, for an address that has none.
+  const birth = useBirthDate();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -129,9 +130,19 @@ export function AuthModal({
       return;
     }
 
-    if ((mode === "signup" || mode === "link") && !ofAge) {
-      setError(AGE_PROBLEM);
-      return;
+    if (mode === "signup" || mode === "link") {
+      const age = birth.check();
+      if (!age.ok) {
+        if ("under" in age) {
+          // Turned away: nothing typed is kept, and nothing was sent.
+          setEmail("");
+          setPassword("");
+          setDisplayName("");
+          setUsername("");
+          setError("");
+        } else setError(age.message);
+        return;
+      }
     }
     if ((mode === "signup" || mode === "link") && !agreed) {
       setError(TERMS_PROBLEM);
@@ -248,6 +259,17 @@ export function AuthModal({
               </div>
               {error && <p className="text-xs text-destructive mt-2">{error}</p>}
             </div>
+          ) : (mode === "signup" || mode === "link") && birth.blocked ? (
+            <div className="space-y-3">
+              <AgeBlockedNote className="text-xs font-sans text-foreground leading-relaxed modal-tile border border-border/60 rounded-lg px-3 py-2.5" />
+              <button
+                type="button"
+                onClick={() => switchTo("signin")}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-border text-foreground hover:bg-muted/60"
+              >
+                Back to sign in
+              </button>
+            </div>
           ) : (
             <form onSubmit={onSubmit} className="space-y-3" noValidate>
               {mode === "signup" && (
@@ -334,12 +356,7 @@ export function AuthModal({
                 </label>
               )}
 
-              {(mode === "signup" || mode === "link") && (
-                <label className="flex items-start gap-2 text-xs font-sans text-foreground cursor-pointer">
-                  <input type="checkbox" checked={ofAge} onChange={(e) => setOfAge(e.target.checked)} className="mt-0.5 accent-foreground cursor-pointer" />
-                  <span>I am {MIN_ACCOUNT_AGE} or older.</span>
-                </label>
-              )}
+              {(mode === "signup" || mode === "link") && <BirthDateFields b={birth} fieldClass={inputClass} />}
               {(mode === "signup" || mode === "link") && (
                 <label className="flex items-start gap-2 text-xs font-sans text-foreground cursor-pointer">
                   <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-foreground cursor-pointer" />
@@ -408,7 +425,21 @@ export function AuthModal({
                     key={p}
                     type="button"
                     disabled={busy}
-                    onClick={() => run("oauth", () => auth.signInWithProvider(p))}
+                    onClick={() => {
+                      // A provider creates an account as the form does, so it asks the same: the age check and the terms.
+                      if (mode === "signup") {
+                        const age = birth.check();
+                        if (!age.ok) {
+                          if (!("under" in age)) setError(age.message);
+                          return;
+                        }
+                        if (!agreed) {
+                          setError(TERMS_PROBLEM);
+                          return;
+                        }
+                      }
+                      void run("oauth", () => auth.signInWithProvider(p));
+                    }}
                     className="flex-1 border border-border rounded-lg py-2 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-50"
                   >
                     {PROVIDER_LABEL[p]}

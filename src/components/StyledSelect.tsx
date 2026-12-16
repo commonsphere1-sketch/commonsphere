@@ -38,6 +38,7 @@ export function StyledSelect({
   ariaLabel,
   triggerClassName = "",
   variant = "inline",
+  placeholder,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -46,6 +47,8 @@ export function StyledSelect({
   ariaLabel?: string;
   triggerClassName?: string;
   variant?: "inline" | "field";
+  /** Shown while nothing is chosen (value ""), as a form's empty field shows its hint. */
+  placeholder?: string;
 }) {
   const field = variant === "field";
   const item = (o: StyledSelectOption) => (
@@ -81,10 +84,10 @@ export function StyledSelect({
       >
         {field ? (
           <span className="min-w-0 truncate">
-            <SelectPrimitive.Value />
+            <SelectPrimitive.Value placeholder={placeholder} />
           </span>
         ) : (
-          <SelectPrimitive.Value />
+          <SelectPrimitive.Value placeholder={placeholder} />
         )}
         <SelectPrimitive.Icon asChild>
           {field ? (
