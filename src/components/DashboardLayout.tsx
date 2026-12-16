@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { HeaderNav } from "./HeaderNav";
@@ -42,6 +42,43 @@ export function DashboardLayout() {
   // The tab's title names the page, as the side menu does.
   useEffect(() => {
     document.title = pageTitle(pathname);
+  }, [pathname]);
+
+  /* A new page is otherwise silent to a screen reader: the address changes, but the reader stays on the link it
+     followed. So, from the second page on, the keyboard is taken to the new page's heading, which the reader then
+     says; if the page has none, to the page itself, with its name said. A window opening with the page (?open=)
+     takes the keyboard itself, so then nothing is moved. */
+  const [said, setSaid] = useState("");
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    setSaid("");
+    let tries = 0;
+    let timer = 0;
+    const land = () => {
+      if (document.querySelector("[aria-modal='true']")) return;
+      const main = document.getElementById("main-content");
+      if (!main) return;
+      const head = Array.from(main.querySelectorAll<HTMLElement>("h1")).find((h) => !h.closest(".modal-glass"));
+      if (!head && ++tries < 20) {
+        // A page still loading draws its heading a moment later.
+        timer = window.setTimeout(land, 100);
+        return;
+      }
+      if (head) {
+        if (!head.hasAttribute("tabindex")) head.setAttribute("tabindex", "-1");
+        head.style.outline = "none";
+        head.focus({ preventScroll: true });
+      } else {
+        main.focus({ preventScroll: true });
+        setSaid(pageTitle(pathname).replace(/ · CommonSphere$/, "") + " page");
+      }
+    };
+    timer = window.setTimeout(land, 50);
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   return (
@@ -142,6 +179,10 @@ export function DashboardLayout() {
           <ElectionBroadcast />
           <Outlet />
         </main>
+      </div>
+      {/* The page's name, said to a screen reader when a page with no heading opens (above). */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {said}
       </div>
       <NotesPopup />
       {/* The calendar and the quarter tracker: a button at the top right of every page, as the notes are at the bottom right. */}
