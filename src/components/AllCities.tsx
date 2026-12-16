@@ -81,6 +81,7 @@ const CountryQuality = lazy(() => import("./CountryQuality"));
 const PlaceLaws = lazy(() => import("./PlaceLaws"));
 import { SourceLink } from "./SourceLink";
 import { AgainstAverage, stats, type AvgRow } from "./AgainstAverage";
+import { GoogleMap } from "./GoogleMap";
 
 const COLOR = "#10b981";
 const PAGE = 48;
@@ -406,7 +407,7 @@ function CityWindow({ c, onBack, onClose }: { c: UnCity; /** Back to its country
               </div>
               {lat !== null && lon !== null ? (
                 <div className="rounded-xl overflow-hidden border border-border" style={{ height: 320 }}>
-                  <iframe title={`Map of ${name}`} width="100%" height="100%" style={{ border: 0 }} loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${lat},${lon}&z=11&output=embed`} />
+                  <GoogleMap title={`Map of ${name}`} src={`https://maps.google.com/maps?q=${lat},${lon}&z=11&output=embed`} />
                 </div>
               ) : (
                 <p className="text-xs font-sans text-muted-foreground py-6 text-center">No position is held for {name}.</p>

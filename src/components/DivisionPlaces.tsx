@@ -84,6 +84,8 @@ import StatePeoplePanel from "./StatePeoplePanel";
 import { WindowGroup } from "./WindowGroup";
 import { WindowTitle } from "./WindowTitle";
 import { LocalTime } from "./LocalTime";
+import { commonsThumb } from "../lib/commons";
+import { GoogleMap } from "./GoogleMap";
 
 const FILES = new Map<string, Promise<PlacesFile | null>>();
 const load = (cc: string) => {
@@ -337,7 +339,7 @@ export function placeType(p: PlaceRow, file: PlacesFile): string {
 }
 /** The flag a place's card carries behind it: its division's own where one is saved with the site, and its country's otherwise. */
 const cardFlag = (s: Subnation) =>
-  s.flag && SUBNATION_FLAG_FILE[s.id] ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(s.flag.replace(/ /g, "_"))}?width=500` : `https://flagcdn.com/w640/${s.cc.toLowerCase()}.png`;
+  s.flag && SUBNATION_FLAG_FILE[s.id] ? commonsThumb(s.flag, 500) : `https://flagcdn.com/w640/${s.cc.toLowerCase()}.png`;
 /** The small copy of that flag saved with the site, where there is one: what the card falls back to if the larger image does not come. */
 const savedFlag = (s: Subnation) => (s.flag && SUBNATION_FLAG_FILE[s.id] ? `/flags/divisions/${SUBNATION_FLAG_FILE[s.id]}` : undefined);
 
@@ -1171,7 +1173,7 @@ function PlaceWindow({
           {tab === "map" && (
             <div className="space-y-4">
               <div className="rounded-xl overflow-hidden border border-border" style={{ height: 320 }}>
-                <iframe title={`Map of ${name}`} width="100%" height="100%" style={{ border: 0 }} loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${lat},${lon}&z=12&output=embed`} />
+                <GoogleMap title={`Map of ${name}`} src={`https://maps.google.com/maps?q=${lat},${lon}&z=12&output=embed`} />
               </div>
               <div className="tile-fill gap-3">
                 <Tile label="Coordinates" value={coords(lat, lon)} />

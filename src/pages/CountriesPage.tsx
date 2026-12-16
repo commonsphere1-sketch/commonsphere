@@ -94,6 +94,7 @@ import UnPanel from "@/components/UnPanel";
 import { AgainstAverage } from "@/components/AgainstAverage";
 import { COUNTRY_PEERS, countryAverageRows } from "@/lib/placeAverages";
 import { COUNTRY_LEGAL_STATUS, LEGAL_STATUS_SOURCES, type CountryLegalStatus, type LegalItem } from "../data/countryLegalStatus";
+import { GoogleMap } from "../components/GoogleMap";
 
 // ── Source citation constants ────────────────────────────────────────────
 // ── Extended per-country data ────────────────────────────────────────────────
@@ -891,14 +892,10 @@ function CountryModal({
                 className="relative rounded-xl overflow-hidden border border-border shadow-lg"
                 style={{ height: 380 }}
               >
-                <iframe
+                {/* Google's map, only once asked for: it reaches Google and may set its cookies (GoogleMap). */}
+                <GoogleMap
                   title={`Map of ${country.name}`}
                   src={`https://maps.google.com/maps?q=${encodeURIComponent(country.name)}&z=5&output=embed&t=m`}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0, display: "block" }}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
                   allowFullScreen
                 />
               </div>

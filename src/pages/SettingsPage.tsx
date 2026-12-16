@@ -7,6 +7,7 @@ import {
   CheckSquare,
   Compass,
   Lock,
+  MapTrifold,
   Palette,
   Moon,
   Sun,
@@ -44,6 +45,7 @@ import { AREA_OPTIONS, useCalendarArea } from "@/lib/calendarArea";
 import { useElectionSeason } from "../lib/electionSeason";
 import { useFloatingButton } from "../lib/floatingButtons";
 import { openTour } from "../components/OnboardingTutorial";
+import { useGoogleMapsAlways } from "../components/GoogleMap";
 import { cleanCode, confirmTwoStep, isCode, removeTwoStep, startTwoStep, twoStepStatus } from "@/lib/twoStep";
 
 /** A search result: "country-ke" / "state-ca" plus what to show. */
@@ -816,6 +818,9 @@ export function SettingsPage() {
           </div>
         </section>
 
+        {/* Google's maps, as asked: shown only when asked for; "always" is remembered, and taken back here. */}
+        <GoogleMapsSetting />
+
         {/* The tour of the site, to take again, as asked: it opens by itself on a first visit, and here whenever it is wanted. */}
         <section aria-labelledby="site-tour" className="bg-card border border-border rounded-lg p-6 mb-6">
           <div className="flex items-center gap-2 mb-1">
@@ -1261,6 +1266,38 @@ function TwoStepSetting({ field }: { field: string }) {
 
       {msg && <p className={`text-xs ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
     </div>
+  );
+}
+
+/** Whether Google's maps in the places' Map tabs are shown without asking: the choice "Always show Google's maps" made, taken back. */
+function GoogleMapsSetting() {
+  const [always, setAlways] = useGoogleMapsAlways();
+  return (
+    <section aria-labelledby="google-maps-setting" className="bg-card border border-border rounded-lg p-6 mb-6">
+      <div className="flex items-center gap-2 mb-1">
+        <MapTrifold size={20} weight="fill" className="text-secondary" />
+        <h2 id="google-maps-setting" className="text-base font-semibold font-sans text-foreground">
+          Google&rsquo;s maps
+        </h2>
+      </div>
+      <p className="text-xs text-muted-foreground font-sans mb-4 leading-relaxed">
+        The Map tab of a country, city or town shows Google&rsquo;s map. Loading it sends your IP address to Google, which may set
+        its own cookies, so it waits for you to press &ldquo;Show the map&rdquo; unless you choose to see it without asking. Saved in this browser.
+      </p>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm font-sans text-foreground">Show Google&rsquo;s maps without asking</p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={always}
+          aria-label="Show Google's maps without asking"
+          onClick={() => setAlways(!always)}
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border transition-colors cursor-pointer ${always ? "bg-foreground" : "bg-muted"}`}
+        >
+          <span className={`inline-block h-4 w-4 rounded-full bg-background shadow transition-transform ${always ? "translate-x-6" : "translate-x-1"}`} />
+        </button>
+      </div>
+    </section>
   );
 }
 

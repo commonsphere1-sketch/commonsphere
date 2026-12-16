@@ -135,6 +135,7 @@ import { SUBNATION_FLAG_FILE } from "../data/subnationFlagFiles";
 import { SUBNATIONS, SUBNATIONS_RETRIEVED, SUBNATIONS_SOURCES, type Subnation } from "../data/subnations";
 import type { UsCounty } from "../data/usCounties";
 import { AgainstAverage, stats, type AvgRow } from "../components/AgainstAverage";
+import { commonsThumb } from "../lib/commons";
 
 type Source = { label: string; url: string };
 type CountyData = typeof import("../data/usCounties");
@@ -167,9 +168,12 @@ const usd = (v: number) => `$${whole(v)}`;
 const billions = (bn: number) => (bn >= 1000 ? `$${(bn / 1000).toFixed(2)}T` : bn >= 1 ? `$${bn.toFixed(1)}bn` : `$${Math.round(bn * 1000)}M`);
 const coords = (lat: number, lon: number) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
 const flag = (cc: string, w = 40) => `https://flagcdn.com/w${w}/${cc.toLowerCase()}.png`;
-/** A division's own flag, from Wikimedia Commons at a width: the file its Wikidata record names, kept only under a licence the site can use. */
+/** A division's own flag, from Wikimedia Commons at a width: the file its Wikidata record names, kept only under a licence
+    the site can use. Its thumbnail's own address rather than Commons' redirect to it, so it loads without Wikimedia's
+    cookies (lib/commons.ts). */
+const commonsFlag = (s: Subnation, w: number) => (s.flag ? commonsThumb(s.flag, w) : null);
+/** A Commons file's name as it is written in a link to its page there (the flag's credit). */
 const commonsFile = (file: string) => encodeURIComponent(file.replace(/ /g, "_"));
-const commonsFlag = (s: Subnation, w: number) => (s.flag ? `https://commons.wikimedia.org/wiki/Special:FilePath/${commonsFile(s.flag)}?width=${w}` : null);
 /** The flag as it is drawn: the copy saved with the site where there is one (static/flags/divisions, by build-subnation-flag-files.cjs), so that it comes with the page, and otherwise Commons' own. */
 const ownFlag = (s: Subnation, w: number) => (s.flag ? (SUBNATION_FLAG_FILE[s.id] ? `/flags/divisions/${SUBNATION_FLAG_FILE[s.id]}` : commonsFlag(s, w)) : null);
 

@@ -1,4 +1,6 @@
-// First, so the last refresh this browser saw is applied to the data before
+// Before anything draws a picture: Wikimedia's are loaded without its cookies (see lib/imageCookies.ts).
+import "@/lib/imageCookies";
+// First of the data, so the last refresh this browser saw is applied before
 // any page reads it (see lib/liveFigures.ts).
 import "@/lib/liveFigures";
 import ReactDOM from "react-dom/client";

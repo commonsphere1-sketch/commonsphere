@@ -1,4 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Cormorant+Garant:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap");
+/* The typefaces, from the site's own files (fonts.css), not Google Fonts: nothing of a visitor's reaches Google for
+   the text to be drawn. Cormorant Garant, which the old Google address also named, is no longer served by Google and
+   was never loaded; the header names it only as a fallback. */
+@import "./fonts.css";
 
 /* ── Figures: one typeface for every number on the site ──────────────────────
    Spectral, restricted by unicode-range to U+0030–0039 — the ten digits and
@@ -15,7 +18,7 @@
    its own @font-face, and the CDN's file paths are version-stamped (v15
    today) and would break silently when that bumps. Four weights, latin
    subset, ~90KB in total. Spectral is under the SIL Open Font License.
-   Only the range is restricted here; the @import above still loads the
+   Only the range is restricted here; fonts.css (imported above) loads the
    whole face for the counters, which set Spectral directly. */
 @font-face {
   font-family: "Figures";

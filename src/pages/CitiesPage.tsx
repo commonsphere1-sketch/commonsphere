@@ -61,6 +61,7 @@ import { FilterBar } from "../components/FilterBar";
 import { TONE, CHIP_TEXT } from "@/lib/chipTone";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
 import { figureText } from "../components/FigureText";
+import { GoogleMap } from "../components/GoogleMap";
 
 /* Water, energy, transport, safety, business and the economy for the city's country. Loaded when a window opens:
    the figures it reads are the Countries page's, and large. */
@@ -694,13 +695,8 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
 
               {/* Google Maps embed */}
               <div className="rounded-xl overflow-hidden border border-border" style={{ height: 320 }}>
-                <iframe
+                <GoogleMap
                   title={`Map of ${city.name}`}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
                   src={`https://maps.google.com/maps?q=${encodeURIComponent(city.name + ", " + city.country)}&z=11&output=embed`}
                 />
               </div>
