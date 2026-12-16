@@ -220,8 +220,9 @@ function AboutModal({ onClose }: { onClose: () => void }) {
                   clearly and honestly. We bring the world's official statistics
                   together in one place, from whole countries down to states,
                   counties and cities, so anyone can see how the world is governed,
-                  how people live, and how both are changing. Every figure carries
-                  its source and its year, and nothing is estimated.
+                  how people live, and how both are changing. Each figure is shown
+                  with its source and its year, and the site makes no estimates of
+                  its own: an estimate or a projection shown here is its publisher's.
                 </p>
                 <p className="text-sm text-muted-foreground font-sans leading-relaxed mt-3">
                   A figure the site does not hold is left out or marked Not held,
@@ -264,26 +265,27 @@ function AboutModal({ onClose }: { onClose: () => void }) {
                   history and people. Compare up to six places side by side, map the
                   world by any measure, and follow the latest headlines. It is built
                   for journalists, researchers, students, teachers and the simply
-                  curious. Every number carries its source and its year: no guesses,
-                  no spin, just the world as it stands.
+                  curious. Each number names its source and its year, and the site
+                  adds no guesses of its own.
                 </p>
               </div>
 
-              {/* What sets it apart, as asked: four points, each true of the site today. */}
+              {/* What sets it apart, as asked: four points, each true of the site today. No "every" or "finest": what cannot be
+                  shown of every figure is not claimed (16 December 2026). The schedules in "Kept current" are the cron jobs'. */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   {
                     icon: Scales,
                     color: "text-blue-400",
                     bg: "bg-blue-500/10",
-                    title: "Sourced, every time",
-                    desc: "Each figure names its publisher and year - official and reference publishers first, Wikipedia last and never alone - and only data whose licence lets the site use it.",
+                    title: "Sourced",
+                    desc: "Figures name their publisher and year - official and reference publishers first, Wikipedia last and never alone - and only data whose licence lets the site use it.",
                   },
                   {
                     icon: Globe,
                     color: "text-emerald-400",
                     bg: "bg-emerald-500/10",
-                    title: "The finest detail available",
+                    title: "From the world to the town",
                     desc: "From the whole world down to its states, counties, districts and towns, on one map.",
                   },
                   {

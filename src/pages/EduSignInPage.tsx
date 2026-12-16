@@ -134,8 +134,9 @@ export function EduSignInPage() {
               <br />& Educators
             </h1>
             <p className="text-slate-400 text-sm mb-6">
-              Verify your .edu email and unlock everything CommonSphere has to
-              offer — at no cost, for the duration of your enrollment.
+              Verify your .edu email and sign in. Every page of CommonSphere is
+              free to read; the Student plan, planned to give students and
+              educators the Professional plan free while enrolled, is not open yet.
             </p>
             <ul className="space-y-3">
               {EDU_PERKS.map((perk) => (

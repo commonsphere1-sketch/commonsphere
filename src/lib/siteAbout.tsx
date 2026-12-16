@@ -33,13 +33,13 @@ export const SITE_PRINCIPLES = [
   {
     icon: <Lightning size={24} weight="fill" />,
     title: "Dated, and kept current",
-    desc: "Every figure carries the year it is for. Country and state indicators are refreshed from the World Bank while you have the app open; headlines every half hour. Travel advice, disaster alerts and the year's events are snapshots, each with its day.",
+    desc: "Figures carry the year they are for. Country and state indicators are refreshed from the World Bank while you have the app open; headlines every half hour. Travel advice, disaster alerts and the year's events are snapshots, each with its day.",
     color: "text-secondary",
     bg: "bg-secondary/10",
   },
   {
     icon: <Scales size={24} weight="fill" />,
-    title: "Sourced, not estimated",
+    title: "Sourced, not guessed",
     desc: "Each figure is its publisher's, named beside it with a link. What the site works out itself - a ratio, a rank, a count - says so. Where nothing is published, the site says \"Not held\" and leaves the gap.",
     color: "text-blue-400",
     bg: "bg-blue-500/10",
