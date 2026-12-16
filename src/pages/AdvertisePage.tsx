@@ -487,25 +487,22 @@ export function AdvertiseBody() {
             label="Where it shows"
             hint={`${kind === "candidate" ? "A candidate's banner: the United States' window or a state's. " : ""}${where === DASHBOARD ? "" : "Also on the Dashboard of readers who save this place or open it most."}`}
           >
-            <select value={where} onChange={(e) => setWhere(e.target.value)} className={INPUT}>
-              {kind !== "candidate" && <option value={DASHBOARD}>The Dashboard, under The World</option>}
-              <optgroup label="US states">
-                {states.map((s) => (
-                  <option key={s.id} value={`s:${s.id}`}>
-                    {s.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Countries">
-                {countries
-                  .filter((c) => kind !== "candidate" || c.code === "US")
-                  .map((c) => (
-                    <option key={c.code} value={`c:${c.code}`}>
-                      {c.name}
-                    </option>
-                  ))}
-              </optgroup>
-            </select>
+            {/* In the site's glass, as asked, not the browser's own list: the states and the countries each under their heading. */}
+            <StyledSelect
+              variant="field"
+              value={where}
+              onValueChange={setWhere}
+              options={kind !== "candidate" ? [{ value: DASHBOARD, label: "The Dashboard, under The World" }] : []}
+              groups={[
+                { label: "US states", options: states.map((s) => ({ value: `s:${s.id}`, label: s.name })) },
+                {
+                  label: "Countries",
+                  options: countries.filter((c) => kind !== "candidate" || c.code === "US").map((c) => ({ value: `c:${c.code}`, label: c.name })),
+                },
+              ]}
+              ariaLabel="Where the banner shows"
+              triggerClassName={INPUT}
+            />
           </Field>
 
           {/* Its days, as asked: a first day and the weeks booked set its last, after which it comes down by itself. */}
