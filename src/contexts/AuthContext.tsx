@@ -17,6 +17,8 @@ import {
 import { deleteOwnAccount } from "@/lib/supabaseData";
 import { syncPinsFor } from "@/lib/pins";
 import { AuthModal, type AuthMode, type AuthPrefill } from "@/components/AuthModal";
+import { TwoStepGate } from "@/components/TwoStepGate";
+import { codeStillNeeded } from "@/lib/twoStep";
 
 /**
  * Accounts, on Supabase Auth.
@@ -160,20 +162,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const uid = session?.user.id ?? null;
-  // Pins follow the account. Kept out of onAuthStateChange: a Supabase call
-  // inside that callback can deadlock the client's own lock.
+  /* Two-step sign-in, as asked: an account with an authenticator app set up is not open until its code is given, however
+     the session signed in. Checked on every change of session (kept out of onAuthStateChange, as the pins are, for the
+     client's lock), and until the first check for a person is in, nobody is shown as signed in. A token refresh is the
+     same person: the answer stands while it is checked again, so the header does not flicker every hour. */
+  const [codeNeeded, setCodeNeeded] = useState(false);
+  const [checkedFor, setCheckedFor] = useState<string | null>(null);
   useEffect(() => {
-    if (!loaded) return;
+    if (!supabase || !session) {
+      setCodeNeeded(false);
+      setCheckedFor(null);
+      return;
+    }
+    let live = true;
+    const who = session.user.id;
+    void codeStillNeeded().then((needed) => {
+      if (!live) return;
+      setCodeNeeded(needed);
+      setCheckedFor(who);
+    });
+    return () => {
+      live = false;
+    };
+  }, [session]);
+  const settled = !session || checkedFor === session.user.id;
+  const fullyIn = !!session && settled && !codeNeeded;
+
+  const uid = fullyIn ? session!.user.id : null;
+  // Pins follow the account. Kept out of onAuthStateChange: a Supabase call
+  // inside that callback can deadlock the client's own lock. Left alone while the code is owed: they are the account's,
+  // and signing out from the code's window clears them as any sign-out does.
+  useEffect(() => {
+    if (!loaded || !settled || codeNeeded) return;
     void syncPinsFor(uid);
-  }, [uid, loaded]);
+  }, [uid, loaded, settled, codeNeeded]);
 
   const openAuth = useCallback((mode: AuthMode = "signin", prefill?: AuthPrefill) => {
     setDialog({ mode, prefill });
   }, []);
 
   const value = useMemo<AuthContextType>(() => {
-    const user = loaded ? toUser(session) : undefined;
+    // Signed in once the code is given where one is owed; nobody while it is owed; not yet known while it is checked.
+    const user = !loaded || !settled ? undefined : fullyIn ? toUser(session) : null;
     if (!supabase) {
       return {
         user: null,
@@ -304,11 +334,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: true, message: "Your account and everything in it have been deleted." };
       },
     };
-  }, [session, loaded, recovery, openAuth]);
+  }, [session, loaded, recovery, openAuth, settled, fullyIn]);
 
   return (
     <AuthContext.Provider value={value}>
       {children}
+      {supabase && session && settled && codeNeeded && (
+        <TwoStepGate
+          email={session.user.email ?? ""}
+          onSignOut={() => {
+            void supabase?.auth.signOut({ scope: "local" });
+          }}
+        />
+      )}
       {dialog && (
         <AuthModal
           key={dialog.mode + (dialog.prefill?.email ?? "")}

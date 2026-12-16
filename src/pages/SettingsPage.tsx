@@ -44,6 +44,7 @@ import { AREA_OPTIONS, useCalendarArea } from "@/lib/calendarArea";
 import { useElectionSeason } from "../lib/electionSeason";
 import { useFloatingButton } from "../lib/floatingButtons";
 import { openTour } from "../components/OnboardingTutorial";
+import { cleanCode, confirmTwoStep, isCode, removeTwoStep, startTwoStep, twoStepStatus } from "@/lib/twoStep";
 
 /** A search result: "country-ke" / "state-ca" plus what to show. */
 interface WatchedEntity {
@@ -1008,6 +1009,9 @@ function SecurityPanel() {
         </Button>
       </div>
 
+      {/* Two-step sign-in, as asked: a code from an authenticator app after the password. */}
+      <TwoStepSetting field={field} />
+
       {/* Sessions */}
       <div className="space-y-2 pt-4 border-t border-border/60">
         <p className="text-sm font-sans text-foreground">Sign out everywhere</p>
@@ -1092,6 +1096,170 @@ function SecurityPanel() {
           {delBusy ? "Deleting…" : "Delete my account"}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Two-step sign-in, as asked: turned on by scanning a code into an authenticator app and confirming the first code it
+ * shows; from then on the app's code is asked for at every sign-in (TwoStepGate). The setup key is shown with the
+ * picture, to keep: it adds the account to a new app if the phone is lost. Turning it off needs this session to have
+ * given the code, which a session past the gate has.
+ */
+function TwoStepSetting({ field }: { field: string }) {
+  const [state, setState] = useState<"loading" | "off" | "setup" | "on" | "confirm-off">("loading");
+  const [factorId, setFactorId] = useState("");
+  const [onSince, setOnSince] = useState("");
+  const [qr, setQr] = useState("");
+  const [secret, setSecret] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function load(note?: { ok: boolean; text: string }) {
+    const r = await twoStepStatus();
+    if (!r.ok) {
+      setState("off");
+      setMsg({ ok: false, text: r.message });
+      return;
+    }
+    if (r.value.on) {
+      setFactorId(r.value.on.id);
+      setOnSince(new Date(r.value.on.updated_at || r.value.on.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }));
+      setState("on");
+    } else setState("off");
+    setMsg(note ?? null);
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function begin() {
+    setBusy(true);
+    setMsg(null);
+    const r = await startTwoStep();
+    setBusy(false);
+    if (!r.ok) return setMsg({ ok: false, text: r.message });
+    setFactorId(r.value.factorId);
+    setQr(r.value.qr);
+    setSecret(r.value.secret);
+    setCode("");
+    setCopied(false);
+    setState("setup");
+  }
+  async function confirm() {
+    if (!isCode(code)) return setMsg({ ok: false, text: "Enter the 6 digits the app shows." });
+    setBusy(true);
+    const r = await confirmTwoStep(factorId, cleanCode(code));
+    setBusy(false);
+    if (!r.ok) return setMsg({ ok: false, text: r.message });
+    setQr("");
+    setSecret("");
+    await load({ ok: true, text: "Two-step sign-in is on. The app's code will be asked for every time you sign in." });
+  }
+  async function remove(note: string) {
+    setBusy(true);
+    const r = await removeTwoStep(factorId);
+    setBusy(false);
+    if (!r.ok) return setMsg({ ok: false, text: r.message });
+    setQr("");
+    setSecret("");
+    await load({ ok: true, text: note });
+  }
+
+  const quiet = "bg-transparent border border-border text-foreground hover:bg-muted text-sm font-normal h-9 px-4";
+  const strong = "bg-secondary text-secondary-foreground hover:bg-tertiary text-sm font-normal h-9 px-4";
+  return (
+    <div className="space-y-2 pt-4 border-t border-border/60">
+      <div className="flex items-center gap-2">
+        <p className="text-sm font-sans text-foreground">Two-step sign-in</p>
+        {(state === "on" || state === "confirm-off") && (
+          <span className="text-[10px] font-semibold font-sans px-2 py-0.5 rounded-full chip-selected">On</span>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground font-sans leading-snug">
+        {state === "on" || state === "confirm-off"
+          ? `Your account asks for a code from your authenticator app after the password, at every sign-in. On since ${onSince}.`
+          : "After your password, a 6-digit code from an authenticator app on your phone - Google Authenticator, Microsoft Authenticator, 1Password or any other - so your password alone cannot open your account."}
+      </p>
+
+      {state === "loading" && <p className="text-xs text-muted-foreground font-sans">Checking…</p>}
+
+      {state === "off" && (
+        <Button onClick={begin} disabled={busy} className={strong}>
+          {busy ? "Starting…" : "Turn on two-step sign-in"}
+        </Button>
+      )}
+
+      {state === "setup" && (
+        <div className="space-y-3 rounded-lg border border-border/60 p-3">
+          <p className="text-xs text-foreground font-sans font-semibold">1. Scan this with your authenticator app</p>
+          {/* White under the code, as a scanner needs, in either theme. */}
+          {qr && <img src={qr} alt="The code to scan into your authenticator app" className="w-40 h-40 rounded-lg bg-white p-2" />}
+          <p className="text-xs text-foreground font-sans font-semibold">2. Or type this setup key into the app, and keep it somewhere safe</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="text-xs font-mono break-all rounded-md border border-border/60 px-2 py-1 text-foreground">{secret}</code>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(secret).then(() => setCopied(true));
+              }}
+              className="text-xs font-sans text-muted-foreground hover:text-foreground underline-offset-2 hover:underline cursor-pointer"
+            >
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <p className="text-[11px] text-muted-foreground font-sans leading-snug">
+            The key adds CommonSphere to a new app if you lose your phone. Anyone who has it can make your codes, so keep it as you
+            would a password.
+          </p>
+          <p className="text-xs text-foreground font-sans font-semibold">3. Enter the code the app shows</p>
+          <Input
+            value={code}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={9}
+            placeholder="6-digit code"
+            aria-label="The code from your authenticator app"
+            onChange={(e) => {
+              setCode(e.target.value);
+              setMsg(null);
+            }}
+            className={field}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={confirm} disabled={busy} className={strong}>
+              {busy ? "Checking…" : "Confirm and turn on"}
+            </Button>
+            <Button onClick={() => remove("Nothing was changed: two-step sign-in is still off.")} disabled={busy} className={quiet}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {state === "on" && (
+        <Button onClick={() => setState("confirm-off")} className={quiet}>
+          Turn off two-step sign-in
+        </Button>
+      )}
+
+      {state === "confirm-off" && (
+        <div className="space-y-2">
+          <p className="text-xs text-foreground font-sans">Turn it off? Your password alone will open your account again.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => remove("Two-step sign-in is off. You can delete CommonSphere from your authenticator app.")} disabled={busy} className="bg-destructive text-destructive-foreground hover:bg-destructive/85 text-sm font-normal h-9 px-4">
+              {busy ? "Turning off…" : "Turn it off"}
+            </Button>
+            <Button onClick={() => setState("on")} disabled={busy} className={quiet}>
+              Keep it on
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {msg && <p className={`text-xs ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
     </div>
   );
 }
