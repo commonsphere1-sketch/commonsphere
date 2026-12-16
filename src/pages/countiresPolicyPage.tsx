@@ -11035,6 +11035,7 @@ export function PolicyPage() {
         {/* Entity-type tabs */}
         {TABS.map((t) => (
           <button
+                aria-pressed={tab === t}
             key={t}
             onClick={() => handleTabChange(t)}
             className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 flex items-center gap-1 ${
@@ -11062,6 +11063,7 @@ export function PolicyPage() {
           const Icon = cfg.icon;
           return (
             <button
+                aria-pressed={isActive}
               key={c}
               onClick={() => handleCatChange(isActive ? "All" : c)}
               className={`flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${

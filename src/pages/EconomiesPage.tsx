@@ -404,6 +404,7 @@ function CurrencyConverter() {
         <div className="ml-auto flex items-center gap-1.5">
           {POPULAR_PAIRS.map((p) => (
             <button
+                aria-pressed={fromCur === p.from && toCur === p.to}
               key={`${p.from}-${p.to}`}
               onClick={() => {
                 setFromCur(p.from);
@@ -2311,6 +2312,7 @@ export function EconomiesPage() {
             ] as const
           ).map((tab) => (
             <button
+                aria-pressed={viewMode === tab.id}
               key={tab.id}
               onClick={() => setViewMode(tab.id)}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
@@ -2329,6 +2331,7 @@ export function EconomiesPage() {
           <div className="w-px h-4 bg-border shrink-0" />
           {typeChips.map((t) => (
             <button
+                aria-pressed={typeFilter === t}
               key={t}
               onClick={() => setTypeFilter(t)}
               className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${

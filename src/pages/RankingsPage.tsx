@@ -2143,6 +2143,7 @@ export function RankingsPage() {
       >
         {CATEGORY_TABS.map((tab) => (
           <button
+                aria-pressed={activeCategory === tab.id}
             key={tab.id}
             onClick={() => selectCategory(tab.id)}
             title={
@@ -2172,6 +2173,7 @@ export function RankingsPage() {
           return (
             <button
               key={f}
+              aria-pressed={!disabled && entityFilter === f}
               onClick={() => !disabled && handleFilterChange(f)}
               disabled={disabled}
               title={
@@ -2236,6 +2238,7 @@ export function RankingsPage() {
           <ChipRow>
             {CONTINENTS.map((c) => (
               <button
+                aria-pressed={continentFilter === c}
                 key={c}
                 onClick={() => {
                   setContinentFilter(c);
@@ -2517,6 +2520,8 @@ export function RankingsPage() {
                 return (
                   <button
                     key={pageNum}
+                    aria-current={page === pageNum ? "page" : undefined}
+                    aria-label={`Page ${pageNum}`}
                     onClick={() => setPage(pageNum)}
                     className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
                       page === pageNum

@@ -6255,6 +6255,7 @@ function StateModal({
           <div className="flex items-center gap-1 mb-5 bg-muted/60 rounded-xl p-1 border border-border/60 overflow-x-auto modal-tabs">
             {tabs.map((tab) => (
               <button
+                aria-pressed={activeTab === tab.id}
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium font-sans whitespace-nowrap transition-all duration-150 cursor-pointer ${
@@ -7303,6 +7304,7 @@ export function StatesPage() {
         >
           {regions.map((r) => (
             <button
+                aria-pressed={regionFilter === r}
               key={r}
               onClick={() => setRegionFilter(r)}
               className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
@@ -7317,6 +7319,7 @@ export function StatesPage() {
           <div className="w-px h-5 bg-border shrink-0" />
           {parties.map((p) => (
             <button
+                aria-pressed={partyFilter === p}
               key={p}
               onClick={() => setPartyFilter(p)}
               className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${

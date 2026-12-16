@@ -847,6 +847,7 @@ export function CrimeStatsPage() {
                 {(["highest", "safest"] as const).map((v) => (
                   <button
                     key={v}
+                    aria-pressed={homicideView === v}
                     onClick={() => setHomicideView(v)}
                     className="px-2.5 py-1 transition-colors capitalize"
                     style={{

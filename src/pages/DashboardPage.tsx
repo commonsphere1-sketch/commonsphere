@@ -1072,6 +1072,7 @@ function CompareCountriesTool({
             {(["countries", "states"] as const).map((t) => (
               <button
                 key={t}
+                aria-pressed={tab === t}
                 onClick={() => setTab(t)}
                 className="px-2.5 py-1 text-[10px] font-bold font-mono transition-all"
                 style={{
@@ -2196,6 +2197,7 @@ function FocusCarousel({
           <button
             key={k}
             type="button"
+            aria-pressed={kind === k}
             onClick={() => switchKind(k)}
             className={chip(kind === k)}
             style={kind === k ? undefined : { border: `1px solid ${line}`, color: mutedText }}

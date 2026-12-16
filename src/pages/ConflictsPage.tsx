@@ -256,6 +256,7 @@ function ConflictModal({
             {tabs.map((t) => (
               <button
                 key={t.id}
+                aria-pressed={tab === t.id}
                 onClick={() => setTab(t.id)}
                 className={`flex items-center gap-1.5 px-4 py-3 text-xs font-medium font-sans whitespace-nowrap transition-colors border-b-2 shrink-0 ${
                   tab === t.id
@@ -785,6 +786,7 @@ export function ConflictsPage() {
               return (
                 <button
                   key={type}
+                  aria-pressed={typeFilter === type}
                   onClick={() =>
                     setTypeFilter(typeFilter === type ? "All" : type)
                   }
@@ -846,6 +848,7 @@ export function ConflictsPage() {
             </span>
             {(["All", "Active", "Inactive"] as const).map((s) => (
               <button
+                aria-pressed={statusFilter === s}
                 key={s}
                 onClick={() => setStatusFilter(s)}
                 className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
@@ -865,6 +868,7 @@ export function ConflictsPage() {
               (i) => (
                 <button
                   key={i}
+                  aria-pressed={intensityFilter === i}
                   onClick={() => setIntensityFilter(i)}
                   className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
                     intensityFilter === i

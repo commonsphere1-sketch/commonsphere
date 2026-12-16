@@ -15466,6 +15466,7 @@ function LeaderDetail({
           <div className="flex items-center gap-1 mb-5 bg-muted/60 rounded-xl p-1 border border-border/60 overflow-x-auto modal-tabs">
             {tabs.map((t) => (
               <button
+                aria-pressed={tab === t.id}
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`flex items-center justify-center gap-1.5 flex-1 px-2 py-2 rounded-lg text-xs font-medium font-sans whitespace-nowrap transition-colors cursor-pointer ${
@@ -17143,6 +17144,7 @@ export function RichestFamiliesView() {
       <ChipRow>
         {sectors.map((s) => (
           <button
+                aria-pressed={sectorFilter === s}
             key={s}
             onClick={() => setSectorFilter(s as typeof sectorFilter)}
             className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${sectorFilter === s ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
@@ -17606,6 +17608,7 @@ function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }
       <ChipRow>
         {kinds.map((k) => (
           <button
+                aria-pressed={kind === k}
             key={k}
             onClick={() => setKind(k)}
             className={`px-3 py-1.5 rounded-full text-xs font-sans border transition-colors ${kind === k ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
@@ -18044,6 +18047,7 @@ export function WorldLeadersPage() {
         >
           {REGIONS.map((r) => (
             <button
+                aria-pressed={region === r}
               key={r}
               onClick={() => setRegion(r)}
               className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
@@ -18082,6 +18086,7 @@ export function WorldLeadersPage() {
         {/* View Mode Toggle */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <button
+            aria-pressed={viewMode === "list"}
             onClick={() => setViewMode("list")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "list" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
           >
@@ -18092,6 +18097,7 @@ export function WorldLeadersPage() {
             Leader List
           </button>
           <button
+            aria-pressed={viewMode === "monarchies"}
             onClick={() => setViewMode("monarchies")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "monarchies" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
           >
@@ -18102,6 +18108,7 @@ export function WorldLeadersPage() {
             Royal Families &amp; Monarchies
           </button>
           <button
+            aria-pressed={viewMode === "alliances"}
             onClick={() => setViewMode("alliances")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "alliances" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
           >
@@ -18172,6 +18179,7 @@ export function WorldLeadersPage() {
                 "Americas",
               ].map((r) => (
                 <button
+                aria-pressed={monarchyRegion === r}
                   key={r}
                   onClick={() => setMonarchyRegion(r)}
                   className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer ${

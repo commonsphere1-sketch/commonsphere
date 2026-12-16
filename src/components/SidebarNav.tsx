@@ -179,6 +179,7 @@ function AboutModal({ onClose }: { onClose: () => void }) {
           {(["mission", "features", "sources"] as const).map((t) => (
             <button
               key={t}
+              aria-pressed={tab === t}
               onClick={() => setTab(t)}
               className={`px-4 py-2 text-[12px] font-semibold font-sans rounded-t-lg border-b-2 transition-colors capitalize ${
                 tab === t

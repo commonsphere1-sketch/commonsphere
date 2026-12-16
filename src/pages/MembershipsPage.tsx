@@ -480,6 +480,7 @@ export function MembershipsPage() {
         <div className="flex items-center gap-2 flex-wrap">
           {TABS.map((t) => (
             <button
+                aria-pressed={tab === t.id}
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 px-5 py-2 rounded-full text-sm font-semibold transition-all border ${

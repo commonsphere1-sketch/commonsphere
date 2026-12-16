@@ -268,6 +268,7 @@ export function ComparisonModule() {
           <div className="flex gap-1">
             {(["countries", "states"] as const).map((t) => (
               <button
+                aria-pressed={tab === t}
                 key={t}
                 onClick={() => setTab(t)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${tab === t ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
@@ -321,6 +322,7 @@ export function ComparisonModule() {
                       );
                       return (
                         <button
+                aria-pressed={isSelected}
                           key={entityId(e)}
                           onClick={() => {
                             isSelected

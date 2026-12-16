@@ -537,6 +537,7 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
               ] as const
             ).map((tab) => (
               <button
+                aria-pressed={activeTab === tab.key}
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium font-sans transition-all duration-200 ${

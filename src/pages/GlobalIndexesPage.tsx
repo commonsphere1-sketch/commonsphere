@@ -562,6 +562,7 @@ export function GlobalIndexesPage() {
         {/* Tier filter */}
         {(["all", "primary", "secondary"] as const).map((t) => (
           <button
+                aria-pressed={tierFilter === t}
             key={t}
             onClick={() => setTierFilter(t)}
             className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${

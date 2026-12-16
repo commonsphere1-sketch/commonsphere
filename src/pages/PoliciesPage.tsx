@@ -2993,6 +2993,7 @@ function CountriesTab() {
         </div>
         {continents.map((c) => (
           <button
+                aria-pressed={selectedContinent === c}
             key={c}
             onClick={() => setSelectedContinent(c)}
             className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${selectedContinent === c ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3314,6 +3315,7 @@ export function PoliciesPage() {
           <div className="flex flex-wrap gap-1.5">
             {DOMAINS.map((d) => (
               <button
+                aria-pressed={domain === d}
                 key={d}
                 onClick={() => setDomain(d)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${domain === d ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3329,6 +3331,7 @@ export function PoliciesPage() {
             </span>
             {SCOPES.map((s) => (
               <button
+                aria-pressed={scope === s}
                 key={s}
                 onClick={() => setScope(s)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${scope === s ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3342,6 +3345,7 @@ export function PoliciesPage() {
             </span>
             {STATUSES.map((st) => (
               <button
+                aria-pressed={status === st}
                 key={st}
                 onClick={() => setStatus(st)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${status === st ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3356,6 +3360,7 @@ export function PoliciesPage() {
         <div className="flex gap-1 mt-3 bg-secondary/50 rounded-xl p-1 w-fit modal-tabs">
           {TABS.map((tab) => (
             <button
+                aria-pressed={activeTab === tab.id}
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${

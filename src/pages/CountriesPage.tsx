@@ -818,6 +818,7 @@ function CountryModal({
               ] as const
             ).map((tab) => (
               <button
+                aria-pressed={activeTab === tab.id}
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium font-sans whitespace-nowrap transition-all duration-150 cursor-pointer ${
@@ -5808,6 +5809,7 @@ function CountryLegalStatusSection({ country }: { country: Country }) {
             return (
               <button
                 key={s}
+                aria-pressed={filter === s}
                 onClick={() => setFilter(filter === s ? "all" : s)}
                 className={`rounded-lg border p-2 text-center transition-all cursor-pointer ${filter === s ? `${cfg.bg} border-current ${cfg.text}` : "border-border bg-background/40 text-muted-foreground hover:bg-muted/60"}`}
               >
@@ -9106,6 +9108,7 @@ export function CountriesPage() {
         >
           {continents.map((c) => (
             <button
+                aria-pressed={continentFilter === c}
               key={c}
               onClick={() => setContinentFilter(c)}
               className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
