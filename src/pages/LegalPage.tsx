@@ -27,7 +27,7 @@ import {
  * operator's own answers; nothing undecided is filled in.
  */
 
-const EFFECTIVE = "29 November 2026";
+const EFFECTIVE = "15 December 2026";
 
 /** How the accessibility claim below was arrived at. */
 const AUDIT = { tool: "4.10.2", date: "8 September 2026" };
@@ -290,6 +290,9 @@ export function LegalPage() {
               <B>With an account, if you choose to add them:</B> a display name, username, avatar colour and profile photo; your notes and the links attached to them; voice recordings you attach to notes, made only when you press record and allow the microphone; the countries and states you pin or watch, with the figures as you last saw them, which is how alerts are worked out; and whether you want an email digest. They are used to show them back to you on your devices (performance of a contract), and kept until you delete them or the account.
             </P>
             <P>
+              <B>If you turn on two-step sign-in:</B> a secret shared with your authenticator app, held by the sign-in service to check the codes the app shows. It is used only to sign you in (performance of a contract), and kept until you turn two-step sign-in off or delete the account.
+            </P>
+            <P>
               <B>When you sign in:</B> the sign-in service keeps technical records to run and protect sessions, such as the time of your last sign-in and the IP address it came from.
             </P>
             <P>
@@ -333,7 +336,7 @@ export function LegalPage() {
               <li>The Global Disaster Alert and Coordination System (gdacs.org), for a disaster's map, when its entry is opened.</li>
             </ul>
             <P>
-              If you choose to sign in with another provider, such as Google, that provider shares your name and email with us under its own policy. Data is otherwise passed on only where the law requires it.
+              Signing in is by email address only: no other sign-in provider is used. Data is otherwise passed on only where the law requires it.
             </P>
 
             <H>Where it is processed</H>
@@ -343,7 +346,7 @@ export function LegalPage() {
 
             <H>Security</H>
             <P>
-              Connections are encrypted, passwords are stored only as a hash that nobody at CommonSphere can read, and recordings are private files that only their owner can open. If a breach affects your personal data, you are told of it as the law requires.
+              Connections are encrypted, passwords are stored only as a hash that nobody at CommonSphere can read, two-step sign-in with an authenticator app can be turned on in Settings, and recordings are private files that only their owner can open. If a breach affects your personal data, you are told of it as the law requires.
             </P>
 
             <H>Do Not Track and Global Privacy Control</H>
@@ -358,7 +361,7 @@ export function LegalPage() {
 
             <H>Changing or deleting your data</H>
             <P>
-              Settings shows and edits everything in your profile, downloads your profile, notes, links, pins and watch list as a file, and deletes the account, which removes your profile, photo, notes, links, recordings, pins and watch list at once. What is kept in your browser you erase by clearing the site's data. For a copy of a photo or a recording, or for anything else, write to <Mail />.
+              Settings shows and edits everything in your profile, downloads your profile, notes, links, pins and watch list as a file, and deletes the account, which removes your profile, photo, notes, links, recordings, pins, watch list and two-step sign-in at once. What is kept in your browser you erase by clearing the site's data. For a copy of a photo or a recording, or for anything else, write to <Mail />.
             </P>
 
             <H>Changes to this policy</H>
@@ -379,7 +382,7 @@ export function LegalPage() {
 
             <H>What your browser keeps for the site</H>
             <P>
-              In its local storage: your choices, such as light or dark, the filters and areas last chosen and the buttons you have hidden; what you save while signed out, such as notes, places pinned, followed or watched, and your profile; the figures last fetched; and, while you are signed in, your session. Images attached to a note are kept in its IndexedDB storage. The sign-in software also writes and removes a test entry, to see whether storage works. All of it is needed for what you asked the site to do, stays on your device, and is erased by clearing the site's data.
+              In its local storage: your choices, such as light or dark, the filters and areas last chosen, the buttons you have hidden and whether you have taken the site's tour; what you save while signed out, such as notes, places pinned, followed or watched, and your profile; the figures last fetched; and, while you are signed in, your session. Images attached to a note are kept in its IndexedDB storage. The sign-in software also writes and removes a test entry, to see whether storage works. All of it is needed for what you asked the site to do, stays on your device, and is erased by clearing the site's data.
             </P>
 
             <H>Cookies of other services</H>
@@ -476,11 +479,14 @@ export function LegalPage() {
 
             <H>What "current" means here</H>
             <P>
-              World Bank indicators are fetched live and carry a timestamp.
-              Everything else is curated and updates when the underlying figures
-              are revised, not continuously. A year label on a figure is the
-              year that figure refers to, which is often behind today's date
-              because official statistics are published in arrears.
+              Headlines are read every half hour and world events every hour.
+              World Bank, US labour (Bureau of Labor Statistics), governor and US
+              economic (Bureau of Economic Analysis) figures are checked for new
+              releases twice a day. Everything else is rebuilt from its publishers
+              when they revise it, and each dataset gives the day it was last
+              read. A year label on a figure is the year that figure refers to,
+              which is often behind today's date because official statistics are
+              published in arrears.
             </P>
 
             <H>Derived figures</H>
