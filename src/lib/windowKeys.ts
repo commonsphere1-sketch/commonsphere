@@ -13,12 +13,16 @@
  * - Tab and Shift+Tab go round inside the window that is on top, and cannot leave it;
  * - Escape closes the window on top, if the window did not close itself (by its close button, or, failing that, by the
  *   click on its backdrop that every window already answers);
- * - on closing, the keyboard goes back to what opened the window.
+ * - on closing, the keyboard goes back to what opened the window;
+ * - while it is open, everything outside it is made inert: a screen reader reading on, or jumping by heading, stays in
+ *   the window rather than wandering into the page behind it (aria-modal alone is not honoured by every screen reader
+ *   in every browser), and nothing behind it can be clicked or focused. A message the site announces (an aria-live
+ *   region at the top of the page) is left alone, so it is still read.
  *
  * Imported once, before the app is drawn (index.tsx).
  */
 
-type Open = { panel: HTMLElement; before: Element | null };
+type Open = { panel: HTMLElement; before: Element | null; hid: Element[] };
 
 const open: Open[] = [];
 
@@ -40,6 +44,22 @@ let ids = 0;
  * window focuses its first field) has done so before it is seen here, so what opened it is found among these. */
 const recent: Element[] = [];
 
+/** Everything beside the window's path to the page's body, made inert; returns what this window changed, to undo. */
+function hideAround(panel: HTMLElement): Element[] {
+  const hid: Element[] = [];
+  let el: Element | null = panel.parentElement?.closest(".fixed.inset-0") ?? panel;
+  while (el && el !== document.body && el.parentElement) {
+    for (const sib of Array.from(el.parentElement.children)) {
+      if (sib === el || sib.hasAttribute("inert")) continue;
+      if (sib.matches("script, style, link, [aria-live], [role='alert'], [role='status']")) continue;
+      sib.setAttribute("inert", "");
+      hid.push(sib);
+    }
+    el = el.parentElement;
+  }
+  return hid;
+}
+
 function adopt(panel: HTMLElement) {
   if (open.some((o) => o.panel === panel)) return;
   if (!panel.hasAttribute("role")) {
@@ -58,7 +78,7 @@ function adopt(panel: HTMLElement) {
     now && now !== document.body && !panel.contains(now)
       ? now
       : ([...recent].reverse().find((el) => el.isConnected && !panel.contains(el)) ?? null);
-  open.push({ panel, before });
+  open.push({ panel, before, hid: hideAround(panel) });
   // After the window has drawn its contents: a window that focused something of its own keeps that.
   requestAnimationFrame(() => {
     if (!panel.isConnected || panel.contains(document.activeElement)) return;
@@ -73,6 +93,7 @@ function release() {
     const o = open[i];
     if (o.panel.isConnected) continue;
     open.splice(i, 1);
+    for (const el of o.hid) el.removeAttribute("inert");
     // Back to what opened it, if that is still on the page and nothing else has taken the keyboard since.
     const back = o.before;
     if (back instanceof HTMLElement && back.isConnected && (document.activeElement === document.body || !document.activeElement)) {
