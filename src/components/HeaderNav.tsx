@@ -276,6 +276,8 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
+  /** The result the arrow keys are on, -1 for none: a screen reader hears it through aria-activedescendant. */
+  const [at, setAt] = useState(-1);
   /** The larger list, once it has been fetched. */
   const [extra, setExtra] = useState<SearchResult[] | null>(null);
   const wantMore = () => {
@@ -307,6 +309,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
     const matches = found.slice(0, 12).map((x) => x.r);
     setResults(matches);
     setOpen(matches.length > 0);
+    setAt(-1);
   }, [searchValue, extra]);
 
   useEffect(() => {
@@ -404,7 +407,25 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
             role="combobox"
             aria-label="Global search"
             aria-expanded={open}
+            aria-controls="global-search-results"
+            aria-activedescendant={open && at >= 0 ? `global-search-result-${at}` : undefined}
             aria-autocomplete="list"
+            onKeyDown={(e) => {
+              // Down and up move through the results, Enter opens the one chosen, Escape closes the list.
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                if (!results.length) return;
+                e.preventDefault();
+                setOpen(true);
+                setAt((i) => (e.key === "ArrowDown" ? (i + 1) % results.length : i <= 0 ? results.length - 1 : i - 1));
+              } else if (e.key === "Enter" && open && at >= 0 && results[at]) {
+                e.preventDefault();
+                handleSelect(results[at]);
+              } else if (e.key === "Escape" && open) {
+                e.preventDefault();
+                setOpen(false);
+                setAt(-1);
+              }
+            }}
             autoComplete="off"
           />
           {searchValue && (
@@ -425,14 +446,20 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
               className="search-dropdown-glass absolute top-full mt-2 left-0 right-0 rounded-xl shadow-xl z-50 overflow-hidden animate-fade-in
                 bg-card border border-border"
               role="listbox"
+              id="global-search-results"
+              aria-label="Search results"
             >
-              {results.map((r) => (
+              {results.map((r, i) => (
                 <button
                   key={r.id}
+                  id={`global-search-result-${i}`}
+                  aria-selected={i === at}
+                  tabIndex={-1}
+                  onMouseEnter={() => setAt(i)}
                   onClick={() => handleSelect(r)}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 group border-b border-border/40 last:border-b-0
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 group border-b border-border/40 last:border-b-0 ${i === at ? "bg-secondary/10 dark:bg-white/10" : ""}
                     hover:bg-secondary/10
-                    dark:border-white/10 dark:hover:bg-white/10"
+                    dark:border-white/10 dark:hover:bg-white/10`}
                   role="option"
                 >
                   {TYPE_ICON[r.type]}
@@ -455,6 +482,10 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
               ))}
             </div>
           )}
+          {/* How many results there are, said once the list changes, as a sighted reader sees it appear. */}
+          <div role="status" className="sr-only">
+            {searchValue.trim().length >= 2 ? (results.length ? `${results.length} result${results.length === 1 ? "" : "s"}. Use the up and down arrows to choose one.` : "No results.") : ""}
+          </div>
         </div>
       </div>
 
