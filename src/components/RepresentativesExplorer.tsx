@@ -59,6 +59,7 @@ import { countriesData } from "../data/countriesData";
 import { Block, Empty, GoButton, Kpi, Label, Row, useTokens } from "./DataExplorer";
 import { PlacePanel } from "./HistoryPanel";
 import { SourceLink } from "./SourceLink";
+import { commonsThumb } from "../lib/commons";
 
 /** A place whose head three records agree on. */
 type Head = { country: string; place: string; region: string; head: string; office: string; since: string; lat: number; lon: number; pop: number; id: string; article: string; geo: number };
@@ -144,8 +145,8 @@ const FLAG_FILE: Record<string, string> = {
   "South Ossetia": "Flag of South Ossetia.svg",
   Transnistria: "Flag of Transnistria (state).svg",
 };
-/** A place's flag: the flag service's by its code, or Commons' by its name; null where neither has one. */
-const flagOf = (code: string, name: string) => (code ? flag(code) : FLAG_FILE[name] ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(FLAG_FILE[name].replace(/ /g, "_"))}?width=40` : null);
+/** A place's flag: the flag service's by its code, or Commons' by its name (its thumbnail, which loads without cookies); null where neither has one. */
+const flagOf = (code: string, name: string) => (code ? flag(code) : FLAG_FILE[name] ? commonsThumb(FLAG_FILE[name], 40) : null);
 const COMMONS_FLAGS = { label: "Wikimedia Commons — the flags of the six places with no ISO code, each in the public domain", url: "https://commons.wikimedia.org/wiki/Category:Flags_of_unrecognized_states" };
 const wiki = (title: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
 const since = (p: Head) => (p.since ? `since ${p.since}` : "");

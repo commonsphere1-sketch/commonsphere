@@ -31,6 +31,7 @@ import {
 import { FilterBar } from "../components/FilterBar";
 import { useNotes } from "../contexts/NotesContext";
 import { comparisonNote } from "../lib/noteKinds";
+import { FilterSelect } from "../components/FilterSelect";
 import { STATE_ENERGY } from "../data/stateEnergy";
 import { HeadlinesBanner, ALL_TOPICS, namesPlace, pickWhere } from "../components/HeadlinesBanner";
 
@@ -2190,20 +2191,16 @@ export function RankingsPage() {
 
         <div className="w-px h-5 bg-border shrink-0" />
 
-        <select
+        {/* The site's own list, as Countries and Economies sort theirs: named for a screen reader, and drawn in the site's glass, not the browser's. */}
+        <FilterSelect
+          label="Sort results"
           value={sortMetric}
-          onChange={(e) => {
-            setSortMetric(e.target.value as MetricId);
+          onChange={(v) => {
+            setSortMetric(v as MetricId);
             setPage(0);
           }}
-          className="bg-transparent px-3 py-1 rounded-full border border-border text-[11px] font-medium text-muted-foreground hover:text-foreground font-sans focus:outline-none cursor-pointer shrink-0"
-        >
-          {METRICS.map((m) => (
-            <option key={m.id} value={m.id}>
-              Sort: {m.shortLabel}
-            </option>
-          ))}
-        </select>
+          options={METRICS.map((m) => ({ value: m.id, label: `Sort: ${m.shortLabel}` }))}
+        />
         <button
           onClick={() => setSortDir((d) => (d === "desc" ? "asc" : "desc"))}
           className="text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"

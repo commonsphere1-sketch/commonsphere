@@ -30,32 +30,27 @@ import {
 const EFFECTIVE = "15 December 2026";
 
 /** How the accessibility claim below was arrived at. */
-const AUDIT = { tool: "4.10.2", date: "8 September 2026" };
+const AUDIT = { tool: "4.14.1", date: "15 December 2026" };
 
 /**
- * Known WCAG failures, as measured. Listing them is what an accessibility
- * statement is for; claiming conformance the audit contradicts is not.
+ * Known WCAG failures, as measured on AUDIT.date. Listing them is what an
+ * accessibility statement is for; claiming conformance the audit contradicts is not.
  */
 const KNOWN_ISSUES = [
   {
     criterion: "1.4.3 Contrast (Minimum) — AA",
     detail:
-      "Some small text uses status colours — greens, reds, ambers for values and deltas — that fall below the 4.5:1 ratio against a white background. This affects figures on the dashboard, countries, economies and crime pages in light mode. The value is always available as text and never conveyed by colour alone, but the contrast itself is short of the standard.",
+      "Some small text falls below the 4.5:1 ratio, mostly in the light theme: the faint labels on the Dashboard's country cards (1.8:1 in light, 2.4:1 in dark), coloured labels and figures such as greens (2.5:1 in light) and reds (4.1:1 in dark), and labels on Compare, Policy, US States and Countries. The figures are always written out and never told by colour alone, but the contrast is short of the standard. The lighter half of the logo is flagged too, though the standard exempts logos.",
   },
   {
-    criterion: "1.1.1 Non-text Content — A",
+    criterion: "4.1.2 Name, Role, Value — A",
     detail:
-      "Segments inside some charts on the crime page are drawn without text alternatives of their own. The same figures appear as labelled text next to the chart.",
+      "On World Leaders, each leader's card is a button with a Follow button inside it, so a screen reader may not reach or announce the inner one properly.",
   },
   {
-    criterion: "2.1.1 Keyboard — A",
+    criterion: "2.5.3 Label in Name — A",
     detail:
-      "One scrollable list on the crime page cannot be scrolled by keyboard alone, because the region is not focusable.",
-  },
-  {
-    criterion: "2.5.8 Target Size (Minimum) — AA (WCAG 2.2)",
-    detail:
-      "At least one inline source link is smaller than the 24×24 pixel minimum.",
+      "Some cards are given a spoken name that does not include their visible text: the country cards on Municipalities, the city cards on Cities, a few cards on the Dashboard, News and Worldview, and one control in Settings. Someone using speech input who says the words on the card may not reach it.",
   },
 ];
 
@@ -313,7 +308,7 @@ export function LegalPage() {
             </P>
             <ul className="flex flex-col gap-1.5 list-disc pl-5 text-[13px] font-sans leading-relaxed text-muted-foreground">
               <li>
-                <A href="https://vercel.com/legal/privacy-notice">Vercel</A> hosts the site.
+                <A href="https://vercel.com/legal/privacy-notice">Vercel</A> hosts the site, its typefaces included: no other service is asked for them.
               </li>
               <li>
                 <A href="https://supabase.com/privacy">Supabase</A> provides the database, file storage, sign-in and the emails that confirm an address, reset a password or sign you in. It holds account data on our behalf. News and the latest figures are read from it by every reader's browser; a request for news can name the place whose page is open, and goes with your session if you are signed in. It is reached through <A href="https://www.cloudflare.com/privacypolicy/">Cloudflare</A>, which checks that requests are not from bots.
@@ -328,7 +323,7 @@ export function LegalPage() {
                 <A href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia</A>, for images from Commons, and for a place's history and who holds an office, from Wikipedia and Wikidata, when a window that shows them is opened.
               </li>
               <li>
-                <A href="https://policies.google.com/privacy">Google</A>, for the typefaces, and for an embedded map when the Map tab of a place's window is opened.
+                <A href="https://policies.google.com/privacy">Google</A>, for a place's map, only when you press “Show the map” on the Map tab of its window, or after you choose to see Google's maps without asking, there or in Settings.
               </li>
               <li>
                 USAspending.gov, of the <A href="https://home.treasury.gov/subfooter/privacy-policy">US Treasury</A>, for federal spending, when the window of a US state or county that shows it is opened.
@@ -341,7 +336,7 @@ export function LegalPage() {
 
             <H>Where it is processed</H>
             <P>
-              Account data is stored in the region chosen for the site's Supabase project. The services above work from the United States and other countries, so data may leave the European Economic Area, the United Kingdom or Switzerland.
+              Account data is stored by Supabase in the United States, in Oregon. The services above work from the United States and other countries, so data may leave the European Economic Area, the United Kingdom or Switzerland.
             </P>
 
             <H>Security</H>
@@ -382,12 +377,12 @@ export function LegalPage() {
 
             <H>What your browser keeps for the site</H>
             <P>
-              In its local storage: your choices, such as light or dark, the filters and areas last chosen, the buttons you have hidden and whether you have taken the site's tour; what you save while signed out, such as notes, places pinned, followed or watched, and your profile; the figures last fetched; and, while you are signed in, your session. Images attached to a note are kept in its IndexedDB storage. The sign-in software also writes and removes a test entry, to see whether storage works. All of it is needed for what you asked the site to do, stays on your device, and is erased by clearing the site's data.
+              In its local storage: your choices, such as light or dark, the filters and areas last chosen, the buttons you have hidden, whether you have taken the site's tour and whether Google's maps show without asking; what you save while signed out, such as notes, places pinned, followed or watched, and your profile; the figures last fetched; and, while you are signed in, your session. Images attached to a note are kept in its IndexedDB storage. The sign-in software also writes and removes a test entry, to see whether storage works. All of it is needed for what you asked the site to do, stays on your device, and is erased by clearing the site's data.
             </P>
 
             <H>Cookies of other services</H>
             <P>
-              Some of the services the site fetches from answer with a cookie of their own. The site does not read them. It asks for data without cookies, so a browser does not keep one that comes with an answer of that kind; one that comes with an image may be kept, if your settings allow it. Those seen when this was checked, on 29 November 2026: with data, <B>__cf_bm</B>, of <A href="https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/">Cloudflare</A>, from Supabase and the World Bank, which tells people from bots and ends after 30 minutes without use, <B>_cfuvid</B>, from the World Bank, for the session, <B>WMF-Last-Access</B>, from Wikipedia and Wikidata, and USAspending.gov's own; with images, <B>WMF-Uniq</B>, an identifier that <A href="https://foundation.wikimedia.org/wiki/Policy:Cookie_statement">Wikimedia</A> gives a browser, for up to a year. An embedded Google map may set Google's own.
+              Some of the services the site fetches from answer with a cookie of their own. The site does not read them. It asks for data, and for Wikimedia's pictures, without cookies, so a browser does not keep one that comes with them. Those seen when this was checked, on 29 November 2026: with data, <B>__cf_bm</B>, of <A href="https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/">Cloudflare</A>, from Supabase and the World Bank, which tells people from bots and ends after 30 minutes without use, <B>_cfuvid</B>, from the World Bank, for the session, <B>WMF-Last-Access</B>, from Wikipedia and Wikidata, and USAspending.gov's own; with pictures, <B>WMF-Uniq</B>, an identifier that <A href="https://foundation.wikimedia.org/wiki/Policy:Cookie_statement">Wikimedia</A> gives a browser, for up to a year. Checked again on 15 December 2026, a new browser that read the site kept none, though Wikimedia still offered <B>WMF-Uniq</B> with a flag; the flags from Flagpedia came with none. A Google map, once you choose to show it, may set Google's own.
             </P>
 
             <H>Refusing them</H>
@@ -523,9 +518,12 @@ export function LegalPage() {
 
             <H>How this was assessed</H>
             <P>
-              Automated testing with axe-core {AUDIT.tool} against WCAG 2.1 A
-              and AA rules, run over the main pages in both light and dark
-              themes on {AUDIT.date}. Automated tools catch only part of the
+              Automated testing with axe-core {AUDIT.tool} against WCAG 2.0 and
+              2.1 A and AA rules, run over seventeen pages, a country's window
+              among them, in both light and dark themes on {AUDIT.date}. One
+              list on Compare that had no name was given one the same day.
+              WCAG 2.2's added rules, such as target size, were not run.
+              Automated tools catch only part of the
               standard — roughly a third of the success criteria — so the
               absence of a reported error is not proof of conformance. No
               independent audit and no assistive-technology user testing has
