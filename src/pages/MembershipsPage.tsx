@@ -1086,9 +1086,9 @@ export function MembershipsPage() {
                       <span className="text-emerald-400 font-mono text-xs">
                         {email}
                       </span>
-                      , because student verification is not running yet. It is saved
-                      on this device. Nothing is gated in the meantime: every module
-                      is already open to you.
+                      , because student verification is not running yet, and the
+                      address is not kept, here or anywhere. Nothing is gated in the
+                      meantime: every module is already open to you.
                     </p>
                     <button
                       onClick={() => {
@@ -1109,9 +1109,10 @@ export function MembershipsPage() {
                       </h3>
                     </div>
                     <p className="text-muted-foreground text-xs mb-5">
-                      Enter your institutional email address. We&#39;ll send a
-                      magic link to verify your enrollment and unlock your free
-                      Student plan.
+                      Student verification is not running yet, so no email is
+                      sent. When it opens, a link sent to your institutional
+                      address is how your enrollment will be confirmed for the
+                      free Student plan.
                     </p>
                     <form onSubmit={handleEduSubmit} className="space-y-4">
                       <div>
@@ -1139,18 +1140,13 @@ export function MembershipsPage() {
                         type="submit"
                         className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-emerald-600/20"
                       >
-                        Register for verification <ArrowRight size={14} />
+                        Check the address <ArrowRight size={14} />
                       </button>
                     </form>
-                    <p className="text-muted-foreground text-[11px] mt-5 text-center">
-                      By continuing you agree to our Terms of Service. Verified
-                      annually.
-                    </p>
                     <div className="border-t border-border mt-5 pt-5 text-center">
                       <p className="text-muted-foreground text-xs">
-                        Google and Microsoft sign-in arrive with accounts. Until
-                        then there is nothing to sign in to, and nothing is
-                        withheld without it.
+                        Signing in is by email address only, and nothing is
+                        withheld from a reader who is not signed in.
                       </p>
                     </div>
                   </>

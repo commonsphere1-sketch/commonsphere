@@ -273,8 +273,9 @@ export function SettingsPage() {
     save: saveProfile,
   } = useProfile();
   const { user, isConfigured } = useAuth();
-  const [displayName, setDisplayName] = useState("Jane Doe");
-  const [email, setEmail] = useState("jane.doe@commonsphere.io");
+  // Empty until the reader's own details arrive: no made-up person, and no address at a domain the site does not own.
+  const [displayName, setDisplayName] = useState("");
+  const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileNotice, setProfileNotice] = useState("");
@@ -536,6 +537,7 @@ export function SettingsPage() {
                 id="display-name"
                 value={displayName}
                 maxLength={LIMITS.NAME}
+                placeholder="How your name shows"
                 onChange={(e) => {
                   setDisplayName(e.target.value);
                   setProfileError("");
@@ -575,6 +577,8 @@ export function SettingsPage() {
                 type="email"
                 value={email}
                 maxLength={LIMITS.EMAIL}
+                placeholder="you@example.com"
+                autoComplete="email"
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setProfileError("");

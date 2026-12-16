@@ -72,6 +72,7 @@ import { PlaceTopics } from "../components/PlaceTopics";
 import { PlaceEvents } from "../components/PlaceEvents";
 import { AgainstAverage } from "../components/AgainstAverage";
 import { STATE_PEERS, stateAverageRows } from "../lib/placeAverages";
+import { GoogleMap } from "../components/GoogleMap";
 
 // ─── Housing and commuting, from the American Community Survey ───────────
 // These panels used to read STATE_HOUSING and STATE_TRANSPORT, hand-written
@@ -6011,16 +6012,8 @@ function StateMapTab({ state }: { state: USState }) {
         className="relative rounded-xl overflow-hidden border border-border shadow-lg"
         style={{ height: 420 }}
       >
-        <iframe
-          title={`${state.name} map`}
-          src={mapSrc}
-          width="100%"
-          height="100%"
-          style={{ border: 0, display: "block" }}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-        />
+        {/* Google's map only when asked, as on every other Map tab: loading it sends the reader's IP address to Google. */}
+        <GoogleMap title={`${state.name} map`} src={mapSrc} allowFullScreen />
       </div>
 
       {/* Neighboring info */}
