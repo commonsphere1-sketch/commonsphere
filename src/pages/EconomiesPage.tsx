@@ -389,7 +389,8 @@ function CurrencyConverter() {
   // reading face and its figures in the figures' face, as asked: its labels and its pairs' chips were in the figures' face.
   return (
     <div className="modal-tile border rounded-2xl p-5 mb-6">
-      <div className="flex items-center gap-2 mb-4">
+      {/* On a phone the pairs wrap onto the lines below the title, rather than running off the screen. */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="p-1.5 rounded-lg bg-muted/60 text-foreground">
           <ArrowsLeftRight size={16} weight="fill" />
         </div>
@@ -401,7 +402,7 @@ function CurrencyConverter() {
             ECB reference rates · {fxDay(FX_ECB_DATE)}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap justify-end items-center gap-1.5">
           {POPULAR_PAIRS.map((p) => (
             <button
                 aria-pressed={fromCur === p.from && toCur === p.to}
