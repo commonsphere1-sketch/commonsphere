@@ -21,9 +21,6 @@
  *                              violence. Our World in Data places each
  *                              event UCDP records in the country its
  *                              coordinates fall in.
- *   Global Terrorism           terrorist attacks and the deaths in them,
- *     Database, START (via     latest year the database runs to.
- *     Our World in Data)
  *   UNHCR (via the World       refugees who have left the country, and
  *     Bank)                    refugees it hosts.
  *   IDMC (via the World        new displacements within the country
@@ -131,23 +128,6 @@ function owid(slug) {
   out.__ucdpYear = latest;
 }
 
-// GTD: attacks and the deaths in them.
-{
-  const deaths = owid("terrorism-deaths");
-  const attacks = owid("terrorist-attacks");
-  const latest = Math.max(...deaths.map((r) => +r.year));
-  const attacksOf = new Map(attacks.filter((r) => +r.year === latest).map((r) => [r.code, +r.total_incident_counts]));
-  let n = 0;
-  for (const r of deaths) {
-    const iso2 = iso2Of[r.code];
-    if (+r.year !== latest || !iso2 || !attacksOf.has(r.code)) continue;
-    of(iso2).terror = { y: latest, attacks: Math.round(attacksOf.get(r.code)), deaths: Math.round(+r.total_killed) };
-    n++;
-  }
-  if (n < 150) throw new Error(`GTD: only ${n} countries for ${latest}`);
-  out.__gtdYear = latest;
-}
-
 // World Bank: refugees by origin and by asylum (UNHCR), and new conflict displacements (IDMC).
 function wb(code, tag, oldest) {
   const rows = json(`https://api.worldbank.org/v2/country/all/indicator/${code}?format=json&mrnev=1&per_page=1000`, `${code}.json`)[1] || [];
@@ -164,9 +144,8 @@ wb("SM.POP.RHCR.EO", "refugeesFrom", THIS_YEAR - 5);
 wb("SM.POP.RHCR.EA", "refugeesHosted", THIS_YEAR - 5);
 wb("VC.IDP.NWCV", "newDisplacements", THIS_YEAR - 5);
 
-const ucdpYear = out.__ucdpYear, gtdYear = out.__gtdYear;
+const ucdpYear = out.__ucdpYear;
 delete out.__ucdpYear;
-delete out.__gtdYear;
 
 const today = new Date().toISOString().slice(0, 10);
 const obj = (o) => `{ ${Object.entries(o).map(([k, v]) => `${k}: ${v}`).join(", ")} }`;
@@ -184,9 +163,9 @@ fs.writeFileSync(
  * These are the measures, each with its year: the World Bank's governance
  * scores for political stability and absence of violence and for the rule
  * of law (0-100, with the bounds the Bank gives), the deaths UCDP records in
- * armed conflict in the country, the attacks and deaths the Global Terrorism
- * Database records, and the refugees and displacements UNHCR and IDMC count.
- * A measure a body does not give for a country is absent.
+ * armed conflict in the country, civilians killed in one-sided violence among
+ * them, and the refugees and displacements UNHCR and IDMC count. A measure a
+ * body does not give for a country is absent.
  */
 export const PUBLIC_SECURITY_SOURCES = {
   wgi: {
@@ -197,7 +176,6 @@ export const PUBLIC_SECURITY_SOURCES = {
     economies: ${stability.economies},
   },
   ucdp: { label: "Uppsala Conflict Data Program (via Our World in Data)", url: "https://ourworldindata.org/grapher/deaths-in-armed-conflicts-by-type", year: ${ucdpYear} },
-  gtd: { label: "Global Terrorism Database, START (via Our World in Data)", url: "https://ourworldindata.org/grapher/terrorism-deaths", year: ${gtdYear} },
   unhcr: { label: "UNHCR, via the World Bank", url: "https://data.worldbank.org/indicator/SM.POP.RHCR.EO" },
   idmc: { label: "Internal Displacement Monitoring Centre, via the World Bank", url: "https://data.worldbank.org/indicator/VC.IDP.NWCV" },
   retrieved: "${today}",
@@ -222,8 +200,6 @@ export type PublicSecurity = {
   ruleOfLaw?: GovernanceScore;
   /** Deaths in armed conflict that took place in the country: in state-based conflict, between non-state groups, and of civilians in one-sided violence. */
   conflict?: { y: number; stateBased: number; nonState: number; oneSided: number };
-  /** Terrorist attacks, and the deaths in them. */
-  terror?: { y: number; attacks: number; deaths: number };
   /** Refugees under UNHCR's mandate who have left the country. */
   refugeesFrom?: Counted;
   /** Refugees under UNHCR's mandate whom the country hosts. */
@@ -241,6 +217,6 @@ ${Object.keys(out).sort().map(row).join("\n")}
 const n = (k) => Object.values(out).filter((o) => o[k]).length;
 console.log(`wrote ${path.relative(__dirname, OUT)}: ${Object.keys(out).length} countries`);
 console.log(`  governance scores, ${stability.edition}: ${n("stability")} stability, ${n("ruleOfLaw")} rule of law (of ${stability.economies} economies scored)`);
-console.log(`  conflict deaths, ${ucdpYear}: ${n("conflict")} · terrorism, ${gtdYear}: ${n("terror")}`);
+console.log(`  conflict deaths, ${ucdpYear}: ${n("conflict")}`);
 console.log(`  refugees from ${n("refugeesFrom")}, hosted ${n("refugeesHosted")}, new displacements ${n("newDisplacements")}`);
 for (const c of ["JP", "US", "UA", "NG", "MX", "SD"]) console.log(`  ${c}: ${JSON.stringify(out[c])}`);

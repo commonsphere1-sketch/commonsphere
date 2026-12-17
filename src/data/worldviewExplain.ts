@@ -690,13 +690,13 @@ export const EXPLAIN: Record<string, Explanation> = {
     what: "Nuclear warheads in the stockpiles of the nine nuclear-armed states, plus retired warheads awaiting dismantlement, as the Federation of American Scientists estimates them from public information. The true numbers are secret.",
     why: "Nuclear weapons can destroy whole cities in an instant; the size of the arsenals shows how far the disarmament that followed the Cold War has gone.",
   },
-  terrorAttacks: {
-    what: "Attacks by non-state groups or individuals that use or threaten illegal force to reach a political, economic, religious or social goal through fear, coercion or intimidation, as recorded by the Global Terrorism Database from news reports. Its public release ends in 2021.",
-    why: "Terrorism aims to spread fear far beyond its victims. The count shows how widespread it is, though a handful of countries account for most attacks.",
+  civilianCampaigns: {
+    what: "Governments and formally organised armed groups that used armed force against civilians and killed at least 25 in the year, each counted once - what the Uppsala Conflict Data Program calls one-sided violence, recorded from news reports, other contemporary sources and research. Killings of people in custody are not counted. It is not a count of terrorism: it includes governments, and leaves out any group that killed fewer than 25.",
+    why: "It shows how many governments and armed groups turn their weapons on people who are not fighting.",
   },
-  terrorDeaths: {
-    what: "Everyone killed in terrorist attacks, victims and attackers alike, as confirmed by the Global Terrorism Database. Its public release ends in 2021.",
-    why: "Deaths measure the human cost of terrorism, which is concentrated in countries at war.",
+  civilianDeaths: {
+    what: "The civilians those governments and armed groups killed in the year - the Uppsala Conflict Data Program's best estimate. They are one part of all deaths in armed conflict.",
+    why: "Deaths measure the human cost. A single campaign can account for most of them, so the total swings from year to year.",
   },
   homicide: {
     what: "Intentional killings - unlawful deaths inflicted with intent to kill or seriously injure - per 100,000 people, from police and health records compiled by the UN Office on Drugs and Crime. Deaths in armed conflict are not included.",
@@ -796,7 +796,6 @@ export const SOURCE_ABOUT: [RegExp, string][] = [
   [/^Uppsala/, "The Uppsala Conflict Data Program, at Uppsala University in Sweden, records organised violence around the world from news reports, other contemporary sources and research, and is one of the most widely used sources on armed conflict."],
   [/^UNHCR/, "UNHCR, the UN Refugee Agency, counts refugees, asylum-seekers, internally displaced and stateless people from governments' figures and its own registrations."],
   [/^V-Dem/, "Varieties of Democracy (V-Dem), based at the University of Gothenburg in Sweden, asks thousands of country experts to rate hundreds of aspects of each country's politics every year, and combines their ratings with a statistical model that allows for disagreement between experts and for how strict each one is. Our World in Data publishes its measures with world averages weighted by population."],
-  [/^Global Terrorism Database/, "The Global Terrorism Database, kept by the START consortium at the University of Maryland, records terrorist attacks around the world from news reports; its public release runs to 2021."],
   [/^Federation of American Scientists/, "The Federation of American Scientists estimates the world's nuclear arsenals from public information, historical records and leaks, since governments keep the true numbers secret."],
   [/^Pew/, "Pew Research Center, a nonpartisan research organisation in Washington, DC, estimated the religious make-up of 201 countries and territories for 2010 and 2020 from more than 2,700 censuses and surveys."],
   [/^UNDP/, "The UN Development Programme's Human Development Report compiles the Human Development Index and its parts - health, education and income - from UN agencies' data."],

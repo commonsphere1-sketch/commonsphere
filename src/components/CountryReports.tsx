@@ -280,15 +280,15 @@ export function SafetyReport({ country }: { country: Country }) {
         </>
       )}
 
-      {(scores.length > 0 || conflict !== null || sec?.terror) && (
+      {(scores.length > 0 || conflict !== null) && (
         <>
-          <ChartTitle>Conflict, terrorism and order</ChartTitle>
+          <ChartTitle>Conflict, violence and order</ChartTitle>
           <ul className="flex flex-col mb-4">
             {scores.map((r) => (
               <RateRow key={r.label} r={r} />
             ))}
             {conflict !== null && <Figure label="Deaths in armed conflict in the country" value={conflict === 0 ? "None recorded" : n(conflict)} sub={`${sec!.conflict!.y} · UCDP`} />}
-            {sec?.terror && <Figure label="Terrorist attacks" value={sec.terror.attacks === 0 ? "None recorded" : `${n(sec.terror.attacks)}, ${n(sec.terror.deaths)} deaths`} sub={`${sec.terror.y}, the database's last year`} />}
+            {conflict !== null && conflict > 0 && <Figure label="Of them, civilians killed by a government or armed group" value={sec!.conflict!.oneSided === 0 ? "None recorded" : n(sec!.conflict!.oneSided)} sub={`${sec!.conflict!.y} · UCDP`} />}
           </ul>
         </>
       )}
@@ -335,8 +335,9 @@ export function SafetyReport({ country }: { country: Country }) {
       <ChartNote className="mt-3">
         No body publishes one safety score for every country, and none is made here. A bar and its tick - the world - share a scale: the larger of the two figures,
         or 0 to 100 for a score. The death rates are the WHO's estimates, some several years old. Recorded crime depends on each country's laws and on how
-        much is reported, so it is given as figures and not set against the world. A count per 100,000 for police and judges is UNODC's count over the World
-        Bank's population for that year.
+        much is reported, so it is given as figures and not set against the world. Civilians killed are those UCDP counts as one-sided violence: by a
+        government or an organised armed group that killed at least 25 civilians that year; deaths are placed in the country where they happened. A count
+        per 100,000 for police and judges is UNODC's count over the World Bank's population for that year.
       </ChartNote>
       <SourceLink
         sources={[
@@ -345,7 +346,6 @@ export function SafetyReport({ country }: { country: Country }) {
           ...(more.length ? [OFFENCE_SOURCES.violent, OFFENCE_SOURCES.economic] : []),
           ...(sec?.stability || sec?.ruleOfLaw ? [{ label: PUBLIC_SECURITY_SOURCES.wgi.label, url: PUBLIC_SECURITY_SOURCES.wgi.url }] : []),
           ...(sec?.conflict ? [{ label: PUBLIC_SECURITY_SOURCES.ucdp.label, url: PUBLIC_SECURITY_SOURCES.ucdp.url }] : []),
-          ...(sec?.terror ? [{ label: PUBLIC_SECURITY_SOURCES.gtd.label, url: PUBLIC_SECURITY_SOURCES.gtd.url }] : []),
           ...(staff ? [JUSTICE_SOURCES.unodc] : []),
           ...(prison ? [PRISON_RATES_SOURCE] : []),
           ...(unsentenced ? [OFFENCE_SOURCES.prisons] : []),

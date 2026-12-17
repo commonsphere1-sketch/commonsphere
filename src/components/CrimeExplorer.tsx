@@ -103,7 +103,7 @@ function worldCard(id: string, upIsWorse: boolean | null): StatCardData | null {
   };
 }
 
-const WORLD_CARDS = kept([worldCard("homicide", true), worldCard("terrorAttacks", true), worldCard("terrorDeaths", true), worldCard("ruleOfLaw", false), worldCard("judicialConstraints", false), worldCard("physicalIntegrity", false)]);
+const WORLD_CARDS = kept([worldCard("homicide", true), worldCard("civilianCampaigns", true), worldCard("civilianDeaths", true), worldCard("ruleOfLaw", false), worldCard("judicialConstraints", false), worldCard("physicalIntegrity", false)]);
 
 // ── Offences the police recorded ────────────────────────────────────────────
 

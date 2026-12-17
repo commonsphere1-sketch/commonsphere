@@ -649,7 +649,7 @@ const TABS: TabDef[] = [
         icon: <ShieldWarning {...I} />,
         blocks: [
           { kind: "tiles", ids: ["conflicts", "conflictDeaths", "displaced", "homicide"] },
-          { kind: "rows", ids: ["terrorAttacks", "terrorDeaths"] },
+          { kind: "rows", ids: ["civilianCampaigns", "civilianDeaths"] },
         ],
       },
       {

@@ -307,8 +307,8 @@ const DESCRIBE: Record<string, string> = {
   displaced: "People forced from their homes by persecution, conflict, violence or human rights violations, inside their country or across a border.",
   militaryGdp: "What countries spend on their armed forces, as a share of the world's output.",
   militaryUsd: "What countries spend on their armed forces.",
-  terrorAttacks: "Attacks by groups or individuals, not governments, that use or threaten violence to reach a political, economic, religious or social goal.",
-  terrorDeaths: "People killed in those attacks.",
+  civilianCampaigns: "Governments and armed groups that killed at least 25 civilians in the year, each counted once.",
+  civilianDeaths: "The civilians those governments and groups killed.",
   co2: "Carbon dioxide released by burning fossil fuels and by industry.",
   ghg: "All the greenhouse gases people release - carbon dioxide, methane, nitrous oxide and fluorinated gases - counted in CO₂ equivalents.",
   renewables: "The share of the energy people finally use that comes from renewable sources: water, wind, sun, biofuels and others.",
@@ -1023,7 +1023,6 @@ const PUBLISHER: [RegExp, string][] = [
   [/^Uppsala/, "UCDP"],
   [/^UNHCR/, "UNHCR"],
   [/^V-Dem/, "V-Dem"],
-  [/^Global Terrorism Database/, "Global Terrorism Database"],
   [/^Federation of American Scientists/, "Federation of American Scientists"],
   [/^Pew/, "Pew Research Center"],
   [/^UNDP/, "UNDP"],
@@ -1515,11 +1514,11 @@ const PILLARS: Pillar[] = [
   {
     id: "security",
     title: "Security",
-    kicker: "War, weapons, terror and crime",
+    kicker: "War, weapons, violence and crime",
     color: "#94a3b8",
     icon: <ShieldWarning size={18} weight="fill" />,
     description:
-      "How safe the world is: armed conflict, the people it kills and drives from home, what countries spend on arms and how much of their budgets it takes, the forces and weapons they keep and trade, nuclear arsenals, terrorism and murder.",
+      "How safe the world is: armed conflict, the people it kills and drives from home, what countries spend on arms and how much of their budgets it takes, the forces and weapons they keep and trade, nuclear arsenals, violence against civilians and murder.",
     summary: () => {
       const ds = displacedShare();
       return `${lastOf("conflicts")[1]} armed conflicts involved a government in ${lastOf("conflicts")[0]}, and ${compact(lastOf("conflictDeaths")[1])} people died in armed conflict; ${compact(lastOf("displaced")[1])} people - ${ds.series[ds.series.length - 1][1].toFixed(2)}% of everyone - were forcibly displaced (${lastOf("displaced")[0]}). Countries spent ${pctOf("militaryGdp", 2)} of world GDP on their armed forces (${lastOf("militaryGdp")[0]}), and an estimated ${lastOf("nuclearWarheads")[1].toLocaleString("en-US")} nuclear warheads existed in ${lastOf("nuclearWarheads")[0]}.`;
@@ -1552,9 +1551,9 @@ const PILLARS: Pillar[] = [
         },
       },
       {
-        title: "Terrorism & crime",
-        intro: "Attacks and deaths recorded by the Global Terrorism Database, whose public release ends in 2021, and the murder rate.",
-        ids: ["terrorAttacks", "terrorDeaths", "homicide"],
+        title: "Violence against civilians & crime",
+        intro: "Governments and armed groups that killed civilians, and how many they killed (Uppsala Conflict Data Program), and the murder rate.",
+        ids: ["civilianCampaigns", "civilianDeaths", "homicide"],
       },
     ],
   },

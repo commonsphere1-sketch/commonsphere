@@ -13,8 +13,13 @@
  *     Outlook               ("WEOWORLD"). The current year and later are
  *                           projections and are left out; the latest year
  *                           kept may still be an IMF estimate.
- *   UCDP (via Our World     armed conflicts and the deaths in them, by type
- *     in Data)
+ *   UCDP (via Our World     armed conflicts and the deaths in them, by type;
+ *     in Data)              and violence against civilians: how many
+ *                           governments and armed groups killed at least
+ *                           25 civilians in the year, and how many they
+ *                           killed. It stands where the Global Terrorism
+ *                           Database's figures were, which may not be used
+ *                           commercially; it is not a measure of terrorism
  *   V-Dem Regimes of the    how many people live under each kind of regime,
  *     World (via OWID)      and how many countries are democracies
  *   V-Dem Episodes of       how many countries are democratizing and
@@ -35,8 +40,6 @@
  *   Freedom House (OWID)    each country's political rights and civil
  *                           liberties scores; Free / Partly Free / Not Free
  *                           assigned by Freedom House's published rules
- *   Global Terrorism        attacks and deaths; the public release ends in
- *     Database (OWID)       2021, and the page says so
  *   UN Tourism (OWID)       each country's international arrivals and its
  *                           residents' trips abroad (per resident, with the
  *                           World Bank's population for the same year), all
@@ -147,7 +150,6 @@ const SRC = {
   unhcr: { label: "UNHCR Refugee Data Finder", url: "https://www.unhcr.org/refugee-statistics/" },
   vdemCivil: { label: "V-Dem civil liberties index (via Our World in Data)", url: "https://ourworldindata.org/grapher/human-rights-index-vdem" },
   vdemExpr: { label: "V-Dem freedom of expression index (via Our World in Data)", url: "https://ourworldindata.org/grapher/freedom-of-expression-index" },
-  gtd: { label: "Global Terrorism Database, START (via Our World in Data)", url: "https://ourworldindata.org/grapher/terrorist-attacks" },
   schooling: { label: "UNDP Human Development Report, mean years of schooling (via Our World in Data)", url: "https://ourworldindata.org/grapher/average-years-of-schooling" },
   fh: { label: "Freedom House — Freedom in the World (scores via Our World in Data)", url: "https://freedomhouse.org/report/freedom-world" },
   arrivals: { label: "UN Tourism — international overnight arrivals (via Our World in Data)", url: "https://ourworldindata.org/grapher/international-tourist-trips" },
@@ -557,6 +559,25 @@ function indicator(id, o) {
       ],
     });
   }
+  // Violence against civilians: UCDP's one-sided violence - armed force used
+  // by a government or a formally organised group against civilians that
+  // kills at least 25 in the year (killings in custody are left out). Each
+  // government or group is one "campaign". Our World in Data's world figures
+  // were checked against UCDP's own One-sided Violence file (v26.1): every
+  // year from 1989 to 2025 agrees, in campaigns and in deaths.
+  add("civilianCampaigns", {
+    label: "Campaigns of violence against civilians", unit: "campaigns", format: "num", dp: 0, upIsGood: false,
+    series: await owidWorldSeries("number-of-armed-conflicts", "conflict_type_one_sided_violence"),
+    source: SRC.ucdp,
+    note: "Governments and armed groups that killed at least 25 civilians in the year, each counted once. It is not a count of terrorism: it includes governments, and leaves out any group that killed fewer than 25.",
+  });
+  add("civilianDeaths", {
+    label: "Deaths in violence against civilians", unit: "deaths", format: "count", dp: 0, upIsGood: false,
+    series: await owidWorldSeries("deaths-in-armed-conflicts-by-type", "conflict_type_one_sided_violence"),
+    source: SRC.ucdpDeaths,
+    note: "UCDP's best estimate of the civilians those governments and groups killed. They are one part of all deaths in armed conflict.",
+  });
+
   const displacedRows = await unhcr();
   {
     const rows = displacedRows;
@@ -1094,20 +1115,6 @@ function indicator(id, o) {
     series: pts(await owidWorldSeries("freedom-of-expression-index", "estimate_best", "World (population-weighted)"), 2),
     source: SRC.vdemExpr,
     note: "V-Dem's index of free speech, a free press and alternative sources of information, averaged across the world's people (population-weighted). 1 is most free.",
-  });
-
-  // Terrorism: the Global Terrorism Database's public release ends in 2021.
-  add("terrorAttacks", {
-    label: "Terrorist attacks", unit: "attacks", format: "count", dp: 0, upIsGood: false,
-    series: await owidWorldSeries("terrorist-attacks", "total_incident_counts"),
-    source: SRC.gtd,
-    note: "The Global Terrorism Database's public release ends in 2021, so this is its latest year.",
-  });
-  add("terrorDeaths", {
-    label: "Deaths from terrorism", unit: "deaths", format: "count", dp: 0, upIsGood: false,
-    series: await owidWorldSeries("fatalities-from-terrorism", "total_killed"),
-    source: { ...SRC.gtd, url: "https://ourworldindata.org/grapher/fatalities-from-terrorism" },
-    note: "Including perpetrators. The Global Terrorism Database's public release ends in 2021.",
   });
 
   // Education.

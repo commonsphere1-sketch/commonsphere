@@ -214,8 +214,8 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Public security: stability, conflict deaths, terrorism and displacement, by country",
-    "from": "World Bank (Worldwide Governance Indicators), UCDP, Global Terrorism Database, UNHCR, IDMC",
+    "what": "Public security: stability, conflict deaths, violence against civilians and displacement, by country",
+    "from": "World Bank (Worldwide Governance Indicators), UCDP, UNHCR, IDMC",
     "page": "/dashboard/countries",
     "where": "Countries",
     "read": "2026-11-17",
