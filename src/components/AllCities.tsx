@@ -457,12 +457,23 @@ const POP_SOURCES = peopleSources(ROWS.map((r) => r.cc));
 function CityCard({ c, onOpen }: { c: UnCity; onOpen: () => void }) {
   const since = change(c[7], c[8]);
   return (
-    <button type="button" onClick={onOpen} className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-4 text-left cursor-pointer transition-colors flex flex-col gap-2 min-w-0" style={{ "--glow": flagColor(c[0]) ?? undefined } as React.CSSProperties}>
+    // The whole card opens on a click; for the keyboard and screen readers the control is the button on its name, as on a
+    // country's card - the card is no button itself, so its follow star is not a button inside a button.
+    <article onClick={onOpen} className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-4 text-left cursor-pointer transition-colors flex flex-col gap-2 min-w-0 focus-within:ring-2 focus-within:ring-ring" style={{ "--glow": flagColor(c[0]) ?? undefined } as React.CSSProperties}>
       {/* Its country's flag behind the whole card, dimmed, as the country's own card has it: for every country's cities alike. */}
       <img src={flag(c[0], 640)} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 w-full h-full object-cover card-flag scale-105 select-none pointer-events-none" onError={(e) => (e.currentTarget.style.display = "none")} />
       <span className="flex items-center gap-2.5 min-w-0">
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold font-sans text-foreground truncate">{c[2]}</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+            className="block w-full text-left text-sm font-bold font-sans text-foreground truncate cursor-pointer focus-visible:outline-none"
+          >
+            {c[2]}
+          </button>
 
           <span className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground truncate">
             <MapPin size={9} aria-hidden /> {c[5] ? "The capital" : "City"}
@@ -498,7 +509,7 @@ function CityCard({ c, onOpen }: { c: UnCity; onOpen: () => void }) {
           </span>
         ))}
       </span>
-    </button>
+    </article>
   );
 }
 
