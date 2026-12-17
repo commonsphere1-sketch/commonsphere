@@ -87,8 +87,13 @@ export function BirthDateFields({
   noteClass = "block text-[11px] text-muted-foreground font-sans mt-1",
   checkClass = "flex items-start gap-2 text-xs font-sans text-foreground cursor-pointer",
   boxClass = "mt-0.5 accent-foreground cursor-pointer",
+  errorAt = null,
+  errorId,
 }: {
   b: BirthDate;
+  /** Which part an error shown beside the form is about - the date, or the box that confirms it - and where that error is. */
+  errorAt?: "birth" | "sure" | null;
+  errorId?: string;
   fieldClass: string;
   legendClass?: string;
   noteClass?: string;
@@ -99,7 +104,7 @@ export function BirthDateFields({
   const years = Array.from({ length: 111 }, (_, i) => String(thisYear - i));
   return (
     <>
-      <fieldset>
+      <fieldset aria-describedby={errorAt === "birth" && errorId ? errorId : undefined}>
         <legend className={legendClass}>Date of birth</legend>
         <div className="grid grid-cols-[1.4fr_0.9fr_1.1fr] gap-2">
           <StyledSelect
@@ -133,7 +138,14 @@ export function BirthDateFields({
         <span className={noteClass}>Checked here, in your browser: it is not sent to us or kept.</span>
       </fieldset>
       <label className={checkClass}>
-        <input type="checkbox" checked={b.sure} onChange={(e) => b.setSure(e.target.checked)} className={boxClass} />
+        <input
+          type="checkbox"
+          checked={b.sure}
+          onChange={(e) => b.setSure(e.target.checked)}
+          className={boxClass}
+          aria-invalid={errorAt === "sure" || undefined}
+          aria-describedby={errorAt === "sure" && errorId ? errorId : undefined}
+        />
         <span>I confirm that this is my date of birth.</span>
       </label>
     </>

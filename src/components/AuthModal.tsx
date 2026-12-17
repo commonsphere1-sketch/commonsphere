@@ -66,14 +66,31 @@ export function AuthModal({
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** The field an error is about, so that it can be marked invalid and point to the message; none for the server's own errors. */
+  const [errorAt, setErrorAt] = useState<"email" | "password" | "username" | "birth" | "sure" | "terms" | null>(null);
+  /** Counts the errors shown, so the same message given twice is shown afresh and read out again. */
+  const [errorTick, setErrorTick] = useState(0);
+  const fail = (message: string, at: typeof errorAt = null) => {
+    setError(message);
+    setErrorAt(at);
+    setErrorTick((n) => n + 1);
+  };
+  /** Where a field's error, if it has one, is described: the same box for all, read with the field. */
+  const errorFor = (field: NonNullable<typeof errorAt>) =>
+    error && errorAt === field ? { "aria-invalid": true as const, "aria-describedby": "auth-error" } : {};
   const [notice, setNotice] = useState("");
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [sent, setSent] = useState(false);
   const firstField = useRef<HTMLInputElement>(null);
+  const sentPanel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     firstField.current?.focus();
   }, [mode]);
+  // The form is gone once a link is sent: the keyboard, and a screen reader, go to the panel that says so.
+  useEffect(() => {
+    if (sent) sentPanel.current?.focus();
+  }, [sent]);
 
   // Escape closes, as on the other dialogs.
   useEffect(() => {
@@ -98,7 +115,7 @@ export function AuthModal({
     // script in the page cannot hammer the auth server from here.
     if (!checkRateLimit(`auth:${key}`, 6, 15 * 60 * 1000)) {
       const mins = Math.ceil(getRateLimitCooldown(`auth:${key}`, 15 * 60 * 1000) / 60);
-      setError(`Too many attempts. Wait ${mins} minute${mins === 1 ? "" : "s"} and try again.`);
+      fail(`Too many attempts. Wait ${mins} minute${mins === 1 ? "" : "s"} and try again.`);
       return;
     }
     setBusy(true);
@@ -110,12 +127,12 @@ export function AuthModal({
         resetRateLimit(`auth:${key}`);
         if (result.message) setNotice(result.message);
       } else {
-        setError(result.message);
+        fail(result.message);
         setUnconfirmed(result.code === "email_not_confirmed");
       }
       return result;
     } catch {
-      setError("Could not reach the sign-in service. Check your connection and try again.");
+      fail("Could not reach the sign-in service. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -126,7 +143,7 @@ export function AuthModal({
     const mail = cleanEmail();
     const ev = validateEmail(mail);
     if (!ev.ok) {
-      setError(ev.message);
+      fail(ev.message, "email");
       return;
     }
 
@@ -140,30 +157,30 @@ export function AuthModal({
           setDisplayName("");
           setUsername("");
           setError("");
-        } else setError(age.message);
+        } else fail(age.message, age.message.startsWith("Tick") ? "sure" : "birth");
         return;
       }
     }
     if ((mode === "signup" || mode === "link") && !agreed) {
-      setError(TERMS_PROBLEM);
+      fail(TERMS_PROBLEM, "terms");
       return;
     }
 
     if (mode === "signin") {
       if (!password) {
-        setError("Enter your password.");
+        fail("Enter your password.", "password");
         return;
       }
       await run("signin", () => auth.signIn(mail, password));
     } else if (mode === "signup") {
       const problem = passwordProblem(password);
       if (problem) {
-        setError(problem);
+        fail(problem, "password");
         return;
       }
       const handle = username.trim().replace(/^@/, "");
       if (handle && !USERNAME.test(handle)) {
-        setError("Usernames are 3–30 letters, numbers, underscores or dots.");
+        fail("Usernames are 3–30 letters, numbers, underscores or dots.", "username");
         return;
       }
       const r = await run("signup", () =>
@@ -232,7 +249,7 @@ export function AuthModal({
               meantime.
             </p>
           ) : sent ? (
-            <div className="rounded-xl border border-success/30 bg-success/5 px-4 py-3">
+            <div ref={sentPanel} tabIndex={-1} className="rounded-xl border border-success/30 bg-success/5 px-4 py-3 focus:outline-none">
               <p className="text-sm font-semibold text-success mb-1">Check your inbox</p>
               <p className="text-xs font-sans text-foreground leading-relaxed">{notice}</p>
               <p className="text-[11px] font-sans text-muted-foreground mt-2 leading-snug">
@@ -257,7 +274,11 @@ export function AuthModal({
                   Back to sign in
                 </button>
               </div>
-              {error && <p className="text-xs text-destructive mt-2">{error}</p>}
+              {error && (
+                <p key={errorTick} role="alert" className="text-xs text-destructive mt-2">
+                  {error}
+                </p>
+              )}
             </div>
           ) : (mode === "signup" || mode === "link") && birth.blocked ? (
             <div className="space-y-3">
@@ -298,6 +319,7 @@ export function AuthModal({
                       autoComplete="username"
                       placeholder="letters, numbers, _ or ."
                       className={inputClass}
+                      {...errorFor("username")}
                     />
                   </label>
                 </>
@@ -313,6 +335,7 @@ export function AuthModal({
                   autoComplete="email"
                   required
                   className={inputClass}
+                  {...errorFor("email")}
                 />
               </label>
               {(mode === "signin" || mode === "signup") && (
@@ -338,6 +361,9 @@ export function AuthModal({
                       autoComplete={mode === "signup" ? "new-password" : "current-password"}
                       required
                       className={`${inputClass} pr-10`}
+                      // The rule for a new one is read with the field; so is an error about it.
+                      aria-invalid={(error && errorAt === "password") || undefined}
+                      aria-describedby={[mode === "signup" && "auth-password-rule", error && errorAt === "password" && "auth-error"].filter(Boolean).join(" ") || undefined}
                     />
                     <button
                       type="button"
@@ -349,17 +375,19 @@ export function AuthModal({
                     </button>
                   </span>
                   {mode === "signup" && (
-                    <span className="block text-[11px] text-muted-foreground font-sans mt-1">
+                    <span id="auth-password-rule" className="block text-[11px] text-muted-foreground font-sans mt-1">
                       At least 10 characters, with letters and numbers.
                     </span>
                   )}
                 </label>
               )}
 
-              {(mode === "signup" || mode === "link") && <BirthDateFields b={birth} fieldClass={inputClass} />}
+              {(mode === "signup" || mode === "link") && (
+                <BirthDateFields b={birth} fieldClass={inputClass} errorAt={error && (errorAt === "birth" || errorAt === "sure") ? errorAt : null} errorId="auth-error" />
+              )}
               {(mode === "signup" || mode === "link") && (
                 <label className="flex items-start gap-2 text-xs font-sans text-foreground cursor-pointer">
-                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-foreground cursor-pointer" />
+                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-foreground cursor-pointer" {...errorFor("terms")} />
                   <span>
                     I agree to the{" "}
                     <a href="/dashboard/legal#terms" target="_blank" rel="noopener noreferrer" className="underline">
@@ -374,9 +402,12 @@ export function AuthModal({
                 </label>
               )}
 
+              {/* An alert, so a screen reader says it as soon as it shows; drawn afresh each time, so a repeat is said again. */}
               {error && (
-                <div className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
-                  {error}
+                <div key={errorTick} className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
+                  <span id="auth-error" role="alert">
+                    {error}
+                  </span>
                   {unconfirmed && (
                     <button
                       type="button"
@@ -389,7 +420,10 @@ export function AuthModal({
                   )}
                 </div>
               )}
-              {notice && !error && <p className="text-xs text-success">{notice}</p>}
+              {/* Always there, so what it says is read out when it changes. */}
+              <p role="status" className={notice && !error ? "text-xs text-success" : "sr-only"}>
+                {notice && !error ? notice : ""}
+              </p>
 
               <button
                 type="submit"
@@ -430,11 +464,11 @@ export function AuthModal({
                       if (mode === "signup") {
                         const age = birth.check();
                         if (!age.ok) {
-                          if (!("under" in age)) setError(age.message);
+                          if (!("under" in age)) fail(age.message, age.message.startsWith("Tick") ? "sure" : "birth");
                           return;
                         }
                         if (!agreed) {
-                          setError(TERMS_PROBLEM);
+                          fail(TERMS_PROBLEM, "terms");
                           return;
                         }
                       }

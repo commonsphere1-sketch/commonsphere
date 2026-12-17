@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Globe,
@@ -43,6 +43,20 @@ export function EduSignInPage() {
   const birth = useBirthDate();
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
+  /** The field an error is about (none for the server's own), and a count so that a repeated error is read out again. */
+  const [errorAt, setErrorAt] = useState<"email" | "birth" | "sure" | "terms" | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
+  const fail = (message: string, at: typeof errorAt = null) => {
+    setError(message);
+    setErrorAt(at);
+    setErrorTick((n) => n + 1);
+  };
+  const ageProblem = (message: string) => fail(message, message.startsWith("Tick") ? "sure" : "birth");
+  // Once the link is sent the form is gone: the keyboard, and a screen reader, go to what replaced it.
+  const doneHead = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (submitted) doneHead.current?.focus();
+  }, [submitted]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,9 +65,7 @@ export function EduSignInPage() {
     if (!checkRateLimit(RATE_KEY_EDU_PAGE, 5, 15 * 60 * 1000)) {
       const secs = getRateLimitCooldown(RATE_KEY_EDU_PAGE, 15 * 60 * 1000);
       const mins = Math.ceil(secs / 60);
-      setError(
-        `Too many attempts. Please wait ${mins} minute${mins !== 1 ? "s" : ""} and try again.`,
-      );
+      fail(`Too many attempts. Please wait ${mins} minute${mins !== 1 ? "s" : ""} and try again.`);
       return;
     }
 
@@ -61,11 +73,11 @@ export function EduSignInPage() {
     const sanitized = sanitizeText(email).toLowerCase();
     const emailValidation = validateEmail(sanitized);
     if (!emailValidation.ok) {
-      setError(emailValidation.message);
+      fail(emailValidation.message, "email");
       return;
     }
     if (!sanitized.endsWith(".edu")) {
-      setError("Please enter a valid .edu email address.");
+      fail("Please enter a valid .edu email address.", "email");
       return;
     }
 
@@ -75,15 +87,15 @@ export function EduSignInPage() {
         // Turned away: the address is not kept, and nothing was sent.
         setEmail("");
         setError("");
-      } else setError(age.message);
+      } else ageProblem(age.message);
       return;
     }
     if (!agreed) {
-      setError(TERMS_PROBLEM);
+      fail(TERMS_PROBLEM, "terms");
       return;
     }
     if (!isConfigured) {
-      setError("Accounts are not open on this site yet, so no link can be sent.");
+      fail("Accounts are not open on this site yet, so no link can be sent.");
       return;
     }
     /* The link is the verification: only someone who can read mail at the
@@ -94,7 +106,7 @@ export function EduSignInPage() {
     const r = await sendMagicLink(sanitized);
     setSending(false);
     if (!r.ok) {
-      setError(r.message);
+      fail(r.message);
       return;
     }
     resetRateLimit(RATE_KEY_EDU_PAGE);
@@ -165,7 +177,9 @@ export function EduSignInPage() {
                   weight="fill"
                   className="text-emerald-400 mx-auto mb-4"
                 />
-                <h2 className="text-xl font-bold mb-2">Check your inbox</h2>
+                <h2 ref={doneHead} tabIndex={-1} className="text-xl font-bold mb-2 focus:outline-none">
+                  Check your inbox
+                </h2>
                 <p className="text-slate-400 text-sm">
                   We&#39;ve sent a sign-in link to{" "}
                   <span className="text-emerald-300 font-mono text-xs">
@@ -200,13 +214,16 @@ export function EduSignInPage() {
                 {birth.blocked ? (
                   <AgeBlockedNote className="text-sm text-slate-300 leading-relaxed border border-slate-700 rounded-lg px-4 py-3" />
                 ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1.5">
+                    <label htmlFor="edu-email" className="block text-xs text-slate-400 mb-1.5">
                       Institutional email
                     </label>
                     <input
+                      id="edu-email"
                       type="email"
+                      aria-invalid={(error && errorAt === "email") || undefined}
+                      aria-describedby={error && errorAt === "email" ? "edu-error" : undefined}
                       required
                       value={email}
                       maxLength={LIMITS.EMAIL}
@@ -219,8 +236,11 @@ export function EduSignInPage() {
                       placeholder="you@university.edu"
                       className="w-full bg-[#06101f] border border-slate-700 focus:border-emerald-500 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors"
                     />
+                    {/* An alert, so a screen reader says it as soon as it shows; drawn afresh each time, so a repeat is said again. */}
                     {error && (
-                      <p className="text-red-400 text-xs mt-1.5">{error}</p>
+                      <p key={errorTick} id="edu-error" role="alert" className="text-red-400 text-xs mt-1.5">
+                        {error}
+                      </p>
                     )}
                   </div>
                   <div className="mb-4 space-y-3">
@@ -231,10 +251,19 @@ export function EduSignInPage() {
                       noteClass="block text-[11px] text-slate-400 mt-1"
                       checkClass="flex items-start gap-2 text-xs text-slate-300 cursor-pointer"
                       boxClass="mt-0.5 accent-emerald-500 cursor-pointer"
+                      errorAt={error && (errorAt === "birth" || errorAt === "sure") ? errorAt : null}
+                      errorId="edu-error"
                     />
                   </div>
                   <label className="flex items-start gap-2 mb-4 text-xs text-slate-300 cursor-pointer">
-                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-emerald-500 cursor-pointer" />
+                  <input
+                    type="checkbox"
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                    className="mt-0.5 accent-emerald-500 cursor-pointer"
+                    aria-invalid={(error && errorAt === "terms") || undefined}
+                    aria-describedby={error && errorAt === "terms" ? "edu-error" : undefined}
+                  />
                   <span>
                     I agree to the{" "}
                     <a href="/dashboard/legal#terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
