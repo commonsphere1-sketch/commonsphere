@@ -98,7 +98,7 @@ const big = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `
 const usd = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${whole(v)}`);
 
 /** A figure year by year, as the GDP panel draws one: a line over a gradient. */
-function Series({ t, rows, fmt, color = INK[0], height = 160 }: { t: Tokens; rows: { y: string; v: number }[]; fmt: (v: number) => string; color?: string; height?: number }) {
+function Series({ t, rows, fmt, color = INK[0], height = 160, name = "people" }: { t: Tokens; rows: { y: string; v: number }[]; fmt: (v: number) => string; color?: string; height?: number; /** What a figure is, in the hover box. */ name?: string }) {
   const id = useId().replace(/:/g, "");
   const axis = { tick: { fontSize: 9, fill: t.mutedText, fontFamily: "monospace" }, axisLine: false, tickLine: false } as const;
   return (
@@ -113,7 +113,7 @@ function Series({ t, rows, fmt, color = INK[0], height = 160 }: { t: Tokens; row
         <CartesianGrid stroke={t.gridLine} vertical={false} />
         <XAxis dataKey="y" {...axis} interval="preserveStartEnd" minTickGap={20} />
         <YAxis {...axis} width={48} tickFormatter={(v: number) => big(v)} domain={["auto", "auto"]} />
-        <Tooltip contentStyle={{ background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }} labelStyle={{ color: t.headText }} itemStyle={{ color: t.headText }} formatter={(v: number) => [fmt(v), "people"]} />
+        <Tooltip contentStyle={{ background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }} labelStyle={{ color: t.headText }} itemStyle={{ color: t.headText }} formatter={(v: number) => [fmt(v), name]} />
         <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={`url(#${id})`} isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
@@ -522,7 +522,7 @@ function CountyFigures({ t, cc, id, name, parent, country, sub, cities = [], are
       {ec && econ && (
         <Section t={t} title="Work, income and schooling" kicker="each beside its state's and the nation's">
           <Panel t={t} title="Unemployment, year by year" meta={`% of the labour force · ${econ.COUNTY_ECON.years[0]}–${econ.COUNTY_ECON.laborYear}`}>
-            <Series t={t} rows={ec[0].flatMap((v, i) => (v === null ? [] : [{ y: String(econ.COUNTY_ECON.years[i]), v }]))} fmt={(v) => `${v.toFixed(1)}%`} color={INK[4]} />
+            <Series t={t} rows={ec[0].flatMap((v, i) => (v === null ? [] : [{ y: String(econ.COUNTY_ECON.years[i]), v }]))} fmt={(v) => `${v.toFixed(1)}%`} color={INK[4]} name="unemployed, % of the labour force" />
             <Note t={t}>
               {lastOf(ec[0])}% in {econ.COUNTY_ECON.laborYear}; {r[2]} {lastOf(st?.[0])}%, the United States {lastOf(us?.[0])}%.{ec[1] ? ` A labour force of ${whole(ec[1])}.` : ""}
             </Note>
