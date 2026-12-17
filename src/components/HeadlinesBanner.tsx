@@ -454,9 +454,10 @@ export function Ticker({
         className="group inline-flex items-center gap-2 shrink-0 whitespace-nowrap pr-6 text-xs font-sans text-foreground/90"
       >
         {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />}
-        {it.tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}>{it.tag.text}</span>}
+        {/* Unseen stops between the parts, so a screen reader says "China: Trump signals…, PBS NewsHour", not "China Trump signals… PBS NewsHour". */}
+        {it.tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}>{it.tag.text}<span className="sr-only">:</span></span>}
         <span className="group-hover:underline">{it.text}</span>
-        {it.meta && <span className="text-[10px] text-muted-foreground">{it.meta}</span>}
+        {it.meta && <span className="text-[10px] text-muted-foreground"><span className="sr-only">, </span>{it.meta}</span>}
         <span aria-hidden className="text-muted-foreground/60 pl-4">
           •
         </span>
@@ -618,11 +619,11 @@ export function HeadlineList({
                 {g.items.map((it) => (
                   <li key={it.key} className="border-b border-border last:border-b-0">
                     <a href={it.href} target="_blank" rel="noopener noreferrer" title={it.title} className={`group flex flex-col gap-1 px-3 py-2 ${LIST_ROW}`}>
-                      <span className="text-xs font-sans text-foreground leading-snug group-hover:underline">{it.text}</span>
+                      <span className="text-xs font-sans text-foreground leading-snug group-hover:underline">{it.text}<span className="sr-only">.</span></span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />}
                         {it.tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}>{it.tag.text}</span>}
-                        {it.meta && <span className="text-[10px] text-muted-foreground">{it.meta}</span>}
+                        {it.meta && <span className="text-[10px] text-muted-foreground">{it.tag && <span className="sr-only">, </span>}{it.meta}</span>}
                       </span>
                     </a>
                   </li>
