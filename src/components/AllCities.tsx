@@ -82,6 +82,7 @@ const PlaceLaws = lazy(() => import("./PlaceLaws"));
 import { SourceLink } from "./SourceLink";
 import { AgainstAverage, stats, type AvgRow } from "./AgainstAverage";
 import { GoogleMap } from "./GoogleMap";
+import { quiet } from "../lib/quiet";
 
 const COLOR = "#10b981";
 const PAGE = 48;
@@ -102,7 +103,7 @@ const change = (from: number | null, to: number | null) => (from && to ? (100 * 
 const Section = ({ title, note, children }: { title: string; note?: string; children?: ReactNode }) => (
   <section>
     <div className="flex items-center gap-2 mb-1.5">
-      <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{title}</h3>
+      <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{quiet(title)}</h3>
       <div className="flex-1 h-px bg-border/60" />
     </div>
     {note && <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-1.5">{note}</p>}

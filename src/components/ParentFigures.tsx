@@ -22,6 +22,7 @@ import { countryPeople, peopleSource } from "../lib/countryPeople";
 import { inSentence } from "./CountryQuality";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
+import { quiet } from "../lib/quiet";
 
 type Source = { label: string; url: string };
 type Figure = { label: string; value: string; sub: string };
@@ -35,7 +36,7 @@ function Tiles({ title, note, figures, sources }: { title: string; note: string;
   return (
     <section>
       <div className="flex items-center gap-2 mb-1.5">
-        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{title}</h3>
+        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{quiet(title)}</h3>
         <div className="flex-1 h-px bg-border/60" />
       </div>
       <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-2">{note}</p>

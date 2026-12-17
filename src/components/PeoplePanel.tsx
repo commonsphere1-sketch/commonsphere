@@ -30,6 +30,7 @@ import { inSentence } from "./CountryQuality";
 import { ChartNote, ChartTitle, FigureTile, MeasureBars, PartsBar, PartsDonut } from "./ModalCharts";
 import { NamedList } from "./SaidList";
 import { SourceLink } from "./SourceLink";
+import { Mark } from "../lib/quiet";
 
 /** A part of the panel. "people" is its ages and its peoples together, "belief" its languages and its religions. */
 export type PeoplePart = "ages" | "peoples" | "languages" | "religions" | "income" | "poverty" | "people" | "belief";
@@ -123,7 +124,7 @@ export default function PeoplePanel({
     <section className={className}>
       <div className="flex items-center gap-2 mb-1.5">
         <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-          👥 {title}
+          <Mark>👥</Mark> {title}
           {place ? ` · ${country}` : ""}
         </h3>
         <div className="flex-1 h-px bg-border/60" />

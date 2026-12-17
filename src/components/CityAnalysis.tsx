@@ -30,6 +30,7 @@ import { UN_CITIES, UN_CITIES_SOURCE, type UnCity } from "../data/unCities";
 import { ChartNote, ChartTitle, FigureRow, MeasureBars, PartsDonut } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
+import { quiet } from "../lib/quiet";
 
 type Series = { p: (number | null)[]; a: (number | null)[]; b: (number | null)[]; q: (0 | 1 | 2 | null)[] };
 type SeriesFile = { years: number[]; base: number; cities: Record<string, Series> };
@@ -65,7 +66,7 @@ const tick = { fontSize: 9, fontFamily: "monospace", fill: "currentColor" };
 const Section = ({ title, note, children }: { title: string; note?: string; children?: ReactNode }) => (
   <section>
     <div className="flex items-center gap-2 mb-1.5">
-      <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{title}</h3>
+      <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{quiet(title)}</h3>
       <div className="flex-1 h-px bg-border/60" />
     </div>
     {note && <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-1.5">{note}</p>}

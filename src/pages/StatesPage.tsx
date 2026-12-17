@@ -73,6 +73,7 @@ import { PlaceEvents } from "../components/PlaceEvents";
 import { AgainstAverage } from "../components/AgainstAverage";
 import { STATE_PEERS, stateAverageRows } from "../lib/placeAverages";
 import { GoogleMap } from "../components/GoogleMap";
+import { Mark } from "../lib/quiet";
 
 // ─── Housing and commuting, from the American Community Survey ───────────
 // These panels used to read STATE_HOUSING and STATE_TRANSPORT, hand-written
@@ -6321,7 +6322,7 @@ function StateModal({
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                      📊 Economic
+                      <Mark>📊</Mark> Economic
                     </span>
                     <div className="flex-1 h-px bg-border/60" />
                   </div>
@@ -6359,7 +6360,7 @@ function StateModal({
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                      🏛️ Governance &amp; Geography
+                      <Mark>🏛️</Mark> Governance &amp; Geography
                     </span>
                     <div className="flex-1 h-px bg-border/60" />
                   </div>

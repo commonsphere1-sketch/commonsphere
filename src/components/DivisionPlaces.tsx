@@ -86,6 +86,7 @@ import { WindowTitle } from "./WindowTitle";
 import { LocalTime } from "./LocalTime";
 import { commonsThumb } from "../lib/commons";
 import { GoogleMap } from "./GoogleMap";
+import { quiet } from "../lib/quiet";
 
 const FILES = new Map<string, Promise<PlacesFile | null>>();
 const load = (cc: string) => {
@@ -590,7 +591,7 @@ const ARTICLES = new Map<number, string | null>();
 const Part = ({ title, note, children }: { title: string; note?: string; children?: ReactNode }) => (
   <section>
     <div className="flex items-center gap-2 mb-1.5">
-      <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{title}</h3>
+      <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{quiet(title)}</h3>
       <div className="flex-1 h-px bg-border/60" />
     </div>
     {note && <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-1.5">{note}</p>}

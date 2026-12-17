@@ -18,6 +18,7 @@ import {
 import { countriesData, type Country } from "../data/countriesData";
 import { usStatesData, type USState } from "../data/statesData";
 import { STATE_INDICATORS as STATE_FIGURES } from "../data/stateIndicators";
+import { quiet } from "../lib/quiet";
 
 /* The colours of the places compared, in the order they are picked: four of the palette the site's charts share,
    whose neighbours stay apart for colour-blind readers on the light and the dark card. */
@@ -248,7 +249,7 @@ export function ComparisonModule() {
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: COLORS[idx % COLORS.length] }}
                 />
-                <span style={{ color: COLORS[idx % COLORS.length] }}>
+                <span aria-hidden="true" style={{ color: COLORS[idx % COLORS.length] }}>
                   {e.kind === "state" ? "🗺️" : "🌍"}
                 </span>
                 {entityName(e)}
@@ -273,7 +274,7 @@ export function ComparisonModule() {
                 onClick={() => setTab(t)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${tab === t ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
               >
-                {t === "countries" ? "🌍 Countries" : "🗺️ US States"}
+                {quiet(t === "countries" ? "🌍 Countries" : "🗺️ US States")}
               </button>
             ))}
           </div>

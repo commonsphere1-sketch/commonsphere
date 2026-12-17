@@ -95,6 +95,7 @@ import { AgainstAverage } from "@/components/AgainstAverage";
 import { COUNTRY_PEERS, countryAverageRows } from "@/lib/placeAverages";
 import { COUNTRY_LEGAL_STATUS, LEGAL_STATUS_SOURCES, type CountryLegalStatus, type LegalItem } from "../data/countryLegalStatus";
 import { GoogleMap } from "../components/GoogleMap";
+import { Mark } from "../lib/quiet";
 
 // ── Source citation constants ────────────────────────────────────────────
 // ── Extended per-country data ────────────────────────────────────────────────
@@ -265,7 +266,7 @@ function TerritoriesSection({
     <div className="mt-6">
       <div className="flex items-center gap-2 mb-2">
         <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-          🏝️ Territories &amp; Dependencies
+          <Mark>🏝️</Mark> Territories &amp; Dependencies
         </span>
         <div className="flex-1 h-px bg-border/60" />
         <span className="text-[10px] font-mono text-muted-foreground border border-border px-2 py-0.5 rounded-full">
@@ -409,7 +410,7 @@ function GeographySection({ country }: { country: Country }) {
     <div className="mt-6">
       <div className="flex items-center gap-2 mb-2">
         <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-          🌍 Geography &amp; Location
+          <Mark>🌍</Mark> Geography &amp; Location
         </span>
         <div className="flex-1 h-px bg-border/60" />
       </div>
@@ -971,7 +972,7 @@ function CountryModal({
                 <div className="mb-1">
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                      🌍 Identity
+                      <Mark>🌍</Mark> Identity
                     </span>
                     <div className="flex-1 h-px bg-border/60" />
                   </div>
@@ -1022,7 +1023,7 @@ function CountryModal({
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                      👥 Social &amp; Human Development
+                      <Mark>👥</Mark> Social &amp; Human Development
                     </span>
                     <div className="flex-1 h-px bg-border/60" />
                   </div>

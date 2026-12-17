@@ -55,6 +55,7 @@ import { semanticColor } from "../lib/semanticColors";
 import { SourceLink } from "./SourceLink";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
 import { figureText } from "./FigureText";
+import { Mark } from "../lib/quiet";
 
 /** Where a bar ends and where the world's tick sits, each as a percentage of the measure's scale. */
 type Bar = { at: number; world?: number; scale: string };
@@ -439,7 +440,7 @@ export default function CountryQuality({
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">🧭 Quality of life · {country}</span>
+        <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest"><Mark>🧭</Mark> Quality of life · {country}</span>
         <div className="flex-1 h-px bg-border/60" />
       </div>
       <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-2">

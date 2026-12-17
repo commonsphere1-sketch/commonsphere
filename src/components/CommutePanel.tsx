@@ -18,6 +18,7 @@ import { UN_OF_PROFILE } from "../lib/profiledCities";
 import { inSentence } from "./CountryQuality";
 import { ChartNote, ChartTitle, PartsDonut } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
+import { Mark } from "../lib/quiet";
 
 type Source = { label: string; url: string };
 type Tile = { label: string; value: string; sub: string };
@@ -164,7 +165,7 @@ export default function CommutePanel({
   return (
     <section className={className}>
       <div className="flex items-center gap-2 mb-1.5">
-        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">🚆 Getting to work</h3>
+        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest"><Mark>🚆</Mark> Getting to work</h3>
         <div className="flex-1 h-px bg-border/60" />
       </div>
       {held ? (

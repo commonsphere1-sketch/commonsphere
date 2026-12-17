@@ -19,6 +19,7 @@
 import { STATE_PEOPLE, STATE_PEOPLE_SOURCES as SRC, STATE_PEOPLE_YEAR } from "../data/statePeople";
 import { ChartNote, ChartTitle, FigureTile, PartsBar, PartsDonut } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
+import { Mark } from "../lib/quiet";
 
 export type StatePeoplePart = "languages" | "income";
 const FIFTHS = ["Lowest fifth", "Second fifth", "Middle fifth", "Fourth fifth", "Highest fifth"];
@@ -57,7 +58,7 @@ export default function StatePeoplePanel({
     <section className={className}>
       <div className="flex items-center gap-2 mb-1.5">
         <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-          🗣️ {title} · {name}
+          <Mark>🗣️</Mark> {title} · {name}
         </h3>
         <div className="flex-1 h-px bg-border/60" />
       </div>

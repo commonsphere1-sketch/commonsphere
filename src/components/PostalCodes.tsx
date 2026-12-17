@@ -9,6 +9,7 @@
 import { ChartNote } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
 import { POSTAL_PARTIAL, POSTAL_SOURCE, type PostalEntry } from "../lib/placePostal";
+import { Mark } from "../lib/quiet";
 
 const whole = (v: number) => v.toLocaleString("en-US");
 
@@ -47,7 +48,7 @@ export default function PostalCodes({
   return (
     <section className={className}>
       <div className="flex items-center gap-2 mb-1.5">
-        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">📮 {word}s</h3>
+        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest"><Mark>📮</Mark> {word}s</h3>
         <div className="flex-1 h-px bg-border/60" />
       </div>
       <div className="tile-fill gap-3">

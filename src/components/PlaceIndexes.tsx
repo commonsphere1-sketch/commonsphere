@@ -16,6 +16,7 @@ import { SourceLink } from "./SourceLink";
 import { inSentence } from "./CountryQuality";
 import { COUNTRY_INDEXES, INDEX_DEFS, type IndexDef, type IndexFigure } from "../data/countryIndexes";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
+import { Mark } from "../lib/quiet";
 
 /** A group's colour, as the country's panels have theirs. */
 const GROUP_COLOR: Record<string, string> = { Development: "#10b981", Equality: "#ec4899", Governance: "#6366f1", "Economy & data": "#f59e0b" };
@@ -69,7 +70,7 @@ export default function PlaceIndexes({
   return (
     <section className={className}>
       <div className="flex items-center gap-2 mb-1.5">
-        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">📊 Indexes{place ? ` · ${country}` : ""}</h3>
+        <h3 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest"><Mark>📊</Mark> Indexes{place ? ` · ${country}` : ""}</h3>
         <div className="flex-1 h-px bg-border/60" />
       </div>
       <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-2">

@@ -62,6 +62,7 @@ import { TONE, CHIP_TEXT } from "@/lib/chipTone";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
 import { figureText } from "../components/FigureText";
 import { GoogleMap } from "../components/GoogleMap";
+import { quiet } from "../lib/quiet";
 
 /* Water, energy, transport, safety, business and the economy for the city's country. Loaded when a window opens:
    the figures it reads are the Countries page's, and large. */
@@ -305,7 +306,7 @@ function WindowSection({ title, note, children }: { title: string; note?: string
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{title}</span>
+        <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{quiet(title)}</span>
         <div className="flex-1 h-px bg-border/60" />
       </div>
       {note && <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-2">{note}</p>}
