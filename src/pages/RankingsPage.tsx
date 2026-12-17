@@ -2521,7 +2521,7 @@ export function RankingsPage() {
                   <button
                     key={pageNum}
                     aria-current={page === pageNum ? "page" : undefined}
-                    aria-label={`Page ${pageNum}`}
+                    aria-label={`Page ${pageNum + 1}`}
                     onClick={() => setPage(pageNum)}
                     className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
                       page === pageNum
