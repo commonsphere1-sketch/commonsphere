@@ -15486,17 +15486,17 @@ function LeaderDetail({
             {tab === "overview" && (
               <>
                 <div className="modal-tile rounded-lg p-4">
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><BookOpen size={13} weight="fill" /></span> Background
-                  </h4>
+                  </h3>
                   <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                     {leader.background}
                   </p>
                 </div>
                 <div className={`modal-tile rounded-lg p-4${leader.achievements.length ? "" : " hidden"}`}>
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Trophy size={13} weight="fill" /></span> Key Achievements
-                  </h4>
+                  </h3>
                   <ul className="space-y-1.5">
                     {leader.achievements.map((a, i) => (
                       <li
@@ -15514,9 +15514,9 @@ function LeaderDetail({
                   </ul>
                 </div>
                 <div className={`modal-tile rounded-lg p-4${leader.impact ? "" : " hidden"}`}>
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><ChartLineUp size={13} weight="fill" /></span> Impact Assessment
-                  </h4>
+                  </h3>
                   <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                     {leader.impact}
                   </p>
@@ -15529,9 +15529,9 @@ function LeaderDetail({
                   const bg = "";
                   return (
                     <div className={`modal-tile rounded-lg p-4 ${bg}`}>
-                      <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                      <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                         <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Clock size={13} weight="fill" /></span> Next Election / Mandate
-                      </h4>
+                      </h3>
                       <p className={`text-sm font-semibold ${color}`}>
                         {info.electionType}
                       </p>
@@ -15597,9 +15597,9 @@ function LeaderDetail({
                   );
                 })()}
                 <div>
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Flag size={13} weight="fill" /></span> Status
-                  </h4>
+                  </h3>
                   <span
                     className={`text-xs font-medium px-2 py-1 rounded-full ${
                       leader.status === "In Office" ? TONE.green : leader.status === "Incumbent (Disputed)" ? TONE.yellow : TONE.zinc
@@ -15611,9 +15611,9 @@ function LeaderDetail({
 
                 {/* Career and education */}
                 <div className="modal-tile rounded-lg p-4">
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><GraduationCap size={13} weight="fill" /></span> Education
-                  </h4>
+                  </h3>
                   <div className="space-y-3">
                     {leader.education.length === 0 && <p className="text-xs text-muted-foreground">Not published.</p>}
                     {leader.education.map((e, i) => (
@@ -15635,9 +15635,9 @@ function LeaderDetail({
                   </div>
                 </div>
                 <div className="modal-tile rounded-lg p-4">
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Buildings size={13} weight="fill" /></span> Terms in Office
-                  </h4>
+                  </h3>
                   <div className="space-y-2">
                     {leader.termsInOffice.map((t, i) => (
                       <div key={i} className="flex items-center gap-3">
@@ -15662,9 +15662,9 @@ function LeaderDetail({
                   </div>
                 </div>
                 <div className="modal-tile rounded-lg p-4">
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Handshake size={13} weight="fill" /></span> Party & Affiliation
-                  </h4>
+                  </h3>
                   <div className="flex items-center gap-2">
                     {leader.ideology && <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${IDEOLOGY_COLORS[leader.ideology]}`}>{leader.ideology}</span>}
                     <span className="text-sm text-foreground">
@@ -15673,9 +15673,9 @@ function LeaderDetail({
                   </div>
                 </div>
                 <div className="modal-tile rounded-lg p-4">
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Users size={13} weight="fill" /></span> Personal
-                  </h4>
+                  </h3>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-lg border border-border bg-background/40 px-3 py-2.5">
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
@@ -15698,9 +15698,9 @@ function LeaderDetail({
 
                 {/* Significant events */}
               <div className="modal-tile rounded-lg p-4">
-                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                   <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><CalendarBlank size={13} weight="fill" /></span> Timeline of Significant Events
-                </h4>
+                </h3>
                 <div className="relative pl-5">
                   <div className="absolute left-1.5 top-0 bottom-0 w-px bg-border" />
                   <div className="space-y-5">
@@ -15733,9 +15733,9 @@ function LeaderDetail({
             {tab === "views" && (
               <>
                 <div className="modal-tile rounded-lg p-4">
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Strategy size={13} weight="fill" /></span> Political Ideology
-                  </h4>
+                  </h3>
                   <div className="flex items-center gap-2 mb-3">
                     {leader.ideology && <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${IDEOLOGY_COLORS[leader.ideology]}`}>{leader.ideology}</span>}
                     <span className="text-sm text-muted-foreground">
@@ -15747,17 +15747,17 @@ function LeaderDetail({
                   </p>
                 </div>
                 <div className={`modal-tile rounded-lg p-4${leader.impact ? "" : " hidden"}`}>
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><ChartLineUp size={13} weight="fill" /></span> Overall Impact
-                  </h4>
+                  </h3>
                   <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                     {leader.impact}
                   </p>
                 </div>
                 <div className={`modal-tile rounded-lg p-4${leader.achievements.length ? "" : " hidden"}`}>
-                  <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Star size={13} weight="fill" /></span> Achievements
-                  </h4>
+                  </h3>
                   <ul className="space-y-1.5">
                     {leader.achievements.map((a, i) => (
                       <li
@@ -17336,17 +17336,17 @@ export function RichestFamiliesView() {
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                   <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><BookOpen size={13} weight="fill" /></span> About
-                </h4>
+                </h3>
                 <p
                   className="text-[13px] font-sans text-foreground/90 leading-relaxed">{decodeEntities(selectedFamily.description)}</p>
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                   <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Trophy size={13} weight="fill" /></span> Key Assets
-                </h4>
+                </h3>
                 <ul className="space-y-1.5">
                   {selectedFamily.keyAssets.map((a, i) => (
                     <li
@@ -17365,9 +17365,9 @@ export function RichestFamiliesView() {
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                   <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Users size={13} weight="fill" /></span> Key Members
-                </h4>
+                </h3>
                 <ul className="space-y-1">
                   {selectedFamily.members.map((m, i) => (
                     <li
@@ -17382,17 +17382,17 @@ export function RichestFamiliesView() {
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                   <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Flag size={13} weight="fill" /></span> Patriarch / Founder
-                </h4>
+                </h3>
                 <p
                   className="text-sm text-foreground">{decodeEntities(selectedFamily.patriarch)}</p>
               </div>
 
               <div>
-                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                   <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><ClockCounterClockwise size={13} weight="fill" /></span> History
-                </h4>
+                </h3>
                 <Story id={selectedFamily.id} name={selectedFamily.family} mode="history" />
               </div>
             </div>
