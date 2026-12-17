@@ -58,6 +58,20 @@ export function EduSignInPage() {
     if (submitted) doneHead.current?.focus();
   }, [submitted]);
 
+  /** A provider creates an account as the link does, so it asks the same first: the date of birth and the terms. */
+  const withProvider = (p: "google" | "azure") => {
+    const age = birth.check();
+    if (!age.ok) {
+      if (!("under" in age)) ageProblem(age.message);
+      return;
+    }
+    if (!agreed) {
+      fail(TERMS_PROBLEM, "terms");
+      return;
+    }
+    void signInWithProvider(p);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -287,13 +301,13 @@ export function EduSignInPage() {
                 )}
                 {/* Only providers switched on for this deployment. The two
                     buttons that used to sit here did nothing. */}
-                {isConfigured && oauthProviders.some((p) => p === "google" || p === "azure") && (
+                {isConfigured && !birth.blocked && oauthProviders.some((p) => p === "google" || p === "azure") && (
                   <div className="border-t border-slate-700/60 mt-5 pt-5 text-center">
                     <p className="text-slate-400 text-xs mb-3">Or sign in with</p>
                     <div className="flex gap-3">
                       {oauthProviders.includes("google") && (
                         <button
-                          onClick={() => void signInWithProvider("google")}
+                          onClick={() => withProvider("google")}
                           className="flex-1 border border-slate-700 hover:border-slate-500 rounded-lg py-2 text-xs font-semibold text-slate-300 hover:text-white transition-all"
                         >
                           Google
@@ -301,7 +315,7 @@ export function EduSignInPage() {
                       )}
                       {oauthProviders.includes("azure") && (
                         <button
-                          onClick={() => void signInWithProvider("azure")}
+                          onClick={() => withProvider("azure")}
                           className="flex-1 border border-slate-700 hover:border-slate-500 rounded-lg py-2 text-xs font-semibold text-slate-300 hover:text-white transition-all"
                         >
                           Microsoft
