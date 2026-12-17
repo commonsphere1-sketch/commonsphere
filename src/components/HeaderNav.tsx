@@ -284,6 +284,39 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
     if (!extra) more().then((list) => list.length && setExtra(list));
   };
   const wrapperRef = useRef<HTMLDivElement>(null);
+  /** A phone's width: the search's words are shortened to fit the bar, and its list spans the screen. */
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  /** Whether the search box has the keyboard: on a phone it then takes the bar's width, its buttons set aside until done. */
+  const [focused, setFocused] = useState(false);
+  const searching = narrow && (focused || open);
+  /** The height the list may take: down to the foot of what is in view - above a phone's keyboard, where one is up - and
+   * no more than 34rem, scrolling inside itself past that, rather than running on down the page. */
+  const [room, setRoom] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    const vv = window.visualViewport;
+    const fit = () => {
+      const list = document.getElementById("global-search-results");
+      if (!list) return;
+      const bottom = vv ? vv.height + vv.offsetTop : window.innerHeight;
+      setRoom(Math.max(160, Math.min(544, Math.floor(bottom - list.getBoundingClientRect().top - 12))));
+    };
+    fit();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+    };
+  }, [open, narrow]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -333,7 +366,8 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-40 h-16 border-b border-border/40 flex items-center px-5 gap-5 header-bar"
+      // Above the floating buttons (the calendar's, the notes') while its list of results is open, so they do not sit on it.
+      className={`fixed top-0 left-0 right-0 ${open ? "z-[60]" : "z-40"} h-16 border-b border-border/40 flex items-center px-3 gap-2 sm:px-5 sm:gap-5 header-bar`}
       style={{
         boxShadow:
           "0 1px 0 rgba(255, 220, 120, 0.05), inset 0 -1px 0 rgba(255, 255, 255, 0.02), 0 4px 32px rgba(0,0,0,0.5)",
@@ -383,8 +417,8 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
       </Link>
 
       {/* Search */}
-      <div className="flex-1 flex justify-center">
-        <div ref={wrapperRef} data-tour="search" className="relative w-full max-w-xl">
+      <div className="flex-1 min-w-0 flex justify-center">
+        <div ref={wrapperRef} data-tour="search" className="relative w-full min-w-0 max-w-xl">
           <MagnifyingGlass
             size={18}
             weight="bold"
@@ -392,7 +426,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
           />
           <Input
             type="search"
-            placeholder="Search places, people, alliances, pages…"
+            placeholder={narrow ? "Search…" : "Search places, people, alliances, pages…"}
             value={searchValue}
             onChange={(e) =>
               setSearchValue(e.target.value.slice(0, LIMITS.SEARCH_QUERY))
@@ -400,10 +434,12 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
             onFocus={() => {
               // The larger list is asked for as the search is first reached, so that it is in by the time something is typed.
               wantMore();
+              setFocused(true);
               if (results.length > 0) setOpen(true);
             }}
+            onBlur={() => setFocused(false)}
 
-            className="header-search-input pl-10 border text-foreground focus:ring-ring h-9 text-sm rounded-full transition-colors duration-150"
+            className="header-search-input pl-10 pr-8 border text-foreground focus:ring-ring h-9 text-sm rounded-full transition-colors duration-150"
             role="combobox"
             aria-label="Global search"
             aria-expanded={open}
@@ -427,6 +463,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
               }
             }}
             autoComplete="off"
+            spellCheck={false}
           />
           {searchValue && (
             <button
@@ -443,8 +480,10 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
 
           {open && (
             <div
-              className="search-dropdown-glass absolute top-full mt-2 left-0 right-0 rounded-xl shadow-xl z-50 overflow-hidden animate-fade-in
+              // On a phone it hangs under the whole bar, from edge to edge, not under the narrow box alone.
+              className="search-dropdown-glass absolute top-full mt-2 left-0 right-0 max-sm:fixed max-sm:top-[4.25rem] max-sm:left-2 max-sm:right-2 max-sm:mt-0 rounded-xl shadow-xl z-50 overflow-x-hidden overflow-y-auto overscroll-contain animate-fade-in
                 bg-card border border-border"
+              style={{ maxHeight: room }}
               role="listbox"
               id="global-search-results"
               aria-label="Search results"
@@ -457,22 +496,22 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
                   tabIndex={-1}
                   onMouseEnter={() => setAt(i)}
                   onClick={() => handleSelect(r)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 group border-b border-border/40 last:border-b-0 ${i === at ? "bg-secondary/10 dark:bg-white/10" : ""}
+                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 sm:px-4 text-left transition-colors duration-100 group border-b border-border/40 last:border-b-0 ${i === at ? "bg-secondary/10 dark:bg-white/10" : ""}
                     hover:bg-secondary/10
                     dark:border-white/10 dark:hover:bg-white/10`}
                   role="option"
                 >
                   {TYPE_ICON[r.type]}
                   <div className="flex-1 min-w-0">
-                    <span className="text-sm font-sans font-medium text-foreground dark:text-white group-hover:text-secondary transition-colors duration-100 block truncate">
+                    <span className="text-sm leading-tight font-sans font-medium text-foreground dark:text-white group-hover:text-secondary transition-colors duration-100 block truncate">
                       {r.label}
                     </span>
-                    <span className="text-xs font-sans text-muted-foreground dark:text-white/70 block truncate">
+                    <span className="text-xs leading-tight font-sans text-muted-foreground dark:text-white/70 block truncate">
                       {r.sublabel}
                     </span>
                   </div>
                   <span
-                    className="text-xs font-mono shrink-0 px-1.5 py-0.5 rounded
+                    className="text-[10px] sm:text-xs font-mono shrink-0 px-1.5 py-px rounded
                     text-foreground bg-muted border border-border
                     dark:text-white/90 dark:bg-white/15 dark:border-white/20"
                   >
@@ -490,7 +529,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
       </div>
 
       {/* Actions */}
-      <div data-tour="header-actions" className="flex items-center gap-2 ml-auto">
+      <div data-tour="header-actions" className={`flex items-center gap-1 sm:gap-2 ml-auto shrink-0 ${searching ? "max-sm:hidden" : ""}`}>
         <button
           onClick={toggleTheme}
           // Lit when pointed at, as asked - the tint, fine edge and glow of the explorer's rows and tabs (ROW_GLOW), in the
