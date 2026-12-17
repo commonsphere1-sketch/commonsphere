@@ -262,6 +262,13 @@ html.light .bg-card {
 .header-search-input::placeholder {
   color: rgba(255, 255, 255, 0.55) !important;
 }
+/* The box has its own clear button; the browser's, drawn beside it in a search box, is hidden so there is one. */
+.header-search-input::-webkit-search-cancel-button,
+.header-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
 html.light .header-search-input {
   background: rgba(255, 255, 255, 0.5) !important;
   backdrop-filter: blur(14px) saturate(150%) brightness(0.965) !important;
