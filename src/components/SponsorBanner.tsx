@@ -478,7 +478,6 @@ export function SponsorSlot({ sponsors, seconds = 12, className = "" }: { sponso
             <button
               type="button"
               onClick={() => setPaused((v) => !v)}
-              aria-pressed={paused}
               aria-label={paused ? "Let the banners take turns" : "Pause the banners"}
               title={paused ? "Play" : "Pause"}
               className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"

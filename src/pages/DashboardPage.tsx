@@ -16,6 +16,8 @@ import {
   CaretLeft,
   CaretRight,
   NotePencil,
+  Pause,
+  Play,
 } from "@phosphor-icons/react";
 import { useNotes } from "../contexts/NotesContext";
 import { comparisonNote } from "../lib/noteKinds";
@@ -115,6 +117,60 @@ function useMarquee(
 }
 
 /* ─── Country Carousel ──────────────────────────────────────────────────── */
+/**
+ * What holds a moving strip still: the pointer over it, the keyboard on one of its cards (so a card reached by Tab
+ * does not slide away), or its pause button - a strip that moves by itself for more than five seconds has to be
+ * able to be stopped (WCAG 2.2.2).
+ */
+function useHold(pausedRef: React.MutableRefObject<boolean>) {
+  const why = useRef({ hover: false, focus: false, stop: false });
+  const [stopped, setStopped] = useState(false);
+  const set = (k: "hover" | "focus" | "stop", v: boolean) => {
+    why.current[k] = v;
+    pausedRef.current = why.current.hover || why.current.focus || why.current.stop;
+  };
+  const toggle = () => {
+    set("stop", !why.current.stop);
+    setStopped(why.current.stop);
+  };
+  // Only a card holds it: the strip's own buttons (its arrows, its pause) do not, or a press on Play would leave it still.
+  const control = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.("[data-strip-control]");
+  const focusOn = {
+    onFocusCapture: (e: React.FocusEvent<HTMLElement>) => set("focus", !control(e.target)),
+    onBlurCapture: (e: React.FocusEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) set("focus", false);
+    },
+  };
+  // For readers who ask for less motion the strip does not move at all, so there is nothing to pause.
+  const still = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  return { stopped, set, toggle, focusOn, still };
+}
+
+/** The strip's pause button, in the same round glass as its arrows. */
+function StripPause({ stopped, onToggle, what, isLight, gridLine, headText }: { stopped: boolean; onToggle: () => void; what: string; isLight: boolean; gridLine: string; headText: string }) {
+  return (
+    <button
+      type="button"
+      data-strip-control
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      aria-label={stopped ? `Play the ${what}` : `Pause the ${what}`}
+      title={stopped ? "Play" : "Pause"}
+      className="absolute bottom-1 right-1 z-20 w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition-opacity hover:opacity-80"
+      style={{
+        background: isLight ? "rgba(255,255,255,0.92)" : "rgba(20,20,26,0.88)",
+        border: `1px solid ${gridLine}`,
+        color: headText,
+        boxShadow: "0 2px 10px rgba(0,0,0,0.25)",
+      }}
+    >
+      {stopped ? <Play size={10} weight="fill" /> : <Pause size={10} weight="fill" />}
+    </button>
+  );
+}
+
 function CountryCarousel({
   isLight,
   cardBg,
@@ -152,6 +208,7 @@ function CountryCarousel({
   /** Whether the last press was a drag, so that letting go does not open the card under the pointer. */
   const dragged = useRef(false);
   useMarquee(trackRef, pausedRef, 54, pushRef);
+  const hold = useHold(pausedRef);
 
   // Measure actual rendered card width
   useEffect(() => {
@@ -204,13 +261,12 @@ function CountryCarousel({
         {/* Fixed viewport: clips to exactly 5 cards wide */}
         <div
           className="relative overflow-hidden"
-          onMouseEnter={() => {
-            pausedRef.current = true;
-          }}
+          onMouseEnter={() => hold.set("hover", true)}
           onMouseLeave={() => {
-            pausedRef.current = false;
+            hold.set("hover", false);
             drag.current = null;
           }}
+          {...hold.focusOn}
           // A sideways scroll moves it; an up-and-down one is left to the page.
           onWheel={(e) => {
             if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) pushRef.current.now += e.deltaX;
@@ -252,6 +308,7 @@ function CountryCarousel({
             <button
               key={side}
               type="button"
+              data-strip-control
               aria-label={label}
               title={label}
               onClick={(e) => {
@@ -269,6 +326,7 @@ function CountryCarousel({
               {side === "left" ? <CaretLeft size={14} weight="bold" /> : <CaretRight size={14} weight="bold" />}
             </button>
           ))}
+          {!hold.still && <StripPause stopped={hold.stopped} onToggle={hold.toggle} what="countries" isLight={isLight} gridLine={gridLine} headText={headText} />}
           {/* Left fade mask */}
           <div
             className="absolute inset-y-0 left-0 pointer-events-none z-10"
@@ -299,6 +357,8 @@ function CountryCarousel({
                 <div
                   key={`${country.id}-${idx}`}
                   data-carousel-card
+                  // The second run of cards is only there to loop the strip: read once, not twice.
+                  aria-hidden={idx >= sorted.length || undefined}
                   onClick={() =>
                     onNav(`/dashboard/countries?open=${country.id}`)
                   }
@@ -447,6 +507,7 @@ function StatesCarousel({
   const GAP = 12;
   const VISIBLE = 5;
   useMarquee(trackRef, pausedRef, 42);
+  const hold = useHold(pausedRef);
 
   useEffect(() => {
     const measure = () => {
@@ -534,13 +595,11 @@ function StatesCarousel({
             width: viewportWidth !== null ? viewportWidth : "100%",
             maxWidth: "100%",
           }}
-          onMouseEnter={() => {
-            pausedRef.current = true;
-          }}
-          onMouseLeave={() => {
-            pausedRef.current = false;
-          }}
+          onMouseEnter={() => hold.set("hover", true)}
+          onMouseLeave={() => hold.set("hover", false)}
+          {...hold.focusOn}
         >
+          {!hold.still && <StripPause stopped={hold.stopped} onToggle={hold.toggle} what="states" isLight={isLight} gridLine={gridLine} headText={headText} />}
           {/* Left fade */}
           <div
             className="absolute inset-y-0 left-0 pointer-events-none z-10"
@@ -570,6 +629,8 @@ function StatesCarousel({
                 <div
                   key={`${state.id}-${idx}`}
                   data-state-card
+                  // The second run of cards is only there to loop the strip: read once, not twice.
+                  aria-hidden={idx >= sorted.length || undefined}
                   onClick={() => onNav(`/dashboard/states?open=${state.id}`)}
                   className="rounded-xl overflow-hidden cursor-pointer transition-opacity duration-200 hover:opacity-90 shrink-0"
                   style={{

@@ -474,7 +474,7 @@ export function Ticker({
             <button
               type="button"
               onClick={() => setPaused((v) => !v)}
-              aria-pressed={paused}
+              // Its name says what it will do; it is not also marked pressed, which would read "Play the banner, pressed".
               aria-label={paused ? "Play the banner" : "Pause the banner"}
               title={paused ? "Play" : "Pause"}
               className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
