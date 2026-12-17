@@ -78,41 +78,46 @@ function seriesName(p: Props, fallback: string): string {
   return fallback;
 }
 
-/** One table of a chart's figures. */
+/**
+ * One table of a chart's figures. It is hidden inside a box of its own: a table is as wide as its figures whatever width
+ * it is given, so hidden by itself it stretched the page past a phone's screen; the box, one pixel and clipped, holds it.
+ */
 function FigureTable({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          {head.map((h, i) =>
-            // A column with no heading of its own (the names down the side) leaves its corner empty: a td, as an empty th is not allowed.
-            h ? (
-              <th key={i} scope="col">
-                {h}
-              </th>
-            ) : (
-              <td key={i} />
-            ),
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr key={i}>
-            {r.map((c, j) =>
-              j === 0 && head.length > 1 ? (
-                <th key={j} scope="row">
-                  {c}
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            {head.map((h, i) =>
+              // A column with no heading of its own (the names down the side) leaves its corner empty: a td, as an empty th is not allowed.
+              h ? (
+                <th key={i} scope="col">
+                  {h}
                 </th>
               ) : (
-                <td key={j}>{c}</td>
+                <td key={i} />
               ),
             )}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              {r.map((c, j) =>
+                j === 0 && head.length > 1 ? (
+                  <th key={j} scope="row">
+                    {c}
+                  </th>
+                ) : (
+                  <td key={j}>{c}</td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
