@@ -17,7 +17,8 @@
  * - while it is open, everything outside it is made inert: a screen reader reading on, or jumping by heading, stays in
  *   the window rather than wandering into the page behind it (aria-modal alone is not honoured by every screen reader
  *   in every browser), and nothing behind it can be clicked or focused. A message the site announces (an aria-live
- *   region at the top of the page) is left alone, so it is still read.
+ *   region at the top of the page) is left alone, so it is still read; so are the tools that float over every page
+ *   (`data-floating`: the notes, drawn above a window, and the calendar), which keep their own keys (panelFocus.ts).
  *
  * Imported once, before the app is drawn (index.tsx).
  */
@@ -51,7 +52,7 @@ function hideAround(panel: HTMLElement): Element[] {
   while (el && el !== document.body && el.parentElement) {
     for (const sib of Array.from(el.parentElement.children)) {
       if (sib === el || sib.hasAttribute("inert")) continue;
-      if (sib.matches("script, style, link, [aria-live], [role='alert'], [role='status']")) continue;
+      if (sib.matches("script, style, link, [aria-live], [role='alert'], [role='status'], [data-floating]")) continue;
       sib.setAttribute("inert", "");
       hid.push(sib);
     }
@@ -116,6 +117,8 @@ function top(): HTMLElement | null {
 function onKey(e: KeyboardEvent) {
   const panel = top();
   if (!panel) return;
+  // In a floating tool (the notes, the calendar) the keys are its own: Tab moves through it, Escape closes it.
+  if (document.activeElement?.closest("[data-floating]")) return;
   if (e.key === "Tab") {
     const list = focusables(panel);
     if (!list.length) {

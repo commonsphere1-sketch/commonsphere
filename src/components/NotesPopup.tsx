@@ -14,6 +14,7 @@ import { usStatesData } from "../data/statesData";
 import { followedNow } from "../lib/followedCities";
 import { NOTE_KINDS, followedKind, sectionOf, type NoteKind } from "../lib/noteKinds";
 import { useFloatingButton } from "../lib/floatingButtons";
+import { usePanelFocus } from "../lib/panelFocus";
 import { StyledSelect } from "./StyledSelect";
 import {
   NotePencil,
@@ -34,6 +35,8 @@ import {
 
 export function NotesPopup() {
   const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  usePanelFocus(open, panelRef, "[data-tour='notes']");
   const [buttonShown] = useFloatingButton("notes");
   const [minimized, setMinimized] = useState(false);
   const [title, setTitle] = useState("");
@@ -322,12 +325,30 @@ export function NotesPopup() {
     };
   }, []);
 
+  // Closed by its X or by Escape inside it: a note being edited is let go of; a new one's words are kept for next time.
+  const close = () => {
+    setOpen(false);
+    setMinimized(false);
+    if (editing) {
+      setEditing(null);
+      setTitle("");
+      setContent("");
+      setLinks([]);
+      setLinkInput("");
+      setEntityName("");
+      setEntityType("");
+      setImages([]);
+      setInputError("");
+    }
+  };
+
   // The button, unless the reader has taken it off in Settings, as asked - there alone, not on the button itself. Off, the
   // popup still opens where a note is asked for - a place's window, a comparison, My Notes.
   if (!open) {
     return buttonShown ? (
       <button
         data-tour="notes"
+        data-floating
         onClick={() => setOpen(true)}
         className="notes-fab fixed bottom-4 right-4 z-50 w-9 h-9 rounded-full flex items-center justify-center hover:scale-105"
         aria-label="Open notes"
@@ -339,7 +360,20 @@ export function NotesPopup() {
 
   return (
     <div
-      className="fixed bottom-6 right-6 z-50 rounded-xl shadow-2xl flex flex-col overflow-hidden modal-glass border"
+      ref={panelRef}
+      data-floating
+      data-notes-panel
+      role="dialog"
+      aria-labelledby="notes-panel-title"
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        // Escape closes the notes, not a window open behind them; a list open inside them closes first.
+        if (e.key === "Escape" && !e.defaultPrevented) {
+          e.preventDefault();
+          close();
+        }
+      }}
+      className="fixed bottom-6 right-6 z-50 rounded-xl shadow-2xl flex flex-col overflow-hidden modal-glass border focus:outline-none"
       style={{
         width: "17rem",
         maxHeight: minimized ? "48px" : "560px",
@@ -350,7 +384,7 @@ export function NotesPopup() {
       <div className="flex items-center justify-between px-4 py-3 modal-tile border-b border-border/40 shrink-0">
         <div className="flex items-center gap-2">
           <NotePencil size={18} weight="fill" className="text-secondary" />
-          <span className="text-sm font-semibold font-sans text-foreground">
+          <span id="notes-panel-title" className="text-sm font-semibold font-sans text-foreground">
             {editing ? "Edit note" : "Quick Note"}
           </span>
         </div>
@@ -367,21 +401,7 @@ export function NotesPopup() {
             )}
           </button>
           <button
-            onClick={() => {
-              setOpen(false);
-              setMinimized(false);
-              if (editing) {
-                setEditing(null);
-                setTitle("");
-                setContent("");
-                setLinks([]);
-                setLinkInput("");
-                setEntityName("");
-                setEntityType("");
-                setImages([]);
-                setInputError("");
-              }
-            }}
+            onClick={close}
             className="p-1 rounded text-muted-foreground hover:text-destructive transition-colors duration-150"
             aria-label="Close notes popup"
           >

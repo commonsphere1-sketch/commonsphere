@@ -24,6 +24,7 @@ import { useTokens } from "./DataExplorer";
 import { QuarterTracker } from "./QuarterTracker";
 import { SourceLink } from "./SourceLink";
 import { useFloatingButton } from "../lib/floatingButtons";
+import { usePanelFocus } from "../lib/panelFocus";
 
 const KIND_COLOR: Record<EntryKind, string> = { Political: "#6366f1", Economic: "#f59e0b", Social: "#10b981", Election: "#ef4444", Council: "#0ea5e9", Quarter: "#64748b" };
 
@@ -276,9 +277,15 @@ export function CalendarPopup() {
   }, [open]);
   /* The window has no full-screen button: it was taken off, as asked. */
   const wide = false;
+  usePanelFocus(open, windowRef, "[data-tour='calendar']");
+  // Escape closes it from anywhere on the page while no window is open; from inside it, see its onKeyDown below.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (windowRef.current?.contains(document.activeElement) || document.querySelector("[aria-modal='true']")) return;
+      setOpen(false);
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
@@ -294,9 +301,18 @@ export function CalendarPopup() {
   return (
     <div
       ref={windowRef}
+      data-floating
       role="dialog"
       aria-label="Calendar and quarter tracker"
-      className={`fixed z-50 rounded-2xl shadow-2xl modal-glass border overflow-y-auto transition-all duration-300 ${wide ? "inset-4 top-20" : "top-20 right-4 w-[min(44rem,calc(100vw-2rem))] max-h-[calc(100vh-6rem)]"}`}
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        // Escape inside it closes it, and not a window open behind it; a list open inside it closes first.
+        if (e.key === "Escape" && !e.defaultPrevented) {
+          e.preventDefault();
+          setOpen(false);
+        }
+      }}
+      className={`focus:outline-none fixed z-50 rounded-2xl shadow-2xl modal-glass border overflow-y-auto transition-all duration-300 ${wide ? "inset-4 top-20" : "top-20 right-4 w-[min(44rem,calc(100vw-2rem))] max-h-[calc(100vh-6rem)]"}`}
     >
       <div className="p-6">
         <div className="window-title">
