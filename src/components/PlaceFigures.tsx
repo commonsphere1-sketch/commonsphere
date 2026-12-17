@@ -11,9 +11,8 @@
  *                                 the years, capital, area, legislature,
  *                                 neighbours); and for a US state the Census
  *                                 Bureau's, the BEA's, the BLS's and the
- *                                 EIA's figures the site holds for it. The
- *                                 Tax Foundation's rates are left out: they
- *                                 are for non-commercial use only.
+ *                                 EIA's figures the site holds for it. Its
+ *                                 tax rates are on the state's own page.
  *   a US county                   the Census Bureau's population estimates,
  *                                 2020 to 2025, with the year's births,
  *                                 deaths and migration, and its Gazetteer

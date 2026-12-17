@@ -14,7 +14,8 @@
  *              US EIA and UNDP measures from the country data.
  *   US states  state government spending by function (Census Bureau, Annual
  *              Survey of State Government Finances); and Census, BEA, BLS,
- *              BJS, EIA, Department of Labor and Tax Foundation figures.
+ *              BJS, EIA and Department of Labor figures, and tax rates from
+ *              each state's own revenue department or laws.
  *
  * A figure is the place's whole spending or measure for the area, not that
  * of the programme a card names; the page says so. Where no source has a
@@ -26,7 +27,7 @@ import { BUDGET_SOURCE, COUNTRY_BUDGET, type BudgetDivision } from "./countryBud
 import { COUNTRY_PANELS, panelSource, type PanelField } from "./countryPanels";
 import { MILITARY_MEASURED, MILITARY_SOURCES, type MilitaryFigure } from "./militarySpending";
 import { COUNTRY_ENERGY, ENERGY_SOURCE } from "./countryEnergy";
-import { STATE_INDICATORS, STATE_SOURCES } from "./stateIndicators";
+import { STATE_INDICATORS, STATE_SOURCES, STATE_TAX_SOURCES } from "./stateIndicators";
 import { STATE_FINANCE, STATE_FINANCE_SOURCE, STATE_FINANCE_YEAR, type StateFinanceKey } from "./stateFinance";
 import { STATE_ENERGY, STATE_ENERGY_SOURCE, STATE_ENERGY_YEAR } from "./stateEnergy";
 import { has } from "../lib/na";
@@ -315,8 +316,8 @@ export function statePolicyFigures(id: string, area: PolicyArea): PolicyFigures 
       { label: "GDP", value: usdFromBillions(s.gdp), when: years.gdp ?? "", source: STATE_SOURCES.bea },
       { label: "Unemployment", value: `${s.unemploymentRate}%`, when: years.unemploymentRate ?? "", source: STATE_SOURCES.bls },
       { label: "Median household income", value: `$${Math.round(s.medianIncome).toLocaleString("en-US")}`, when: years.medianIncome ?? "", source: STATE_SOURCES.acs },
-      { label: "Top income tax rate", value: s.stateTaxRate > 0 ? `${s.stateTaxRate}%` : "None", when: years.stateTaxRate ?? "", source: STATE_SOURCES.taxIncome },
-      { label: "Sales tax, with local", value: `${s.salesTaxRate}%`, when: years.salesTaxRate ?? "", source: STATE_SOURCES.taxSales },
+      { label: "Top income tax rate", value: s.stateTaxRate > 0 ? `${s.stateTaxRate}%` : "None", when: years.stateTaxRate ?? "", note: ind.stateTaxRate.note, source: STATE_TAX_SOURCES[id].income },
+      { label: "State sales tax", value: s.salesTaxRate > 0 ? `${s.salesTaxRate}%` : "None", when: years.salesTaxRate ?? "", note: ind.salesTaxRate.note ?? "local taxes not included", source: STATE_TAX_SOURCES[id].sales },
     );
   } else if (area === "Defense") {
     figures.push({ label: "People in state prisons", value: `${s.incarcerationRate} per 100,000 residents`, when: years.incarcerationRate ?? "", source: STATE_SOURCES.bjs });

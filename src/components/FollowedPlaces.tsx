@@ -72,7 +72,7 @@ function stateFigures(s: USState): [string, string][] {
   if (has(s.medianIncome)) out.push(["Median income", `$${Math.round(s.medianIncome).toLocaleString()}`]);
   if (has(s.medianAge)) out.push(["Median age", `${s.medianAge} yrs`]);
   if (has(s.minimumWage)) out.push(["Min. wage", s.minimumWage <= 7.25 ? "$7.25" : `$${s.minimumWage.toFixed(2)}`]);
-  if (has(s.salesTaxRate)) out.push(["Sales tax", pct(s.salesTaxRate)]);
+  if (has(s.salesTaxRate)) out.push(["State sales tax", pct(s.salesTaxRate)]);
   return out.slice(0, 6);
 }
 

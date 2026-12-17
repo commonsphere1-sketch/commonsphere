@@ -133,7 +133,7 @@ function statRow(e: EntityItem): Record<string, string> {
     "Median household income": money0(s.medianIncome),
     "Income per person": money0(s.averageIncome),
     "Top state income tax": `${s.stateTaxRate.toFixed(1)}%`,
-    "Sales tax, with local": `${s.salesTaxRate.toFixed(2)}%`,
+    "State sales tax": `${s.salesTaxRate.toFixed(2)}%`,
     // 0 means the state sets none of its own and follows the federal floor,
     // which is an answer rather than a gap.
     "Minimum wage": s.minimumWage === 0 ? "federal $7.25" : `$${s.minimumWage.toFixed(2)}/hr`,

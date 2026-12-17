@@ -43,7 +43,7 @@ function ElectedLine({ call, holder, when }: { call: Call; holder: string; when:
 }
 import { civicDay, daysUntil, electionDay, upcomingCivicDates } from "../lib/usCivicDates";
 import { usStatesData, type USState } from "../data/statesData";
-import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
+import { STATE_INDICATORS, STATE_SOURCES, STATE_TAX_SOURCES } from "../data/stateIndicators";
 import { STATE_UNIVERSITIES, STATE_UNIVERSITIES_SOURCE } from "../data/stateUniversities";
 import { STATE_SCHOOLS, STATE_SCHOOLS_SOURCES } from "../data/stateSchools";
 import { UniversityList } from "../components/UniversityList";
@@ -204,11 +204,16 @@ function TaxCard({
   salesTax,
   minimumWage,
   averageIncome,
+  incomeSub,
+  salesSub,
 }: {
   incomeTax: number | null | undefined;
   salesTax: number | null | undefined;
   minimumWage: number | null | undefined;
   averageIncome: number | null | undefined;
+  /** What the rate is and its year, or the source's note on it. */
+  incomeSub: string;
+  salesSub: string;
 }) {
   const fmtPct = (v: number | null | undefined) =>
     v == null ? "N/A" : v === 0 ? "None" : `${v}%`;
@@ -219,8 +224,8 @@ function TaxCard({
   return (
     <div className="modal-tile rounded-lg p-4 flex flex-col gap-2 col-span-2 sm:col-span-4">
       <p className="text-xs text-muted-foreground font-sans">Tax &amp; Wages</p>
-      <div className="flex items-stretch gap-3">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-stretch gap-3">
+        <div className="flex-1 min-w-[7.5rem]">
           <p className="text-[10px] text-muted-foreground font-sans uppercase tracking-wider mb-0.5">
             Income Tax
           </p>
@@ -228,23 +233,23 @@ function TaxCard({
             {figureText(fmtPct(incomeTax))}
           </p>
           <p className="text-[10px] text-muted-foreground font-sans">
-            top marginal rate
+            {incomeSub}
           </p>
         </div>
-        <div className="w-px bg-border shrink-0" />
-        <div className="flex-1">
+        <div className="hidden sm:block w-px bg-border shrink-0" />
+        <div className="flex-1 min-w-[7.5rem]">
           <p className="text-[10px] text-muted-foreground font-sans uppercase tracking-wider mb-0.5">
-            Sales Tax
+            State Sales Tax
           </p>
           <p className="text-xl font-bold font-mono text-foreground">
             {figureText(fmtPct(salesTax))}
           </p>
           <p className="text-[10px] text-muted-foreground font-sans">
-            state + local avg
+            {salesSub}
           </p>
         </div>
-        <div className="w-px bg-border shrink-0" />
-        <div className="flex-1">
+        <div className="hidden sm:block w-px bg-border shrink-0" />
+        <div className="flex-1 min-w-[7.5rem]">
           <p className="text-[10px] text-muted-foreground font-sans uppercase tracking-wider mb-0.5">
             Min Wage
           </p>
@@ -255,8 +260,8 @@ function TaxCard({
             per hour
           </p>
         </div>
-        <div className="w-px bg-border shrink-0" />
-        <div className="flex-1">
+        <div className="hidden sm:block w-px bg-border shrink-0" />
+        <div className="flex-1 min-w-[7.5rem]">
           <p className="text-[10px] text-muted-foreground font-sans uppercase tracking-wider mb-0.5">
             Avg Income
           </p>
@@ -6409,10 +6414,12 @@ function StateModal({
                       salesTax={state.salesTaxRate}
                       minimumWage={state.minimumWage}
                       averageIncome={state.averageIncome}
+                      incomeSub={[STATE_INDICATORS[state.id]?.stateTaxRate.note ?? "top marginal rate", state.figureYears?.stateTaxRate].filter(Boolean).join(" · ")}
+                      salesSub={[STATE_INDICATORS[state.id]?.salesTaxRate.note ?? "local taxes not included", state.figureYears?.salesTaxRate].filter(Boolean).join(" · ")}
                     />
                   </div>
                   <SourceLink
-                    sources={[...SRC_BEA, ...SRC_BLS, STATE_SOURCES.taxIncome, STATE_SOURCES.taxSales, STATE_SOURCES.dol]}
+                    sources={[...SRC_BEA, ...SRC_BLS, ...(STATE_TAX_SOURCES[state.id] ? [STATE_TAX_SOURCES[state.id].income, STATE_TAX_SOURCES[state.id].sales] : []), STATE_SOURCES.dol]}
                     className="mb-4"
                   />
 
@@ -7461,7 +7468,7 @@ export function StatesPage() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground font-sans">
-                    Sales Tax
+                    State Sales Tax
                   </p>
                   <p className="text-sm font-bold font-mono text-foreground">
                     {figureText(state.salesTaxRate != null

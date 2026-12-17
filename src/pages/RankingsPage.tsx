@@ -902,7 +902,7 @@ const COMPARE_SHORT: Record<string, string> = {
   medianRent: "Rent", homeOwnershipPct: "Ownership", rentBurdenPct: "Rent burden", meanCommuteMin: "Commute",
   workFromHomePct: "WFH", transitPct: "Transit", walkBikePct: "Walk/bike", vehiclePct: "Vehicle",
   vacancyPct: "Vacancy", highSchoolPct: "High sch.", medianDailyIncome: "Median/day", minimumWageMonthlyUSD: "Min. wage/mo",
-  stateTaxRate: "Income tax", salesTaxRate: "Sales tax", minimumWage: "Min. wage/hr", bachelorsPct: "Bachelor's",
+  stateTaxRate: "Income tax", salesTaxRate: "State sales tax", minimumWage: "Min. wage/hr", bachelorsPct: "Bachelor's",
   energyOutputTWh: "Energy", energySelfSufficiency: "Energy self.",
 };
 
@@ -1465,7 +1465,7 @@ const COMPARE_EXTRAS: CompareRow[] = [
   },
   {
     id: "salesTaxRate",
-    label: "Sales tax, with local",
+    label: "State sales tax",
     higherIsBetter: false,
     format: (v) => `${v.toFixed(2)}%`,
     neutral: true,

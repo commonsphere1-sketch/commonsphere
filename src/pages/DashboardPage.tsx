@@ -840,7 +840,7 @@ const STATE_COMPARE_METRICS = [
     color: "#ef4444",
   },
   {
-    label: "Sales Tax",
+    label: "State Sales Tax",
     unit: "%",
     get: (s: (typeof usStatesData)[0]) => `${s.salesTaxRate.toFixed(2)}%`,
     raw: (s: (typeof usStatesData)[0]) => s.salesTaxRate,

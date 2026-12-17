@@ -30,8 +30,8 @@
  *   FEC, Official 2024 Presidential General Election Results
  *   EIA, annual generation by state  electricity generation mix
  *   Department of Labor, state minimum wage table
- *   Tax Foundation, 2026 state income tax rates; sales tax rates as of
- *     January 1, 2026 (state plus population-weighted average local)
+ *   state-tax-rates.cjs  each state's top income tax rate and its state
+ *     sales tax rate, from the state's own revenue department or laws
  *   unitedstates/congress-legislators  current senators and representatives
  *   Census Bureau, 2020 apportionment  House seats per state
  *   Wikidata  current governors, checked for exactly one per state
@@ -47,6 +47,7 @@ const os = require("os");
 const path = require("path");
 const { execSync } = require("child_process");
 const { readXlsx, unzip } = require("./xlsx-lite.cjs");
+const TAX = require("./state-tax-rates.cjs");
 
 const OUT = path.join(__dirname, "src/data/stateIndicators.ts");
 const UA = "commonsphere-data-build/1.0 (+https://github.com/commonsphere1-sketch/commonsphere)";
@@ -64,8 +65,6 @@ const U = {
   fec: "https://www.fec.gov/documents/5645/2024presgeresults.xlsx",
   eia: "https://www.eia.gov/electricity/data/state/annual_generation_state.xlsx",
   dol: "https://www.dol.gov/agencies/whd/minimum-wage/state",
-  tfIncome: "https://taxfoundation.org/wp-content/uploads/2026/02/2026-State-Individual-Income-Tax-Rates-Brackets.xlsx",
-  tfSales: "https://taxfoundation.org/wp-content/uploads/2026/01/2026-Sales-Tax-Data.xlsx",
   congress: "https://unitedstates.github.io/congress-legislators/legislators-current.json",
   apportion: "https://www2.census.gov/programs-surveys/decennial/2020/data/apportionment/apportionment-2020-table01.xlsx",
   wikidata: "https://query.wikidata.org/sparql",
@@ -409,52 +408,15 @@ const r1 = (v) => Math.round(v * 10) / 10;
     need("minimumWage");
   }
 
-  // ── Tax Foundation ───────────────────────────────────────────────────────
-  {
-    const AP = {
-      "Ala.": "AL", Alaska: "AK", "Ariz.": "AZ", "Ark.": "AR", "Calif.": "CA", "Colo.": "CO", "Conn.": "CT", "Del.": "DE",
-      "Fla.": "FL", "Ga.": "GA", Hawaii: "HI", Idaho: "ID", "Ill.": "IL", "Ind.": "IN", Iowa: "IA", "Kans.": "KS",
-      "Ky.": "KY", "La.": "LA", Maine: "ME", "Md.": "MD", "Mass.": "MA", "Mich.": "MI", "Minn.": "MN", "Miss.": "MS",
-      "Mo.": "MO", "Mont.": "MT", "Nebr.": "NE", "Nev.": "NV", "N.H.": "NH", "N.J.": "NJ", "N.M.": "NM", "N.Y.": "NY",
-      "N.C.": "NC", "N.D.": "ND", Ohio: "OH", "Okla.": "OK", "Ore.": "OR", "Pa.": "PA", "R.I.": "RI", "S.C.": "SC",
-      "S.D.": "SD", "Tenn.": "TN", "Tex.": "TX", Utah: "UT", "Vt.": "VT", "Va.": "VA", "Wash.": "WA", "W.Va.": "WV",
-      "Wis.": "WI", "Wyo.": "WY", "D.C.": "DC",
-    };
-    const { rows } = readXlsx(await get(U.tfIncome, "tf-income.xlsx"));
-    let cur = null;
-    const top = {};
-    const capGainsOnly = new Set();
-    for (const r of rows.slice(2)) {
-      const label = (r[0] || "").replace(/\s*\(.*$/, "").trim();
-      if (label && AP[label]) cur = AP[label];
-      else if (label && !label.startsWith("(") && label.length < 12 && /^[A-Z]/.test(label) && !/^(State|Note|Source)/.test(label)) cur = null;
-      if (!cur) continue;
-      // Washington taxes capital gains only; its 7% and 9% are not a tax on
-      // wages or salaries and must not be read as a top income tax rate.
-      if (/capital gains income only/i.test(r[1] || "")) capGainsOnly.add(cur);
-      if (capGainsOnly.has(cur)) continue;
-      const v = Number(r[1]);
-      if (r[1] && /none/i.test(r[1])) top[cur] = top[cur] ?? 0;
-      else if (Number.isFinite(v) && r[1] !== "" && r[1] !== " ") top[cur] = Math.max(top[cur] ?? 0, v);
-    }
-    for (const ab of capGainsOnly) top[ab] = 0;
-    for (const s of states) {
-      if (!(s.abbreviation in top)) throw new Error(`Tax Foundation income: no rate for ${s.name}`);
-      if (capGainsOnly.has(s.abbreviation)) {
-        set(s, "stateTaxRate", { v: 0, y: "2026", note: "No tax on wage income; capital gains only" });
-        continue;
-      }
-      set(s, "stateTaxRate", { v: Math.round(top[s.abbreviation] * 10000) / 100, y: "2026" });
-    }
-    const sales = readXlsx(await get(U.tfSales, "tf-sales.xlsx")).rows;
-    const asOf = (sales[0][0].match(/as of (.*)$/) || [])[1] || "January 1, 2026";
-    const sh = sales.findIndex((r) => r[0] === "State");
-    const iC = sales[sh].indexOf("Combined Tax Rate");
-    for (const r of sales.slice(sh + 1)) {
-      const s = byName.get((r[0] || "").replace(/\s*\(.*$/, "").trim());
-      if (s) set(s, "salesTaxRate", { v: Math.round(+r[iC] * 10000) / 100, y: asOf });
-    }
-    need("salesTaxRate");
+  // ── Tax rates: each state's own department or laws ─────────────────────
+  // Checked one by one and kept in state-tax-rates.cjs with the passage that
+  // gives each rate; run "node state-tax-rates.cjs --check" before a rebuild.
+  for (const s of states) {
+    const inc = TAX.income[s.abbreviation];
+    const sal = TAX.sales[s.abbreviation];
+    if (!inc || !sal) throw new Error(`state-tax-rates.cjs: no rates for ${s.name}`);
+    set(s, "stateTaxRate", TAX.figure(inc));
+    set(s, "salesTaxRate", TAX.figure(sal));
   }
 
   // ── Congress ─────────────────────────────────────────────────────────────
@@ -538,14 +500,13 @@ export const STATE_SOURCES = {
   fec: { label: "FEC — Official 2024 Presidential General Election Results", url: "https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/" },
   eia: { label: "US EIA — electricity generation by state", url: "https://www.eia.gov/electricity/data/state/" },
   dol: { label: "US Department of Labor — state minimum wage laws", url: "${U.dol}" },
-  taxIncome: { label: "Tax Foundation — 2026 state income tax rates", url: "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/" },
-  taxSales: { label: "Tax Foundation — 2026 sales tax rates", url: "https://taxfoundation.org/data/all/state/sales-tax-rates/" },
   congress: { label: "congress-legislators (current members)", url: "https://github.com/unitedstates/congress-legislators" },
   apportionment: { label: "US Census Bureau — 2020 apportionment", url: "https://www.census.gov/data/tables/2020/dec/2020-apportionment-data.html" },
   governors: { label: "Wikidata — current governors", url: "https://www.wikidata.org/" },
   retrieved: "${today}",
 };
 
+${TAX.sourcesTs(states)}
 type Fig = { v: number; y: string; prelim?: boolean; note?: string };
 
 export interface StateIndicators {

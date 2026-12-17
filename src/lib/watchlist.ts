@@ -73,7 +73,9 @@ const STATE_FIELDS: Field<USState>[] = [
     show: shown((n) => (n === 0 ? "$7.25 (federal)" : `$${n.toFixed(2)}`)),
   },
   { key: "stateTaxRate", label: "Top income tax rate", topic: "policy", get: (s) => num(s.stateTaxRate), show: pct },
-  { key: "salesTaxRate", label: "Sales tax (state + average local)", topic: "policy", get: (s) => num(s.salesTaxRate), show: pct },
+  // A new key: until December 2026 this figure included an average of local
+  // rates, so an older snapshot of it is a different measure, not a change.
+  { key: "stateSalesTaxRate", label: "State sales tax", topic: "policy", get: (s) => num(s.salesTaxRate), show: pct },
 ];
 
 /** The place's current record, or null if the site no longer lists it. */

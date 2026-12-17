@@ -9,8 +9,8 @@
  * here beyond its headline; what surrounds it is the place's own record, as
  * the site already builds it from each source - Freedom House, the World
  * Bank, the IMF's spending by function, SIPRI, the US EIA, the bodies' own
- * member lists, and for US states the Census Bureau, BEA, BLS, the FEC, the
- * Tax Foundation, the Department of Labor and Wikidata. Every figure has its
+ * member lists, and for US states the Census Bureau, BEA, BLS, the FEC, each
+ * state's own revenue department, the Department of Labor and Wikidata. Every figure has its
  * year, and a place a source does not cover has no figure for it rather than
  * an estimate. Government type and head of government are left out: the
  * site's country data has them written by hand, with no source.
@@ -38,7 +38,7 @@ import { COUNTRY_ENERGY, ENERGY_SOURCE } from "../data/countryEnergy";
 import { COUNTRY_FIGURES, COUNTRY_FIGURE_SOURCES } from "../data/worldview";
 import { PUBLIC_SERVICES, PUBLIC_SERVICE_SOURCES } from "../data/publicServices";
 import { ALLIANCES, ALLIANCES_CHECKED, HUMAN_RIGHTS_CHECKED, type AllianceKind } from "../data/alliances";
-import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
+import { STATE_INDICATORS, STATE_SOURCES, STATE_TAX_SOURCES } from "../data/stateIndicators";
 import { STATE_ENERGY, STATE_ENERGY_SOURCE, STATE_ENERGY_YEAR } from "../data/stateEnergy";
 import { NEWS_SOURCES } from "../data/newsSources";
 import { has } from "../lib/na";
@@ -581,7 +581,7 @@ function StateRecord({ t, s, topics }: { t: Tokens; s: USState; topics: string[]
   // Taxes and pay.
   const taxes: Fig[] = [
     { label: "Top income tax rate", value: s.stateTaxRate > 0 ? `${s.stateTaxRate}%` : "None", sub: built?.stateTaxRate.note ?? y.stateTaxRate },
-    { label: "Sales tax", value: `${s.salesTaxRate}%`, sub: `with local · ${y.salesTaxRate ?? ""}` },
+    { label: "State sales tax", value: s.salesTaxRate > 0 ? `${s.salesTaxRate}%` : "None", sub: built?.salesTaxRate.note ?? `local taxes not included · ${y.salesTaxRate ?? ""}` },
     s.minimumWage > 0
       ? { label: "Minimum wage", value: `$${s.minimumWage.toFixed(2)}`, sub: `an hour · ${y.minimumWage ?? ""}` }
       : { label: "Minimum wage", value: "Federal", sub: `no higher state rate · ${y.minimumWage ?? ""}` },
@@ -679,7 +679,7 @@ function StateRecord({ t, s, topics }: { t: Tokens; s: USState; topics: string[]
 
       <Section t={t} title="Taxes and pay">
         <Figs t={t} figs={taxes} />
-        <SourceLink sources={[STATE_SOURCES.taxIncome, STATE_SOURCES.taxSales, STATE_SOURCES.dol]} />
+        <SourceLink sources={[...(STATE_TAX_SOURCES[s.id] ? [STATE_TAX_SOURCES[s.id].income, STATE_TAX_SOURCES[s.id].sales] : []), STATE_SOURCES.dol]} />
       </Section>
 
       <Section t={t} title="Its economy">

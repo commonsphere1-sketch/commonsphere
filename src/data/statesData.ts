@@ -31,7 +31,7 @@ export interface USState {
   educationRank: number;
   healthcareRank: number;
   stateTaxRate: number; // top marginal state income tax rate (%)
-  salesTaxRate: number; // combined state + avg local sales tax (%)
+  salesTaxRate: number; // the state's own sales tax rate (%), local taxes not included
   minimumWage: number; // state minimum wage ($/hr); 0 = follows federal $7.25
   averageIncome: number; // mean per-capita personal income ($)
   trends: { month: string; gdp: number; employment: number }[];
