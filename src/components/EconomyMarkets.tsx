@@ -18,7 +18,7 @@
  * economy's window opens.
  */
 import type { ReactNode } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { useTheme } from "../contexts/ThemeContext";
 import type { Economy } from "../data/economiesData";
 import { ECONOMY_MARKETS, ECONOMY_MARKETS_SOURCE, type MarketSeries } from "../data/economyMarkets";
@@ -59,9 +59,9 @@ function Chart({ lines, label, zero = false }: { lines: LineSpec[]; label: strin
   const tick = { fontSize: 9, fill: muted, fontFamily: "monospace" };
   return (
     <>
-      <div role="img" aria-label={`${label}: ${lines.map((l) => `${l.label} ${pct(lastOf(l.points)[1])} in ${lastOf(l.points)[0]}`).join("; ")}.`}>
+      <div>
         <ResponsiveContainer width="100%" height={190}>
-          <LineChart data={data} margin={{ top: 4, right: 6, left: -16, bottom: 0 }}>
+          <LineChart aria-label={`${label}: ${lines.map((l) => `${l.label} ${pct(lastOf(l.points)[1])} in ${lastOf(l.points)[0]}`).join("; ")}.`} data={data} margin={{ top: 4, right: 6, left: -16, bottom: 0 }}>
             <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="year" tick={tick} axisLine={false} tickLine={false} minTickGap={18} />
             <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${v}%`} />

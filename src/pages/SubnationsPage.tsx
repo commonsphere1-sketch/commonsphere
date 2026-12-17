@@ -86,7 +86,7 @@ const CountyHousing = lazy(() => import("../components/HousingCosts").then((m) =
 
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowLeft, ArrowRight, ArrowsIn, ArrowsOut, Buildings, ClockCounterClockwise, ListBullets, MagnifyingGlass, MapPin, MapTrifold, Scales, X } from "@phosphor-icons/react";
 import { TONE } from "@/lib/chipTone";
 import { ADMIN2_SOURCE, useAdmin2, useAdmin2Manifest } from "../lib/admin2";
@@ -307,12 +307,12 @@ function SeriesChart({
   title?: ReactNode;
 }) {
   return (
-    <div className="modal-tile rounded-xl p-3 mt-2" role="img" aria-label={`${label}: ${points.map(([y, v]) => `${y} ${full(v)}`).join(", ")}.`}>
+    <div className="modal-tile rounded-xl p-3 mt-2">
       {/* Its figures as a spreadsheet, as every chart of the site's has them: the year and the value as published. */}
       <CsvButton name={label} header={["Year", name]} rows={points.map(([y, v]) => [y, v])} className="mb-1" />
       {title && <ChartTitle>{title}</ChartTitle>}
       <ResponsiveContainer width="100%" height={170}>
-        <AreaChart data={points.map(([year, v]) => ({ year, v }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+        <AreaChart aria-label={label} data={points.map(([year, v]) => ({ year, v }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="subnation-series" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={COLOR} stopOpacity={0.35} />

@@ -17,7 +17,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowRight, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { Block, Empty, GoButton, Kpi, Label, Row, tooltipStyle, useTokens, type Tokens } from "./DataExplorer";
 import { StatWindow, statFacts, type StatCardData } from "./StatCard";
@@ -223,9 +223,9 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
             The series · {series[0][0]}–{series[series.length - 1][0]}
             {split ? ` · projected from ${split}` : ""}
           </Label>
-          <div role="img" aria-label={`${s.label}, ${series[0][0]} to ${series[series.length - 1][0]}: ${fmt(series[0][1])} to ${fmt(series[series.length - 1][1])}.`}>
+          <div>
             <ResponsiveContainer width="100%" height={110}>
-              <AreaChart data={series.map(([y, v]) => ({ year: String(y), a: !split || y < split ? v : null, p: split && y >= split - 1 ? v : null }))} margin={{ top: 4, right: 2, left: -6, bottom: 0 }}>
+              <AreaChart aria-label={`${s.label}, ${series[0][0]} to ${series[series.length - 1][0]}: ${fmt(series[0][1])} to ${fmt(series[series.length - 1][1])}.`} data={series.map(([y, v]) => ({ year: String(y), a: !split || y < split ? v : null, p: split && y >= split - 1 ? v : null }))} margin={{ top: 4, right: 2, left: -6, bottom: 0 }}>
                 <defs>
                   <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={color} stopOpacity={0.35} />

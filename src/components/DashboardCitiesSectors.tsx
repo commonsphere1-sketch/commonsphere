@@ -33,7 +33,7 @@
  */
 import { cloneElement, isValidElement, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Area, AreaChart, ResponsiveContainer } from "recharts";
+import { Area, AreaChart, ResponsiveContainer } from "@/lib/charts";
 import { ArrowRight, Buildings, CaretDown, ChartLineUp, TrendDown, TrendUp } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { unCityId } from "../lib/profiledCities";
@@ -359,16 +359,16 @@ export function SectorOutlook() {
                 </span>
               </div>
               <div className="flex items-center gap-3 mt-1 pl-3.5">
-                <div className="flex-1 min-w-0" role="img" aria-label={`${s.what}, ${s.series[0][0]} to ${s.year}.`}>
+                <div className="flex-1 min-w-0">
                   <ResponsiveContainer width="100%" height={22}>
-                    <AreaChart data={s.series.map(([year, v]) => ({ year, v }))} margin={{ top: 1, right: 0, left: 0, bottom: 0 }}>
+                    <AreaChart aria-label={`${s.what}, ${s.series[0][0]} to ${s.year}.`} figures={s.print} data={s.series.map(([year, v]) => ({ year, v }))} margin={{ top: 1, right: 0, left: 0, bottom: 0 }}>
                       <defs>
                         <linearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor={s.color} stopOpacity={0.35} />
                           <stop offset="100%" stopColor={s.color} stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <Area type="monotone" dataKey="v" stroke={s.color} strokeWidth={1.5} fill={`url(#${grad})`} dot={false} isAnimationActive={false} />
+                      <Area type="monotone" dataKey="v" name={s.what} stroke={s.color} strokeWidth={1.5} fill={`url(#${grad})`} dot={false} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>

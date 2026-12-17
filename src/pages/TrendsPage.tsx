@@ -20,7 +20,7 @@
 import { CsvButton } from "../components/ModalCharts";
 import { PageHeader } from "../components/PageHeader";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ChartLineUp, Cpu, Factory, Globe, Leaf, Lightning, Target, TrendUp, Users } from "@phosphor-icons/react";
 import { useTheme } from "../contexts/ThemeContext";
 import { SourceLink } from "../components/SourceLink";
@@ -269,9 +269,9 @@ function SplitArea({ series, split, color, name, fmt, tick, height = 250, mark, 
   const data = series.map(([y, v]) => ({ year: String(y), a: y < split ? v : null, p: y >= split - 1 ? v : null }));
   const id = `fill-${name.replace(/\W+/g, "")}`;
   return (
-    <div role="img" aria-label={`${name}, ${series[0][0]} to ${last(series)[0]}: ${fmt(series[0][1])} to ${fmt(last(series)[1])}. Projections from ${split}.`}>
+    <div>
       <ResponsiveContainer width="100%" height={height}>
-        <AreaChart data={data} margin={{ top: 14, right: 8, left: 0, bottom: 0 }}>
+        <AreaChart aria-label={`${name}, ${series[0][0]} to ${last(series)[0]}: ${fmt(series[0][1])} to ${fmt(last(series)[1])}. Projections from ${split}.`} data={data} margin={{ top: 14, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity={0.28} />
@@ -315,9 +315,9 @@ function OutlookLines({ lines, split, fmt, height = 230, from, tick }: { lines: 
     return `${l?.label ?? k}${k.endsWith("P") ? ", projected" : ""}`;
   };
   return (
-    <div role="img" aria-label={`${lines.map((l) => l.label).join(", ")}, ${years[0]} to ${lastYear}. Projections from ${split}; the latest figures are in the legend below.`}>
+    <div>
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+        <LineChart aria-label={`${lines.map((l) => l.label).join(", ")}, ${years[0]} to ${lastYear}. Projections from ${split}; the latest figures are in the legend below.`} data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={look.grid} vertical={false} />
           <XAxis dataKey="year" {...axis(look)} minTickGap={18} />
           <YAxis {...axis(look)} width={44} tickFormatter={(v: number) => (tick ?? fmt)(v)} />
@@ -706,9 +706,9 @@ const leadersTable = (key: string, title: string, l: Leaders, fmt: (v: number) =
 function MultiLine({ data, lines, fmt, tick, label, height = 250 }: { data: Record<string, number | string | null>[]; lines: { key: string; label: string; color: string }[]; fmt: (v: number) => string; tick?: (v: number) => string; label: string; height?: number }) {
   const look = useLook();
   return (
-    <div role="img" aria-label={label}>
+    <div>
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data} margin={{ top: 6, right: 18, left: 0, bottom: 0 }}>
+        <LineChart aria-label={label} data={data} margin={{ top: 6, right: 18, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={look.grid} vertical={false} />
           <XAxis dataKey="year" {...axis(look)} minTickGap={18} />
           <YAxis {...axis(look)} width={50} tickFormatter={(v: number) => (tick ?? fmt)(v)} />
@@ -979,12 +979,9 @@ function RenewablesSection() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHead title="What was invested, by technology" kicker={`New investment in renewable power, US$ billions a year · ${inv[0].year}–${invLast.year}`} />
-          <div
-            role="img"
-            aria-label={`New investment in renewable power by technology, ${inv[0].year} to ${invLast.year}. In ${invLast.year}: ${invKeys.map((k) => `${k.label} ${usdBn(invLast[k.key])}`).join(", ")}.`}
-          >
+          <div>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={inv.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
+              <BarChart aria-label={`New investment in renewable power by technology, ${inv[0].year} to ${invLast.year}. In ${invLast.year}: ${invKeys.map((k) => `${k.label} ${usdBn(invLast[k.key])}`).join(", ")}.`} data={inv.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
                 <defs>
                   {invKeys.map((k) => k.color).map((c, i) => (
                     <linearGradient key={i} id={`tg-inv-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -1263,9 +1260,9 @@ function TechnologySection() {
         </Card>
         <Card>
           <CardHead title="The deals behind AI, by type" kicker={`Corporate deals involving AI companies, US$ billions at 2021 prices · ${AI_DEALS[0].year}–${dealNow.year}`} />
-          <div role="img" aria-label={`Corporate deals involving AI companies by type, ${AI_DEALS[0].year} to ${dealNow.year}. In ${dealNow.year}: ${dealKinds.map((k) => `${k.label} ${usdBn(dealNow[k.key])}`).join(", ")}.`}>
+          <div>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={AI_DEALS.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
+              <BarChart aria-label={`Corporate deals involving AI companies by type, ${AI_DEALS[0].year} to ${dealNow.year}. In ${dealNow.year}: ${dealKinds.map((k) => `${k.label} ${usdBn(dealNow[k.key])}`).join(", ")}.`} data={AI_DEALS.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
                 <defs>
                   {dealKinds.map((k) => k.color).map((c, i) => (
                     <linearGradient key={i} id={`tg-deals-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -1337,12 +1334,9 @@ function TechnologySection() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHead title="The chips behind AI: NVIDIA's revenue" kicker={`US$ billions a quarter, as the company reports it · ${nvFirst.quarter} to ${nvNow.quarter}`} />
-          <div
-            role="img"
-            aria-label={`NVIDIA's quarterly revenue, ${nvFirst.quarter} to ${nvNow.quarter}. In ${nvNow.quarter}: ${usdBn(nvNow.dataCentres)} from data centres and AI and ${usdBn(nvNow.other)} from everything else.`}
-          >
+          <div>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={NVIDIA_REVENUE} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="22%">
+              <BarChart aria-label={`NVIDIA's quarterly revenue, ${nvFirst.quarter} to ${nvNow.quarter}. In ${nvNow.quarter}: ${usdBn(nvNow.dataCentres)} from data centres and AI and ${usdBn(nvNow.other)} from everything else.`} data={NVIDIA_REVENUE} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="22%">
                 <defs>
                   {[ORDERED[0], ORDERED[1]].map((c, i) => (
                     <linearGradient key={i} id={`tg-nv-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -1376,9 +1370,9 @@ function TechnologySection() {
         </Card>
         <Card>
           <CardHead title="Who builds AI systems: industry and academia" kicker={`Notable AI systems published in the year, by who built them · Epoch AI · ${AI_MODELS[0].year}–${modelsNow.year}`} />
-          <div role="img" aria-label={`Notable AI systems by who built them, ${AI_MODELS[0].year} to ${modelsNow.year}. In ${modelsNow.year}: ${modelKinds.map((k) => `${k.label} ${modelsNow[k.key]}`).join(", ")}.`}>
+          <div>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={AI_MODELS.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
+              <BarChart aria-label={`Notable AI systems by who built them, ${AI_MODELS[0].year} to ${modelsNow.year}. In ${modelsNow.year}: ${modelKinds.map((k) => `${k.label} ${modelsNow[k.key]}`).join(", ")}.`} data={AI_MODELS.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
                 <defs>
                   {modelKinds.map((k) => k.color).map((c, i) => (
                     <linearGradient key={i} id={`tg-models-${i}`} x1="0" y1="0" x2="0" y2="1">

@@ -20,7 +20,7 @@
  * the place picked on the map.
  */
 import { useId } from "react";
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { COUNTRY_INDICATORS, COUNTRY_INDICATORS_SOURCE, COUNTRY_INDICATOR_FALLBACKS, type Measured } from "../data/countryIndicators";
 import { GDP_HISTORY, GDP_HISTORY_SOURCE } from "../data/gdpHistory";
 import { TAX_HISTORY, TAX_HISTORY_SOURCES, TAX_REVENUE_WORLD } from "../data/taxHistory";
@@ -108,7 +108,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
           {gdp.length > 1 ? (
             <>
               <ResponsiveContainer width="100%" height={170}>
-                <AreaChart data={gdp} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+                <AreaChart aria-label="GDP, year by year, current US$" data={gdp} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id={`${id}-gdp`} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={INK[0]} stopOpacity={0.35} />
@@ -149,7 +149,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
               <div className="flex items-center gap-3">
                 <div className="w-[130px] h-[130px] shrink-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
+                    <PieChart aria-label={budget ? `What its government spends on, share of outlays, ${budget.y}` : "What its government spends on, share of outlays"}>
                       <defs>
                         {[...new Set(slices.map((s) => s.color))].map((c) => (
                           <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
@@ -159,7 +159,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
                         ))}
                       </defs>
                       <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={47} outerRadius={60} fill={t.gridLine} stroke="none" isAnimationActive={false} tooltipType="none" />
-                      <Pie data={slices} dataKey="v" nameKey="name" innerRadius={47} outerRadius={60} paddingAngle={2.5} cornerRadius={3} stroke="none" isAnimationActive={false}>
+                      <Pie name="Share of outlays" data={slices} dataKey="v" nameKey="name" innerRadius={47} outerRadius={60} paddingAngle={2.5} cornerRadius={3} stroke="none" isAnimationActive={false}>
                         {slices.map((s) => (
                           <Cell key={s.name} fill={`url(#${gradId(s.color)})`} />
                         ))}
@@ -197,7 +197,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
           {taxRows.length > 1 ? (
             <>
               <ResponsiveContainer width="100%" height={170}>
-                <AreaChart data={taxRows} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+                <AreaChart aria-label="Tax revenue against the world's, % of GDP" data={taxRows} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
                   <defs>
                     {[
                       ["own", INK[5]],

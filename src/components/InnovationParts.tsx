@@ -13,14 +13,14 @@
  * says so.
  */
 import { useState, type ReactNode } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ORBITAL_LAUNCHES, LAUNCHES_PARTIAL_YEAR, LAUNCH_AGENCIES, SPACE_OBJECTS, RD_SHARE, RESEARCHERS, ARTICLES, PATENTS, FDA_APPROVALS, FDA_DRUGS, LAUNCH_LIST, AI_MODELS, INNOVATION_SOURCES } from "../data/innovation";
 import { GENOME_COST } from "../data/technology";
 import { BATTERY_CELL_PRICE } from "../data/renewables";
 import { SATELLITES, SATELLITES_LAUNCHED, SATELLITES_WORKING, RD_BUDGETS, RD_BUDGET_SERIES, RD_OBJECTIVES, SCANNERS, SCANNER_KINDS, FRONTIER2_SOURCES } from "../data/frontiers2";
 import { AI_COMPUTE_MAX, AI_LATEST, AI_COUNTRIES, SOLAR_PRICE, SOLAR_GW, WIND_GW, RENEWABLE_SHARE, RENEWABLE_KINDS, LCOE, EV_SHARE, ROBOTS, FASTEST_SUPERCOMPUTER, NUCLEAR_WARHEADS, NOBEL_SCIENCE, FRONTIER_SOURCES } from "../data/frontiers";
 import { useTokens, type Tokens } from "./DataExplorer";
-import { INK, Panel, Note, Foot, Tiles } from "./CountryFigures";
+import { INK, Panel, Note, Foot, Tiles, usePanelTitle } from "./CountryFigures";
 import SlimBars, { SlimColumns } from "./SlimBars";
 
 const whole = (v: number) => Math.round(v).toLocaleString("en-US");
@@ -48,9 +48,10 @@ function Head({ t, title, kicker }: { t: Tokens; title: string; kicker: string }
 /** A world series year by year: a line over a gradient. */
 function Series({ t, rows, fmt, color, id, height = 170 }: { t: Tokens; rows: [number, number][]; fmt: (v: number) => string; color: string; id: string; height?: number }) {
   const axis = { tick: { fontSize: 9, fill: t.mutedText, fontFamily: "monospace" }, axisLine: false, tickLine: false } as const;
+  const title = usePanelTitle();
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={rows.map(([y, v]) => ({ y: String(y), v }))} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+      <AreaChart aria-label={title} data={rows.map(([y, v]) => ({ year: String(y), v }))} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity={0.35} />
@@ -58,10 +59,10 @@ function Series({ t, rows, fmt, color, id, height = 170 }: { t: Tokens; rows: [n
           </linearGradient>
         </defs>
         <CartesianGrid stroke={t.gridLine} vertical={false} />
-        <XAxis dataKey="y" {...axis} interval="preserveStartEnd" minTickGap={24} />
+        <XAxis dataKey="year" {...axis} interval="preserveStartEnd" minTickGap={24} />
         <YAxis {...axis} width={48} tickFormatter={(v: number) => fmt(v)} />
         <Tooltip contentStyle={{ background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }} labelStyle={{ color: t.headText }} itemStyle={{ color: t.headText }} formatter={(v: number) => [fmt(v), ""]} />
-        <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={`url(#${id})`} isAnimationActive={false} />
+        <Area type="monotone" dataKey="v" name={title ?? "Figure"} stroke={color} strokeWidth={1.5} fill={`url(#${id})`} isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -81,7 +82,7 @@ function Space({ t }: { t: Tokens }) {
       <Row>
         <Panel t={t} title="Orbital launches a year" meta={`GCAT · ${recent[0][0]}–${LAUNCHES_PARTIAL_YEAR}`} className="sm:!basis-full md:!basis-full xl:!basis-[calc(66.666%-0.25rem)]">
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={recent.map(([y, total, , spacex]) => ({ y: String(y), spacex, others: total - spacex }))} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} barCategoryGap="28%">
+            <BarChart aria-label="Orbital launches a year" data={recent.map(([y, total, , spacex]) => ({ year: String(y), spacex, others: total - spacex }))} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} barCategoryGap="28%">
               <defs>
                 {[SPACEX, OTHERS].map((c) => (
                   <linearGradient key={c} id={`ip-${c.slice(1)}`} x1="0" y1="0" x2="0" y2="1">
@@ -91,7 +92,7 @@ function Space({ t }: { t: Tokens }) {
                 ))}
               </defs>
               <CartesianGrid stroke={t.gridLine} vertical={false} />
-              <XAxis dataKey="y" {...axis} interval="preserveStartEnd" minTickGap={16} />
+              <XAxis dataKey="year" {...axis} interval="preserveStartEnd" minTickGap={16} />
               <YAxis {...axis} width={34} />
               <Tooltip contentStyle={{ background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }} labelStyle={{ color: t.headText }} itemStyle={{ color: t.headText }} cursor={{ fill: t.gridLine }} />
               <Bar dataKey="others" name="Every other agency" stackId="l" fill={`url(#ip-${OTHERS.slice(1)})`} maxBarSize={18} isAnimationActive={false} />
@@ -444,9 +445,10 @@ const sci = (v: number) => {
 /** A series that grows by powers of ten, on a scale of powers of ten, as its publisher charts it. */
 function LogSeries({ t, rows, fmt, color, id, height = 180 }: { t: Tokens; rows: [number, number][]; fmt: (v: number) => string; color: string; id: string; height?: number }) {
   const axis = { tick: { fontSize: 9, fill: t.mutedText, fontFamily: "monospace" }, axisLine: false, tickLine: false } as const;
+  const title = usePanelTitle();
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={rows.filter(([, v]) => v > 0).map(([y, v]) => ({ y: String(y), v }))} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+      <AreaChart aria-label={title} data={rows.filter(([, v]) => v > 0).map(([y, v]) => ({ year: String(y), v }))} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity={0.35} />
@@ -454,10 +456,10 @@ function LogSeries({ t, rows, fmt, color, id, height = 180 }: { t: Tokens; rows:
           </linearGradient>
         </defs>
         <CartesianGrid stroke={t.gridLine} vertical={false} />
-        <XAxis dataKey="y" {...axis} interval="preserveStartEnd" minTickGap={24} />
+        <XAxis dataKey="year" {...axis} interval="preserveStartEnd" minTickGap={24} />
         <YAxis {...axis} width={52} scale="log" domain={["auto", "auto"]} allowDataOverflow tickFormatter={(v: number) => fmt(v)} />
         <Tooltip contentStyle={{ background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }} labelStyle={{ color: t.headText }} itemStyle={{ color: t.headText }} formatter={(v: number) => [fmt(v), ""]} />
-        <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={`url(#${id})`} isAnimationActive={false} baseValue="dataMin" />
+        <Area type="monotone" dataKey="v" name={title ?? "Figure"} stroke={color} strokeWidth={1.5} fill={`url(#${id})`} isAnimationActive={false} baseValue="dataMin" />
       </AreaChart>
     </ResponsiveContainer>
   );

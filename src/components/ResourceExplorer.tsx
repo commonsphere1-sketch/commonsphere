@@ -19,7 +19,7 @@
  * summary (resourceDetails.ts), kept to what is settled.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowRight, MagnifyingGlass, Tree, X } from "@phosphor-icons/react";
 import { RESOURCE_DETAILS } from "../data/resourceDetails";
 import { COMMODITY_PRICE_SOURCES } from "../data/commodityPrices";
@@ -259,9 +259,9 @@ function ResourceDetail({ t, entry: { r, price }, onOpen }: { t: Tokens; entry: 
           <Label t={t}>
             Price · {price.price.unit} · {fmtMonth(trend[0].m)} to {fmtMonth(price.month)}
           </Label>
-          <div role="img" aria-label={`${price.price.benchmark}, ${fmtMonth(trend[0].m)} to ${fmtMonth(price.month)}: ${fmtPrice(trend[0].v)} to ${fmtPrice(price.value)} ${price.price.unit}.`}>
+          <div>
             <ResponsiveContainer width="100%" height={96}>
-              <AreaChart data={trend} margin={{ top: 4, right: 2, left: -14, bottom: 0 }}>
+              <AreaChart aria-label={`${price.price.benchmark}, ${fmtMonth(trend[0].m)} to ${fmtMonth(price.month)}: ${fmtPrice(trend[0].v)} to ${fmtPrice(price.value)} ${price.price.unit}.`} data={trend} margin={{ top: 4, right: 2, left: -14, bottom: 0 }}>
                 <defs>
                   <linearGradient id={`explorerResource-${r.color.replace("#", "")}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={r.color} stopOpacity={0.35} />
@@ -269,7 +269,7 @@ function ResourceDetail({ t, entry: { r, price }, onOpen }: { t: Tokens; entry: 
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={t.gridLine} vertical={false} />
-                <XAxis dataKey="m" ticks={januaries} tickFormatter={(m: string) => m.slice(0, 4)} tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="m" name="Month" ticks={januaries} tickFormatter={(m: string) => m.slice(0, 4)} tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : fmtPrice(v))} domain={["auto", "auto"]} />
                 <Tooltip {...tooltipStyle(t)} labelFormatter={(m: string) => fmtMonth(m)} formatter={(v: number) => [`${fmtPrice(v)} ${price.price.unit}`, price.price.benchmark]} />
                 <Area type="monotone" dataKey="v" stroke={r.color} fill={`url(#explorerResource-${r.color.replace("#", "")})`} strokeWidth={1.5} dot={false} isAnimationActive={false} />

@@ -21,7 +21,7 @@
  * World Bank publishes nothing, and the section itself is left out then.
  */
 import { SlimColumns } from "./SlimBars";
-import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { economiesData, type Economy } from "../data/economiesData";
 import { ECONOMY_MANUFACTURING, ECONOMY_MANUFACTURING_SOURCE, MANUFACTURING_BRANCHES, WORLD_MANUFACTURING_SHARE, type Latest } from "../data/economyManufacturing";
 import { ACCENT, ChartNote, ChartTitle, MeasureBars, PART_COLORS, PartsBar } from "./ModalCharts";
@@ -125,13 +125,12 @@ export default function EconomyManufacturing({ economy }: { economy: Economy }) 
       )}
 
       {shareRows.length > 2 && (
-        <div className="modal-tile rounded-xl p-4 mt-2" role="img"
- aria-label={`Manufacturing as a share of ${economy.name}'s GDP: ${shareRows.map((r) => `${r.year} ${r.own}%`).join(", ")}.`}>
+        <div className="modal-tile rounded-xl p-4 mt-2">
           <ChartTitle>
             Manufacturing value added · % of GDP · {shareRows[0].year} to {shareRows[shareRows.length - 1].year}
           </ChartTitle>
           <ResponsiveContainer width="100%" height={190}>
-            <LineChart data={shareRows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+            <LineChart aria-label={`Manufacturing as a share of ${economy.name}'s GDP`} data={shareRows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="currentColor" strokeOpacity={0.08} vertical={false} />
               <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tick={tick} axisLine={false} tickLine={false} tickCount={6} allowDecimals={false} />
               <YAxis tick={tick} axisLine={false} tickLine={false} width={36} domain={[0, "auto"]} tickFormatter={(v: number) => `${v}%`} />
@@ -149,10 +148,10 @@ export default function EconomyManufacturing({ economy }: { economy: Economy }) 
       {/* Each across the whole width, as the share of GDP above it is, as asked. */}
       <div className="grid grid-cols-1 gap-2 mt-2">
         {m.value && m.value.length > 2 && (
-          <div className="modal-tile rounded-xl p-4" role="img" aria-label={`Manufacturing value added in ${economy.name}: ${m.value.map(([y, v]) => `${y} ${usd(v)}`).join(", ")}.`}>
+          <div className="modal-tile rounded-xl p-4">
             <ChartTitle>Value added · current US$</ChartTitle>
             <ResponsiveContainer width="100%" height={190}>
-              <AreaChart data={m.value.map(([year, v]) => ({ year, v }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+              <AreaChart aria-label={`Manufacturing value added in ${economy.name}, current US$`} data={m.value.map(([year, v]) => ({ year, v }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="currentColor" strokeOpacity={0.08} vertical={false} />
                 <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tick={tick} axisLine={false} tickLine={false} tickCount={5} allowDecimals={false} />
                 <YAxis tick={tick} axisLine={false} tickLine={false} width={50} domain={[0, "auto"]} tickFormatter={(v: number) => usd(v)} />

@@ -31,7 +31,7 @@
  */
 import { useMemo, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Area, AreaChart, ResponsiveContainer } from "recharts";
+import { Area, AreaChart, ResponsiveContainer } from "@/lib/charts";
 import { ArrowDown, ArrowRight, ArrowUp, GlobeHemisphereWest } from "@phosphor-icons/react";
 import { ALLIANCES, ALLIANCES_CHECKED } from "../data/alliances";
 import { countriesData } from "../data/countriesData";
@@ -137,16 +137,16 @@ function WorldTile({ t, x, onHover, onLeave }: { t: Tokens; x: Tile; /** Pointed
           {x.sub}
         </span>
       )}
-      <div className="mt-auto pt-2" role="img" aria-label={`${x.ind.label}, ${s[0][0]} to ${year}.`}>
+      <div className="mt-auto pt-2">
         <ResponsiveContainer width="100%" height={28}>
-          <AreaChart data={s.map(([y, v]) => ({ y, v }))} margin={{ top: 1, right: 0, left: 0, bottom: 0 }}>
+          <AreaChart aria-label={`${x.ind.label}, ${s[0][0]} to ${year}.`} figures={x.print} data={s.map(([year, v]) => ({ year, v }))} margin={{ top: 1, right: 0, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={x.color} stopOpacity={0.35} />
                 <stop offset="100%" stopColor={x.color} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <Area type="monotone" dataKey="v" stroke={x.color} strokeWidth={1.5} fill={`url(#${grad})`} dot={false} isAnimationActive={false} />
+            <Area type="monotone" dataKey="v" name={x.ind.label} stroke={x.color} strokeWidth={1.5} fill={`url(#${grad})`} dot={false} isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

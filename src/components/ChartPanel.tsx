@@ -10,7 +10,7 @@ import {
   Legend,
   Area,
   AreaChart,
-} from "recharts";
+} from "@/lib/charts";
 import { ChartLine, ChartBar,} from "@phosphor-icons/react";
 
 const generateData = (_metric: string, timeRange: string) => {

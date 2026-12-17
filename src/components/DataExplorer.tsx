@@ -32,7 +32,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { SLIM_TRACK, SlimColumns, slimFill } from "./SlimBars";
 import { ArrowRight, ArrowSquareOut, Heart, MagnifyingGlass, MapPin, Scales, Users, X } from "@phosphor-icons/react";
 import { useTokens, type Tokens } from "../lib/cardTokens";
@@ -502,7 +502,7 @@ function CountryList({ t, countries, selected, onPick, searching }: { t: Tokens;
           World GDP · current US$ · World Bank
         </Label>
         <ResponsiveContainer width="100%" height={52}>
-          <AreaChart data={world} margin={{ top: 2, right: 2, left: -20, bottom: 0 }}>
+          <AreaChart aria-label="World GDP, current US$, World Bank" data={world} margin={{ top: 2, right: 2, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="explorerWorldGdp" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#6366f1" stopOpacity={0.35} />
@@ -860,7 +860,7 @@ function EconomyList({ t, regions, selected, onPick }: { t: Tokens; regions: Reg
           Consumer-price inflation · % a year · IMF
         </Label>
         <ResponsiveContainer width="100%" height={90}>
-          <LineChart data={inflation} margin={{ top: 2, right: 4, left: -22, bottom: 0 }}>
+          <LineChart aria-label="Consumer-price inflation, % a year, IMF" data={inflation} margin={{ top: 2, right: 4, left: -22, bottom: 0 }}>
             <CartesianGrid stroke={t.gridLine} strokeDasharray="3 3" />
             <XAxis dataKey="year" tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
@@ -953,9 +953,9 @@ function RegionDetail({ t, region: r, byGdp, onExplorer }: { t: Tokens; region: 
       <Label t={t}>
         GDP · current US$ trillions · {firstYear}–{gy}
       </Label>
-      <div role="img" aria-label={`GDP of ${r.name}, ${firstYear} to ${gy}: ${trillions(firstGdp)} to ${trillions(gdp)}.`}>
+      <div>
         <ResponsiveContainer width="100%" height={84}>
-          <AreaChart data={trend} margin={{ top: 4, right: 2, left: -24, bottom: 0 }}>
+          <AreaChart aria-label={`GDP of ${r.name}, ${firstYear} to ${gy}: ${trillions(firstGdp)} to ${trillions(gdp)}.`} data={trend} margin={{ top: 4, right: 2, left: -24, bottom: 0 }}>
             <defs>
               <linearGradient id={`explorerRegion-${r.id}`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.35} />
@@ -987,9 +987,9 @@ function RegionDetail({ t, region: r, byGdp, onExplorer }: { t: Tokens; region: 
           <Label t={t}>
             Share of world GDP · % · {share[0].year}–{share[share.length - 1].year}
           </Label>
-          <div role="img" aria-label={`${r.name}'s share of world GDP, ${share[0].year} to ${share[share.length - 1].year}: ${share[0].share.toFixed(1)}% to ${share[share.length - 1].share.toFixed(1)}%.`}>
+          <div>
             <ResponsiveContainer width="100%" height={70}>
-              <LineChart data={share} margin={{ top: 4, right: 2, left: -24, bottom: 0 }}>
+              <LineChart aria-label={`${r.name}'s share of world GDP, ${share[0].year} to ${share[share.length - 1].year}: ${share[0].share.toFixed(1)}% to ${share[share.length - 1].share.toFixed(1)}%.`} data={share} margin={{ top: 4, right: 2, left: -24, bottom: 0 }}>
                 <CartesianGrid stroke={t.gridLine} vertical={false} />
                 <XAxis dataKey="year" {...axis} />
                 <YAxis {...axis} tickFormatter={(v: number) => `${Number(v.toFixed(1))}%`} domain={["auto", "auto"]} />

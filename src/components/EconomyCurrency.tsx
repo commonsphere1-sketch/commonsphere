@@ -16,7 +16,7 @@
  * year's highest and lowest in ink, and the source under it.
  */
 import { useEffect, useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { useTheme } from "../contexts/ThemeContext";
 import { ChartNote, ChartTitle, FigureRow } from "./ModalCharts";
 import { SiteLoading } from "./SiteLoading";
@@ -102,14 +102,14 @@ function RateChart({ points, unit, label, daily }: { points: Point[]; unit: stri
   const when = (d: string) => (daily ? dayOf(d) : d);
   return (
     <>
-      <div role="img" aria-label={`${label}: ${rate(last[1])} ${unit} on ${when(last[0])}; highest ${rate(hi[1])} on ${when(hi[0])}, lowest ${rate(lo[1])} on ${when(lo[0])}.`}>
+      <div>
         <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={data} margin={{ top: 4, right: 6, left: -8, bottom: 0 }}>
+          <LineChart aria-label={`${label}: ${rate(last[1])} ${unit} on ${when(last[0])}; highest ${rate(hi[1])} on ${when(hi[0])}, lowest ${rate(lo[1])} on ${when(lo[0])}.`} data={data} margin={{ top: 4, right: 6, left: -8, bottom: 0 }}>
             <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="d" tick={tick} axisLine={false} tickLine={false} minTickGap={36} tickFormatter={(d: string) => (daily ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" }) : d)} />
+            <XAxis dataKey="d" name="Date" tick={tick} axisLine={false} tickLine={false} minTickGap={36} tickFormatter={(d: string) => (daily ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" }) : d)} />
             <YAxis tick={tick} axisLine={false} tickLine={false} domain={["auto", "auto"]} width={52} tickFormatter={(v: number) => rate(v)} />
             <Tooltip contentStyle={{ borderRadius: 10, fontSize: 11, fontFamily: "monospace" }} labelFormatter={(d: string) => when(d)} formatter={(v: number) => [`${rate(v)} ${unit}`, ""]} separator="" />
-            <Line type="linear" dataKey="v" stroke={COLOR} strokeWidth={1.75} dot={false} isAnimationActive={false} />
+            <Line type="linear" dataKey="v" name={label} stroke={COLOR} strokeWidth={1.75} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

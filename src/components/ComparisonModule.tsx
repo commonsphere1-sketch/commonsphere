@@ -14,7 +14,7 @@ import {
   PolarAngleAxis,
   ResponsiveContainer,
   Tooltip,
-} from "recharts";
+} from "@/lib/charts";
 import { countriesData, type Country } from "../data/countriesData";
 import { usStatesData, type USState } from "../data/statesData";
 import { STATE_INDICATORS as STATE_FIGURES } from "../data/stateIndicators";
@@ -371,9 +371,9 @@ export function ComparisonModule() {
               halfway in is half its figure. A longer spoke is a larger figure, not a better one - unemployment is among them. Point at the chart for
               the figures.
             </p>
-            <div className="h-64 text-muted-foreground" role="img" aria-label={`A profile of ${selected.map(entityName).join(", ")} on ${radarAxes.map((a) => a.axis.toLowerCase()).join(", ")}, each as a share of the largest among them.`}>
+            <div className="h-64 text-muted-foreground">
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart
+                <RadarChart aria-label={`A profile of ${selected.map(entityName).join(", ")} on ${radarAxes.map((a) => a.axis.toLowerCase()).join(", ")}, each as a share of the largest among them.`}
                   data={mergedRadar}
                   margin={{ top: 8, right: 32, bottom: 8, left: 32 }}
                 >

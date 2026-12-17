@@ -10,7 +10,7 @@
  * Every figure is HUD's or FHFA's own. An index says how prices have moved, not what a home costs; the panel says so.
  */
 import { useEffect, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { useTheme } from "../contexts/ThemeContext";
 import { FMR_YEAR, HOUSING_SOURCES, HPI_LATEST, type FmrFile, type HpiPoint } from "../data/housingMeta";
 import { ChartNote, ChartTitle, FigureRow, MeasureBars } from "./ModalCharts";
@@ -51,11 +51,11 @@ function IndexChart({ lines }: { lines: { key: string; label: string; color: str
   const data = keys.map((k) => Object.fromEntries([["k", k], ...lines.map((l) => [l.key, l.points.find(([y, q]) => `${y} Q${q}` === k)?.[2] ?? null])]));
   return (
     <>
-      <div role="img" aria-label={lines.map((l) => `${l.label}: ${l.points[l.points.length - 1][2]} in ${l.points[l.points.length - 1][0]} Q${l.points[l.points.length - 1][1]}`).join("; ")}>
+      <div>
         <ResponsiveContainer width="100%" height={170}>
-          <LineChart data={data} margin={{ top: 4, right: 6, left: -16, bottom: 0 }}>
+          <LineChart aria-label={lines.map((l) => `${l.label}: ${l.points[l.points.length - 1][2]} in ${l.points[l.points.length - 1][0]} Q${l.points[l.points.length - 1][1]}`).join("; ")} data={data} margin={{ top: 4, right: 6, left: -16, bottom: 0 }}>
             <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="k" tick={tick} axisLine={false} tickLine={false} minTickGap={36} tickFormatter={(k: string) => k.slice(0, 4)} />
+            <XAxis dataKey="k" name="Quarter" tick={tick} axisLine={false} tickLine={false} minTickGap={36} tickFormatter={(k: string) => k.slice(0, 4)} />
             <YAxis tick={tick} axisLine={false} tickLine={false} width={44} domain={[0, "auto"]} />
             <Tooltip contentStyle={{ borderRadius: 10, fontSize: 11, fontFamily: "monospace" }} formatter={(v: number, n: string) => [v.toFixed(1), lines.find((l) => l.key === n)?.label ?? n]} />
             {lines.map((l) => (

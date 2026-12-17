@@ -22,7 +22,7 @@
  */
 import { useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowRight, ArrowSquareOut, Flag, Globe, Newspaper, TrendDown, TrendUp } from "@phosphor-icons/react";
 import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
 import { usStatesData } from "../data/statesData";
@@ -211,9 +211,9 @@ export function InternationalSection() {
           <Kicker t={t}>
             Inflation trend · % a year · {INFLATION[0].year}–{INFLATION[INFLATION.length - 1].year}
           </Kicker>
-          <div role="img" aria-label={`Consumer-price inflation, ${INFLATION[0].year} to ${INFLATION[INFLATION.length - 1].year}, in the world, the advanced and the emerging and developing economies.`}>
+          <div>
             <ResponsiveContainer width="100%" height={140}>
-              <LineChart data={INFLATION} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+              <LineChart aria-label={`Consumer-price inflation, ${INFLATION[0].year} to ${INFLATION[INFLATION.length - 1].year}, in the world, the advanced and the emerging and developing economies.`} data={INFLATION} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                 <CartesianGrid stroke={t.gridLine} strokeDasharray="3 3" />
                 <XAxis dataKey="year" {...axis} />
                 <YAxis {...axis} tickFormatter={(v: number) => `${v}%`} />

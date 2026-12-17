@@ -14,7 +14,7 @@
  */
 import { ArrowsLeftRight, Percent, Scales } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ECONOMY_DETAILS, ECONOMY_DETAILS_ABOUT as ABOUT, ECONOMY_DETAILS_SOURCES as SRC, WORLD_DETAIL, type Dated, type YearSeries } from "../data/economyDetails";
 import { ACCENT, ChartNote, ChartTitle, FigureTile } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
@@ -74,9 +74,9 @@ function OutlookChart({ series, world, name, fmt, projected, label }: { series: 
   const crossesZero = Math.min(...values) < 0 && Math.max(...values) > 0;
   const allBelow = Math.max(...values) <= 0;
   return (
-    <div className="text-muted-foreground" role="img" aria-label={label}>
+    <div className="text-muted-foreground">
       <ResponsiveContainer width="100%" height={170}>
-        <LineChart data={rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+        <LineChart aria-label={label} figures={fmt} data={rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="currentColor" strokeOpacity={0.15} vertical={false} />
           <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tickCount={8} tick={{ fill: "currentColor", fontSize: 10, fontFamily: "Figures, IBM Plex Mono" }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fill: "currentColor", fontSize: 10, fontFamily: "Figures, IBM Plex Mono" }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => `${Number(v.toFixed(1))}%`} domain={["auto", "auto"]} />
@@ -103,9 +103,9 @@ function OutlookChart({ series, world, name, fmt, projected, label }: { series: 
               );
             }}
           />
-          {world && <Line type="monotone" dataKey="w" stroke="currentColor" strokeOpacity={0.55} strokeWidth={1.25} dot={false} connectNulls isAnimationActive={false} />}
-          <Line type="monotone" dataKey="a" stroke={ACCENT} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-          <Line type="monotone" dataKey="p" stroke={ACCENT} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
+          {world && <Line type="monotone" dataKey="w" name="World" stroke="currentColor" strokeOpacity={0.55} strokeWidth={1.25} dot={false} connectNulls isAnimationActive={false} />}
+          <Line type="monotone" dataKey="a" name={name} stroke={ACCENT} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+          <Line type="monotone" dataKey="p" name={`${name}, projected`} stroke={ACCENT} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] font-mono mt-1">

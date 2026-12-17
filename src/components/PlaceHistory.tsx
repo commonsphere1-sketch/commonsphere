@@ -12,7 +12,7 @@
  * give is a gap in its line. The changes in the tiles are the two figures set side by side, not worked into a rate.
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { CountryFind } from "./OccurrencePanel";
 import { SourceLink } from "./SourceLink";
 import { CsvButton, FigureTile, MeasureBars } from "./ModalCharts";
@@ -410,7 +410,7 @@ function HistoryCard({ t, accent, group, place, file, above, quiet = false }: { 
     return (
       <ChartCard {...common} legend={[[label(k0), c], ...(behind ? ([[`${behind.name}, for comparison`, t.mutedText, "dash"]] as [string, string, string][]) : [])]}>
         <ResponsiveContainer width="100%" height={240}>
-          <AreaChart data={rows} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
+          <AreaChart aria-label={`${group.title}, ${years}`} figures={(v) => said(v, unit)} data={rows} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
             <defs>
               <linearGradient id={`fill-${k0}`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={c} stopOpacity={0.35} />
@@ -421,8 +421,8 @@ function HistoryCard({ t, accent, group, place, file, above, quiet = false }: { 
             <XAxis dataKey="year" {...axis} minTickGap={18} />
             {yAxis}
             {tip((y) => (behind ? [[behind.name, t.mutedText, ((v) => (v == null ? "not held" : said(v, unit)))(at(behind.series[k0], y))]] : []))}
-            {behind && <Line type="monotone" dataKey="above" stroke={t.mutedText} strokeDasharray="4 3" strokeWidth={1.4} dot={false} connectNulls={false} isAnimationActive={false} />}
-            <Area type="monotone" dataKey={k0} stroke={c} strokeWidth={2} fill={`url(#fill-${k0})`} connectNulls={false} isAnimationActive={false} dot={many ? false : { r: 2.2, fill: c, strokeWidth: 0 }} />
+            {behind && <Line type="monotone" dataKey="above" name={`${behind.name}, for comparison`} stroke={t.mutedText} strokeDasharray="4 3" strokeWidth={1.4} dot={false} connectNulls={false} isAnimationActive={false} />}
+            <Area type="monotone" dataKey={k0} name={label(k0)} stroke={c} strokeWidth={2} fill={`url(#fill-${k0})`} connectNulls={false} isAnimationActive={false} dot={many ? false : { r: 2.2, fill: c, strokeWidth: 0 }} />
           </AreaChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -433,13 +433,13 @@ function HistoryCard({ t, accent, group, place, file, above, quiet = false }: { 
     return (
       <ChartCard {...common} legend={group.lines.length > 1 ? group.lines.map(([k, c]) => [label(k), c] as [string, string]) : undefined}>
         <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={data} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
+          <BarChart aria-label={`${group.title}, ${years}`} figures={(v) => said(v, unit)} data={data} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
             <CartesianGrid stroke={t.gridLine} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="year" {...axis} minTickGap={18} />
             {yAxis}
             {tip()}
             {group.lines.map(([k, c]) => (
-              <Bar key={k} dataKey={k} fill={c} fillOpacity={0.85} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+              <Bar name={label(k)} key={k} dataKey={k} fill={c} fillOpacity={0.85} radius={[2, 2, 0, 0]} isAnimationActive={false} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -454,15 +454,15 @@ function HistoryCard({ t, accent, group, place, file, above, quiet = false }: { 
     return (
       <ChartCard {...common} legend={[[`${label(loK)} to ${label(hiK).toLowerCase()}`, colourOf[hiK]], [label(meanK), colourOf[meanK]]]}>
         <ResponsiveContainer width="100%" height={240}>
-          <ComposedChart data={rows} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
+          <ComposedChart aria-label={`${group.title}, ${years}`} figures={(v) => said(v, unit)} data={rows} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
             <CartesianGrid stroke={t.gridLine} strokeDasharray="3 3" />
             <XAxis dataKey="year" {...axis} minTickGap={18} />
             {yAxis}
             {tip()}
-            <Area type="monotone" dataKey="band" stroke="none" fill={colourOf[hiK]} fillOpacity={0.18} connectNulls={false} isAnimationActive={false} />
-            <Line type="monotone" dataKey={hiK} stroke={colourOf[hiK]} strokeOpacity={0.55} strokeWidth={1} dot={false} connectNulls={false} isAnimationActive={false} />
-            <Line type="monotone" dataKey={loK} stroke={colourOf[loK]} strokeOpacity={0.55} strokeWidth={1} dot={false} connectNulls={false} isAnimationActive={false} />
-            <Line type="monotone" dataKey={meanK} stroke={colourOf[meanK]} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+            <Area type="monotone" dataKey="band" name={`${label(loK)} to ${label(hiK).toLowerCase()}`} stroke="none" fill={colourOf[hiK]} fillOpacity={0.18} connectNulls={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey={hiK} name={label(hiK)} stroke={colourOf[hiK]} strokeOpacity={0.55} strokeWidth={1} dot={false} connectNulls={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey={loK} name={label(loK)} stroke={colourOf[loK]} strokeOpacity={0.55} strokeWidth={1} dot={false} connectNulls={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey={meanK} name={label(meanK)} stroke={colourOf[meanK]} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -478,13 +478,13 @@ function HistoryCard({ t, accent, group, place, file, above, quiet = false }: { 
     return (
       <ChartCard {...common} legend={group.lines.map(([k, c]) => [label(k), c] as [string, string])}>
         <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={data} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
+          <BarChart aria-label={`${group.title}, ${years}`} figures={(v) => said(v, unit)} data={data} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
             <CartesianGrid stroke={t.gridLine} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="year" {...axis} minTickGap={18} />
             {yAxis}
             {tip()}
             {group.lines.map(([k, c]) => (
-              <Bar key={k} dataKey={k} stackId="parts" fill={c} fillOpacity={0.88} isAnimationActive={false} />
+              <Bar name={label(k)} key={k} dataKey={k} stackId="parts" fill={c} fillOpacity={0.88} isAnimationActive={false} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -511,7 +511,7 @@ function HistoryCard({ t, accent, group, place, file, above, quiet = false }: { 
   return (
     <ChartCard {...common} legend={group.lines.map(([k, c], i) => [label(k), c, i === 3 ? "dash" : undefined] as [string, string, string?])}>
       <ResponsiveContainer width="100%" height={240}>
-        <LineChart data={data} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
+        <LineChart aria-label={`${group.title}, ${years}`} figures={(v) => said(v, unit)} data={data} margin={{ top: 4, right: 6, left: -10, bottom: 0 }}>
           <CartesianGrid stroke={t.gridLine} strokeDasharray="3 3" />
           <XAxis dataKey="year" {...axis} minTickGap={18} />
           {yAxis}
@@ -521,6 +521,7 @@ function HistoryCard({ t, accent, group, place, file, above, quiet = false }: { 
               key={k}
               type="monotone"
               dataKey={k}
+              name={label(k)}
               stroke={c}
               strokeWidth={2}
               strokeDasharray={i === 3 ? "5 2" : undefined}

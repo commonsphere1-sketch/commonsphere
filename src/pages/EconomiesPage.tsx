@@ -31,7 +31,7 @@ import {
   PieChart,
   Pie,
   Cell,
-} from "recharts";
+} from "@/lib/charts";
 import {
   economiesData,
   ECONOMY_FIGURE_SOURCES,
@@ -721,7 +721,7 @@ function SectorPie({ sectors }: { sectors: EconomySectors }) {
       <div className="flex items-center gap-4">
         <div className="shrink-0" style={{ width: 110, height: 110 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
+            <PieChart aria-label={`Sector distribution, ${sectors.year}`} figures={pct1}>
               <defs>
                 {[...new Set(pieData.map((e) => getSectorColor(e.name)))].map((c) => (
                   <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
@@ -731,7 +731,7 @@ function SectorPie({ sectors }: { sectors: EconomySectors }) {
                 ))}
               </defs>
               <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={40} outerRadius={52} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
-              <Pie
+              <Pie name={`Share ${basisLabel}`}
                 data={pieData}
                 cx="50%"
                 cy="50%"
@@ -883,7 +883,7 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
       <div className="flex flex-col sm:flex-row items-center gap-4">
         <div className="shrink-0" style={{ width: 160, height: 160 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
+            <PieChart aria-label={`Spending by function, ${budget.y}`} figures={pct1}>
               <defs>
                 {[...new Set(ranked.map((s) => BUDGET_COLORS[s.key]))].map((c) => (
                   <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
@@ -893,7 +893,7 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
                 ))}
               </defs>
               <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={60} outerRadius={76} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
-              <Pie
+              <Pie name="Share of spending"
                 data={ranked}
                 cx="50%"
                 cy="50%"
@@ -1738,7 +1738,7 @@ function EconomyModal({
                             style={{ width: 120, height: 120 }}
                           >
                             <ResponsiveContainer width="100%" height="100%">
-                              <PieChart>
+                              <PieChart aria-label="Natural resource rents">
                                 <defs>
                                   {[...new Set(pieData.map((e) => resources.find((r) => r.name === e.name)?.color ?? "#94a3b8"))].map((c) => (
                                     <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
@@ -1748,7 +1748,7 @@ function EconomyModal({
                                   ))}
                                 </defs>
                                 <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={42} outerRadius={54} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
-                                <Pie
+                                <Pie name={resources.every((r) => r.unit === resources[0].unit) ? `Rents, ${resources[0].unit}` : "Rents"}
                                   data={pieData}
                                   cx="50%"
                                   cy="50%"

@@ -27,14 +27,14 @@
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import { geoContains } from "d3-geo";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import type { Subnation } from "../data/subnations";
 import { usStatesData } from "../data/statesData";
 import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
 import { citiesData } from "../data/citiesData";
 import { CITY_FIGURES, CITY_FIGURES_SOURCE } from "../data/cityFigures";
 import { useTokens, type Tokens } from "./DataExplorer";
-import { INK, Panel, Note, Foot, Tiles, Stack, Ring, Section } from "./CountryFigures";
+import { INK, Panel, Note, Foot, Tiles, Stack, Ring, Section, usePanelTitle } from "./CountryFigures";
 import SlimBars, { SlimColumns } from "./SlimBars";
 
 /** A city of 100,000 or more that lies in a place, by GeoNames' count. */
@@ -100,10 +100,11 @@ const usd = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : v >= 1e9 
 /** A figure year by year, as the GDP panel draws one: a line over a gradient. */
 function Series({ t, rows, fmt, color = INK[0], height = 160, name = "people" }: { t: Tokens; rows: { y: string; v: number }[]; fmt: (v: number) => string; color?: string; height?: number; /** What a figure is, in the hover box. */ name?: string }) {
   const id = useId().replace(/:/g, "");
+  const title = usePanelTitle();
   const axis = { tick: { fontSize: 9, fill: t.mutedText, fontFamily: "monospace" }, axisLine: false, tickLine: false } as const;
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={rows} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+      <AreaChart aria-label={title} data={rows.map((r) => ({ year: r.y, v: r.v }))} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity={0.35} />
@@ -111,7 +112,7 @@ function Series({ t, rows, fmt, color = INK[0], height = 160, name = "people" }:
           </linearGradient>
         </defs>
         <CartesianGrid stroke={t.gridLine} vertical={false} />
-        <XAxis dataKey="y" {...axis} interval="preserveStartEnd" minTickGap={20} />
+        <XAxis dataKey="year" {...axis} interval="preserveStartEnd" minTickGap={20} />
         <YAxis {...axis} width={48} tickFormatter={(v: number) => big(v)} domain={["auto", "auto"]} />
         <Tooltip contentStyle={{ background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }} labelStyle={{ color: t.headText }} itemStyle={{ color: t.headText }} formatter={(v: number) => [fmt(v), name]} />
         <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={`url(#${id})`} isAnimationActive={false} />

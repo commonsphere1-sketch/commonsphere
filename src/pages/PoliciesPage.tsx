@@ -35,7 +35,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,} from "recharts";
+  ResponsiveContainer,} from "@/lib/charts";
 import { TONE } from "@/lib/chipTone";
 import { figureText } from "../components/FigureText";
 

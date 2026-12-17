@@ -11,7 +11,7 @@
  *
  * Every figure is the body's own, in its own unit - cents, dollars or euros - none converted.
  */
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { useTheme } from "../contexts/ThemeContext";
 import { EIA_ELECTRICITY, EIA_ELECTRICITY_PERIODS, EIA_FUEL, EIA_FUEL_AREAS, EIA_PADD, ENERGY_PRICE_SOURCES, EUROSTAT_HOUSEHOLD, OIL_BULLETIN, OIL_BULLETIN_DATE } from "../data/energyPrices";
 import { ChartNote, ChartTitle, FigureRow } from "./ModalCharts";
@@ -89,11 +89,11 @@ function FuelChart({ lines }: { lines: { key: string; label: string; color: stri
   const data = weeks.map((w) => Object.fromEntries([["w", w], ...lines.map((l) => [l.key, l.points.find(([pw]) => pw === w)?.[1] ?? null])]));
   return (
     <>
-      <div role="img" aria-label={lines.map((l) => `${l.label}: ${dollars(l.points[l.points.length - 1][1])} the week of ${dayOf(l.points[l.points.length - 1][0])}`).join("; ")}>
+      <div>
         <ResponsiveContainer width="100%" height={170}>
-          <LineChart data={data} margin={{ top: 4, right: 6, left: -12, bottom: 0 }}>
+          <LineChart aria-label={lines.map((l) => `${l.label}: ${dollars(l.points[l.points.length - 1][1])} the week of ${dayOf(l.points[l.points.length - 1][0])}`).join("; ")} data={data} margin={{ top: 4, right: 6, left: -12, bottom: 0 }}>
             <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="w" tick={tick} axisLine={false} tickLine={false} minTickGap={36} tickFormatter={(d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" })} />
+            <XAxis dataKey="w" name="Week" tick={tick} axisLine={false} tickLine={false} minTickGap={36} tickFormatter={(d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" })} />
             <YAxis tick={tick} axisLine={false} tickLine={false} domain={["auto", "auto"]} width={44} tickFormatter={(v: number) => `$${v.toFixed(2)}`} />
             <Tooltip contentStyle={{ borderRadius: 10, fontSize: 11, fontFamily: "monospace" }} labelFormatter={(d: string) => `Week of ${dayOf(d)}`} formatter={(v: number, n: string) => [dollars(v), lines.find((l) => l.key === n)?.label ?? n]} />
             {lines.map((l) => (

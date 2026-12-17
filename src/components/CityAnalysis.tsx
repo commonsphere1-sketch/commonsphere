@@ -24,7 +24,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SlimColumns } from "./SlimBars";
-import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { countriesData } from "../data/countriesData";
 import { UN_CITIES, UN_CITIES_SOURCE, type UnCity } from "../data/unCities";
 import { ChartNote, ChartTitle, FigureRow, MeasureBars, PartsDonut } from "./ModalCharts";
@@ -147,9 +147,9 @@ export default function CityAnalysis({ c, color, fallback }: { c: UnCity; color:
         title={`📈 Its people, ${first.year} to ${last.year}`}
         note={`The UN's figure for every fifth year, on an axis from zero: its estimates to ${base} as the filled line, its projections after as the broken one.${first.year > years[0] ? ` It has no figure for ${name} before ${first.year}.` : ""}`}
       >
-        <div className="modal-tile rounded-lg p-4" role="img" aria-label={`${name}'s population: ${rows.map((r) => `${r.year} ${people(r.p)}`).join(", ")}.`}>
+        <div className="modal-tile rounded-lg p-4">
           <ResponsiveContainer width="100%" height={210}>
-            <ComposedChart data={rows.map((r) => ({ year: r.year, est: r.year <= base ? r.p : null, proj: r.year >= base ? r.p : null }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+            <ComposedChart aria-label={`${name}'s population`} data={rows.map((r) => ({ year: r.year, est: r.year <= base ? r.p : null, proj: r.year >= base ? r.p : null }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="currentColor" strokeOpacity={0.08} vertical={false} />
               <XAxis dataKey="year" type="number" domain={[first.year, last.year]} ticks={rows.filter((r) => r.year % 25 === 0).map((r) => r.year)} tick={tick} axisLine={false} tickLine={false} />
               <YAxis tick={tick} axisLine={false} tickLine={false} width={48} tickFormatter={(v: number) => people(v)} domain={[0, "auto"]} />
@@ -203,7 +203,7 @@ export default function CityAnalysis({ c, color, fallback }: { c: UnCity; color:
             <div className="modal-tile rounded-lg p-4">
               <ChartTitle>Land area and built-up land · km²</ChartTitle>
               <ResponsiveContainer width="100%" height={160}>
-                <LineChart data={rows.map((r) => ({ year: r.year, a: r.a, b: r.b }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                <LineChart aria-label="Land area and built-up land, km²" data={rows.map((r) => ({ year: r.year, a: r.a, b: r.b }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke="currentColor" strokeOpacity={0.08} vertical={false} />
                   <XAxis dataKey="year" type="number" domain={[first.year, last.year]} ticks={rows.filter((r) => r.year % 25 === 0).map((r) => r.year)} tick={tick} axisLine={false} tickLine={false} />
                   <YAxis tick={tick} axisLine={false} tickLine={false} width={40} domain={[0, "auto"]} tickFormatter={(v: number) => whole(v)} />
@@ -220,7 +220,7 @@ export default function CityAnalysis({ c, color, fallback }: { c: UnCity; color:
             <div className="modal-tile rounded-lg p-4">
               <ChartTitle>People to a km² of its land</ChartTitle>
               <ResponsiveContainer width="100%" height={160}>
-                <LineChart data={rows.map((r) => ({ year: r.year, d: dense(r) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                <LineChart aria-label="People to a km² of its land" data={rows.map((r) => ({ year: r.year, d: dense(r) }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke="currentColor" strokeOpacity={0.08} vertical={false} />
                   <XAxis dataKey="year" type="number" domain={[first.year, last.year]} ticks={rows.filter((r) => r.year % 25 === 0).map((r) => r.year)} tick={tick} axisLine={false} tickLine={false} />
                   <YAxis tick={tick} axisLine={false} tickLine={false} width={44} domain={[0, "auto"]} tickFormatter={(v: number) => whole(v)} />

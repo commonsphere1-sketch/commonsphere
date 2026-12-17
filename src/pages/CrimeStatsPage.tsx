@@ -40,7 +40,7 @@ import {
   Area,
   PieChart,
   Pie,
-} from "recharts";
+} from "@/lib/charts";
 import { figureText } from "../components/FigureText";
 
 /* ─── Data ────────────────────────────────────────────────────────────── */
@@ -904,7 +904,7 @@ export function CrimeStatsPage() {
               isLight={isLight}
             />
             <ResponsiveContainer width="100%" height={280}>
-              <LineChart
+              <LineChart aria-label="Global crime trends by category, index: 2015 = 100"
                 data={CRIME_TREND}
                 margin={{ top: 4, right: 4, left: -10, bottom: 0 }}
               >

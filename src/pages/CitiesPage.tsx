@@ -42,7 +42,7 @@ import {
   ResponsiveContainer,
   ReferenceArea,
   ReferenceLine,
-} from "recharts";
+} from "@/lib/charts";
 import { citiesData, type City } from "../data/citiesData";
 import { CITY_FIGURES, CITY_FIGURES_SOURCE, type CityFigures } from "../data/cityFigures";
 import { CITY_YEARS, cityYear, cityFirstYear, cityGrowth, type CityYear } from "../lib/cityFigures";
@@ -258,9 +258,9 @@ function SeriesChart({ lines, fmt, tick, label, height = 200 }: { lines: SeriesL
   });
   const axis = { tick: { fontSize: 9, fill: ink.muted, fontFamily: "monospace" }, axisLine: false, tickLine: false };
   return (
-    <div role="img" aria-label={label}>
+    <div>
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data} margin={{ top: 14, right: 12, left: 0, bottom: 0 }}>
+        <LineChart aria-label={label} figures={fmt} data={data} margin={{ top: 14, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={ink.grid} vertical={false} />
           <XAxis dataKey="year" {...axis} ticks={[String(SRC.firstYear), "2000", String(BASE), String(LAST)]} interval={0} />
           <YAxis {...axis} width={46} tickFormatter={tick} domain={[0, "auto"]} />
@@ -273,8 +273,8 @@ function SeriesChart({ lines, fmt, tick, label, height = 200 }: { lines: SeriesL
           />
           <Tooltip content={<SeriesTip lines={lines} fmt={fmt} />} />
           {lines.flatMap((l) => [
-            <Line key={`${l.key}A`} type="monotone" dataKey={`${l.key}A`} stroke={l.color} strokeWidth={2} dot={false} isAnimationActive={false} />,
-            <Line key={`${l.key}P`} type="monotone" dataKey={`${l.key}P`} stroke={l.color} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />,
+            <Line key={`${l.key}A`} type="monotone" dataKey={`${l.key}A`} name={l.label} stroke={l.color} strokeWidth={2} dot={false} isAnimationActive={false} />,
+            <Line key={`${l.key}P`} type="monotone" dataKey={`${l.key}P`} name={`${l.label}, projected`} stroke={l.color} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />,
           ])}
         </LineChart>
       </ResponsiveContainer>

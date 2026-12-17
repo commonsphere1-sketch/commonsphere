@@ -1,7 +1,7 @@
 import { WindowTitle } from "./WindowTitle";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowRight, ArrowsIn, ArrowsOut, Minus, TrendDown, TrendUp, X } from "@phosphor-icons/react";
 import { useTheme } from "../contexts/ThemeContext";
 import { SourceLink } from "./SourceLink";
@@ -416,9 +416,9 @@ export function StatWindow({ s, onClose }: { s: StatCardData; onClose: () => voi
                 The series · {series[0][0]}–{lastOf(series)[0]}
                 {split ? ` · projected from ${split}` : ""}
               </p>
-              <div className="modal-tile rounded-xl p-3" role="img" aria-label={`${s.label}, ${series[0][0]} to ${lastOf(series)[0]}: ${fmt(series[0][1])} to ${fmt(lastOf(series)[1])}.`}>
+              <div className="modal-tile rounded-xl p-3">
                 <ResponsiveContainer width="100%" height={220}>
-                  <AreaChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                  <AreaChart aria-label={`${s.label}, ${series[0][0]} to ${lastOf(series)[0]}: ${fmt(series[0][1])} to ${fmt(lastOf(series)[1])}.`} data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id={`stat-${id}`} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={color} stopOpacity={0.3} />

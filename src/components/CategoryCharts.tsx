@@ -23,7 +23,7 @@
  * told by colour alone.
  */
 import { useId, type ReactNode } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { useTheme } from "../contexts/ThemeContext";
 import { DISPLACED_BY_KIND, WORLD, type WorldIndicator, type WorldPoint } from "../data/worldview";
 import { REGION_SERIES } from "../data/regionSeries";
@@ -171,9 +171,9 @@ function Lines({ look, lines, fmt, tick, label }: { look: Look; lines: LineDef[]
   // One series fills more strongly than several, whose fills lie over one another.
   const strength = lines.length === 1 ? 0.32 : 0.16;
   return (
-    <div role="img" aria-label={label}>
+    <div>
       <ResponsiveContainer width="100%" height={230}>
-        <AreaChart data={data} margin={{ top: 6, right: 16, left: 0, bottom: 0 }}>
+        <AreaChart aria-label={label} data={data} margin={{ top: 6, right: 16, left: 0, bottom: 0 }}>
           <defs>
             {lines.map((l) => (
               <linearGradient key={l.key} id={`${id}-${l.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -311,9 +311,9 @@ function StackChart({ def, frame, look }: { def: Extract<ChartDef, { kind: "stac
   const biggest = [...s.parts].sort((a, b) => now[b.key] - now[a.key])[0];
   return (
     <Frame frame={frame} look={look} title={def.title} kicker={`${s.unit} · ${first.year}–${now.year}`}>
-      <div role="img" aria-label={`${def.title}, ${first.year} to ${now.year}. In ${now.year}: ${s.parts.map((p) => `${p.label} ${s.fmt(now[p.key])}`).join(", ")}.`}>
+      <div>
         <ResponsiveContainer width="100%" height={230}>
-          <AreaChart data={s.rows.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 16, left: 0, bottom: 0 }}>
+          <AreaChart aria-label={`${def.title}, ${first.year} to ${now.year}. In ${now.year}: ${s.parts.map((p) => `${p.label} ${s.fmt(now[p.key])}`).join(", ")}.`} data={s.rows.map((r) => ({ ...r, year: String(r.year) }))} margin={{ top: 6, right: 16, left: 0, bottom: 0 }}>
             <CartesianGrid stroke={look.grid} />
             <XAxis dataKey="year" {...look.axis} minTickGap={22} />
             <YAxis {...look.axis} width={48} tickFormatter={s.tick} domain={s.shares ? [0, 100] : [0, "auto"]} ticks={s.shares ? [0, 25, 50, 75, 100] : undefined} allowDataOverflow={s.shares} />

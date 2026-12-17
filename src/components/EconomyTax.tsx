@@ -20,7 +20,7 @@
  */
 import { Bank, ChartLineUp, Percent, UserFocus } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { COUNTRY_TAX } from "../data/countryTax";
 import { TAX_AVERAGE, TAX_EU, TAX_EU_AMONG, TAX_HISTORY, TAX_HISTORY_LEFT_OUT, TAX_HISTORY_SOURCES as SRC, TAX_REVENUE_WORLD, type TaxAverage, type TaxHistory, type TaxSeries } from "../data/taxHistory";
 import { ACCENT, ChartNote, ChartTitle, FigureTile, PartsDonut } from "./ModalCharts";
@@ -67,9 +67,9 @@ function Years({ lines, label }: { lines: Drawn[]; label: string }) {
   const years = [...new Set(shown.flatMap((l) => l.series.map((p) => p[0])))].sort((a, b) => a - b);
   const rows = years.map((year) => ({ year, ...Object.fromEntries(shown.map((l) => [l.key, atYear(l.series, year)?.[1] ?? null])) }));
   return (
-    <div className="text-muted-foreground" role="img" aria-label={label}>
+    <div className="text-muted-foreground">
       <ResponsiveContainer width="100%" height={180}>
-        <LineChart data={rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+        <LineChart aria-label={label} figures={(v) => pct(v, 2)} data={rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="currentColor" strokeOpacity={0.15} vertical={false} />
           <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tickCount={8} allowDecimals={false} tick={{ fill: "currentColor", fontSize: 10, fontFamily: "Figures, IBM Plex Mono" }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fill: "currentColor", fontSize: 10, fontFamily: "Figures, IBM Plex Mono" }} axisLine={false} tickLine={false} width={40} tickFormatter={(v: number) => `${Number(v.toFixed(1))}%`} domain={[0, "auto"]} />
@@ -86,7 +86,7 @@ function Years({ lines, label }: { lines: Drawn[]; label: string }) {
             }}
           />
           {shown.map((l) => (
-            <Line key={l.key} type="linear" dataKey={l.key} stroke={l.color} strokeOpacity={l.faint ? 0.55 : 1} strokeWidth={l.faint ? 1.25 : 2} strokeDasharray={l.dashed ? "5 4" : undefined} dot={false} connectNulls isAnimationActive={false} />
+            <Line key={l.key} type="linear" dataKey={l.key} name={l.label} stroke={l.color} strokeOpacity={l.faint ? 0.55 : 1} strokeWidth={l.faint ? 1.25 : 2} strokeDasharray={l.dashed ? "5 4" : undefined} dot={false} connectNulls isAnimationActive={false} />
           ))}
         </LineChart>
       </ResponsiveContainer>

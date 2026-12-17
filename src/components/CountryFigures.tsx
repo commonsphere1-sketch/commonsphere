@@ -23,7 +23,7 @@
 import { CsvButton } from "./ModalCharts";
 import { numberOf, type CsvCell } from "../lib/csv";
 import { Children, isValidElement, type ReactElement, type ReactNode, createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { COUNTRY_PANELS, PANEL_SOURCES, type PanelField } from "../data/countryPanels";
 import { COUNTRY_INDICATORS, COUNTRY_INDICATORS_SOURCE } from "../data/countryIndicators";
 import { COUNTRY_FIGURES, COUNTRY_FIGURE_SOURCES } from "../data/worldview";
@@ -74,7 +74,7 @@ const shareOf = (s: Share) => `${s.bound === "atMost" ? "<" : s.bound === "atLea
 const PRODUCED = Object.entries({ ...RESOURCE_PRODUCERS, ...ENERGY_PRODUCERS });
 
 /* The figures a panel's charts draw, handed to the panel so that its heading can download them all as one CSV, as asked. */
-type PanelRows = { set: (key: string, rows: CsvCell[][] | null) => void };
+type PanelRows = { set: (key: string, rows: CsvCell[][] | null) => void; /** The panel's heading, which also names its chart's figures for screen readers. */ title?: string };
 const PanelData = createContext<PanelRows | null>(null);
 /** Hands a chart's rows - [what, figure as printed, its number, its year or unit] - to the panel it is in. */
 function usePanelRows(rows: CsvCell[][]) {
@@ -86,6 +86,11 @@ function usePanelRows(rows: CsvCell[][]) {
     panel.set(key, JSON.parse(json));
     return () => panel.set(key, null);
   }, [panel, key, json]);
+}
+
+/** The heading of the panel a chart is in: the name of its table of figures for screen readers (lib/charts). */
+export function usePanelTitle(): string | undefined {
+  return useContext(PanelData)?.title;
 }
 
 /** A chart drawn with Recharts in a panel - a line or an area over the years - handing its points to the panel's CSV: it draws nothing. */
@@ -105,7 +110,7 @@ export function Panel({ t, title, meta, children, className = "" }: { t: Tokens;
     }
     return JSON.stringify(h[key]) === JSON.stringify(rows) ? h : { ...h, [key]: rows };
   }), []);
-  const ctx = useMemo(() => ({ set }), [set]);
+  const ctx = useMemo(() => ({ set, title }), [set, title]);
   // Nothing held: the panel is left out rather than left saying so, as asked - no gaps.
   if (empty(children)) return null;
   const rows = Object.values(held).flat();
@@ -212,13 +217,14 @@ function Columns({ t, rows, max }: { t: Tokens; rows: { label: string; text: str
 export function Ring({ t, slices, unit = "%" }: { t: Tokens; slices: { name: string; v: number; color?: string }[]; unit?: string }) {
   const parts = slices.map((s, i) => ({ ...s, color: s.color ?? INK[i % INK.length] }));
   usePanelRows(parts.map((s) => [s.name, `${s.v.toFixed(1)}${unit}`, s.v, unit]));
+  const panelTitle = useContext(PanelData)?.title;
   const tip = { contentStyle: { background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }, itemStyle: { color: t.headText } };
   return (
     // The legend goes under the ring where the panel is too narrow for both side by side.
     <div className="flex flex-wrap items-center justify-center gap-3">
       <div className="w-[120px] h-[120px] shrink-0">
         <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
+          <PieChart aria-label={panelTitle}>
             <defs>
               {[...new Set(parts.map((s) => s.color))].map((c) => (
                 <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
@@ -228,7 +234,7 @@ export function Ring({ t, slices, unit = "%" }: { t: Tokens; slices: { name: str
               ))}
             </defs>
             <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={45} outerRadius={56} fill={t.gridLine} stroke="none" isAnimationActive={false} tooltipType="none" />
-            <Pie data={parts} dataKey="v" nameKey="name" innerRadius={45} outerRadius={56} paddingAngle={parts.length > 1 ? 2.5 : 0} stroke="none" cornerRadius={3} isAnimationActive={false}>
+            <Pie data={parts} dataKey="v" nameKey="name" name={unit === "%" ? "Share" : "Figure"} innerRadius={45} outerRadius={56} paddingAngle={parts.length > 1 ? 2.5 : 0} stroke="none" cornerRadius={3} isAnimationActive={false}>
               {parts.map((s) => (
                 <Cell key={s.name} fill={`url(#${gradId(s.color)})`} />
               ))}
@@ -639,7 +645,7 @@ export default function CountryFigures({ code, name }: { code: string; name: str
           {mf?.value?.length ? (
             <>
               <ResponsiveContainer width="100%" height={130}>
-                <AreaChart data={mf.value.map(([y, v]) => ({ y: String(y), v }))} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+                <AreaChart aria-label="Manufacturing value added, current US$" data={mf.value.map(([y, v]) => ({ year: String(y), v }))} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id={`mf-${code}`} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={INK[0]} stopOpacity={0.35} />
@@ -647,7 +653,7 @@ export default function CountryFigures({ code, name }: { code: string; name: str
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke={t.gridLine} vertical={false} />
-                  <XAxis dataKey="y" {...axis} interval="preserveStartEnd" minTickGap={24} />
+                  <XAxis dataKey="year" {...axis} interval="preserveStartEnd" minTickGap={24} />
                   <YAxis {...axis} width={44} tickFormatter={(v: number) => usdBn(v)} />
                   <Tooltip {...tip} formatter={(v: number) => [usdBn(v), "value added"]} />
                   <Area type="monotone" dataKey="v" stroke={INK[0]} strokeWidth={1.5} fill={`url(#mf-${code})`} isAnimationActive={false} />

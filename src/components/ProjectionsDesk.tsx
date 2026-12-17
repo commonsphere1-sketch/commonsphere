@@ -26,7 +26,7 @@
  * gives one, and the scenarios shown are the publishers' own.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, Globe, Lightning, Minus, Target, TrendUp, Users, X } from "@phosphor-icons/react";
 import { POPULATION_OUTLOOK, POPULATION_VARIANTS, PROJECTIONS_RETRIEVED, PROJECTION_SOURCES, WEO_COUNTRIES, WEO_GROUPS, type CountryOutlook, type Point } from "../data/projections";
 import { RENEWABLE_OUTLOOK, type OutlookRow } from "../data/renewables";
@@ -216,9 +216,9 @@ function OutlookChart({ t, lines, split, fmt, tick, from, height = 250, label }:
   });
   const lastYear = years[years.length - 1];
   return (
-    <div role="img" aria-label={label}>
+    <div>
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data} margin={{ top: 16, right: 10, left: 0, bottom: 0 }}>
+        <LineChart aria-label={label} figures={fmt} data={data} margin={{ top: 16, right: 10, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={t.gridLine} vertical={false} />
           <XAxis dataKey="year" {...axisOf(t)} minTickGap={18} />
           <YAxis {...axisOf(t)} width={50} tickFormatter={tick} domain={["auto", "auto"]} />
@@ -229,8 +229,8 @@ function OutlookChart({ t, lines, split, fmt, tick, from, height = 250, label }:
           <ReferenceLine y={0} stroke={t.gridLine} />
           <Tooltip content={<OutlookTip lines={lines} fmt={fmt} split={split} />} />
           {lines.flatMap((l) => [
-            <Line key={`${l.key}A`} type="monotone" dataKey={`${l.key}A`} stroke={l.color} strokeWidth={2} dot={false} isAnimationActive={false} />,
-            <Line key={`${l.key}P`} type="monotone" dataKey={`${l.key}P`} stroke={l.color} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />,
+            <Line key={`${l.key}A`} type="monotone" dataKey={`${l.key}A`} name={l.label} stroke={l.color} strokeWidth={2} dot={false} isAnimationActive={false} />,
+            <Line key={`${l.key}P`} type="monotone" dataKey={`${l.key}P`} name={`${l.label}, projected`} stroke={l.color} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />,
           ])}
         </LineChart>
       </ResponsiveContainer>
@@ -744,18 +744,18 @@ function PeopleTab({ t }: { t: Tokens }) {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         <Block t={t} title="The world's people, 1950 to 2100" kicker={`People on 1 July · UN World Population Prospects ${WPP.revision} · medium variant, with the low and high variants as a band`} className="lg:col-span-3">
-          <div role="img" aria-label={`World population from 1950 to ${UN_END}: ${people(pop[0][1])} in ${pop[0][0]}, ${people(at(pop, nowYear) ?? 0)} in ${nowYear}, a peak of ${people(POP_PEAK[1])} in ${POP_PEAK[0]} and ${people(at(pop, UN_END) ?? 0)} in ${UN_END} on the medium variant. The low and high variants are a band from ${WPP.firstProjected}.`}>
+          <div>
             <ResponsiveContainer width="100%" height={270}>
-              <ComposedChart data={data} margin={{ top: 16, right: 10, left: 0, bottom: 0 }}>
+              <ComposedChart figures={people} aria-label={`World population from 1950 to ${UN_END}: ${people(pop[0][1])} in ${pop[0][0]}, ${people(at(pop, nowYear) ?? 0)} in ${nowYear}, a peak of ${people(POP_PEAK[1])} in ${POP_PEAK[0]} and ${people(at(pop, UN_END) ?? 0)} in ${UN_END} on the medium variant. The low and high variants are a band from ${WPP.firstProjected}.`} data={data} margin={{ top: 16, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={t.gridLine} vertical={false} />
                 <XAxis dataKey="year" {...axisOf(t)} ticks={["1950", "1975", "2000", "2025", "2050", "2075", "2100"]} />
                 <YAxis {...axisOf(t)} width={44} tickFormatter={(v: number) => `${(v / 1e9).toFixed(0)}bn`} domain={[0, "auto"]} />
                 <ReferenceArea x1={String(WPP.firstProjected)} x2={String(UN_END)} fill={aheadOf(t)} fillOpacity={1} ifOverflow="visible" />
                 <ReferenceLine x={String(POP_PEAK[0])} stroke={t.mutedText} strokeDasharray="2 3" label={{ value: `peak ${POP_PEAK[0]}`, position: "top", fontSize: 9, fill: t.mutedText, fontFamily: "monospace" }} />
                 <Tooltip content={<PeopleTip />} />
-                <Area type="monotone" dataKey="band" stroke="none" fill={POP_COLOR} fillOpacity={0.16} isAnimationActive={false} connectNulls={false} />
-                <Line type="monotone" dataKey="a" stroke={POP_COLOR} strokeWidth={2} dot={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="p" stroke={POP_COLOR} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+                <Area type="monotone" dataKey="band" name="Low to high variant" stroke="none" fill={POP_COLOR} fillOpacity={0.16} isAnimationActive={false} connectNulls={false} />
+                <Line type="monotone" dataKey="a" name="People" stroke={POP_COLOR} strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="p" name="People, projected" stroke={POP_COLOR} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

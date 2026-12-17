@@ -48,7 +48,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
 import { useNavigate } from "react-router-dom";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowLeft, ArrowRight, ArrowsIn, ArrowsOut, ListBullets, MagnifyingGlass, MapPin, MapTrifold, Scales, Star, X } from "@phosphor-icons/react";
 import { ECONOMY_INDICATORS, ECONOMY_INDICATORS_SOURCE } from "../data/economyIndicators";
 import { ECONOMY_OF } from "../data/placeIndex";
@@ -197,9 +197,9 @@ function CityWindow({ c, onBack, onClose }: { c: UnCity; /** Back to its country
   }, [onBack]);
   useEffect(() => lockScroll(), []);
   const chart = (
-    <div className="modal-tile rounded-lg p-4" role="img" aria-label={`${name}'s population: ${points.map(([y, v]) => `${y} ${people(v)}`).join(", ")}.`}>
+    <div className="modal-tile rounded-lg p-4">
       <ResponsiveContainer width="100%" height={180}>
-        <AreaChart data={points.map(([year, v]) => ({ year, v }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+        <AreaChart aria-label={`${name}'s population`} data={points.map(([year, v]) => ({ year, v }))} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="currentColor" strokeOpacity={0.08} vertical={false} />
           <XAxis dataKey="year" type="number" domain={[Y0, Y3]} ticks={[...UN_CITY_YEARS]} tick={{ fontSize: 9, fontFamily: "monospace", fill: "currentColor" }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fontSize: 9, fontFamily: "monospace", fill: "currentColor" }} axisLine={false} tickLine={false} width={48} tickFormatter={(v: number) => people(v)} domain={[0, "auto"]} />

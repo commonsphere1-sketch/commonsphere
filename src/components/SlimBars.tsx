@@ -11,7 +11,7 @@
  * at or above the largest figure, so that bars are measured from zero.
  */
 import { useId, type ReactNode } from "react";
-import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "@/lib/charts";
 import { figureText } from "./FigureText";
 
 export type SlimRow = {
@@ -120,9 +120,9 @@ export function SlimColumns({
   const id = useId().replace(/:/g, "");
   const tick = { fontSize: 9, fontFamily: "monospace", fill: "currentColor", fillOpacity: 0.6 };
   return (
-    <div className="text-foreground" role="img" aria-label={label ?? rows.map((r) => `${r.label} ${fmt(r.v)}`).join(", ")}>
+    <div className="text-foreground">
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart data={rows} margin={{ top: 16, right: 4, left: 4, bottom: 0 }} barCategoryGap="30%">
+        <BarChart aria-label={label} figures={fmt} data={rows} margin={{ top: 16, right: 4, left: 4, bottom: 0 }} barCategoryGap="30%">
           <defs>
             <linearGradient id={`${id}-up`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={up} stopOpacity={1} />
@@ -136,7 +136,7 @@ export function SlimColumns({
           <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={8} />
           <YAxis hide domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
           <ReferenceLine y={0} stroke="currentColor" strokeOpacity={0.25} />
-          <Bar dataKey="v" maxBarSize={14} radius={7} background={{ fill: "currentColor", fillOpacity: 0.06, radius: 7 }} isAnimationActive={false}>
+          <Bar dataKey="v" name="Figure" maxBarSize={14} radius={7} background={{ fill: "currentColor", fillOpacity: 0.06, radius: 7 }} isAnimationActive={false}>
             {rows.map((r) => (
               <Cell key={r.key} fill={`url(#${id}-${r.v >= 0 ? "up" : "down"})`} fillOpacity={r.faint ? 0.45 : 1} />
             ))}
