@@ -1794,11 +1794,12 @@ function DivisionCard({
     ["Towns and villages", inside === undefined ? "…" : inside ? whole(inside.rows.length) : undefined],
   ];
   return (
-    <button
-      type="button"
+    // The whole card opens on a click; for the keyboard and screen readers the control is the button on its name, as on a
+    // country's card - the card is no button itself, so its follow star is not a button inside a button.
+    <article
       onClick={onOpen}
       // Lit in its flag's colour when pointed at, as every card is: the division's own, or its country's.
-      className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-4 text-left cursor-pointer transition-colors flex flex-col gap-2 min-w-0"
+      className="cs-glow-card modal-tile relative isolate overflow-hidden rounded-xl p-4 text-left cursor-pointer transition-colors flex flex-col gap-2 min-w-0 focus-within:ring-2 focus-within:ring-ring"
       style={{ "--glow": divisionColor(s.cc, s.name) } as React.CSSProperties}
     >
       {/* Its flag behind the whole card, dimmed, as a country's card has its own: the division's own where one is held, and its country's where none is. */}
@@ -1840,7 +1841,16 @@ function DivisionCard({
         </span>
 
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold font-sans text-foreground truncate">{s.name}</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+            className="block w-full text-left text-sm font-bold font-sans text-foreground truncate cursor-pointer focus-visible:outline-none"
+          >
+            {s.name}
+          </button>
           <span className="block text-[10px] font-mono text-muted-foreground truncate">{s.kind || "Division"}</span>
         </span>
         {s.code && <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full border border-border text-muted-foreground shrink-0">{s.code}</span>}
@@ -1857,7 +1867,7 @@ function DivisionCard({
           </span>
         ))}
       </span>
-    </button>
+    </article>
   );
 }
 
