@@ -1,4 +1,15 @@
-import React, { useState, useMemo, useRef } from "react";
+import { WindowTitle } from "../components/WindowTitle";
+import { FollowStar } from "../components/FollowStar";
+import { FilterSelect } from "../components/FilterSelect";
+import { SiteMark } from "../components/SiteMark";
+import { ChipRow } from "../components/ChipRow";
+import { decodeEntities } from "../lib/security";
+import React, { useState, useMemo } from "react";
+import WealthyFamilies, { wealthText, wealthyFamily } from "../components/WealthyFamilies";
+import type { WealthyFamily } from "../data/wealthyFamilies";
+import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { SeeAlso } from "../components/SeeAlso";
 import {
   Globe,
   Users,
@@ -11,26 +22,19 @@ import {
   ChartLineUp,
   Warning,
   CheckCircle,
-  XCircle,
-  CaretDown,
-  CaretUp,
   Flag,
   Buildings,
   Handshake,
   Scales,
-  MagnifyingGlass,
-  Compass,
   ListBullets,
   Clock,
+  ClockCounterClockwise,
   Crown,
   CrownSimple,
-  Money,
-  TrendUp,
-  Factory,
-  Bank,
-  ShoppingBag,
-  Cpu,
-  Newspaper,
+  ArrowsIn,
+  ArrowsOut,
+  MagnifyingGlass,
+  X,
 } from "@phosphor-icons/react";
 import {
   getElectionInfo,
@@ -40,210 +44,18 @@ import {
 } from "../data/electionCountdowns";
 import { ROYAL_FAMILIES, type RoyalMember } from "../data/royalFamiliesData";
 import { SourceLink } from "../components/SourceLink";
+import { ALLIANCES, ALLIANCES_CHECKED, ALLIANCE_KIND_PLURAL, type Alliance, type AllianceKind } from "../data/alliances";
+import { countriesData, type Country } from "../data/countriesData";
+import { FilterBar } from "../components/FilterBar";
+import { HeadlinesBanner, namesTag, type Headline, type Shown } from "../components/HeadlinesBanner";
+import { ArticlePanel } from "../components/HistoryPanel";
+import { WIKI_ARTICLES } from "../data/wikiArticles";
+import { LEADERS_BY_COUNTRY } from "../data/leaderIndex";
+import { TONE, CHIP_TEXT } from "@/lib/chipTone";
+import { flagColor } from "../lib/flagColor";
+import { Block, Empty, GoButton, Kpi, Label, Row, useTokens, type Tokens } from "../components/DataExplorer";
+import { figureText } from "../components/FigureText";
 // Globe is used in LeaderDetail tabs — do not remove
-
-// ── Political Compass Coordinates ─────────────────────────────────────────────
-// economicX: -10 (far left) to +10 (far right) | socialY: -10 (authoritarian) to +10 (libertarian)
-interface CompassCoords {
-  economicX: number;
-  socialY: number;
-}
-
-const COMPASS_DATA: Record<string, CompassCoords> = {
-  trump: { economicX: 5.5, socialY: -3.0 },
-  xi: { economicX: -5.0, socialY: -9.0 },
-  putin: { economicX: 2.0, socialY: -8.5 },
-  modi: { economicX: 4.0, socialY: -5.0 },
-  macron: { economicX: 3.5, socialY: 3.5 },
-  scholz: { economicX: -1.5, socialY: 2.5 },
-  sunak: { economicX: 5.0, socialY: 1.0 },
-  starmer: { economicX: -2.0, socialY: 3.0 },
-  zelensky: { economicX: 0.5, socialY: 1.5 },
-  mbs: { economicX: 4.5, socialY: -8.0 },
-  lula: { economicX: -4.5, socialY: 3.5 },
-  kim: { economicX: -8.0, socialY: -10 },
-  netanyahu: { economicX: 5.0, socialY: -4.5 },
-  erdogan: { economicX: 0.5, socialY: -6.0 },
-  meloni: { economicX: 3.5, socialY: -3.0 },
-  sheinbaum: { economicX: -3.5, socialY: 3.0 },
-  albanese: { economicX: -2.5, socialY: 4.0 },
-  ramaphosa: { economicX: -2.0, socialY: 2.5 },
-  khan: { economicX: 3.0, socialY: -2.5 },
-  milei: { economicX: 9.5, socialY: 6.0 },
-  carney: { economicX: 0.5, socialY: 3.5 },
-  ishiba: { economicX: 3.0, socialY: -1.5 },
-  sanchez: { economicX: -3.0, socialY: 5.0 },
-  bukele: { economicX: 2.5, socialY: -6.5 },
-  prabowo: { economicX: 1.5, socialY: -4.5 },
-  pezeshkian: { economicX: -1.5, socialY: -4.0 },
-  han: { economicX: 3.5, socialY: -1.0 },
-  tusk: { economicX: 2.5, socialY: 4.0 },
-  maduro: { economicX: -8.0, socialY: -7.0 },
-  mbz: { economicX: 4.0, socialY: -8.5 },
-  mnangagwa: { economicX: 0.0, socialY: -7.5 },
-  kagame: { economicX: 2.0, socialY: -7.5 },
-  tinubu: { economicX: 3.5, socialY: -3.5 },
-  abiy: { economicX: 0.5, socialY: -6.5 },
-  sisi: { economicX: 1.5, socialY: -8.5 },
-  yunus: { economicX: -2.0, socialY: 5.5 },
-  dissanayake: { economicX: -4.0, socialY: 3.0 },
-  marcos: { economicX: 3.0, socialY: -3.5 },
-  paetongtarn: { economicX: -1.5, socialY: -2.5 },
-  anwar: { economicX: -1.0, socialY: 2.5 },
-  frederik: { economicX: 1.0, socialY: 4.5 },
-  kristersson: { economicX: 4.0, socialY: -1.5 },
-  orpo: { economicX: 4.0, socialY: -1.0 },
-  khamenei: { economicX: -4.0, socialY: -10 },
-  aoun: { economicX: 1.0, socialY: -4.0 },
-  alsharaa: { economicX: 0.0, socialY: -5.0 },
-  barzani: { economicX: 3.5, socialY: -2.5 },
-  petro: { economicX: -5.5, socialY: 4.5 },
-  boluarte: { economicX: 1.5, socialY: -1.5 },
-  noboa: { economicX: 5.0, socialY: -4.5 },
-  ruto: { economicX: 3.0, socialY: -3.0 },
-  goita: { economicX: -1.0, socialY: -7.0 },
-  traore: { economicX: -2.5, socialY: -8.0 },
-  phamminchinh: { economicX: -3.5, socialY: -7.5 },
-  hunmanet: { economicX: -2.0, socialY: -8.5 },
-  lee: { economicX: 4.5, socialY: 0.5 },
-  muizzu: { economicX: 2.0, socialY: -5.5 },
-  christodoulides: { economicX: 1.5, socialY: 3.5 },
-  orban: { economicX: 2.0, socialY: -6.5 },
-  merz: { economicX: 5.0, socialY: -0.5 },
-  "lee-jm": { economicX: -3.5, socialY: 4.0 },
-  boric: { economicX: -5.0, socialY: 5.5 },
-  abdullah2: { economicX: 1.5, socialY: -4.0 },
-  tamim: { economicX: 3.5, socialY: -7.5 },
-  frederiksen: { economicX: -3.0, socialY: 4.5 },
-  faye: { economicX: -3.5, socialY: 3.5 },
-  tshisekedi: { economicX: -2.5, socialY: 0.5 },
-  minaungHlaing: { economicX: -1.0, socialY: -9.5 },
-  stubb: { economicX: 3.0, socialY: 4.0 },
-  bayrou: { economicX: 1.0, socialY: 3.0 },
-  luxon: { economicX: 5.0, socialY: 0.0 },
-  "montenegro-lu": { economicX: 4.0, socialY: 0.0 },
-  nehammer: { economicX: 4.5, socialY: -2.0 },
-  kickl: { economicX: 3.0, socialY: -5.5 },
-  fiala: { economicX: 4.0, socialY: 1.0 },
-  mitsotakis: { economicX: 5.0, socialY: 0.5 },
-  schoof: { economicX: 3.5, socialY: -2.0 },
-  zhelyazkov: { economicX: 3.5, socialY: -1.5 },
-  vucic: { economicX: 1.5, socialY: -5.5 },
-  rama: { economicX: -1.5, socialY: 3.0 },
-  "keller-sutter": { economicX: 5.0, socialY: 2.0 },
-  abela: { economicX: -1.5, socialY: 3.5 },
-  frieden: { economicX: 4.5, socialY: 1.5 },
-  nauseda: { economicX: 3.0, socialY: 1.5 },
-  silina: { economicX: 3.5, socialY: 1.5 },
-  karis: { economicX: 3.0, socialY: 2.5 },
-  golob: { economicX: -2.0, socialY: 5.5 },
-  becirovic: { economicX: -2.5, socialY: 3.0 },
-  spajic: { economicX: 2.5, socialY: 4.5 },
-  mickoski: { economicX: 3.0, socialY: -2.5 },
-  kurti: { economicX: -3.0, socialY: 4.5 },
-  sandu: { economicX: 1.5, socialY: 4.5 },
-  hichilema: { economicX: 4.5, socialY: 3.0 },
-  hassan: { economicX: -1.5, socialY: 1.5 },
-  zourabichvili: { economicX: 2.0, socialY: 5.0 },
-  rinkevicius: { economicX: 2.5, socialY: 5.0 },
-  chakwera: { economicX: 0.0, socialY: 1.0 },
-  "akufo-addo": { economicX: 5.0, socialY: 2.0 },
-  tokayev: { economicX: 2.0, socialY: -5.5 },
-  aliyev: { economicX: 3.0, socialY: -7.5 },
-  lukashenko: { economicX: -5.0, socialY: -9.5 },
-  museveni: { economicX: 1.5, socialY: -6.5 },
-  mahama: { economicX: -2.5, socialY: 3.0 },
-  tebboune: { economicX: -2.0, socialY: -5.5 },
-  ouattara: { economicX: 4.5, socialY: -1.5 },
-  decroo: { economicX: 4.0, socialY: 4.5 },
-  stoere: { economicX: -3.5, socialY: 4.5 },
-  frostadottir: { economicX: -3.5, socialY: 5.5 },
-  martin: { economicX: 0.5, socialY: 3.0 },
-  fico: { economicX: -1.0, socialY: -5.0 },
-  ciolacu: { economicX: -2.0, socialY: -2.0 },
-  plenkovic: { economicX: 3.5, socialY: -0.5 },
-  lai: { economicX: 2.0, socialY: 5.5 },
-  mirziyoyev: { economicX: 2.5, socialY: -6.0 },
-  rahmon: { economicX: -3.0, socialY: -8.5 },
-  orsi: { economicX: -3.5, socialY: 5.0 },
-  ortega: { economicX: -7.5, socialY: -7.5 },
-  guterres: { economicX: -2.5, socialY: 6.0 },
-  biya: { economicX: 0.5, socialY: -8.0 },
-  kobakhidze: { economicX: 1.0, socialY: -5.0 },
-  yoon: { economicX: 4.5, socialY: -3.5 },
-  chaves: { economicX: 4.5, socialY: -2.0 },
-  touadera: { economicX: 0.0, socialY: -5.0 },
-  afwerki: { economicX: -7.0, socialY: -9.5 },
-  assoumani: { economicX: 1.0, socialY: -6.5 },
-  deby: { economicX: 0.0, socialY: -7.0 },
-  akhannouch: { economicX: 4.5, socialY: -2.5 },
-  barrow: { economicX: 0.5, socialY: 2.5 },
-  sassou: { economicX: -1.5, socialY: -7.0 },
-  gnassingbe: { economicX: 2.0, socialY: -6.5 },
-  boko: { economicX: 4.0, socialY: 4.0 },
-  arevalo: { economicX: -3.0, socialY: 5.0 },
-  ali: { economicX: -2.0, socialY: 2.5 },
-  lourenco: { economicX: -0.5, socialY: -2.5 },
-  chapo: { economicX: -2.0, socialY: -4.5 },
-  simina: { economicX: 0.5, socialY: 3.5 },
-  berdymukhamedov: { economicX: -1.0, socialY: -9.5 },
-  pashinyan: { economicX: 1.5, socialY: 4.5 },
-  meleshanu: { economicX: 2.0, socialY: 2.5 },
-  fiame: { economicX: -2.5, socialY: 4.0 },
-  marape: { economicX: 1.5, socialY: -2.0 },
-  henry: { economicX: 0.0, socialY: 0.0 },
-  rowley: { economicX: 2.5, socialY: -2.0 },
-  ngirente: { economicX: 1.5, socialY: -7.5 },
-  guelleh: { economicX: 2.0, socialY: -7.0 },
-  "castro-z": { economicX: -4.5, socialY: 3.0 },
-  dabaiba: { economicX: 0.0, socialY: -4.0 },
-  kiir: { economicX: -0.5, socialY: -7.5 },
-  netumbo: { economicX: -2.5, socialY: 2.5 },
-  mswati: { economicX: 2.0, socialY: -9.5 },
-  japarov: { economicX: 0.5, socialY: -6.0 },
-  sogavare: { economicX: 0.0, socialY: -3.5 },
-  sudani: { economicX: -1.0, socialY: -3.5 },
-  radev: { economicX: -2.0, socialY: -1.5 },
-  pellegrini: { economicX: -2.0, socialY: 2.5 },
-  talon: { economicX: 4.0, socialY: -2.5 },
-  nguema: { economicX: 0.5, socialY: -5.5 },
-  doumbouya: { economicX: 0.0, socialY: -6.5 },
-  sakellaropoulou: { economicX: 0.5, socialY: 5.5 },
-  abbas: { economicX: -1.5, socialY: -2.0 },
-  francis: { economicX: -3.5, socialY: 4.0 },
-  bolkiah: { economicX: 3.5, socialY: -8.5 },
-  imrankhan: { economicX: -1.0, socialY: -1.5 },
-  "suu-kyi": { economicX: 0.5, socialY: 5.0 },
-  karzai: { economicX: 1.5, socialY: -1.0 },
-  sen: { economicX: -2.5, socialY: -8.5 },
-  diaz_canel: { economicX: -8.5, socialY: -7.5 },
-  haitham: { economicX: 3.0, socialY: -6.5 },
-  marin: { economicX: -3.5, socialY: 5.5 },
-  "to-lam": { economicX: -3.5, socialY: -8.0 },
-  tsai: { economicX: 2.0, socialY: 5.0 },
-  zuma: { economicX: -4.0, socialY: -4.5 },
-  amlo: { economicX: -5.0, socialY: -2.5 },
-  charles3: { economicX: 1.5, socialY: 3.5 },
-  ardern: { economicX: -3.0, socialY: 6.0 },
-  borisjohnson: { economicX: 4.0, socialY: -0.5 },
-  jokowi: { economicX: 1.0, socialY: -1.5 },
-  obiang: { economicX: 2.0, socialY: -9.5 },
-  saied: { economicX: -2.0, socialY: -6.5 },
-  duda: { economicX: 3.0, socialY: -4.5 },
-  tchiani: { economicX: -1.5, socialY: -8.0 },
-  mbr: { economicX: 5.0, socialY: -7.5 },
-  boakai: { economicX: -1.5, socialY: 2.5 },
-  arce: { economicX: -6.0, socialY: -1.5 },
-  leo14: { economicX: -3.0, socialY: 5.0 },
-  mohamud: { economicX: 0.5, socialY: -3.0 },
-  burhan: { economicX: 0.5, socialY: -8.5 },
-  ramkalawan: { economicX: -2.0, socialY: 4.5 },
-  ndayishimiye: { economicX: -1.5, socialY: -5.0 },
-  embalo: { economicX: 1.5, socialY: -4.5 },
-  ghazouani: { economicX: 2.0, socialY: -3.0 },
-  dodik: { economicX: 1.0, socialY: -6.5 },
-  diaz_canel2: { economicX: -8.5, socialY: -7.5 },
-};
 
 // ── Types ──────────────────────────────────────────────────────────────────── v3
 type Ideology =
@@ -261,7 +73,7 @@ type Ideology =
   | "Monarchy";
 type Status = "In Office" | "Incumbent (Disputed)" | "Transitional" | "Former";
 
-interface Leader {
+export interface Leader {
   id: string;
   name: string;
   country: string;
@@ -274,7 +86,8 @@ interface Leader {
   birthPlace: string;
   education: { institution: string; degree: string; year?: number }[];
   party: string;
-  ideology: Ideology;
+  /** Null where the person's article names none: the chip is then not drawn. */
+  ideology: Ideology | null;
   termsInOffice: { from: number; to: number | "present" }[];
   background: string;
   significantEvents: {
@@ -284,22 +97,20 @@ interface Leader {
   }[];
   achievements: string[];
   politicalViews: string;
-  approvalRating: number | null;
-  approvalTrend: "up" | "down" | "stable";
   status: Status;
   impact: string;
   region: string;
 }
 
 // ── Data ──────────────────────────────────────────────────────────────────────
-const LEADERS: Leader[] = [
+export const LEADERS: Leader[] = [
   {
     id: "trump",
     name: "Donald Trump",
     country: "United States",
     countryCode: "US",
     flag: "🇺🇸",
-    title: "President-elect / 45th & 47th President",
+    title: "President (45th and 47th)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Donald_Trump_official_portrait.jpg/440px-Donald_Trump_official_portrait.jpg",
     age: 78,
@@ -360,8 +171,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Economic nationalist, pro-tariff, anti-immigration, sceptical of multilateral institutions. America First foreign policy. Strong evangelical Christian base. Challenges mainstream media narratives.",
-    approvalRating: 44,
-    approvalTrend: "up",
     status: "In Office",
     impact:
       "Redefined Republican politics around populist nationalism. Two presidency arc makes him one of the most consequential and polarising modern US leaders.",
@@ -433,8 +242,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Marxist-Leninist with Chinese characteristics. Advocates CCP supremacy, national rejuvenation ('Chinese Dream'), reunification with Taiwan, and multipolarity against US hegemony.",
-    approvalRating: 80,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed China into a global superpower challenger. His tenure defines a new era of US–China competition and reshapes global trade, technology, and security structures.",
@@ -508,8 +315,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Sovereign democracy, Russian nationalism, Orthodox Christianity as cultural pillar. Anti-NATO expansion, Pan-Slavic interest sphere, multipolar world order opposing US unipolarity.",
-    approvalRating: 83,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Reshaped Europe's security architecture through Ukraine invasion. Faces unprecedented Western sanctions while pivoting Russia toward China and the Global South.",
@@ -580,8 +385,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Hindu nationalism (Hindutva), economic liberalisation, strong military posture toward Pakistan/China. Advocates India as a Vishwaguru (world leader). Non-aligned but pro-West tech ties.",
-    approvalRating: 62,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Positioned India as indispensable swing state in global geopolitics. Balances ties with US, Russia, and China while pushing India's emergence as a major manufacturing and tech hub.",
@@ -652,8 +455,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-European federalism, liberal economics, secular republicanism (laïcité). Advocates EU strategic autonomy from both US and China. Supports nuclear energy as climate tool.",
-    approvalRating: 26,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Has kept France central to EU decision-making and Ukraine war response, but faces serious domestic political fragmentation after losing his parliamentary majority.",
@@ -665,7 +466,7 @@ const LEADERS: Leader[] = [
     country: "Germany",
     countryCode: "DE",
     flag: "🇩🇪",
-    title: "Chancellor",
+    title: "Former Chancellor",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/2023_Olaf_Scholz.jpg/440px-2023_Olaf_Scholz.jpg",
     age: 66,
@@ -725,8 +526,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic centre-left. Pro-European, cautious on military deployments, welfare-state defence, strong workers' rights, gradual green transition. More sceptical of deep defence commitments than allies.",
-    approvalRating: 20,
-    approvalTrend: "down",
     status: "Former",
     impact:
       "Guided Germany through its most difficult energy and security crisis since WWII, though rising far-right support and coalition collapse mark a troubled domestic legacy.",
@@ -797,8 +596,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Traditional fiscal conservative. Pro-free trade, low tax, deregulation. Strong on national security. More interventionist than Thatcher on energy/tech industrial policy.",
-    approvalRating: 22,
-    approvalTrend: "down",
     status: "Former",
     impact:
       "Cut short by historic 2024 Labour landslide. Legacy includes Windsor Framework and CPTPP but overshadowed by perception of broken promises on tax and NHS.",
@@ -810,7 +607,7 @@ const LEADERS: Leader[] = [
     country: "United Kingdom",
     countryCode: "GB",
     flag: "🇬🇧",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Keir_Starmer_2020.jpg/440px-Keir_Starmer_2020.jpg",
     age: 61,
@@ -826,7 +623,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Labour Party",
     ideology: "Social Democrat",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2024, to: 2026 }],
     background:
       "Former Director of Public Prosecutions (2008–2013) and human rights lawyer who led Labour back to power in a historic 2024 landslide after 14 years in opposition.",
     significantEvents: [
@@ -851,6 +648,11 @@ const LEADERS: Leader[] = [
         event: "UK–EU reset negotiations; defence pact discussions",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Left office on 20 July 2026; succeeded by Andy Burnham",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Historic 2024 election win — 400+ seats for Labour",
@@ -860,11 +662,59 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left pragmatist. Pro-European cooperation without re-joining EU. Climate mission, NHS investment, workers' rights, national wealth fund. Hawkish on crime; international rules-based order.",
-    approvalRating: 28,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Early approval rating declines despite large majority. Ambitious domestic agenda faces headwinds from inherited fiscal constraints and public discontent with pace of change.",
+    region: "Europe",
+  },
+  {
+    id: "burnham",
+    name: "Andy Burnham",
+    country: "United Kingdom",
+    countryCode: "GB",
+    flag: "🇬🇧",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Prime_Minister_Andy_Burnham_portrait_%28cropped%29.jpg/500px-Prime_Minister_Andy_Burnham_portrait_%28cropped%29.jpg",
+    age: 56,
+    birthYear: 1970,
+    birthPlace: "Aintree, Lancashire, England",
+    education: [
+      { institution: "Fitzwilliam College, Cambridge", degree: "MA" },
+    ],
+    party: "Labour Party",
+    ideology: "Social Democrat",
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Mayor of Greater Manchester from 2017 to 2026 and MP for Leigh from 2001 to 2017, he held Cabinet posts under Tony Blair and Gordon Brown, including Chief Secretary to the Treasury, Culture Secretary and Health Secretary. He returned to Parliament by winning the Makerfield by-election in June 2026 and became Prime Minister on 20 July 2026 after winning the Labour leadership unopposed.",
+    significantEvents: [
+      {
+        year: 2001,
+        event: "Elected MP for Leigh",
+        impact: "neutral",
+      },
+      {
+        year: 2009,
+        event: "As Health Secretary, responded to the swine flu pandemic and launched an independent inquiry into the Stafford Hospital scandal",
+        impact: "neutral",
+      },
+      {
+        year: 2017,
+        event: "Elected Mayor of Greater Manchester; re-elected in 2021 and 2024",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Won the Makerfield by-election in June and the Labour leadership unopposed in July; became Prime Minister on 20 July",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Launched the Hillsborough Independent Panel as Culture Secretary",
+      "Reorganised Greater Manchester's trams and buses as the Bee Network",
+    ],
+    politicalViews: "Identifies as a socialist and is associated with Labour's soft left; his approach has been called \"Manchesterism\". As Prime Minister he has announced moving some government administration out of London, lower bus fares in England, lower business rates for pubs, more support for apprenticeships and continued support for Ukraine.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -927,8 +777,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-European, pro-NATO integration. Anti-corruption reformer. Democratic values, rule of law, wartime nationalism. Pragmatic — willing to make territorial concessions for peace if security guarantees met.",
-    approvalRating: 57,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "Transformed from comedian-politician to global symbol of democratic resistance. His leadership has kept Ukraine in the fight but at extraordinary human cost.",
@@ -990,8 +838,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Absolute monarchist moderniser — social liberalisation domestically, but zero political opposition tolerated. Pro-business, anti-Iran, increasingly independent of US alignment. Leads OPEC+ oil strategy.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Saudi society at breakneck speed while eliminating political rivals. His leadership will define the post-oil transition era for the world's most important energy exporter.",
@@ -1059,8 +905,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Democratic socialist. Pro-poor economic redistribution, environmental protection, South–South cooperation, multilateralism. Sceptical of US foreign policy; close ties with China and Arab states.",
-    approvalRating: 45,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "One of the most remarkable political comebacks in history. Leading a reinvigorated Brazil as a voice of the Global South at G20 and climate diplomacy forums.",
@@ -1131,8 +975,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Juche (self-reliance ideology), Songun (military-first), hereditary totalitarianism. Absolute rejection of regime change or nuclear disarmament. Now aligns more openly with Russia and China.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Has brought North Korea closer to credible nuclear deterrent than any predecessor. The 2025 Russia–DPRK military axis marks a dangerous geopolitical shift.",
@@ -1203,8 +1045,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Right-wing Zionist nationalist. Opposes Palestinian state. Pro-US alliance but independent actor. Hawk on Iran, pro-settlements, sceptical of any territorial compromise.",
-    approvalRating: 32,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Longest-serving Israeli PM whose legacy is permanently shaped by the Oct 7 failure and the subsequent Gaza war — and its profound regional consequences.",
@@ -1274,8 +1114,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative Islamic populism, Turkish nationalism, Neo-Ottomanism foreign policy. Uses NATO membership as leverage. Opposes Kurdish autonomy strongly. Pragmatic player between US, Russia, China.",
-    approvalRating: 43,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Turkey from a secular Kemalist state toward Islamic conservatism while leveraging strategic geography to make Turkey a key mediator in global conflicts.",
@@ -1335,8 +1173,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "National conservative, pro-family, anti-immigration, sovereignty-focused. Evolved from Eurosceptic to pragmatic EU partner. Hawkish on China, supportive of NATO and US alliance under Trump.",
-    approvalRating: 48,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Defied expectations of populist chaos, delivering stable governance while reshaping Italy's role in EU migration policy and positioning Rome as a key Washington ally.",
@@ -1402,8 +1238,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left, pro-social welfare, nationalist on energy (state-owned Pemex and CFE), climate-conscious. Continuity with AMLO's Morena agenda but with more technocratic approach.",
-    approvalRating: 71,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Historic presidency reshaping Mexico's identity. Faces the tightest US–Mexico relationship since NAFTA as she navigates Trump's trade and immigration pressures.",
@@ -1470,8 +1304,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left social democrat. Pro-climate action, pro-AUKUS alliance, pro-Indigenous recognition. Multilateralist — pushes Australia's middle-power role in Indo-Pacific while balancing US and China.",
-    approvalRating: 49,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Reshaped Australia's foreign policy by repairing China relations while deepening AUKUS defence ties. Domestic legacy mixed after failed Voice referendum.",
@@ -1536,8 +1368,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pan-African, non-aligned foreign policy. Social democratic economics — supports land reform without Zimbabwe-style expropriation. Pro-BRICS, pro-African Union, cautious on Ukraine war alignment.",
-    approvalRating: 41,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Navigated South Africa's most significant political transition since Mandela, forming the first GNU in 30 years after the ANC's historic loss of its parliamentary majority.",
@@ -1601,8 +1431,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Business-friendly conservative, pro-China CPEC investment, cautious on India relations. Pragmatic — willing to work with military establishment. Fiscal tightening under IMF conditionality.",
-    approvalRating: 29,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Governing a deeply fractured Pakistan under IMF austerity with Imran Khan jailed and the military as kingmaker. The 2025 India–Pakistan crisis defines his most dangerous moment in office.",
@@ -1674,8 +1502,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Anarcho-capitalist libertarian. Abolish central bank, dollarise economy, slash state to minimum, privatise public companies. Anti-socialist, anti-feminist, climate sceptic. Aligns with Trump and Israel. Quotes Mises and Hayek obsessively.",
-    approvalRating: 52,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Most radical economic experiment in modern Latin American history. If successful, becomes a global proof-of-concept for hard libertarian austerity. If it fails, Argentina risks another debt collapse.",
@@ -1745,8 +1571,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left liberal, pro-multilateral institutions, strong climate finance advocate. Balances free trade with industrial policy. Determined to maintain Canadian economic independence from US pressure.",
-    approvalRating: 48,
-    approvalTrend: "up",
     status: "In Office",
     impact:
       "Taking power at the most fraught moment in Canada–US relations since NAFTA negotiations. His central bank credibility is his greatest asset in managing Trump's trade war.",
@@ -1758,7 +1582,7 @@ const LEADERS: Leader[] = [
     country: "Japan",
     countryCode: "JP",
     flag: "🇯🇵",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Shigeru_Ishiba_20241001.jpg/440px-Shigeru_Ishiba_20241001.jpg",
     age: 67,
@@ -1769,7 +1593,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Liberal Democratic Party (LDP)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2024, to: 2025 }],
     background:
       "Former banker at Mitsui Bank who entered politics in 1986. Veteran defence policy expert known as a plain-spoken maverick within the LDP. Ran for LDP leadership five times before finally winning in September 2024, succeeding Fumio Kishida.",
     significantEvents: [
@@ -1793,6 +1617,11 @@ const LEADERS: Leader[] = [
         event: "US–Japan tariff negotiations under Trump's 24% tariff threat",
         impact: "negative",
       },
+      {
+        year: 2025,
+        event: "Left office on 21 October 2025; succeeded by Sanae Takaichi",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Pushed Japan's defence budget to NATO-level 2% of GDP",
@@ -1802,11 +1631,54 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative nationalist, strong US alliance advocate but also interested in an Asian NATO concept. Pro-defence spending increase. Willing to break from LDP taboos — has discussed nuclear sharing debate openly.",
-    approvalRating: 35,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Leads Japan through its most significant military expansion since WWII while navigating coalition politics after losing the LDP's lower house majority.",
+    region: "Asia-Pacific",
+  },
+  {
+    id: "takaichi",
+    name: "Sanae Takaichi",
+    country: "Japan",
+    countryCode: "JP",
+    flag: "🇯🇵",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Official_portrait_of_Sanae_Takaichi%2C_Prime_Minister_of_Japan_%28HD%29.jpg/500px-Official_portrait_of_Sanae_Takaichi%2C_Prime_Minister_of_Japan_%28HD%29.jpg",
+    age: 65,
+    birthYear: 1961,
+    birthPlace: "Tenri, Nara, Japan",
+    education: [
+      { institution: "Kobe University", degree: "BBA" },
+    ],
+    party: "Liberal Democratic Party (LDP)",
+    ideology: "Conservative",
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Member of the House of Representatives from 1993 to 2003 and since 2005, and a minister under Shinzo Abe and Fumio Kishida, including Minister for Internal Affairs and Communications and Minister of State for Economic Security. Elected president of the LDP on 4 October 2025 and Prime Minister by the National Diet on 21 October 2025, she is the first woman to hold either post.",
+    significantEvents: [
+      {
+        year: 1993,
+        event: "First elected to the House of Representatives, as an independent; joined the LDP in 1996",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Won the LDP leadership at her third attempt, agreed a coalition with the Japan Innovation Party and became Prime Minister on 21 October",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Called a snap general election, in which the LDP won a two-thirds supermajority",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "First woman to be Prime Minister of Japan and president of the LDP",
+      "Led the LDP to a two-thirds supermajority in the 2026 general election",
+    ],
+    politicalViews: "Described as conservative or ultraconservative. Supports proactive government spending and the continuation of Abenomics, revising Article 9 of the constitution and a stronger US–Japan alliance; opposes same-sex marriage, separate surnames for spouses and female succession to the throne.",
+    status: "In Office",
+    impact: "",
     region: "Asia-Pacific",
   },
   {
@@ -1878,8 +1750,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left social democratic, pro-European federalism, progressive social agenda. Supports Palestinian statehood, climate action, expanded welfare state. Politically flexible — willing to make deals with separatists and radical left to stay in power.",
-    approvalRating: 37,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Master of political survival who has kept power through a patchwork of unlikely alliances. Spain's economy is Europe's growth outperformer under his tenure, even as institutional trust erodes.",
@@ -1946,8 +1816,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Populist authoritarian technocrat. Pro-Bitcoin and crypto-innovation, iron-fist anti-crime, dismissive of judicial independence and press freedom. Positions himself as outside left–right spectrum. Anti-gang absolutist.",
-    approvalRating: 91,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Created the most dramatic crime reduction in modern Latin American history. Became a model debated worldwide — balancing extraordinary public safety gains against documented mass arbitrary detention and suppressed civil liberties.",
@@ -2019,8 +1887,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Nationalist, pro-military, Indonesian sovereignty first. Maintains Jokowi's economic development model. Non-aligned between US and China — strategic autonomy as ASEAN's largest economy. Strong state role in economy.",
-    approvalRating: 74,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Leads the world's third-largest democracy and largest Muslim-majority nation. His military background and contested past make him a complex figure as Indonesia navigates US–China competition in Southeast Asia.",
@@ -2091,8 +1957,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Reformist moderate within Iran's clerical system. Advocates diplomatic engagement over confrontation, economic normalisation through nuclear deal, relaxed social restrictions domestically. Operates within boundaries set by Supreme Leader Khamenei.",
-    approvalRating: 44,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Represents Iran's best opening for nuclear diplomacy in a decade, but operates under hard constraints from Supreme Leader Khamenei, the IRGC, and hardliner-dominated institutions.",
@@ -2104,7 +1968,7 @@ const LEADERS: Leader[] = [
     country: "South Korea",
     countryCode: "KR",
     flag: "🇰🇷",
-    title: "Prime Minister (Acting President)",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Han_Duck-soo_official_portrait_%282022%29.jpg/440px-Han_Duck-soo_official_portrait_%282022%29.jpg",
     age: 75,
@@ -2124,7 +1988,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Independent (technocratic)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2025 }],
     background:
       "Career technocrat and trade economist who served as Minister of Trade and Prime Minister under Roh Moo-hyun before returning to government under Yoon Suk-yeol. Became acting president twice in 2024–25 following the extraordinary political crisis triggered by Yoon's short-lived martial law declaration.",
     significantEvents: [
@@ -2156,6 +2020,11 @@ const LEADERS: Leader[] = [
           "Constitutional Court upheld Yoon impeachment; early election called",
         impact: "neutral",
       },
+      {
+        year: 2025,
+        event: "Left office as Prime Minister on 1 May 2025",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Maintained governmental continuity during South Korea's worst constitutional crisis in decades",
@@ -2165,9 +2034,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Technocratic centrist conservative. Prioritises trade liberalisation, US alliance, and South Korea's export-driven economic model. Non-partisan in style; pragmatic in governance. Cautious on North Korea engagement.",
-    approvalRating: 38,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "An accidental president thrust into power by constitutional crisis. His steady-hand caretaker governance prevented South Korea's political meltdown from becoming an economic one.",
     region: "Asia-Pacific",
@@ -2234,8 +2101,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-European liberal democrat. Strong Atlanticist — champions NATO as cornerstone of Polish security. Democratic rule of law restoration after PiS erosion. Cautious on Russia, hawkish on Ukraine support. Centrist economics.",
-    approvalRating: 44,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "One of Europe's most consequential political comebacks — returning to dismantle a decade of populist institutional capture and reassert Poland as a core EU and NATO pillar.",
@@ -2247,7 +2112,7 @@ const LEADERS: Leader[] = [
     country: "Venezuela",
     countryCode: "VE",
     flag: "🇻🇪",
-    title: "President",
+    title: "Former President (captured January 2026; still claims the office)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Nicol%C3%A1s_Maduro_%28cropped%29.jpg/440px-Nicol%C3%A1s_Maduro_%28cropped%29.jpg",
     age: 62,
@@ -2262,7 +2127,7 @@ const LEADERS: Leader[] = [
     ],
     party: "United Socialist Party of Venezuela (PSUV)",
     ideology: "Authoritarian",
-    termsInOffice: [{ from: 2013, to: "present" }],
+    termsInOffice: [{ from: 2013, to: 2026 }],
     background:
       "Former bus driver and trade union activist who rose through Hugo Chávez's Bolivarian movement. Handpicked by Chávez as successor before his death in 2013. Has clung to power through hyperinflation, economic collapse, mass exodus of 7.7M Venezuelans, and disputed elections, surviving with military and Cuban backing.",
     significantEvents: [
@@ -2294,6 +2159,11 @@ const LEADERS: Leader[] = [
           "Declared winner of disputed election; massive fraud allegations; protests suppressed",
         impact: "negative",
       },
+      {
+        year: 2026,
+        event: "Captured by United States forces on 3 January 2026; Vice President Delcy Rodríguez was sworn in as acting president on 5 January",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Survived the most comprehensive US sanctions programme outside North Korea",
@@ -2303,11 +2173,53 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Bolivarian socialist. Anti-US imperialism, pro-ALBA regional bloc, state control of economy and PDVSA oil. Maintains Chávez's cult of personality as legitimising device. Deep ties to Cuba's security establishment.",
-    approvalRating: 21,
-    approvalTrend: "down",
-    status: "Incumbent (Disputed)",
+    status: "Former",
     impact:
       "Presided over the largest economic collapse in Latin American history outside wartime — GDP fell 80%, 7.7M fled the country. Survival through repression despite international isolation is his most remarkable 'achievement'.",
+    region: "Americas",
+  },
+  {
+    id: "delcyrodriguez",
+    name: "Delcy Rodríguez",
+    country: "Venezuela",
+    countryCode: "VE",
+    flag: "🇻🇪",
+    title: "Acting President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Delcy_Rodr%C3%ADguez_-_02_%2819-01-2026%29_%28cropped_2%29_%28b%29.jpg/500px-Delcy_Rodr%C3%ADguez_-_02_%2819-01-2026%29_%28cropped_2%29_%28b%29.jpg",
+    age: 57,
+    birthYear: 1969,
+    birthPlace: "Caracas, Venezuela",
+    education: [
+      { institution: "Central University of Venezuela", degree: "Bachelor of Laws", year: 1993 },
+    ],
+    party: "United Socialist Party of Venezuela (PSUV)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Lawyer and diplomat, Vice President of Venezuela from 2018. Under Nicolás Maduro she was minister of communication, foreign minister from 2014 to 2017 and president of the Constituent National Assembly, and later minister of economy and finance and of petroleum. After United States forces captured Maduro on 3 January 2026, the Supreme Tribunal of Justice designated her to act as president, and she was sworn in on 5 January 2026. Both she and Maduro maintain that he remains the legal holder of the office.",
+    significantEvents: [
+      {
+        year: 2014,
+        event: "Appointed Minister of Foreign Affairs",
+        impact: "neutral",
+      },
+      {
+        year: 2018,
+        event: "Appointed Vice President",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Sworn in as acting president on 5 January, two days after Nicolás Maduro's capture",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "First woman to exercise the powers of the presidency of Venezuela",
+    ],
+    politicalViews: "",
+    status: "Transitional",
+    impact: "",
     region: "Americas",
   },
   {
@@ -2376,8 +2288,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Absolute monarchy pragmatist. Pro-Western security alignment but increasingly independent from US direction. Anti-Islamist (Muslim Brotherhood considered terrorist organisation in UAE). Pro-business liberalisation, zero tolerance for political opposition. Plays all sides — US, China, Russia — for maximum leverage.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed a federation of desert sheikhdoms into one of the world's most influential small states. UAE punch exceeds its size dramatically in finance, diplomacy, military, and AI investment under his leadership.",
@@ -2436,8 +2346,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "ZANU-PF nationalism, resource sovereigntism, Look East (China) policy. Promises 'Zimbabwe is Open for Business' but maintains authoritarian political control. Land redistribution legacy of Mugabe era preserved.",
-    approvalRating: 28,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "Failed to deliver promised break from Mugabe-era governance. Zimbabwe remains in economic crisis with high unemployment and political repression, though international isolation has slightly eased.",
@@ -2508,8 +2416,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Development-first authoritarianism. Pan-African, Chinese development model admirer. Ruthlessly anti-corruption domestically. Aggressive defender of Rwandan interests internationally — including targeted operations abroad.",
-    approvalRating: 93,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "One of Africa's most debated leaders — remarkable development record built on suppression of political opposition and alleged extraterritorial assassinations of dissidents. The Rwanda paradox defines African development discourse.",
@@ -2575,8 +2481,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative pragmatist, pro-market reforms, federalist. Strong South-West Yoruba political base. Pro-business Lagos model applied nationally. Non-ideological — focuses on practical economic governance and political coalition-building.",
-    approvalRating: 24,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Leading Africa's most populous nation through painful economic reforms. Fuel subsidy removal and naira float are structurally necessary but have caused severe short-term hardship for ordinary Nigerians.",
@@ -2650,8 +2554,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pan-Ethiopian nationalist, Prosperity Party unity ideology (replacing ethnic federalism). Medemer (synergy) philosophy. Pro-development, pro-foreign investment. Authoritarian consolidation masked by reformist early image.",
-    approvalRating: 35,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Nobel Peace Prize winner who then prosecuted one of Africa's bloodiest civil wars. His contradictory record — diplomacy peace and domestic war — defines the tragedy of Ethiopia's post-2020 trajectory.",
@@ -2724,8 +2626,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Military nationalism, secular authoritarianism, anti-Islamism. Anti-Iran, anti-Muslim Brotherhood. Balances US military aid with Russian nuclear deal and Gulf funding. Maintains Egypt's pivotal role as Arab world mediator.",
-    approvalRating: 50,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Built Egypt's largest infrastructure programme in modern history while jailing 60,000+ political prisoners. Egypt teeters on economic default under his rule, sustained only by Gulf and IMF bailouts.",
@@ -2738,7 +2638,7 @@ const LEADERS: Leader[] = [
     country: "Bangladesh",
     countryCode: "BD",
     flag: "🇧🇩",
-    title: "Chief Adviser (Interim Government)",
+    title: "Former Chief Adviser (Interim Government)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Muhammad_Yunus_in_2017_%28cropped%29.jpg/440px-Muhammad_Yunus_in_2017_%28cropped%29.jpg",
     age: 84,
@@ -2758,7 +2658,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Non-partisan (National Consensus Party associated)",
     ideology: "Social Democrat",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2024, to: 2026 }],
     background:
       "Nobel Peace Prize-winning economist and founder of the Grameen Bank microfinance model. Was called out of retirement to lead Bangladesh's interim government after student-led protests deposed Sheikh Hasina who fled to India in August 2024.",
     significantEvents: [
@@ -2782,6 +2682,11 @@ const LEADERS: Leader[] = [
         event: "Heads interim government; major reform agenda launched",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "The interim government ended on 17 February 2026, when Tarique Rahman took office as Prime Minister",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Nobel Peace Prize 2006 — Grameen Bank served 9M+ borrowers",
@@ -2791,11 +2696,55 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social entrepreneur, poverty reduction through market mechanisms. Pro-democratic governance reform, anti-corruption. Non-partisan reformist. Advocates 'social business' model globally. Internationally respected.",
-    approvalRating: 62,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Global icon of poverty alleviation who became an accidental head of state. His leadership of Bangladesh's fragile transition is defining the country's post-authoritarian political future.",
+    region: "Asia-Pacific",
+  },
+  {
+    id: "tariquerahman",
+    name: "Tarique Rahman",
+    country: "Bangladesh",
+    countryCode: "BD",
+    flag: "🇧🇩",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Tarique_Rahman_presiding_over_National_Economic_Council_%28NEC%29_meeting%2C_Ministry_of_Planning%2C_Agargaon%2C_Dhaka%2C_2026-05-18_%28cropped%29.jpg/500px-Tarique_Rahman_presiding_over_National_Economic_Council_%28NEC%29_meeting%2C_Ministry_of_Planning%2C_Agargaon%2C_Dhaka%2C_2026-05-18_%28cropped%29.jpg",
+    age: 57,
+    birthYear: 1968,
+    birthPlace: "Dhaka, then East Pakistan",
+    education: [
+      { institution: "Dhaka Residential Model College", degree: "SSC" },
+      { institution: "Adamjee Cantonment College", degree: "HSC" },
+    ],
+    party: "Bangladesh Nationalist Party (BNP)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Chairman of the Bangladesh Nationalist Party and the eldest son of former President Ziaur Rahman and former Prime Minister Khaleda Zia. Detained in 2007 under the military-backed caretaker government, he lived in self-imposed exile in London from 2008. After the July Uprising of 2024 the courts acquitted him of all charges; he returned to Bangladesh in late 2025, won the 2026 general election and became Prime Minister on 17 February 2026.",
+    significantEvents: [
+      {
+        year: 2007,
+        event: "Detained under the military-backed caretaker government; left for London on parole in 2008",
+        impact: "neutral",
+      },
+      {
+        year: 2024,
+        event: "Acquitted of all charges, and his sentences quashed, after the July Uprising",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became chairman of the BNP in January, won the general election and took office as Prime Minister on 17 February",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Led the BNP to victory in the 2026 general election",
+      "Named among Time's 100 Most Influential People of 2026",
+    ],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Asia-Pacific",
   },
   {
@@ -2854,8 +2803,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Democratic socialist, strong anti-corruption mandate. Continuing IMF programme despite socialist roots — pragmatic governance. Pro-multilateral, non-aligned between India and China. Ethnic reconciliation with Tamil community.",
-    approvalRating: 69,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Historic mandate reflecting Sri Lanka's rejection of corrupt elite politics after the 2022 economic collapse. Leading the country's most consequential political transition in decades.",
@@ -2916,8 +2863,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative nationalist, strong US alliance pivot after Duterte's China tilt. Defends Philippine sovereignty against China in South China Sea. Pro-foreign investment, agriculture modernisation. Avoids confronting father's martial law legacy.",
-    approvalRating: 48,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Repositioned Philippines dramatically toward the US, making it a centerpiece of Washington's Indo-Pacific strategy — but faces domestic political turbulence from his Duterte alliance collapse.",
@@ -2929,7 +2874,7 @@ const LEADERS: Leader[] = [
     country: "Thailand",
     countryCode: "TH",
     flag: "🇹🇭",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Paetongtarn_Shinawatra_2024_official_portrait.jpg/440px-Paetongtarn_Shinawatra_2024_official_portrait.jpg",
     age: 38,
@@ -2945,7 +2890,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Pheu Thai Party",
     ideology: "Populist",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2024, to: 2025 }],
     background:
       "Youngest Thai PM and daughter of exiled former PM Thaksin Shinawatra and niece of PM Yingluck Shinawatra. Both were ousted in military coups. Became PM after the Constitutional Court dissolved her predecessor's party over election ethics violations.",
     significantEvents: [
@@ -2970,6 +2915,11 @@ const LEADERS: Leader[] = [
         event: "Navigating Myanmar border crisis as civil war intensifies",
         impact: "negative",
       },
+      {
+        year: 2025,
+        event: "Removed from office by the Constitutional Court on 29 August 2025; Anutin Charnvirakul became Prime Minister on 7 September",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Youngest prime minister in Thai history",
@@ -2979,11 +2929,59 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Populist centre — flagship free money stimulus, rural welfare. Continuity of Thaksin's pro-rural, pro-poor policy line. Needs to maintain balance with military establishment that ousted her family twice.",
-    approvalRating: 42,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Represents the resilience of the Shinawatra political brand in Thailand. Faces the same structural tension between elected populist governments and the Thai military-judicial establishment that toppled her predecessors.",
+    region: "Asia-Pacific",
+  },
+  {
+    id: "anutin",
+    name: "Anutin Charnvirakul",
+    country: "Thailand",
+    countryCode: "TH",
+    flag: "🇹🇭",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Anutin_Charnvirakul_September_2026_%28cropped%29.jpg/500px-Anutin_Charnvirakul_September_2026_%28cropped%29.jpg",
+    age: 60,
+    birthYear: 1966,
+    birthPlace: "Bangkok, Thailand",
+    education: [
+      { institution: "Hofstra University", degree: "BEng", year: 1989 },
+      { institution: "Thammasat University", degree: "MBA" },
+    ],
+    party: "Bhumjaithai Party",
+    ideology: null,
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Leader of the Bhumjaithai Party since 2012 and a former president of his family's construction firm, Sino-Thai Engineering and Construction. He was deputy prime minister and public health minister under Prayut Chan-o-cha, overseeing Thailand's COVID-19 response and the 2022 decriminalisation of cannabis, and interior minister from 2023 to 2025. The National Assembly elected him Prime Minister on 5 September 2025, after the Constitutional Court removed Paetongtarn Shinawatra, and the King endorsed the appointment on 7 September.",
+    significantEvents: [
+      {
+        year: 2012,
+        event: "Became leader of the Bhumjaithai Party",
+        impact: "neutral",
+      },
+      {
+        year: 2022,
+        event: "As public health minister, oversaw the decriminalisation of cannabis",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Elected Prime Minister on 5 September with the People's Party's support; dissolved the House on 12 December and called a snap election",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Bhumjaithai placed first in the general election, winning nearly 200 seats",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Led Bhumjaithai to first place in the 2026 general election",
+    ],
+    politicalViews: "Took office on the condition of drafting a new constitution.",
+    status: "In Office",
+    impact: "",
     region: "Asia-Pacific",
   },
   {
@@ -3041,8 +3039,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Islamic democratic, social justice advocate, pro-reform. Committed to multiracial Malaysia under rule of law. Pragmatic foreign policy — balances US and China. Anti-corruption as core mandate.",
-    approvalRating: 50,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "One of the great political perseverance stories in Asian democracy. Faces the paradox of needing to satisfy both reform expectations and the conservative Malay establishment that defines Malaysian politics.",
@@ -3106,8 +3102,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Constitutional monarchy — non-political role. Personally vocal on climate change and environmental protection. Denmark's constitutional monarch acts on advice of elected government.",
-    approvalRating: 82,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "New constitutional monarch at a time when Greenland's sovereignty is being tested by Trump's acquisition threats. Royal diplomacy and positioning of Denmark's Arctic interests is newly significant.",
@@ -3168,8 +3162,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative, pro-NATO, market liberal economics. Tough on crime/immigration. Pro-EU but sceptical of European fiscal union. Strong Ukraine support. Maintains Sweden's traditionally high social welfare model.",
-    approvalRating: 42,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Redefined Sweden's strategic identity by joining NATO. Governing a society in tension — wealthy, liberal, but experiencing serious gang violence that has no European precedent in scale.",
@@ -3232,8 +3224,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative, NATO hawk given 1,300km Russia border, fiscal austerity to reduce Finland's deficit. Pro-EU, pro-Ukraine, strong rule of law. Coalition with nationalist Finns Party creates ideological tensions.",
-    approvalRating: 40,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs NATO's most exposed flank — Finland's 1,300km Russia border gives him heightened security stakes. Fiscal austerity programme is politically contentious in a Nordic welfare state.",
@@ -3246,7 +3236,7 @@ const LEADERS: Leader[] = [
     country: "Iran",
     countryCode: "IR",
     flag: "🇮🇷",
-    title: "Supreme Leader",
+    title: "Former Supreme Leader (died February 2026)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Ali_Khamenei_%282021%29.jpg/440px-Ali_Khamenei_%282021%29.jpg",
     age: 85,
@@ -3261,7 +3251,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Islamic Revolutionary System",
     ideology: "Theocrat",
-    termsInOffice: [{ from: 1989, to: "present" }],
+    termsInOffice: [{ from: 1989, to: 2026 }],
     background:
       "Iran's second and longest-serving Supreme Leader, holding power since Ayatollah Khomeini's death in 1989. Former president (1981–89) who controls the armed forces, judiciary, state media, and nuclear programme. His fatwa on nuclear weapons — that they are forbidden in Islam — is frequently cited in diplomacy despite evidence of weapons-relevant progress.",
     significantEvents: [
@@ -3293,6 +3283,11 @@ const LEADERS: Leader[] = [
           "Hamas Oct 7 attack and Gaza war reshapes Iran's regional position",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "Killed on 28 February 2026 in an airstrike during the 2026 Iran war; his son Mojtaba Khamenei was elected Supreme Leader on 8 March",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Maintained Islamic Republic through 35+ years of US sanctions",
@@ -3302,11 +3297,46 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Velayat-e Faqih (Guardianship of the Islamic Jurist) — theocratic supreme authority. Anti-US imperialism, anti-Zionism, pan-Islamic revolutionary ideology. Domestically suppresses all opposition. Strategically patient adversary to Western pressure.",
-    approvalRating: null,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "The most consequential figure in Middle Eastern geopolitics after MBS. His direction of the Axis of Resistance has defined regional conflict for a generation. Iran's nuclear programme under his watch has reached threshold status.",
+    region: "Middle East",
+  },
+  {
+    id: "mojtabakhamenei",
+    name: "Mojtaba Khamenei",
+    country: "Iran",
+    countryCode: "IR",
+    flag: "🇮🇷",
+    title: "Supreme Leader",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/%D8%B1%D9%87%D8%A8%D8%B1_%D8%A7%D9%86%D9%82%D9%84%D8%A7%D8%A8.jpg/500px-%D8%B1%D9%87%D8%A8%D8%B1_%D8%A7%D9%86%D9%82%D9%84%D8%A7%D8%A8.jpg",
+    age: 57,
+    birthYear: 1969,
+    birthPlace: "Mashhad, Iran",
+    education: [
+      { institution: "Qom Seminary", degree: "Clerical studies" },
+    ],
+    party: "Independent",
+    ideology: "Theocrat",
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Shia cleric and second son of Ali Khamenei. He joined the Islamic Revolutionary Guard Corps in 1987 and served in the Iran–Iraq War, studied and later taught theology in Qom, and served in his father's office from 2008 to 2026. After his father was killed during the 2026 Iran war, the Assembly of Experts elected him Iran's third supreme leader on 8 March 2026. He was injured in the airstrike that killed his father and has not been seen in public since his appointment.",
+    significantEvents: [
+      {
+        year: 1987,
+        event: "Joined the Islamic Revolutionary Guard Corps",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Elected Supreme Leader by the Assembly of Experts on 8 March, after his father's death on 28 February",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "Considered more hardline than his father, with close ties to hardline clerics, according to an Atlantic Council report his Wikipedia article cites.",
+    status: "In Office",
+    impact: "",
     region: "Middle East",
   },
   {
@@ -3371,8 +3401,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Military institutionalist — Lebanese sovereignty, armed forces supremacy, Hezbollah disarmament goal. Works with West and Saudi Arabia. Pro-reform and reconstruction.",
-    approvalRating: 58,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Represents Lebanon's best opportunity for reform and sovereignty restoration since the Taif Agreement. His success depends on whether post-Hezbollah political realignment holds.",
@@ -3435,8 +3463,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Evolved from jihadi ideology to pragmatic Syrian nationalist. Promises inclusive transitional governance. Pro-Turkey, seeking Western recognition and sanctions relief. Projects moderation while maintaining Islamist base.",
-    approvalRating: 54,
-    approvalTrend: "stable",
     status: "Transitional",
     impact:
       "The most dramatic leadership transition in Middle Eastern history in a decade. His ability to consolidate Syria's transition and prevent new civil war will define the region for years.",
@@ -3498,8 +3524,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Kurdish nationalist, pro-Western security ties, pro-Israel informally. Economic liberalism in KRG. Balances Baghdad autonomy demands with Ankara's anti-PKK operations in KRG territory.",
-    approvalRating: 51,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Holds together one of the Middle East's most stable and pro-Western entities amid ISIS legacy, Iranian pressure, Turkish military operations, and Baghdad political negotiations.",
@@ -3512,7 +3536,7 @@ const LEADERS: Leader[] = [
     country: "Colombia",
     countryCode: "CO",
     flag: "🇨🇴",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Gustavo_Petro_2022_official.jpg/440px-Gustavo_Petro_2022_official.jpg",
     age: 64,
@@ -3527,7 +3551,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Pacto Histórico / Colombia Humana",
     ideology: "Social Democrat",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2026 }],
     background:
       "Former M-19 guerrilla turned politician who became Colombia's first left-wing president in 2022. Was Bogotá mayor 2012–2015. His election ended the traditional Conservative-Liberal duopoly that has governed Colombia since independence.",
     significantEvents: [
@@ -3552,6 +3576,11 @@ const LEADERS: Leader[] = [
         event: "Total Peace negotiations stalled; ELN broke ceasefire",
         impact: "negative",
       },
+      {
+        year: 2026,
+        event: "Left office on 7 August 2026; succeeded by Abelardo de la Espriella",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Historic first left-wing president in Colombia",
@@ -3561,11 +3590,49 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Democratic socialist, anti-extractivism (no new oil licences), peace process advocate. Environmental justice, land reform, universal healthcare. Foreign policy — non-aligned, Latin American integration, pro-Global South voice.",
-    approvalRating: 37,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Historic figure whose peace agenda has struggled against armed groups' continued violence. His anti-oil position threatens Colombia's fiscal base; progressive agenda faces implementation barriers in a conservative congress.",
+    region: "Americas",
+  },
+  {
+    id: "espriella",
+    name: "Abelardo de la Espriella",
+    country: "Colombia",
+    countryCode: "CO",
+    flag: "🇨🇴",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Colombian_Presidential_Candidate_Abelardo_de_la_Espriella_%28cropped%29.jpg/500px-Colombian_Presidential_Candidate_Abelardo_de_la_Espriella_%28cropped%29.jpg",
+    age: 48,
+    birthYear: 1978,
+    birthPlace: "Bogotá, Colombia",
+    education: [
+      { institution: "Universidad Sergio Arboleda", degree: "Law (licentiate)" },
+      { institution: "Nebrija University", degree: "Master's in law", year: 2012 },
+    ],
+    party: "Defenders of the Homeland",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Lawyer and businessman who became a public figure defending high-profile clients, and founder in 2024 of the Defenders of the Homeland party, which his Wikipedia article describes as far-right. He won the 2026 presidential runoff on 21 June with 49.66% to Iván Cepeda's 48.70%, the narrowest margin recorded in a Colombian presidential election, and took office on 7 August 2026.",
+    significantEvents: [
+      {
+        year: 2024,
+        event: "Founded Defenders of the Homeland",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Won the first round on 31 May with 43.74% and the runoff on 21 June with 49.66%; took office on 7 August",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Received 12.9 million votes, the most for a presidential candidate in Colombia's history",
+    ],
+    politicalViews: "Supports the right to bear arms, laissez-faire economic policies, withdrawal from bodies such as the United Nations and the Inter-American Court of Human Rights, and an end to peace processes with armed groups. Has aligned Colombia more closely with the United States and restored diplomatic ties with Israel.",
+    status: "In Office",
+    impact: "",
     region: "Americas",
   },
   {
@@ -3574,7 +3641,7 @@ const LEADERS: Leader[] = [
     country: "Peru",
     countryCode: "PE",
     flag: "🇵🇪",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Dina_Boluarte_2022_%28cropped%29.jpg/440px-Dina_Boluarte_2022_%28cropped%29.jpg",
     age: 62,
@@ -3589,7 +3656,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Free Peru (Perú Libre) — later distanced",
     ideology: "Centrist",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2025 }],
     background:
       "Peru's first female president who assumed office after President Pedro Castillo's failed self-coup in December 2022. Peru has had 6 presidents in 7 years. Boluarte's government used deadly force against protesters in early 2023, killing 49 people.",
     significantEvents: [
@@ -3616,6 +3683,11 @@ const LEADERS: Leader[] = [
         event: "Peru joins Cobre Panama copper debate as mining focus",
         impact: "neutral",
       },
+      {
+        year: 2025,
+        event: "Left office on 10 October 2025; José Jerí and then José María Balcázar held the presidency before Keiko Fujimori took office on 28 July 2026",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "First female president in Peruvian history",
@@ -3625,11 +3697,54 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic centrist — moved from left (Free Peru) to business-friendly governance. Pro-foreign investment, anti-Castillo, pro-stability. Faces criminal investigation for protest deaths. Maintains relations with neighbours.",
-    approvalRating: 10,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Symbol of Peru's chronic political dysfunction — the country's 6th president in 7 years. Governs with rock-bottom approval amid congressional blockage and ongoing criminal investigations.",
+    region: "Americas",
+  },
+  {
+    id: "keikofujimori",
+    name: "Keiko Fujimori",
+    country: "Peru",
+    countryCode: "PE",
+    flag: "🇵🇪",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Pdta._Keiko_Fujimori_%283x4_cropped%29.jpg/500px-Pdta._Keiko_Fujimori_%283x4_cropped%29.jpg",
+    age: 51,
+    birthYear: 1975,
+    birthPlace: "Jesús María, Lima, Peru",
+    education: [
+      { institution: "Boston University", degree: "BBA", year: 1997 },
+      { institution: "Columbia University", degree: "MBA", year: 2008 },
+    ],
+    party: "Popular Force (Fuerza Popular)",
+    ideology: "Conservative",
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Eldest daughter of former president Alberto Fujimori and leader of Popular Force since 2009. She was First Lady from 1994 to 2000 and a member of Congress for Lima from 2006 to 2011, and lost presidential runoffs in 2011, 2016 and 2021. Prosecuted from 2018 in connection with the Odebrecht scandal, she spent more than a year in pretrial detention and was not convicted. She won the 2026 runoff against Roberto Sánchez and took office on 28 July 2026.",
+    significantEvents: [
+      {
+        year: 2006,
+        event: "Elected to Congress for Lima",
+        impact: "neutral",
+      },
+      {
+        year: 2021,
+        event: "Narrowly lost a third presidential runoff and made claims of fraud that international observers rejected",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Won the presidency at her fourth attempt; took office on 28 July",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Second woman to be President of Peru, and the first directly elected to the office",
+    ],
+    politicalViews: "The leading figure of Fujimorism, the conservative movement associated with her father.",
+    status: "In Office",
+    impact: "",
     region: "Americas",
   },
   {
@@ -3693,8 +3808,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Right-wing security hawk, pro-US, pro-business. Declared internal armed conflict — unprecedented in Ecuador. Tough on crime, capital punishment advocate. Opposes socialism in region.",
-    approvalRating: 65,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Ecuador's political narrative from fragile stability to active wartime anti-cartel president. His iron-fist approach has shown results in some cities but at significant human rights concerns.",
@@ -3760,8 +3873,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative, pro-business, US-aligned. Bottom-up economics messaging versus austerity reality. Strong military cooperation with West. Anti-corruption rhetoric vs patronage network realities.",
-    approvalRating: 27,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "His dramatic climbdown on the Finance Bill under protest pressure marks the most significant youth-led accountability moment in sub-Saharan Africa in a generation.",
@@ -3773,7 +3884,7 @@ const LEADERS: Leader[] = [
     country: "Mali",
     countryCode: "ML",
     flag: "🇲🇱",
-    title: "President (Transitional)",
+    title: "President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Assimi_Go%C3%AFta_2021_%28cropped%29.jpg/440px-Assimi_Go%C3%AFta_2021_%28cropped%29.jpg",
     age: 41,
@@ -3820,6 +3931,11 @@ const LEADERS: Leader[] = [
           "Alliance of Sahel States (Mali, Burkina, Niger) formed — leaves ECOWAS",
         impact: "negative",
       },
+      {
+        year: 2025,
+        event: "Became President, no longer interim, on 8 July 2025",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Expelled French military — delivered on domestic anti-France sentiment",
@@ -3828,9 +3944,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Anti-French, anti-ECOWAS, pro-Russia military partnership. Pan-Africanism as cover for authoritarian consolidation. No democratic transition timeline despite promises.",
-    approvalRating: 48,
-    approvalTrend: "stable",
-    status: "Transitional",
+    status: "In Office",
     impact:
       "Epitomises the Sahel's anti-French coup wave. Mali's security situation has worsened under Wagner support, with jihadist control expanding. His Russia pivot is part of a geopolitical realignment of West Africa away from the West.",
     region: "Africa",
@@ -3888,8 +4002,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pan-Africanist, anti-imperialist, pro-Russia security partnership. Frames governance as resistance to Western neo-colonialism. No transition timeline.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "Transitional",
     impact:
       "Burkina Faso's security situation dramatically worsened under his rule — 40% of territory effectively outside state control. His social media popularity among African youth exceeds his governance reality.",
@@ -3902,7 +4014,7 @@ const LEADERS: Leader[] = [
     country: "Vietnam",
     countryCode: "VN",
     flag: "🇻🇳",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Ph%E1%BA%A1m_Minh_Ch%C3%ADnh_2021_official_portrait.jpg/440px-Ph%E1%BA%A1m_Minh_Ch%C3%ADnh_2021_official_portrait.jpg",
     age: 65,
@@ -3922,7 +4034,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Communist Party of Vietnam (CPV)",
     ideology: "Communist",
-    termsInOffice: [{ from: 2021, to: "present" }],
+    termsInOffice: [{ from: 2021, to: 2026 }],
     background:
       "Former security and intelligence official who became PM in 2021. Vietnam has pursued a multi-directional foreign policy (doi ngoai da phuong) balancing US, China, Russia, and India ties — the 'bamboo diplomacy' strategy. Vietnam's economy is one of Asia's fastest-growing.",
     significantEvents: [
@@ -3948,6 +4060,11 @@ const LEADERS: Leader[] = [
           "Vietnam's Dot Dieu anti-corruption campaign — top leaders jailed",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Left office on 7 April 2026; succeeded by Lê Minh Hưng",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Vietnam's GDP growth of 7%+ — among Asia's fastest",
@@ -3957,11 +4074,52 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Communist developmentalism, pragmatic economic engagement. Bamboo diplomacy — bends but doesn't break, tilts with all partners. South China Sea disputes managed through ASEAN and bilateral channels without direct confrontation.",
-    approvalRating: null,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Oversees Vietnam's emergence as a key manufacturing alternative to China and one of SE Asia's most important growth stories — while maintaining one-party communist governance.",
+    region: "Asia-Pacific",
+  },
+  {
+    id: "leminhhung",
+    name: "Lê Minh Hưng",
+    country: "Vietnam",
+    countryCode: "VN",
+    flag: "🇻🇳",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/L%C3%AA_Minh_H%C6%B0ng_20260912.jpg/500px-L%C3%AA_Minh_H%C6%B0ng_20260912.jpg",
+    age: 55,
+    birthYear: 1970,
+    birthPlace: "Hương Sơn, Hà Tĩnh, Vietnam",
+    education: [
+      { institution: "VNU University of Languages and International Studies", degree: "BA" },
+      { institution: "Saitama University", degree: "MPP, MEcon" },
+    ],
+    party: "Communist Party of Vietnam (CPV)",
+    ideology: "Communist",
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Economist and member of the Politburo. He was Governor of the State Bank of Vietnam from 2016 to 2020 - the second-youngest in its history - then Chief of the Party Central Committee Office and Head of the Central Organization Commission. He became Prime Minister on 7 April 2026.",
+    significantEvents: [
+      {
+        year: 2016,
+        event: "Appointed Governor of the State Bank of Vietnam",
+        impact: "neutral",
+      },
+      {
+        year: 2024,
+        event: "Became Head of the Central Organization Commission",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Elevated to the Politburo at the 14th Party Congress; became Prime Minister on 7 April",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Asia-Pacific",
   },
   {
@@ -4026,8 +4184,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "CPP one-party state continuation, Cambodia-China deep alignment, pro-Chinese BRI investment. Formally maintains ASEAN non-alignment. Authoritarian governance under technocratic appearance. No political opposition tolerated.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Represents Southeast Asia's most explicit authoritarian dynastic transition. Cambodia's scam compound crisis and Chinese military base are defining him as a security concern for the region.",
@@ -4099,8 +4255,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "PAP technocratic governance — meritocracy, social order, long-term economic planning. Pragmatic balance between US and China. Singapore as indispensable neutral hub in great power competition.",
-    approvalRating: 72,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Inherits Singapore's most difficult geopolitical moment — navigating between US and China in an era of decoupling. His competence-first image gives Singapore strong soft power in a turbulent world.",
@@ -4167,8 +4321,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-China pivot, Maldivian sovereignty, Islamic identity politics. Opposes Indian military presence. Sees China as development partner over India's regional hegemony. Climate vulnerability — sea level rise existential issue.",
-    approvalRating: 46,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Maldives' China pivot is a symbolic and strategic blow to India's Indian Ocean dominance. His country's existential vulnerability to climate change gives him unusual global leverage on environmental issues.",
@@ -4234,8 +4386,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centrist, pro-EU, pro-UN settlement of Cyprus dispute. Close Israel ties but Gaza aid balancing. Russia legacy (offshore banking) being regulated. Eastern Mediterranean gas exploration advocate.",
-    approvalRating: 54,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governed Cyprus through the most geopolitically intense period since the 1974 Turkish invasion. The Gaza maritime corridor cemented Cyprus as an indispensable humanitarian actor in the Middle East crisis.",
@@ -4247,7 +4397,7 @@ const LEADERS: Leader[] = [
     country: "Hungary",
     countryCode: "HU",
     flag: "🇭🇺",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Orb%C3%A1n_Viktor_2019_cropped.jpg/440px-Orb%C3%A1n_Viktor_2019_cropped.jpg",
     age: 62,
@@ -4269,7 +4419,7 @@ const LEADERS: Leader[] = [
     ideology: "Nationalist",
     termsInOffice: [
       { from: 1998, to: 2002 },
-      { from: 2010, to: "present" },
+      { from: 2010, to: 2026 },
     ],
     background:
       "Former anti-communist liberal activist who sharply pivoted to illiberal nationalism. Has systematically reshaped Hungary's judicial, media, and electoral systems in Fidesz's favour. Often described as the EU's only illiberal democracy and Putin's closest European ally.",
@@ -4303,6 +4453,11 @@ const LEADERS: Leader[] = [
           "Hungary holds EU Council presidency; used to push Putin peace plan",
         impact: "negative",
       },
+      {
+        year: 2026,
+        event: "Left office on 9 May 2026 after Tisza won the general election; succeeded by Péter Magyar",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Longest-serving current EU leader",
@@ -4312,11 +4467,48 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Illiberal national conservatism, Christian democracy, anti-immigration, anti-LGBTQ legislation, pro-Russia energy dependency. Defines himself against 'Brussels' and Western liberal values. Trumpist before Trump.",
-    approvalRating: 49,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Proven template for a new breed of European nationalism. His media control and constitutional engineering have become a playbook for populists globally. Most disruptive EU member on Ukraine policy.",
+    region: "Europe",
+  },
+  {
+    id: "magyar",
+    name: "Péter Magyar",
+    country: "Hungary",
+    countryCode: "HU",
+    flag: "🇭🇺",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/P%C3%A9ter_Magyar_at_EC%2C_May_2026.jpg/500px-P%C3%A9ter_Magyar_at_EC%2C_May_2026.jpg",
+    age: 45,
+    birthYear: 1981,
+    birthPlace: "Budapest, Hungary",
+    education: [
+      { institution: "Pázmány Péter Catholic University", degree: "JD", year: 2004 },
+    ],
+    party: "Tisza (Respect and Freedom Party)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Lawyer, former diplomat and former member of Fidesz who rose to prominence in 2024 after the Katalin Novák pardon scandal. He took over the Tisza Party that year and was a member of the European Parliament from 2024 to 2026. Tisza came second in the 2024 European election and won a supermajority in the 2026 general election, ending the Fidesz government of 2010 to 2026. Prime Minister since 9 May 2026.",
+    significantEvents: [
+      {
+        year: 2024,
+        event: "Became president of the Tisza Party and was elected to the European Parliament",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Tisza won a supermajority in the general election; took office on 9 May",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Led Tisza to a supermajority in the 2026 general election",
+    ],
+    politicalViews: "Identifies as a \"critical pro-European\" and a \"conservative liberal\". His government has focused on dismantling the Orbán-era \"System of National Cooperation\", imposed term limits on prime ministers and members of the National Assembly, and pursued rapprochement with the European Union and Ukraine.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   // ── BATCH 12: Missing Major Leaders ────────────────────────────────────────
@@ -4389,8 +4581,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Traditional CDU conservatism — fiscal discipline (before the debt brake reform), pro-business, Atlantic alliance, tough on immigration and crime. More hawkish than Scholz on Russia and China. Advocates German leadership in European defence.",
-    approvalRating: 43,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Inherited Germany at its most uncertain moment since reunification — energy crisis legacy, stagnant economy, rearmament demands. His debt brake reform could prove the most consequential economic policy shift in Germany in a generation.",
@@ -4449,8 +4639,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Progressive social democrat, universal basic income advocate, pro-welfare expansion. Engagement with North Korea. More sceptical of Japan than conservatives. Pro-US alliance but wants more South Korean strategic autonomy.",
-    approvalRating: 54,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Inherited the most politically fractured South Korea since democratisation. His victory closes one of the most extraordinary constitutional crises in modern Asian democratic history.",
@@ -4462,7 +4650,7 @@ const LEADERS: Leader[] = [
     country: "Chile",
     countryCode: "CL",
     flag: "🇨🇱",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Gabriel_Boric_2022_official_portrait.jpg/440px-Gabriel_Boric_2022_official_portrait.jpg",
     age: 39,
@@ -4477,7 +4665,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Convergencia Social / Frente Amplio",
     ideology: "Progressive",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2026 }],
     background:
       "Former student movement leader and congressman who became Chile's youngest-ever president at 35 in March 2022. Emerged from the 2019 social uprising that demanded constitutional reform. Governing Chile through a turbulent period of rejected constitutional referendums and rising crime.",
     significantEvents: [
@@ -4510,6 +4698,11 @@ const LEADERS: Leader[] = [
         event: "Rising crime and immigration become dominant political issues",
         impact: "negative",
       },
+      {
+        year: 2026,
+        event: "Left office on 11 March 2026; succeeded by José Antonio Kast",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Youngest Chilean president and youngest head of government in South America",
@@ -4519,11 +4712,58 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Democratic socialist, feminist, environmentalist. Anti-authoritarianism — has criticised Cuba, Venezuela, and Nicaragua despite left roots. Supports free healthcare and education, lithium state ownership. Pragmatically shifted centre from radical student days.",
-    approvalRating: 36,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "His presidency exemplifies the limits of progressive governance in Latin America — failed constitutional referendums, rising crime, and coalition fragility. Yet his democratic principles and self-correction mark him as a serious statesman.",
+    region: "Americas",
+  },
+  {
+    id: "kast",
+    name: "José Antonio Kast",
+    country: "Chile",
+    countryCode: "CL",
+    flag: "🇨🇱",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Retrato_Presidente_Jos%C3%A9_Antonio_Kast.png/500px-Retrato_Presidente_Jos%C3%A9_Antonio_Kast.png",
+    age: 60,
+    birthYear: 1966,
+    birthPlace: "Santiago, Chile",
+    education: [
+      { institution: "Pontifical Catholic University of Chile", degree: "Law (licentiate)", year: 1990 },
+    ],
+    party: "Independent (founder of the Republican Party)",
+    ideology: "Conservative",
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Lawyer and member of the Chamber of Deputies from 2002 to 2018. He left the Independent Democratic Union in 2016, founded the Republican Party in 2019, and ran for president in 2017 and in 2021, when he lost the runoff to Gabriel Boric. He won the 2025 runoff against Jeannette Jara, resigned from the Republican Party shortly before taking office, and became President on 11 March 2026.",
+    significantEvents: [
+      {
+        year: 2019,
+        event: "Founded the Republican Party",
+        impact: "neutral",
+      },
+      {
+        year: 2021,
+        event: "Won the first round of the presidential election and lost the runoff to Gabriel Boric",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Won the presidential runoff against Jeannette Jara, carrying every region",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Took office on 11 March",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Won the 2025 runoff with the highest vote share since Chile's return to democracy",
+    ],
+    politicalViews: "Part of the radical, populist right. His government, a self-described \"emergency government\", has focused on deregulation, tax cuts and a hard line against illegal immigration, and has been described as the most conservative since the Pinochet dictatorship.",
+    status: "In Office",
+    impact: "",
     region: "Americas",
   },
   {
@@ -4598,8 +4838,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Hashemite constitutional monarchy. Pro-Western alliance, moderate Islam, Palestinian two-state solution advocate. Pragmatic — maintains Israel relations while defending Palestinian cause. Balances US, Arab Gulf, and Palestinian interests.",
-    approvalRating: 58,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Jordan's stability in one of the world's most volatile regions is Abdullah's remarkable achievement. The kingdom is the linchpin of Middle Eastern diplomacy — without it, refugee crises, ISIS containment, and Israeli–Arab dialogue would all worsen dramatically.",
@@ -4671,8 +4909,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic dynastic authoritarian. Hosts contradictory relationships simultaneously — Al Jazeera (critical), US CENTCOM (strategic), Hamas (diplomatic channel), Israel (back-channel). Non-alignment as strategy to maximise leverage. Uses natural gas wealth for outsider geopolitical influence.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Qatar punches far above its weight. A nation of 300,000 citizens that holds more global diplomatic leverage than most G20 states — due to gas wealth, strategic hosting, and willingness to talk to everyone.",
@@ -4735,8 +4971,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Welfare nationalist — strict immigration + generous welfare state. Pro-NATO, strong Ukraine support, pro-EU defence integration. Climate ambitious. Unusual combination of left economics and restrictive immigration that defines a new European centre-left model.",
-    approvalRating: 52,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Her 'welfare nationalism' model has influenced centre-left parties across Europe navigating the migration debate. Defending Greenland's sovereignty has given Denmark an outsized role in Arctic geopolitics.",
@@ -4803,8 +5037,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pan-Africanist, resource sovereigntist, anti-colonial in economics. Advocates African monetary independence from CFA franc. Pro-South-South cooperation, scrutinises French economic dominance. Democratic institutions defender.",
-    approvalRating: 61,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Symbolises a new generation of African leaders elected on genuine anti-corruption mandates. Senegal's new oil wealth under his watch will test whether resource sovereignty rhetoric translates to equitable development.",
@@ -4867,8 +5099,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, DRC sovereignty, pro-Western investment. Seeks foreign investment in cobalt, coltan, lithium mining. Accuses Rwanda of backing M23 rebels — UN reports support this. African Union peace process engagement.",
-    approvalRating: 34,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Leads one of the world's most consequential but overlooked crises — the DRC's eastern conflict has killed more people than any war since WWII. Its mineral wealth will define the global electric vehicle and renewable energy transition.",
@@ -4880,7 +5110,7 @@ const LEADERS: Leader[] = [
     country: "Myanmar",
     countryCode: "MM",
     flag: "🇲🇲",
-    title: "Senior General / Prime Minister (SAC)",
+    title: "President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Min_Aung_Hlaing_%282019%29.jpg/440px-Min_Aung_Hlaing_%282019%29.jpg",
     age: 67,
@@ -4934,6 +5164,11 @@ const LEADERS: Leader[] = [
           "Military losing control of major cities; three-way resistance war continues",
         impact: "negative",
       },
+      {
+        year: 2026,
+        event: "Became President on 10 April 2026",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Maintained junta control despite nationwide civil war",
@@ -4942,9 +5177,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Military nationalist, Buddhist nationalist, absolute military rule. Anti-democratic. Patron-client economic model favouring military conglomerates. Deeply opposed to federalism for ethnic minorities.",
-    approvalRating: null,
-    approvalTrend: "down",
-    status: "Transitional",
+    status: "In Office",
     impact:
       "Triggered one of Asia's worst humanitarian crises since the Vietnam War. His coup destroyed Myanmar's democratic transition and unleashed a resistance movement he cannot defeat but refuses to negotiate with.",
     region: "Asia-Pacific",
@@ -5016,8 +5249,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative liberal internationalist, pro-NATO, pro-EU, pro-Ukraine. Transatlanticist who believes strongly in US security commitment to Europe. Politically more liberal than PM Orpo on social issues. Climate-conscious.",
-    approvalRating: 68,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "As President of NATO's most exposed member-state, his role in managing the 1,300km Russian border relationship has outsized European security implications. Among Europe's most credible faces for the US–Europe security conversation.",
@@ -5030,7 +5261,7 @@ const LEADERS: Leader[] = [
     country: "France",
     countryCode: "FR",
     flag: "🇫🇷",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Fran%C3%A7ois_Bayrou_2022_%28cropped%29.jpg/440px-Fran%C3%A7ois_Bayrou_2022_%28cropped%29.jpg",
     age: 73,
@@ -5045,7 +5276,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Democratic Movement (MoDem)",
     ideology: "Centrist",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2024, to: 2025 }],
     background:
       "Veteran centrist politician who ran for president three times (2002, 2007, 2012) before becoming Macron's closest political ally. Appointed Prime Minister in December 2024 after Michel Barnier's government fell on a no-confidence vote — the third PM Macron has gone through. Mayor of Pau since 1993.",
     significantEvents: [
@@ -5076,6 +5307,11 @@ const LEADERS: Leader[] = [
         event: "Survived multiple no-confidence attempts; budget passed",
         impact: "positive",
       },
+      {
+        year: 2025,
+        event: "Left office on 9 September 2025 after losing a confidence vote; succeeded by Sébastien Lecornu",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Longest political career of any French serving centrist",
@@ -5085,11 +5321,51 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Christian democratic centrist. Pro-European integration, proportional representation advocate, institutional reform. Catholic social teaching influences. Supports Macron's agenda while pushing for broader coalition.",
-    approvalRating: 22,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "France's parliamentary crisis has made the PM role nearly impossible. Bayrou's political longevity and centrism make him better positioned than predecessors — but France's fragmented National Assembly fundamentally limits any PM's power.",
+    region: "Europe",
+  },
+  {
+    id: "lecornu",
+    name: "Sébastien Lecornu",
+    country: "France",
+    countryCode: "FR",
+    flag: "🇫🇷",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Portrait_officiel_de_S%C3%A9bastien_Lecornu_-_Ministre_des_Arm%C3%A9es_%28cropped%29.jpg/500px-Portrait_officiel_de_S%C3%A9bastien_Lecornu_-_Ministre_des_Arm%C3%A9es_%28cropped%29.jpg",
+    age: 40,
+    birthYear: 1986,
+    birthPlace: "Eaubonne, France",
+    education: [
+      { institution: "Panthéon-Assas University", degree: "Studied" },
+    ],
+    party: "Renaissance",
+    ideology: "Conservative",
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "President of the Departmental Council of Eure from 2015 to 2017, then a member of the government from 2017: secretary of state for the ecological transition, minister for local authorities, minister of the overseas and, from 2022 to 2025, minister of the armed forces. Appointed Prime Minister on 9 September 2025 after the Bayrou government lost a confidence vote, he resigned on 6 October, hours after naming his cabinet, and was reappointed on 10 October 2025.",
+    significantEvents: [
+      {
+        year: 2017,
+        event: "Left The Republicans, joined Renaissance and entered the government",
+        impact: "neutral",
+      },
+      {
+        year: 2022,
+        event: "Became minister of the armed forces",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Appointed Prime Minister on 9 September; resigned on 6 October and was reappointed on 10 October",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "Positioned on the right, he has promoted Gaullist, Séguinist and socially conservative positions.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -5152,8 +5428,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-right economic liberal. Pro-business deregulation, fiscal restraint, strong US/Five Eyes alliance. Evangelical Christian — socially conservative on some issues. Treaty of Waitangi co-governance sceptic.",
-    approvalRating: 38,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Represents a shift back to business-focused governance after six years of Labour. Faces criticism over cost of living crisis and controversial Maori policy reversals that sparked significant protests.",
@@ -5216,8 +5490,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-right Christian democratic. Pro-EU, pro-NATO, fiscal discipline, business-friendly. More hawkish on immigration than predecessors. Atlantic alliance and transatlantic trade focus.",
-    approvalRating: 35,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governing Portugal at a pivotal moment as the country becomes a leading Southern European tech hub. His minority government's survival depends on fragile parliamentary arithmetic.",
@@ -5285,8 +5557,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative Christian democratic, tough on migration, pro-Austrian neutrality. Fiscal discipline, small business support. Refused to form government with FPÖ —ultimately unsuccessfully blocking them.",
-    approvalRating: 25,
-    approvalTrend: "down",
     status: "Former",
     impact:
       "His refusal to govern with FPÖ after their 2024 victory ultimately failed — the FPÖ formed government with ÖVP under a new Chancellor. Represents the mainstream right's losing battle against far-right surge across Europe.",
@@ -5298,7 +5568,7 @@ const LEADERS: Leader[] = [
     country: "Austria",
     countryCode: "AT",
     flag: "🇦🇹",
-    title: "Chancellor",
+    title: "Leader of the Freedom Party (FPÖ); former Interior Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Herbert_Kickl_2019_%28cropped%29.jpg/440px-Herbert_Kickl_2019_%28cropped%29.jpg",
     age: 56,
@@ -5313,9 +5583,9 @@ const LEADERS: Leader[] = [
     ],
     party: "Freedom Party of Austria (FPÖ)",
     ideology: "Nationalist",
-    termsInOffice: [{ from: 2025, to: "present" }],
+    termsInOffice: [{ from: 2017, to: 2019 }],
     background:
-      "FPÖ leader who led his party to first place in the September 2024 Austrian election — the far-right's first election win in Austrian history. After months of failed coalition talks by ÖVP, was asked by the President to form government in January 2025. Became Chancellor in March 2025 — the first far-right chancellor in Austria in the post-WWII era.",
+      "Leader of the FPÖ since June 2021, who led his party to first place in the September 2024 Austrian election - the far right's first national election win in Austria. Asked by the President to form a government in January 2025, he did not form one: Christian Stocker of the ÖVP became Chancellor on 3 March 2025 at the head of a coalition without the FPÖ. Kickl was Interior Minister from December 2017 to May 2019.",
     significantEvents: [
       {
         year: 2017,
@@ -5337,23 +5607,61 @@ const LEADERS: Leader[] = [
       },
       {
         year: 2025,
-        event: "Became Chancellor after forming ÖVP coalition",
+        event: "Did not form a government; Christian Stocker (ÖVP) became Chancellor on 3 March",
         impact: "positive",
       },
     ],
     achievements: [
       "FPÖ's historic first-place election victory in 2024",
-      "Became Austria's first far-right post-WWII chancellor",
       "Built FPÖ from party in scandal to election winners in 5 years",
-      "Implemented strict anti-migration agenda as key campaign promise",
     ],
     politicalViews:
       "Far-right nationalist, anti-immigration absolutist, Eurosceptic, pro-Russia (opposes Ukraine sanctions), anti-COVID mandate legacy. Frames politics as 'Fortress Austria'. Opposed to EU federalism and climate regulation mandates.",
-    approvalRating: 38,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
-      "Represents the mainstreaming of the European far right into actual governance. Austria becomes the first EU founding-orbit country to have an explicitly far-right leader since WWII — a significant marker for European politics.",
+      "Led the FPÖ to its first national election win in 2024, a marker of the European far right's strength, but did not enter government: the other parties formed a coalition without it.",
+    region: "Europe",
+  },
+  {
+    id: "stocker",
+    name: "Christian Stocker",
+    country: "Austria",
+    countryCode: "AT",
+    flag: "🇦🇹",
+    title: "Chancellor",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Christian_Stocker.jpg/500px-Christian_Stocker.jpg",
+    age: 66,
+    birthYear: 1960,
+    birthPlace: "Wiener Neustadt, Austria",
+    education: [
+      { institution: "University of Vienna", degree: "Law", year: 1988 },
+    ],
+    party: "Austrian People's Party (ÖVP)",
+    ideology: null,
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Lawyer from Wiener Neustadt and member of the National Council from 2019. Secretary-general of the Austrian People's Party from 2022, he became its acting leader on 5 January 2025 when Chancellor Karl Nehammer resigned, and opened coalition talks with Herbert Kickl's FPÖ. On 27 February 2025 the ÖVP, SPÖ and NEOS agreed to govern together, and he became Chancellor on 3 March 2025.",
+    significantEvents: [
+      {
+        year: 2019,
+        event: "Elected to the National Council",
+        impact: "neutral",
+      },
+      {
+        year: 2022,
+        event: "Became secretary-general of the ÖVP",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Became acting leader of the ÖVP on 5 January and Chancellor on 3 March, at the head of a coalition of the ÖVP, SPÖ and NEOS",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -5362,7 +5670,7 @@ const LEADERS: Leader[] = [
     country: "Czech Republic",
     countryCode: "CZ",
     flag: "🇨🇿",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Petr_Fiala_2021_%28cropped%29.jpg/440px-Petr_Fiala_2021_%28cropped%29.jpg",
     age: 60,
@@ -5382,7 +5690,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Civic Democratic Party (ODS)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2021, to: "present" }],
+    termsInOffice: [{ from: 2021, to: 2025 }],
     background:
       "Political science professor who led the SPOLU coalition to defeat Babiš in the 2021 elections, ending the era of Czech oligarch politics. Pro-NATO hawk and one of Eastern Europe's most committed Ukraine supporters. Re-elected in 2025 elections.",
     significantEvents: [
@@ -5407,6 +5715,11 @@ const LEADERS: Leader[] = [
           "Won re-election; Czech Republic deepens NATO eastern flank role",
         impact: "positive",
       },
+      {
+        year: 2025,
+        event: "Left office in December 2025 after the general election; succeeded by Andrej Babiš",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Organised Europe's largest non-US artillery package for Ukraine (800K shells)",
@@ -5416,11 +5729,63 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative, strong NATO commitment, hawkish Russia policy, pro-EU member state rights (Czech sovereignty). Economic liberalism, anti-corruption, rule of law. Among Eastern Europe's most pro-Ukraine voices.",
-    approvalRating: 39,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "One of Europe's most consequential small-state leaders on Ukraine — the Czech ammunition initiative filled a critical gap in EU military support. Czech Republic punches above its weight under Fiala's government.",
+    region: "Europe",
+  },
+  {
+    id: "babis",
+    name: "Andrej Babiš",
+    country: "Czech Republic",
+    countryCode: "CZ",
+    flag: "🇨🇿",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Cumbre_de_Madrid_8_de_Febrero_-_Andrej_Babi%C5%A1_%283x4_cropped%29.jpg/500px-Cumbre_de_Madrid_8_de_Febrero_-_Andrej_Babi%C5%A1_%283x4_cropped%29.jpg",
+    age: 72,
+    birthYear: 1954,
+    birthPlace: "Bratislava, then Czechoslovakia",
+    education: [
+      { institution: "University of Economics in Bratislava", degree: "Studied" },
+    ],
+    party: "ANO 2011",
+    ideology: "Populist",
+    termsInOffice: [{ from: 2017, to: 2021 }, { from: 2025, to: "present" }],
+    background:
+      "Businessman who founded Agrofert, one of the Czech Republic's largest holding companies, and the ANO movement, which he has led since 2012. Finance minister and deputy prime minister from 2014 to 2017 and Prime Minister from 2017 to 2021, he lost the 2023 presidential election to Petr Pavel. ANO placed first in the 2025 election with 34.5% of the vote; he formed a coalition with the SPD and Motorists for Themselves and was appointed Prime Minister on 9 December 2025.",
+    significantEvents: [
+      {
+        year: 2012,
+        event: "Founded ANO 2011",
+        impact: "neutral",
+      },
+      {
+        year: 2017,
+        event: "Appointed Prime Minister on 6 December after ANO won the election",
+        impact: "neutral",
+      },
+      {
+        year: 2021,
+        event: "Left office after the 2021 election; succeeded by Petr Fiala",
+        impact: "neutral",
+      },
+      {
+        year: 2023,
+        event: "Lost the presidential runoff to Petr Pavel",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "ANO placed first in the election with 34.5%; appointed Prime Minister on 9 December",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "First Czech prime minister from a party other than the Civic Democrats or the Social Democrats",
+    ],
+    politicalViews: "Described as a right-wing populist. His first government raised the retirement age and increased child tax credits; his time in office was marked by disputes with the European Commission over alleged conflicts of interest.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -5490,8 +5855,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-right market liberal. Pro-EU, pro-NATO, strong anti-immigration enforcement — built barriers and adopted pushback policies. Technology and startup ecosystem developer. Manages complex Turkey–Greece tensions tactically.",
-    approvalRating: 41,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Greece from Europe's most economically embarrassed state to a growth leader. His business-first approach and Harvard credentials give him unusual credibility with European and US investors. Greece's geopolitical importance in Eastern Med is growing.",
@@ -5503,7 +5866,7 @@ const LEADERS: Leader[] = [
     country: "Netherlands",
     countryCode: "NL",
     flag: "🇳🇱",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Dick_Schoof_2024_official_portrait.jpg/440px-Dick_Schoof_2024_official_portrait.jpg",
     age: 67,
@@ -5514,7 +5877,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Independent (non-partisan technocrat)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2024, to: 2026 }],
     background:
       "Former Director-General of the Dutch Intelligence Service (AIVD) and National Coordinator for Security and Counterterrorism, appointed as PM by Geert Wilders' coalition in July 2024. Not a politician himself — a civil servant and intelligence chief tapped to lead the most right-wing Dutch government in modern history after Wilders' historic election victory.",
     significantEvents: [
@@ -5541,6 +5904,11 @@ const LEADERS: Leader[] = [
           "Netherlands navigates Trump tariffs as EU's most trade-exposed economy",
         impact: "negative",
       },
+      {
+        year: 2026,
+        event: "Left office on 23 February 2026; succeeded by Rob Jetten",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Led AIVD (Dutch intelligence) during Russia's most aggressive espionage era",
@@ -5550,11 +5918,59 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Career civil servant — non-partisan. Governs with PVV (Wilders), VVD, NSC and BBB coalition. Policies: strict immigration, farmers' rights, EU scepticism on regulation but pro-NATO. Personally moderate conservative.",
-    approvalRating: 33,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "A technocratic fig-leaf for Europe's most prominent far-right governing coalition. His intelligence background makes him a credible NATO partner, but Wilders' influence shapes his political constraints fundamentally.",
+    region: "Europe",
+  },
+  {
+    id: "jetten",
+    name: "Rob Jetten",
+    country: "Netherlands",
+    countryCode: "NL",
+    flag: "🇳🇱",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Rob_Jetten%2C_March_2026_-_02.jpg/500px-Rob_Jetten%2C_March_2026_-_02.jpg",
+    age: 39,
+    birthYear: 1987,
+    birthPlace: "Veghel, Netherlands",
+    education: [
+      { institution: "Radboud University", degree: "BA, MA" },
+    ],
+    party: "Democrats 66 (D66)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Leader of Democrats 66 since August 2023. A Nijmegen municipal councillor from 2010 to 2017 and a member of the House of Representatives from 2017, he was Minister for Climate and Energy Policy from 2022 to 2024 and First Deputy Prime Minister in 2024. In the 2025 general election he led D66 to its best result, as joint-largest party; after a four-month formation the minority Jetten cabinet took office on 23 February 2026.",
+    significantEvents: [
+      {
+        year: 2018,
+        event: "Chosen as D66's youngest-ever parliamentary leader",
+        impact: "neutral",
+      },
+      {
+        year: 2022,
+        event: "Became Minister for Climate and Energy Policy",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Led D66 to its best general election result",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became Prime Minister on 23 February, at the head of a minority cabinet",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Youngest person to be Prime Minister of the Netherlands",
+      "First Prime Minister from D66",
+    ],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   // ── BATCH 15: SE Europe, Baltics, Alpine, Micro-states ────────────────────
@@ -5564,7 +5980,7 @@ const LEADERS: Leader[] = [
     country: "Bulgaria",
     countryCode: "BG",
     flag: "🇧🇬",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Rosen_Zhelyazkov_2024_official_portrait.jpg/440px-Rosen_Zhelyazkov_2024_official_portrait.jpg",
     age: 50,
@@ -5584,7 +6000,7 @@ const LEADERS: Leader[] = [
     ],
     party: "GERB (Citizens for European Development of Bulgaria)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2025, to: 2026 }],
     background:
       "Speaker of Bulgaria's National Assembly who became Prime Minister in January 2024 after yet another round of protracted coalition negotiations — Bulgaria held 6 elections in 3 years. Led by Boyko Borisov's GERB party, Zhelyazkov heads a coalition that ended the political paralysis.",
     significantEvents: [
@@ -5611,6 +6027,11 @@ const LEADERS: Leader[] = [
           "Bulgaria on track for Eurozone accession — schengen land borders opened",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Left office on 19 February 2026; a caretaker government followed, and Rumen Radev became Prime Minister on 8 May",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Ended Bulgaria's three-year political deadlock",
@@ -5620,9 +6041,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-right, pro-EU, pro-NATO. GERB's pragmatic conservatism — business-friendly, tough on corruption. Supports Bulgaria's full EU integration including Schengen and Eurozone. Atlanticist security posture.",
-    approvalRating: 31,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Brings much-needed stability to one of the EU's most politically fractured member states. Bulgaria's Eurozone and full Schengen integration under his watch would complete the country's post-communist European transformation.",
     region: "Europe",
@@ -5633,7 +6052,7 @@ const LEADERS: Leader[] = [
     country: "Serbia",
     countryCode: "RS",
     flag: "🇷🇸",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Aleksandar_Vu%C4%8Di%C4%87_2019.jpg/440px-Aleksandar_Vu%C4%8Di%C4%87_2019.jpg",
     age: 55,
@@ -5644,7 +6063,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Serbian Progressive Party (SNS)",
     ideology: "Nationalist",
-    termsInOffice: [{ from: 2017, to: "present" }],
+    termsInOffice: [{ from: 2017, to: 2026 }],
     background:
       "Former information minister under Milošević who reinvented himself as a pro-EU conservative. Dominates Serbian politics — previously as PM, now as President. Plays the delicate game of pursuing EU membership while refusing to sanction Russia and maintaining Serbia's refusal to recognise Kosovo's independence.",
     significantEvents: [
@@ -5677,6 +6096,11 @@ const LEADERS: Leader[] = [
           "Mass anti-government protests after Novi Sad station collapse killed 16",
         impact: "negative",
       },
+      {
+        year: 2026,
+        event: "Left office on 28 September 2026; Ana Brnabić, President of the National Assembly, became acting president",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Serbia's GDP grew to highest level in modern history",
@@ -5686,11 +6110,86 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Serbian nationalist, officially pro-EU but refuses anti-Russia consensus. 'Four pillars' foreign policy — EU, Russia, China, US simultaneously. Kosovo non-recognition is red line. Controls vast media ownership domestically.",
-    approvalRating: 42,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "The Balkans' most consequential leader — Serbia's EU path, Kosovo's status, and Russian influence in SE Europe all run through him. His lithium deal with the EU marks a strategic pivot that Beijing and Moscow have noted with concern.",
+    region: "Europe",
+  },
+  {
+    id: "brnabic",
+    name: "Ana Brnabić",
+    country: "Serbia",
+    countryCode: "RS",
+    flag: "🇷🇸",
+    title: "Former Acting President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Ana_Brnabi%C4%87_in_2026_3x4_%28cropped%29.jpg/500px-Ana_Brnabi%C4%87_in_2026_3x4_%28cropped%29.jpg",
+    age: 51,
+    birthYear: 1975,
+    birthPlace: "Belgrade, Serbia",
+    education: [
+      { institution: "Northwood University", degree: "Business administration", year: 1998 },
+      { institution: "University of Hull", degree: "MBA" },
+    ],
+    party: "Serbian Progressive Party (SNS)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: 2026 }],
+    background:
+      "Prime Minister of Serbia from 2017 to 2024 - the first woman, the first openly lesbian person and the longest-serving holder of that office - and President of the National Assembly from 2024 to November 2026. Elected as a non-partisan, she joined the Serbian Progressive Party in 2019. She was acting President of Serbia from September to November 2026, after Aleksandar Vučić resigned.",
+    significantEvents: [
+      {
+        year: 2017,
+        event: "Became Prime Minister on 29 June",
+        impact: "neutral",
+      },
+      {
+        year: 2024,
+        event: "Elected President of the National Assembly",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Acting President from September to November, after Aleksandar Vučić resigned",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "First woman to be Prime Minister of Serbia, and the longest-serving",
+    ],
+    politicalViews: "",
+    status: "Former",
+    impact: "",
+    region: "Europe",
+  },
+  // Serbia's acting President since 19 November 2026, checked on 6 Dec 2026 against Wikipedia's list of current heads of
+  // state and government, his own article, and N1's reporting.
+  {
+    id: "cupic",
+    name: "Aleksandar Čupić",
+    country: "Serbia",
+    countryCode: "RS",
+    flag: "🇷🇸",
+    title: "Acting President",
+    photo: "",
+    age: 48,
+    birthYear: 1978,
+    birthPlace: "Prokuplje, Serbia",
+    education: [{ institution: "University of Belgrade", degree: "" }],
+    party: "Independent",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "A docent at the University of Belgrade's Faculty of Transport and Traffic Engineering, where he has worked since 2004. He supported the student protests and became a member of the National Assembly on 17 November 2026. Elected President of the National Assembly on 19 November 2026, he has been acting President of Serbia in that capacity since that day.",
+    significantEvents: [
+      {
+        year: 2026,
+        event: "Elected President of the National Assembly on 19 November, becoming acting President",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "Transitional",
+    impact: "",
     region: "Europe",
   },
   {
@@ -5753,8 +6252,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, pro-EU integration as top priority, pro-NATO. Anti-corruption (with critics noting its limits), modernisation-first. Warm relationship with Italy and US. Balkans regional cooperation advocate.",
-    approvalRating: 46,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Albania from a post-Hoxha recluse to an EU candidate with global diplomatic punch above its weight via the Italy migration deal. His artistic sensibility and political durability make him one of the Balkans' most distinctive leaders.",
@@ -5784,7 +6281,7 @@ const LEADERS: Leader[] = [
         year: 2000,
       },
     ],
-    party: "The Centre / FDP (The Liberals)",
+    party: "FDP.The Liberals",
     ideology: "Conservative",
     termsInOffice: [{ from: 2019, to: "present" }],
     background:
@@ -5822,8 +6319,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal conservative — fiscal discipline, Swiss neutrality, direct democracy respect. Pro-EU relationship through bilateral agreements (not membership). Financial regulation after Credit Suisse lesson. Rule of law champion.",
-    approvalRating: 62,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Her handling of Credit Suisse — the most consequential Swiss banking crisis in history — defined her tenure. The weekend she orchestrated UBS's acquisition may have prevented the largest European bank failure since 2008.",
@@ -5886,8 +6381,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left social democratic, pro-EU, non-aligned defence (no NATO membership). Business-friendly — gaming, financial services, aviation leasing. Mediterranean migration management. Progressive social agenda — same-sex marriage, cannabis decriminalisation.",
-    approvalRating: 48,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Leads EU's smallest member state by population with outsized influence on migration policy and Mediterranean diplomacy. Malta's non-NATO status gives it a unique mediating role in the EU's security debates.",
@@ -5951,8 +6444,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Christian democratic conservative, pro-EU integration, pro-Atlantic alliance. Financial centre pragmatism — opposes excessive EU financial regulation. Multilingual governance (French, German, Luxembourgish). Fiscally conservative with social investment.",
-    approvalRating: 51,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Leads the EU's wealthiest state and one of its most important financial and institutional hubs. Luxembourg's space mining legislation positions it as a global regulatory pioneer for the next frontier of resource law.",
@@ -6025,8 +6516,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative, Atlanticist, hawkish Russia security stance, pro-Taiwan. Believes Baltic states must prepare for Russian aggression. Strong democratic values — experienced Soviet occupation personally as a child. Champions Eastern European voice in NATO.",
-    approvalRating: 56,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Lithuania under Nausėda punches far above its weight on China-Taiwan policy and Russia-NATO deterrence. The Kaliningrad transit decision was the most dramatic single NATO member action against Russia outside direct military confrontation.",
@@ -6039,7 +6528,7 @@ const LEADERS: Leader[] = [
     country: "Latvia",
     countryCode: "LV",
     flag: "🇱🇻",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Evika_Sili%C5%86a_2023_official_portrait.jpg/440px-Evika_Sili%C5%86a_2023_official_portrait.jpg",
     age: 47,
@@ -6059,7 +6548,7 @@ const LEADERS: Leader[] = [
     ],
     party: "New Unity (Jaunā Vienotība)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2023, to: "present" }],
+    termsInOffice: [{ from: 2023, to: 2026 }],
     background:
       "Latvia's first female Prime Minister, appointed in September 2023 after Krišjānis Kariņš resigned. Former State Chancellery official and MP for New Unity. Latvia shares a long border with Russia and Belarus, making it one of NATO's most security-conscious members on the eastern flank.",
     significantEvents: [
@@ -6086,6 +6575,11 @@ const LEADERS: Leader[] = [
           "Baltic Defence Line — joint fortification project with Estonia and Lithuania",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Resigned on 14 May 2026 and left office on 28 May; succeeded by Andris Kulbergs",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Led Latvia's desynchronisation from Russian BRELL power grid",
@@ -6095,11 +6589,47 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative Atlanticist, hawkish Russia security stance, pro-EU. Defence investment and NATO eastern flank reinforcement as absolute priorities. Strong Ukraine support. Pro-Baltic solidarity with Estonia and Lithuania.",
-    approvalRating: 38,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Leads Latvia through the most consequential security transition since independence — cutting electricity dependency on Russia while building NATO's eastern fortifications. Latvia's 27% Russian-speaking minority adds domestic security complexity.",
+    region: "Europe",
+  },
+  {
+    id: "kulbergs",
+    name: "Andris Kulbergs",
+    country: "Latvia",
+    countryCode: "LV",
+    flag: "🇱🇻",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Andris_Kulbergs_2026.jpg/500px-Andris_Kulbergs_2026.jpg",
+    age: 47,
+    birthYear: 1979,
+    birthPlace: "Riga, Latvia",
+    education: [
+      { institution: "Tallinn University of Technology", degree: "BA" },
+      { institution: "Riga Technical University", degree: "MBA" },
+    ],
+    party: "Independent (elected on the United List ticket)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Businessman and president of the Latvian Authorised Automobile Dealers Association, elected to the Saeima in 2022 as a non-party member of the United List ticket. After Evika Siliņa resigned on 14 May 2026, President Edgars Rinkēvičs tasked him with forming a government for the five months before the 2026 parliamentary election. The Saeima confirmed him on 28 May 2026 with 66 votes, at the head of a coalition of the United List, New Unity, the National Alliance and the Union of Greens and Farmers.",
+    significantEvents: [
+      {
+        year: 2022,
+        event: "Elected to the Saeima",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Confirmed as Prime Minister on 28 May with 66 votes",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "Has called for budgetary reform and stricter oversight of airBaltic and the Rail Baltica project, while continuing his predecessors' pro-Ukraine foreign policy.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -6108,7 +6638,7 @@ const LEADERS: Leader[] = [
     country: "Estonia",
     countryCode: "EE",
     flag: "🇪🇪",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Alar_Karis_2021_official_portrait.jpg/440px-Alar_Karis_2021_official_portrait.jpg",
     age: 65,
@@ -6128,7 +6658,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Independent (non-partisan)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2021, to: "present" }],
+    termsInOffice: [{ from: 2021, to: 2026 }],
     background:
       "Geneticist and former head of the National Audit Office who became Estonia's President in 2021. A constitutional figurehead, but Estonia's presidency carries significant moral authority on democracy and Russia policy. His childhood under Soviet occupation informs his hawkish positions on Russia.",
     significantEvents: [
@@ -6154,6 +6684,11 @@ const LEADERS: Leader[] = [
         event: "Championed full EU sanctions enforcement and Ukraine NATO path",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Left office on 12 October 2026; succeeded by Ülle Madise",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Estonia's highest per-capita military aid contribution to Ukraine",
@@ -6163,11 +6698,46 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative, non-partisan. Hawkish Russia policy — views appeasement as existential threat. Strong transatlantic alliance, pro-EU integration, digital governance pioneer. Personal Soviet experience shapes his worldview.",
-    approvalRating: 64,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Estonia under Karis has become the EU's most per-capita committed Ukraine supporter and the global showcase for what a digital-first governance model can achieve. His moral authority on Russian aggression shapes Baltic diplomatic discourse.",
+    region: "Europe",
+  },
+  {
+    id: "madise",
+    name: "Ülle Madise",
+    country: "Estonia",
+    countryCode: "EE",
+    flag: "🇪🇪",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Visit_of_%C3%9Clle_Madise_to_Latvia%2C_13_October_2026_-_03_%28cropped%29.jpg/500px-Visit_of_%C3%9Clle_Madise_to_Latvia%2C_13_October_2026_-_03_%28cropped%29.jpg",
+    age: 51,
+    birthYear: 1974,
+    birthPlace: "Tartu, Estonian SSR, Soviet Union",
+    education: [
+      { institution: "University of Tartu", degree: "LLB, LLM" },
+    ],
+    party: "Independent",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Legal scholar who was Estonia's Chancellor of Justice from 31 March 2015, and left the post on becoming the country's seventh President on 12 October 2026, succeeding Alar Karis.",
+    significantEvents: [
+      {
+        year: 2015,
+        event: "Became Chancellor of Justice on 31 March",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Took office as the seventh President of Estonia on 12 October",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -6176,7 +6746,7 @@ const LEADERS: Leader[] = [
     country: "Slovenia",
     countryCode: "SI",
     flag: "🇸🇮",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Robert_Golob_2022_official_portrait.jpg/440px-Robert_Golob_2022_official_portrait.jpg",
     age: 58,
@@ -6201,7 +6771,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Freedom Movement (Gibanje Svoboda)",
     ideology: "Liberal",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2026 }],
     background:
       "Former CEO of renewable energy company GEN-I who entered politics in 2022, founding the Freedom Movement six weeks before the election and winning a landslide victory against incumbent PM Janez Janša — the Slovenian ally of Orbán. Ended Slovenia's drift toward illiberal Eurosceptic governance.",
     significantEvents: [
@@ -6228,6 +6798,11 @@ const LEADERS: Leader[] = [
           "Slovenia recognised Palestinian state — one of first EU members",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "Left office on 4 June 2026; succeeded by Janez Janša",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Ended Janša's Orbán-aligned governance — restored EU institutional norms",
@@ -6237,11 +6812,61 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal progressive, pro-EU, pro-rule of law, renewable energy champion. Supports Palestinian statehood. Opposes Orbán-style illiberalism. Climate policy, digital economy, EU integration as core agenda.",
-    approvalRating: 36,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Pulled Slovenia back from the brink of Orbán-style institutional erosion. His energy expertise gives him credibility in EU climate debates. Governing an increasingly difficult economic environment with declining support.",
+    region: "Europe",
+  },
+  {
+    id: "jansa",
+    name: "Janez Janša",
+    country: "Slovenia",
+    countryCode: "SI",
+    flag: "🇸🇮",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Janez_Jan%C5%A1a_official_portrait_2026_%28cropped_2%29.jpg/500px-Janez_Jan%C5%A1a_official_portrait_2026_%28cropped_2%29.jpg",
+    age: 68,
+    birthYear: 1958,
+    birthPlace: "Grosuplje, Slovenia",
+    education: [
+      { institution: "University of Ljubljana", degree: "Studied" },
+    ],
+    party: "Slovenian Democratic Party (SDS)",
+    ideology: "Conservative",
+    termsInOffice: [{ from: 2004, to: 2008 }, { from: 2012, to: 2013 }, { from: 2020, to: 2022 }, { from: 2026, to: "present" }],
+    background:
+      "Leader of the Slovenian Democratic Party since 1993 and defence minister from 1990 to 1994, including during the Slovenian War of Independence. Prime Minister from 2004 to 2008, 2012 to 2013 and 2020 to 2022, he returned to the office on 4 June 2026. Sentenced in 2013 to two years in prison on corruption charges, he saw the case expire after the Constitutional Court ordered a retrial.",
+    significantEvents: [
+      {
+        year: 1993,
+        event: "Became leader of the Slovenian Democratic Party",
+        impact: "neutral",
+      },
+      {
+        year: 2004,
+        event: "Became Prime Minister for the first time",
+        impact: "neutral",
+      },
+      {
+        year: 2013,
+        event: "His second government fell in a no-confidence vote; sentenced on corruption charges in a case that later expired",
+        impact: "neutral",
+      },
+      {
+        year: 2020,
+        event: "Became Prime Minister for the third time",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became Prime Minister for the fourth time on 4 June",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "Described as a right-wing national conservative whose positions moved rightward over his career. A close ally of Viktor Orbán who has nonetheless backed Ukraine, sanctions on Russia and military aid; critical of European integration, but as Prime Minister supported the enlargement of the European Union.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -6250,7 +6875,7 @@ const LEADERS: Leader[] = [
     country: "Bosnia & Herzegovina",
     countryCode: "BA",
     flag: "🇧🇦",
-    title: "Chairman, Presidency of Bosnia and Herzegovina",
+    title: "Bosniak Member, Presidency of Bosnia and Herzegovina",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Denis_Be%C4%87irovi%C4%87_2022_%28cropped%29.jpg/440px-Denis_Be%C4%87irovi%C4%87_2022_%28cropped%29.jpg",
     age: 52,
@@ -6308,8 +6933,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, multi-ethnic Bosnia advocacy, EU and NATO integration as existential anchor. Anti-nationalist, anti-corruption. Believes EU membership is the only path to durable Bosnian stability.",
-    approvalRating: 44,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Bosnia's EU candidacy under his term is the most hopeful diplomatic development in the country's post-war history. His Srebrenica origins give him moral authority in the ongoing contest over historical memory and ethnic nationalism in the Balkans.",
@@ -6375,8 +6998,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-European liberal technocrat. EU membership as defining national project. Rule of law, anti-corruption, judicial independence. Pro-NATO. Balances pro-Serbian constituency with EU-Western alignment.",
-    approvalRating: 42,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Montenegro's EU accession under Spajić would be the first Western Balkans EU enlargement since Croatia in 2013 — making it the most consequential potential achievement for the region's European future if completed on his timeline.",
@@ -6442,8 +7063,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative nationalist, more sceptical of Prespa Agreement concessions. Pro-NATO but slower on EU reforms. Traditional values, Macedonian national identity protection. Critical of previous government's identity concessions to neighbours.",
-    approvalRating: 40,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs a small Balkan state at the intersection of multiple great power tensions — Bulgaria's EU veto, Greek identity politics, Serbia's influence, and NATO obligations. North Macedonia's EU path depends on resolving a dispute about medieval history.",
@@ -6509,8 +7128,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Left-wing Albanian nationalist, anti-corruption, pro-EU integration. Seeks full UN membership and Serbia recognition of Kosovo. Refuses to create Association of Serb-majority Municipalities without reciprocal Serbian recognition. Anti-organised crime — including war crime accountability.",
-    approvalRating: 48,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs Europe's youngest democracy — a state still fighting for full international recognition while navigating the world's most intractable post-war sovereignty dispute. His anti-corruption mandate is at odds with Kosovo's wartime political establishment, making every day in office a high-stakes confrontation.",
@@ -6583,8 +7200,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal pro-European, anti-corruption, rule of law. Committed to EU membership as existential anchor against Russian influence. Balanced on Transnistria frozen conflict. Atlantic alignment via EU partnership.",
-    approvalRating: 54,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "The most consequential Moldovan leader since independence — steering a tiny, impoverished country between Russian pressure and European aspiration. Her EU candidacy achievement under active Russian interference is remarkable.",
@@ -6654,8 +7269,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal market economics, anti-corruption, pro-Western investment. Positions Zambia as critical minerals partner for the West against China's dominance. IMF programme compliance. Democratic governance restoration after Lungu-era erosion.",
-    approvalRating: 46,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Leads one of Africa's most mineral-critical nations at the inflection point of the global EV revolution. Zambia's copper deposits make it a key player in decarbonisation supply chains — if Hichilema can translate natural wealth into development.",
@@ -6727,8 +7340,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Moderate social democrat within CCM tradition. Pragmatic — balances state ownership with foreign investment attraction. Non-aligned between China (major investor) and West. Pro-East African Community integration. More open than predecessor on civil society.",
-    approvalRating: 57,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Her ascension transformed Tanzania from a COVID-denying pariah to a re-engaged African development story. As East Africa's largest economy by landmass, Tanzania's direction under Hassan matters enormously for regional stability.",
@@ -6740,7 +7351,7 @@ const LEADERS: Leader[] = [
     country: "Georgia",
     countryCode: "GE",
     flag: "🇬🇪",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Salome_Zourabichvili_2018_official_portrait.jpg/440px-Salome_Zourabichvili_2018_official_portrait.jpg",
     age: 72,
@@ -6760,7 +7371,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Independent (former Georgian Dream, now opposition)",
     ideology: "Liberal",
-    termsInOffice: [{ from: 2018, to: "present" }],
+    termsInOffice: [{ from: 2018, to: 2024 }],
     background:
       "French-born Georgian diplomat who served as France's ambassador to Tbilisi before becoming Georgia's Foreign Minister and subsequently President. Elected with Georgian Dream backing in 2018 but broke with the ruling party. Fought a dramatic constitutional battle to stay in office after disputed 2024 parliamentary elections spawned massive pro-EU protests.",
     significantEvents: [
@@ -6791,6 +7402,11 @@ const LEADERS: Leader[] = [
           "Pro-EU protest movement — largest in Georgian history continues",
         impact: "neutral",
       },
+      {
+        year: 2024,
+        event: "Her term ended on 29 December 2024, when Mikheil Kavelashvili was sworn in; she and the opposition dispute his election",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Georgia's EU membership application — first step toward candidacy",
@@ -6800,11 +7416,44 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-European liberal, Atlantic-oriented foreign policy. Georgian sovereignty — against Russian influence and Georgian Dream's drift toward Moscow. Democratic institution defender. Advocates EU and NATO membership as Georgia's only security guarantee.",
-    approvalRating: 51,
-    approvalTrend: "up",
-    status: "In Office",
+    status: "Former",
     impact:
       "Became the symbol of Georgia's democratic choice at a critical crossroads — EU integration versus Russian orbit. Her resistance to Georgian Dream's contested elections has given the pro-EU protest movement a constitutional anchor figure.",
+    region: "Europe",
+  },
+  {
+    id: "kavelashvili",
+    name: "Mikheil Kavelashvili",
+    country: "Georgia",
+    countryCode: "GE",
+    flag: "🇬🇪",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Mikheil_Kavelashvili_-_President_of_Georgia.jpg/500px-Mikheil_Kavelashvili_-_President_of_Georgia.jpg",
+    age: 55,
+    birthYear: 1971,
+    birthPlace: "Bolnisi, Georgia",
+    education: [],
+    party: "People's Power",
+    ideology: null,
+    termsInOffice: [{ from: 2024, to: "present" }],
+    background:
+      "Former professional footballer - a striker for Dinamo Tbilisi, Manchester City and several Swiss clubs, capped 46 times by Georgia - and a member of parliament from 2016 to 2024. He was sworn in as Georgia's sixth president on 29 December 2024, the first chosen by an electoral college and the only candidate after an opposition boycott. The Georgian opposition and significant parts of the Western community dispute his election.",
+    significantEvents: [
+      {
+        year: 2016,
+        event: "Elected to the Parliament of Georgia",
+        impact: "neutral",
+      },
+      {
+        year: 2024,
+        event: "Sworn in as President on 29 December; the opposition and the outgoing president, Salome Zourabichvili, dispute the election",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "Incumbent (Disputed)",
+    impact: "",
     region: "Europe",
   },
   {
@@ -6871,8 +7520,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal Atlantic-oriented. Hawkish Russia policy — 12 years reading Kremlin intentions. Pro-NATO, pro-EU, strong Ukraine support. LGBTQ rights advocate within Baltic conservative political culture. Believes Russia is an existential threat requiring permanent deterrence.",
-    approvalRating: 59,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "One of Europe's most Russia-literate leaders — shaped by 12 years watching Kremlin foreign policy. His election as an openly gay president in the post-Soviet space is a significant symbolic milestone for Eastern European democratic norms.",
@@ -6884,7 +7531,7 @@ const LEADERS: Leader[] = [
     country: "Malawi",
     countryCode: "MW",
     flag: "🇲🇼",
-    title: "President (placeholder — see Lazarus Chakwera)",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Lazarus_Chakwera_2021_%28cropped%29.jpg/440px-Lazarus_Chakwera_2021_%28cropped%29.jpg",
     age: 68,
@@ -6909,7 +7556,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Malawi Congress Party (MCP)",
     ideology: "Centrist",
-    termsInOffice: [{ from: 2020, to: "present" }],
+    termsInOffice: [{ from: 2020, to: 2025 }],
     background:
       "Former pastor and Assemblies of God church president who became Malawi's President in June 2020 after the Constitutional Court annulled the 2019 election results — in what became Africa's most celebrated democratic court ruling. Leads one of Africa's poorest nations but the verdict that brought him to power is celebrated globally as a democratic milestone.",
     significantEvents: [
@@ -6941,6 +7588,11 @@ const LEADERS: Leader[] = [
           "Presidential election — faces strong opposition from Chilima's successor",
         impact: "neutral",
       },
+      {
+        year: 2025,
+        event: "Lost the September 2025 election and left office on 4 October 2025; succeeded by Peter Mutharika",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Beneficiary of Africa's most celebrated democratic court ruling",
@@ -6950,11 +7602,55 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Christian democratic centrist. Anti-corruption, good governance, rule of law. Pro-Western development partnerships. Climate vulnerable — advocates Loss and Damage compensation for devastating climate events.",
-    approvalRating: 35,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "The democratic court ruling that brought him to power is Malawi's most significant contribution to African democratic jurisprudence. Governing one of the world's most climate-vulnerable nations during increasingly catastrophic weather events.",
+    region: "Africa",
+  },
+  {
+    id: "mutharika",
+    name: "Peter Mutharika",
+    country: "Malawi",
+    countryCode: "MW",
+    flag: "🇲🇼",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Malawian_President_Peter_Mutharika_in_2020.jpg/500px-Malawian_President_Peter_Mutharika_in_2020.jpg",
+    age: 86,
+    birthYear: 1940,
+    birthPlace: "Thyolo District, Malawi",
+    education: [
+      { institution: "University of London", degree: "LLB", year: 1965 },
+      { institution: "Yale University", degree: "LLM", year: 1966 },
+      { institution: "Yale University", degree: "JSD", year: 1968 },
+    ],
+    party: "Democratic Progressive Party (DPP)",
+    ideology: null,
+    termsInOffice: [{ from: 2014, to: 2020 }, { from: 2025, to: "present" }],
+    background:
+      "Lawyer and law professor who taught in the United States, the United Kingdom, Tanzania, Ethiopia and Uganda before entering politics in 2009 under his elder brother, President Bingu wa Mutharika. He served as minister of justice, of education and of foreign affairs, and was President from 2014 to 2020. The 2019 election he won was annulled and he lost the rerun to Lazarus Chakwera; he defeated Chakwera in the September 2025 election and returned to office on 4 October 2025.",
+    significantEvents: [
+      {
+        year: 2014,
+        event: "Elected President, defeating Joyce Banda and Lazarus Chakwera",
+        impact: "neutral",
+      },
+      {
+        year: 2020,
+        event: "Lost the court-ordered rerun to Lazarus Chakwera after the 2019 election was annulled",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Defeated Chakwera in the September election; sworn in on 4 October at the age of 85",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Oldest person to take office as President of Malawi",
+    ],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Africa",
   },
   {
@@ -7023,8 +7719,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal, pro-West economic development, African self-reliance ('Ghana Beyond Aid'), anti-poverty through education. Mature democratic practitioner. Pan-Africanist with market economics. Vocal on African development financing.",
-    approvalRating: 32,
-    approvalTrend: "down",
     status: "Former",
     impact:
       "Presided over Ghana's debt default — the country's most significant economic failure in decades — but also launched pan-African cultural diplomacy through the Year of Return. Demonstrated democratic maturity in defeat.",
@@ -7106,8 +7800,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Multi-vector pragmatism — cultivates US, EU, China, and Russia ties simultaneously. Modernisation-with-stability model. Limited political pluralism. Seeks Western investment while maintaining CIS ties. Refuses full alignment with Russia's Ukraine narrative.",
-    approvalRating: 58,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Kazakhstan's surprising pivot away from full Russia alignment after 2022 is one of Central Asia's most consequential geopolitical shifts. Its vast energy and mineral resources make it indispensable for East-West supply chains.",
@@ -7183,8 +7875,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Authoritarian nationalist, Azerbaijan sovereignty absolutist, secular state. Anti-Western on democracy criticism, but pro-Western on energy business. Balances Russia and Turkey (main ally) with European energy partnerships. Opposition suppressed entirely.",
-    approvalRating: 78,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Rewrote South Caucasus geopolitics by ending one of the world's most entrenched frozen conflicts through military force. Azerbaijan's energy role makes it simultaneously criticised for authoritarianism and courted for gas supply.",
@@ -7258,8 +7948,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Soviet nostalgia authoritarian. Pro-Russia integration, anti-Western, anti-NATO. State capitalism, collective agriculture preservation. No political opposition tolerated. Deep Belarus-Russia Union State integration as survival mechanism.",
-    approvalRating: 27,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "Transformed Belarus into Europe's most repressive state and Russia's closest satellite. His post-2020 survival through Russian support makes him the clearest example of Moscow backing authoritarians across the former Soviet space.",
@@ -7328,8 +8016,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pan-African nationalist, development-first authoritarian. Anti-Western criticism of gay rights enforcement. Pro-China investment, pro-East African Community. Economic nationalism in oil sector. Long-term stability through controlled political environment.",
-    approvalRating: 45,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "The paradox of Museveni: genuine liberator turned longest-serving East African dictator. His anti-LGBTQ laws triggered World Bank withdrawal of $300M+ in loans. Uganda's oil era beginning under his watch is his final legacy bid.",
@@ -7399,8 +8085,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left social democratic, pro-development investment, Greater Accra infrastructure focus. African continental free trade champion. More state-interventionist than Akufo-Addo. Managed Ghana's relations with China and Western donors pragmatically.",
-    approvalRating: 54,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His return caps one of West Africa's most important democratic consolidation stories — Ghana has now peacefully transferred power four times. Managing the post-default debt restructuring while restoring growth is his defining challenge.",
@@ -7469,8 +8153,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Algerian nationalist, anti-colonial legacy politics, gas resource sovereigntist. Deeply anti-France (based on colonial history). Non-aligned between Russia and West. Strong state role in economy through Sonatrach oil company. Pan-African solidarity rhetoric.",
-    approvalRating: 38,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs Africa's most militarily powerful and energy-wealthy Maghreb state. Algeria's gas role in Europe's post-Russia energy transition gives Tebboune leverage that far exceeds his domestic democratic legitimacy.",
@@ -7543,8 +8225,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "IMF/World Bank-trained liberal economist, market-friendly, West-aligned. CFA franc defender — unlike new Sahel leaders. Pro-French security presence (ECOWAS). Anti-coup, pro-democratic institutions. ECOWAS leadership on democratic governance.",
-    approvalRating: 47,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Côte d'Ivoire from West Africa's most conflict-prone economy into its growth engine. His technocratic IMF background delivered genuine development results — though at the cost of controversial constitutional term-limit manipulation.",
@@ -7576,7 +8256,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Open VLD (Flemish Liberals and Democrats)",
     ideology: "Liberal",
-    termsInOffice: [{ from: 2020, to: 2024 }],
+    termsInOffice: [{ from: 2020, to: 2025 }],
     background:
       "Belgian tech entrepreneur turned politician who led the Vivaldi coalition — one of the largest coalitions in Belgian history spanning left to right across the linguistic divide. Resigned after his party's crushing defeat in the June 2024 elections.",
     significantEvents: [
@@ -7603,6 +8283,11 @@ const LEADERS: Leader[] = [
           "Open VLD collapses in June elections — De Croo resigns same night",
         impact: "negative",
       },
+      {
+        year: 2025,
+        event: "Left office on 3 February 2025; succeeded by Bart De Wever",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Led Belgium through COVID-19 and energy crisis simultaneously",
@@ -7612,11 +8297,53 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal internationalist, pro-EU, pro-NATO, tech entrepreneur mindset applied to governance. Climate action but with nuclear pragmatism. Centrist on social issues with economic liberalism.",
-    approvalRating: 28,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Led Belgium through one of its most difficult governing periods but paid the electoral price. Belgium's linguistic and political complexity makes coalition governance an art form, which De Croo practiced with rare success.",
+    region: "Europe",
+  },
+  {
+    id: "dewever",
+    name: "Bart De Wever",
+    country: "Belgium",
+    countryCode: "BE",
+    flag: "🇧🇪",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Bart_De_Wever%2C_2025.06.26_%2802%29.jpg/500px-Bart_De_Wever%2C_2025.06.26_%2802%29.jpg",
+    age: 55,
+    birthYear: 1970,
+    birthPlace: "Mortsel, Belgium",
+    education: [
+      { institution: "KU Leuven", degree: "Studied" },
+    ],
+    party: "New Flemish Alliance (N-VA)",
+    ideology: "Nationalist",
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Leader of the New Flemish Alliance from 2004 to 2025 and Mayor of Antwerp from 2013 to 2025. Under him the N-VA became the largest party in Flanders and in Belgium in 2010 and in the three elections that followed. After the 2024 election and more than eight months of negotiations with Vooruit, CD&V, MR and Les Engagés, he took the oath as Prime Minister on 3 February 2025.",
+    significantEvents: [
+      {
+        year: 2004,
+        event: "Became leader of the New Flemish Alliance",
+        impact: "neutral",
+      },
+      {
+        year: 2013,
+        event: "Became Mayor of Antwerp",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Sworn in as Prime Minister on 3 February",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "First Flemish nationalist to be Prime Minister of Belgium",
+    ],
+    politicalViews: "Led for two decades a party that advocates Flemish independence.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -7681,8 +8408,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, Nordic welfare state model. Advocates climate action (paradoxically while managing oil wealth). Atlantic alliance, Arctic sovereignty, Global South engagement. Believes sovereign wealth fund should be used for climate transition.",
-    approvalRating: 34,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Governs the world's most affluent per-capita democracy at a time when Norway's gas exports define European energy security. The paradox of climate-conscious Norway profiting from Europe's gas emergency is the defining tension of his tenure.",
@@ -7749,8 +8474,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, feminist economics, climate sustainability, Nordic welfare state. Pro-NATO (Iceland has no army), pro-EEA membership, fisheries sovereignty advocate. Progressive on social issues.",
-    approvalRating: 52,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Leads the world's oldest parliament (Althing, 930 AD) at a critical moment of volcanic activity, housing stress, and Arctic great power competition. Iceland's outsized influence on NATO's northern flank belies its tiny population of 370,000.",
@@ -7824,8 +8547,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-right Christian democratic tradition. Pro-EU, pro-US relationship, strong on European sovereignty. Housing and public services investment. Traditionally nationalist (moderate) but firmly constitutional. Balances Irish neutrality with security realism.",
-    approvalRating: 44,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Presides over Ireland's most economically consequential period — tech and pharma FDI has made Ireland punching above its weight globally. Housing shortfall is the risk that could unravel the Celtic Tiger II story.",
@@ -7897,8 +8618,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Left-leaning populist — social spending at home, pro-Russia abroad. Anti-NATO expansion. Opposes Ukraine military aid. Friendly with Orbán and Putin. Sceptical of EU regulatory agenda. Anti-LGBTQ legislation.",
-    approvalRating: 38,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "One of the most disruptive voices in EU–Ukraine consensus. After surviving assassination, re-emerged more radicalized in his Russia-friendly politics. Slovakia under Fico mirrors Hungary's EU vetoes but with more extreme rhetoric.",
@@ -7910,7 +8629,7 @@ const LEADERS: Leader[] = [
     country: "Romania",
     countryCode: "RO",
     flag: "🇷🇴",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Marcel_Ciolacu_2023_%28cropped%29.jpg/440px-Marcel_Ciolacu_2023_%28cropped%29.jpg",
     age: 56,
@@ -7925,7 +8644,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Social Democratic Party (PSD)",
     ideology: "Social Democrat",
-    termsInOffice: [{ from: 2023, to: "present" }],
+    termsInOffice: [{ from: 2023, to: 2025 }],
     background:
       "President of the PSD and Speaker of the Romanian Parliament who became Prime Minister in June 2023. Romania is a NATO and EU member on the Black Sea — one of NATO's most strategically important eastern flank countries since the Ukraine war. Navigated Romania's dramatic 2024 constitutional crisis when a presidential election result was annulled.",
     significantEvents: [
@@ -7952,6 +8671,11 @@ const LEADERS: Leader[] = [
           "New presidential election held; Romania stabilised after crisis",
         impact: "positive",
       },
+      {
+        year: 2025,
+        event: "Left office on 6 May 2025; Ilie Bolojan became Prime Minister on 23 June",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Romania joined Schengen Area — historic achievement after years of delays",
@@ -7961,11 +8685,100 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left social democratic, pro-EU, strong NATO advocate given proximity to Ukraine war. Romanian sovereignty, Black Sea energy development, EU structural funds maximisation. Pro-US security guarantees.",
-    approvalRating: 32,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Romania's democratic crisis — when TikTok-amplified populist candidate Călin Georgescu won, then was annulled — became the EU's most alarming case of social media manipulation of elections. Ciolacu navigated the crisis but Romania's democratic stability remains under watch.",
+    region: "Europe",
+  },
+  {
+    id: "bolojan",
+    name: "Ilie Bolojan",
+    country: "Romania",
+    countryCode: "RO",
+    flag: "🇷🇴",
+    title: "Former Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Ilie_Bolojan_%2816_April_2026%29_%28cropped%29.jpg/500px-Ilie_Bolojan_%2816_April_2026%29_%28cropped%29.jpg",
+    age: 57,
+    birthYear: 1969,
+    birthPlace: "Vadu Crișului, Bihor County, Romania",
+    education: [
+      { institution: "West University of Timișoara", degree: "Mathematics", year: 1993 },
+      { institution: "Politehnica University of Timișoara", degree: "Bachelor's in mechanics", year: 1993 },
+    ],
+    party: "National Liberal Party (PNL)",
+    ideology: null,
+    termsInOffice: [{ from: 2025, to: 2026 }],
+    background:
+      "Mayor of Oradea from 2008 to 2020 and president of Bihor County Council from 2020 to 2024. He became acting leader of the National Liberal Party and President of the Senate in late 2024, and was acting President of Romania from 12 February to 26 May 2025 after Klaus Iohannis resigned. Appointed Prime Minister by President Nicușor Dan, he was sworn in on 23 June 2025. His government lost a no-confidence vote on 5 May 2026, and he stayed on as caretaker until Luca Niculescu was sworn in on 20 October 2026.",
+    significantEvents: [
+      {
+        year: 2008,
+        event: "Elected Mayor of Oradea",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Acting President from 12 February to 26 May; sworn in as Prime Minister on 23 June",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "His government fell in a no-confidence vote on 5 May; he continued as caretaker",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Left office on 20 October 2026; succeeded by Luca Niculescu",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "Former",
+    impact: "",
+    region: "Europe",
+  },
+  {
+    id: "niculescu",
+    name: "Luca Niculescu",
+    country: "Romania",
+    countryCode: "RO",
+    flag: "🇷🇴",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/First_press_conference_of_PM_Luca_Niculescu_%28cropped%29.jpg/500px-First_press_conference_of_PM_Luca_Niculescu_%28cropped%29.jpg",
+    age: 55,
+    birthYear: 1971,
+    birthPlace: "Bucharest, Romania",
+    education: [
+      { institution: "University of Bucharest", degree: "" },
+      { institution: "University of Strasbourg", degree: "" },
+    ],
+    party: "",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Journalist in Romanian and French media for several years, then Romania's ambassador to France, Andorra and Monaco from 2016 to 2022, and from 2022 to 2026 secretary of state in the Ministry of Foreign Affairs for Romania's accession to the OECD. Designated Prime Minister by President Nicușor Dan on 5 October 2026, he was sworn in on 20 October 2026, succeeding Ilie Bolojan.",
+    significantEvents: [
+      {
+        year: 2016,
+        event: "Became Romania's ambassador to France, Andorra and Monaco",
+        impact: "neutral",
+      },
+      {
+        year: 2022,
+        event: "Became secretary of state for Romania's accession to the OECD",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Designated Prime Minister on 5 October; sworn in on 20 October",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -8023,8 +8836,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative Christian democratic, pro-EU integration, pro-NATO. Western Balkans enlargement advocate. Balances Croatian national identity with Euro-Atlantic integration. Tough on migration through the Balkans corridor.",
-    approvalRating: 43,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Completed Croatia's full EU integration by securing both Eurozone and Schengen membership — the most consequential achievement for any Croatian PM since independence. Provides a rare example of stable long-term EU conservative governance.",
@@ -8104,8 +8915,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-Taiwan independence within current parameters. Rejects 'one country, two systems' absolutely. Strong US alliance, democratic identity diplomacy. Pragmatic on cross-strait trade while hardening defence posture. Semiconductor sovereignty — keeps TSMC under Taiwan's control.",
-    approvalRating: 52,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs the world's most geopolitically explosive flashpoint — a democratic de facto state of 23 million that produces 90%+ of the world's most advanced chips. His presidency defines the most dangerous potential military confrontation of our era.",
@@ -8175,8 +8984,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Reformist authoritarian — liberalises economically and socially while maintaining one-party state. Non-aligned multi-vector: cultivates Russia, China, EU, and US simultaneously. Anti-extremism focus domestically. Uzbekistan as Central Asia's hub for trade and connectivity.",
-    approvalRating: 71,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "The most consequential Central Asian leader since independence — turned Uzbekistan from a hermetically sealed police state into a viable emerging market and regional diplomatic hub. His liberalisation without democratisation is Central Asia's defining governance experiment.",
@@ -8250,8 +9057,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Secular authoritarian nationalist. Anti-Islamism — bans beards and hijabs in government settings. Deep Russia and China dependency for security and investment. Family dynasty consolidation. No political opposition tolerated.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Rules Central Asia's poorest nation — 37% of GDP comes from remittances of Tajiks working in Russia. His 30-year reign has maintained stability at the cost of all freedoms, while building a family dynasty that controls the state.",
@@ -8318,8 +9123,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left social democratic, welfare state investment, Frente Amplio coalition values. Pro-Mercosur trade, regional integration, multilateralism. Human rights tradition — Uruguay processed its dictatorship crimes more thoroughly than most LatAm nations. Cannabis and social liberalisation legacy maintained.",
-    approvalRating: 58,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs Latin America's most admired democracy — a small nation that consistently outperforms its neighbours on every human development metric. Uruguay is the proof-of-concept that stable social democracy works in Latin America.",
@@ -8390,8 +9193,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Originally revolutionary socialist — now personal authoritarian dynasty. Anti-US imperialism, anti-Catholic hierarchy (despite once courting Church). State capitalism through family-controlled enterprises. Aligns with Venezuela, Cuba, Russia, and China. Wife Rosario Murillo controls messaging and day-to-day governance.",
-    approvalRating: 22,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "Transformed from liberation hero into one of the Western Hemisphere's most brutal authoritarian leaders. Nicaragua's mass expulsion of political prisoners and expulsion of foreign missionaries marks a regime increasingly disconnected from even cynical international legitimacy.",
@@ -8461,8 +9262,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left multilateralist. Climate urgency absolutist, human rights universalist, anti-nuclear. Advocates Security Council reform to reflect 21st century power realities. Global governance reform to address AI, pandemics, and climate as existential threats.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Leads humanity's most important multilateral institution at its most challenged moment since founding. Security Council paralysis limits his power, but his moral voice on climate, Gaza, and AI governance carries weight no individual state can replicate.",
@@ -8540,8 +9339,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "At 91 and 42+ years in power, Biya is a case study in gerontocratic African authoritarianism sustained by French patronage. The Anglophone Crisis he created — through neglect and suppression — is Cameroon's defining tragedy, with 700,000+ displaced.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "At 91 and 42+ years in power, Biya is a case study in gerontocratic African authoritarianism sustained by French patronage. The Anglophone Crisis he created — through neglect and suppression — is Cameroon's defining tragedy, with 700,000+ displaced.",
@@ -8550,7 +9347,7 @@ const LEADERS: Leader[] = [
   // ── BATCH 20: Georgia PM, S.Korea, Costa Rica, CAR, Eritrea, Comoros, Chad ──
   {
     id: "kobakhidze",
-    name: "Giorgi Kobakhidze",
+    name: "Irakli Kobakhidze",
     country: "Georgia",
     countryCode: "GE",
     flag: "🇬🇪",
@@ -8615,8 +9412,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Officially pro-EU but de facto pivoting toward Russia-aligned authoritarian model. Frames EU demands as interference in Georgian sovereignty. Anti-NGO law modelled on Russian foreign agents legislation. Positions Georgia as 'neutral' between Russia and West.",
-    approvalRating: 34,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "His suspension of EU accession negotiations triggered Georgia's worst political crisis since the 2008 Russian war — with hundreds of thousands in the streets demanding a pro-EU future. He represents Georgian Dream's decisive turn away from European integration.",
@@ -8688,8 +9483,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Hard-line conservative, fierce anti-communist, hawkish on North Korea. Strong US alliance, Japan rapprochement. Pro-business free market. His martial law declaration revealed authoritarian tendencies beneath the conservative veneer.",
-    approvalRating: 11,
-    approvalTrend: "down",
     status: "Former",
     impact:
       "His martial law declaration was the most serious assault on South Korean democracy since the 1980 coup — and democracy's survival proved the strength of Korean institutions. He will be remembered primarily for the crisis that ended his presidency.",
@@ -8701,7 +9494,7 @@ const LEADERS: Leader[] = [
     country: "Costa Rica",
     countryCode: "CR",
     flag: "🇨🇷",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Rodrigo_Chaves_Robles_2022_official_portrait.jpg/440px-Rodrigo_Chaves_Robles_2022_official_portrait.jpg",
     age: 64,
@@ -8726,7 +9519,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Social Democratic Progress Party (PPSD)",
     ideology: "Populist",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2026 }],
     background:
       "Former World Bank senior economist who spent 26 years at the institution before returning to Costa Rica and winning the 2022 presidential election as a populist outsider — despite being investigated for sexual harassment at the World Bank. Founded his own party and won with 53% in the runoff, upending Costa Rica's traditional two-party system.",
     significantEvents: [
@@ -8758,6 +9551,11 @@ const LEADERS: Leader[] = [
           "Re-election campaign announced amid polarised political landscape",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "Left office on 8 May 2026; succeeded by Laura Fernández",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Disrupted Costa Rica's two-party duopoly",
@@ -8767,11 +9565,46 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Populist technocrat — combines World Bank economist credentials with anti-establishment rhetoric. Pro-business, pro-FDI especially in tech sector. Critical of traditional political parties and institutions. Uses social media to bypass mainstream press.",
-    approvalRating: 37,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Broke Costa Rica's traditional centrist political model — his populist governing style is eroding the institutional norms that have made Costa Rica Central America's most stable democracy for 75 years.",
+    region: "Americas",
+  },
+  {
+    id: "laurafernandez",
+    name: "Laura Fernández",
+    country: "Costa Rica",
+    countryCode: "CR",
+    flag: "🇨🇷",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Laura_Fernandez_Delgado_presidential_inauguration_20260508_0515_%28cropped%29.jpg/500px-Laura_Fernandez_Delgado_presidential_inauguration_20260508_0515_%28cropped%29.jpg",
+    age: 40,
+    birthYear: 1986,
+    birthPlace: "Puntarenas, Costa Rica",
+    education: [
+      { institution: "University of Costa Rica", degree: "Licentiate" },
+    ],
+    party: "Sovereign People's Party (PPSO)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Political scientist who served under President Rodrigo Chaves as minister of national planning and economic policy from 2022 to 2025 and as minister of the presidency. She won the 2026 presidential election as the candidate of the Sovereign People's Party and took office on 8 May 2026.",
+    significantEvents: [
+      {
+        year: 2022,
+        event: "Became minister of national planning and economic policy",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Won the presidential election; took office on 8 May",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Americas",
   },
   {
@@ -8839,8 +9672,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic survivalist. Initially balanced French and Russian security ties, now almost entirely dependent on Russia's Africa Corps. Resource sovereignty rhetoric. Governing a rump state — 80% of CAR's territory outside government control.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His invite of Wagner Group is the defining case of Russia's Africa Corps model — security for resource concessions and political loyalty. CAR became the template that spread to Mali, Burkina, Niger, Libya, and Sudan.",
@@ -8912,8 +9743,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Revolutionary socialist turned pure autocrat. Anti-Western, anti-IMF, state control of all economic activity. 'Self-reliance' ideology — refuses all foreign aid. Military-first absolute state. No political parties, no elections, no civil society.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Runs what the UN Human Rights Council called a state with 'crimes against humanity' — indefinite conscription, secret detention, extrajudicial killings. 500,000+ Eritreans have fled, making it a top source of Mediterranean migrants. One of the world's most complete authoritarian models.",
@@ -8988,8 +9817,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative military nationalist, Islam as state identity, Gulf-friendly economic model. Uses AU chairmanship for legitimacy. Climate vulnerability diplomacy — Comoros at sea level rise risk. Anti-opposition through constitutional manipulation.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "Incumbent (Disputed)",
     impact:
       "In a country with the world's highest per-capita coup record, Assoumani's ability to survive two power returns is remarkable. His AU chairmanship gave the Comoros more international visibility than any prior moment in its post-independence history.",
@@ -9064,8 +9891,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Military nationalist, dynastic continuity. Initially France-aligned (father's model) then expelled French forces in 2024 — hedging toward Russia-Gulf axis like Sahel neighbours. Lake Chad basin security leadership. Resource sovereigntist — oil managed through politically connected SHT company.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His expulsion of French forces in 2024 marked the end of France's most strategically important African military relationship — completing the collapse of Paris's Sahel security architecture. At 41, he's the youngest major African leader and represents the new generation of post-French African military rulers.",
@@ -9078,7 +9903,7 @@ const LEADERS: Leader[] = [
     country: "Morocco",
     countryCode: "MA",
     flag: "🇲🇦",
-    title: "Prime Minister (Head of Government)",
+    title: "Former Prime Minister (Head of Government)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Aziz_Akhannouch_2021_%28cropped%29.jpg/440px-Aziz_Akhannouch_2021_%28cropped%29.jpg",
     age: 62,
@@ -9098,7 +9923,7 @@ const LEADERS: Leader[] = [
     ],
     party: "National Rally of Independents (RNI)",
     ideology: "Liberal",
-    termsInOffice: [{ from: 2021, to: "present" }],
+    termsInOffice: [{ from: 2021, to: 2026 }],
     background:
       "Billionaire agribusiness magnate who inherited and expanded Akwa Group — Morocco's largest private company covering petroleum distribution, real estate, and agriculture. Entered politics from business, long served as Agriculture Minister. Won the 2021 elections decisively, ending the Islamist PJD's decade in government. Known as one of Africa's wealthiest heads of government.",
     significantEvents: [
@@ -9131,6 +9956,11 @@ const LEADERS: Leader[] = [
           "Morocco-EU migration deal deepened; EU paid Morocco €500M+ for border control",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Left office on 29 September 2026; succeeded by Fatima Ezzahra El Mansouri",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Morocco reached FIFA World Cup semifinals — first African and Arab nation",
@@ -9140,11 +9970,53 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pro-business liberal, Western-aligned, modernising within Moroccan monarchy constraints. Atlantic relationship — Morocco normalised with Israel in 2020 Abraham Accords. EU Partnership deepened. Pragmatic on migration as leverage over Europe. Sahara sovereignty absolutist.",
-    approvalRating: 44,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Governs Morocco at its most geopolitically consequential moment — a key EU migration partner, African gateway economy, and increasingly significant player in Middle East diplomacy after Abraham Accords normalisation with Israel.",
+    region: "Africa",
+  },
+  {
+    id: "elmansouri",
+    name: "Fatima Ezzahra El Mansouri",
+    country: "Morocco",
+    countryCode: "MA",
+    flag: "🇲🇦",
+    title: "Prime Minister (Head of Government)",
+    photo: "",
+    age: 50,
+    birthYear: 1976,
+    birthPlace: "Marrakesh, Morocco",
+    education: [
+      { institution: "University of Montpellier", degree: "Law" },
+    ],
+    party: "Authenticity and Modernity Party (PAM)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Lawyer who joined the Authenticity and Modernity Party in 2008 and was Mayor of Marrakesh from 2009 to 2015 and again from 2021. She served as Minister of National Planning, Urban Planning, Housing and Urban Policy under Aziz Akhannouch. King Mohammed VI appointed her on 29 September 2026 after her party won a plurality of seats in the 2026 general election.",
+    significantEvents: [
+      {
+        year: 2009,
+        event: "Became Mayor of Marrakesh",
+        impact: "neutral",
+      },
+      {
+        year: 2021,
+        event: "Returned as Mayor of Marrakesh and joined the government as minister of planning and housing",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Appointed Prime Minister on 29 September",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "First woman to be Prime Minister of Morocco",
+    ],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Africa",
   },
   {
@@ -9214,8 +10086,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic centrist, democratic consolidation, rule of law restoration. Pro-Commonwealth, pro-ECOWAS, Western-aligned development partnerships. Gambia's tiny economy ($2B GDP) makes foreign aid and tourism dependency defining political constraints.",
-    approvalRating: 52,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His 2016 victory is one of Africa's most celebrated democratic moments — an ordinary man who united a divided opposition and defeated a brutal dictator. Gambia's transition demonstrates that ECOWAS-backed democratic restoration is possible in West Africa.",
@@ -9287,8 +10157,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Originally Marxist-Leninist, now pragmatic resource-nationalist authoritarian. Pro-France (Françafrique), pro-China investment, family capitalism through oil sector. Absolute political control. No opposition tolerated.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Represents the Françafrique system at its most persistent — a French-backed African autocrat whose oil wealth sustains regime survival while his population remains among sub-Saharan Africa's poorest despite resource wealth.",
@@ -9300,7 +10168,7 @@ const LEADERS: Leader[] = [
     country: "Togo",
     countryCode: "TG",
     flag: "🇹🇬",
-    title: "President",
+    title: "President of the Council of Ministers (President 2005–2025)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Faure_Gnassingb%C3%A9_2019_%28cropped%29.jpg/440px-Faure_Gnassingb%C3%A9_2019_%28cropped%29.jpg",
     age: 57,
@@ -9320,7 +10188,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Rally of the Togolese People (RPT) / UNIR",
     ideology: "Authoritarian",
-    termsInOffice: [{ from: 2005, to: "present" }],
+    termsInOffice: [{ from: 2005, to: 2025 }, { from: 2025, to: "present" }],
     background:
       "Son of Gnassingbé Eyadéma — who ruled Togo for 38 years until his death in 2005. The military installed Faure in his father's place within hours of the elder Gnassingbé's death, in clear violation of the constitution. Won subsequent elections in votes widely criticised as fraudulent. Has ruled for 20 years, continuing the Gnassingbé family's total grip on Togo.",
     significantEvents: [
@@ -9353,6 +10221,11 @@ const LEADERS: Leader[] = [
           "Appointed President of Council of Ministers under new system — continued rule",
         impact: "negative",
       },
+      {
+        year: 2025,
+        event: "Left the presidency on 3 May 2025 and became President of the Council of Ministers, the head of government",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Regional Mediator — Gnassingbé has brokered multiple Mali and Burkina crises",
@@ -9362,8 +10235,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic authoritarian continuity. Pro-France, now hedging with Russia and China. Regional mediator role used to gain international legitimacy despite domestic repression. Free zone economic model — Lomé as West African logistics hub.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "One of Africa's clearest examples of dynastic succession — son inheriting a dictatorship built by his father. His constitutional manoeuvres to retain power despite term limits demonstrate the Gnassingbé family's total institutional control after 57 years combined.",
@@ -9431,8 +10302,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal democratic, anti-corruption, equity-focused distribution of diamond wealth. Pro-investment climate, rule of law, independent judiciary. Supports diversifying Botswana's diamond-dependent economy into tech and services.",
-    approvalRating: 62,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His election is Africa's most significant democratic transfer of 2024 — confirming that Botswana's 58-year-old democratic model can peacefully change governments. A moment of democratic proof in a continent where power transfers are often violent.",
@@ -9506,8 +10375,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Progressive anti-corruption reformist, rule of law, independent judiciary. Pro-social investment, women's rights, indigenous communities. Western-aligned, pro-US relationship, anti-organised crime in all forms including state corruption.",
-    approvalRating: 55,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "His inauguration against all odds is one of the most remarkable democratic moments in 21st century Latin America. Governs a deeply captured state — a congress, judiciary, and prosecutor's office controlled by corrupt networks — with limited tools but enormous moral authority.",
@@ -9587,8 +10454,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left, oil-funded development investment, social inclusion for Indo-Guyanese and Afro-Guyanese communities. Pro-US and Western investment in oil sector. ICJ and international law for Venezuela border defence. Caribbean Community (CARICOM) leadership role.",
-    approvalRating: 59,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs the world's single most dramatic economic transformation story of the 2020s. Guyana's oil windfall — managed wisely — could make this small Caribbean nation a model of resource-to-development success. Mismanaged, it risks the resource curse that devastated Venezuela next door.",
@@ -9660,8 +10525,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic within MPLA tradition. More technocratic and reformist than predecessor. Pro-Western investment pivot while maintaining China ties. Oil sector transparency improvement. Anti-corruption as signature agenda.",
-    approvalRating: 45,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Angola's international image from a kleptocratic petro-state into a reforming emerging market. The Lobito Corridor deal with the EU and US marks the most significant Western infrastructure commitment in sub-Saharan Africa in decades — directly competing with China's BRI.",
@@ -9729,8 +10592,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "FRELIMO continuity — ruling party that has governed since independence in 1975. Developmentalist, pro-gas investment, pro-Western and Chinese dual engagement. Offers amnesty discussions with opposition. Reformist within FRELIMO tradition.",
-    approvalRating: 32,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "Leads Africa's most consequential new energy frontier — Mozambique's gas deposits could make it a major LNG exporter within a decade, completely transforming one of the world's poorest economies. Whether the post-election crisis stabilises will determine if foreign investors return.",
@@ -9790,8 +10651,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centrist pragmatist, US alliance-based security, climate action as existential priority — FSM faces sea level rise threat. Pacific sovereignty, anti-nuclear testing legacy. Democratic multilateralism.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs one of the Pacific's most strategically contested nations — the FSM's location across critical sea lanes makes it a key piece of the US Indo-Pacific defence framework, directly contested by China's growing Pacific influence campaign.",
@@ -9870,8 +10729,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Continuation of Berdimuhamedov dynasty authoritarianism. Permanent neutrality status (UN-recognised). Gas resource sovereigntism — almost entirely dependent on China as buyer. No civil society, no free press, no opposition of any kind.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Presides over one of the world's most complete authoritarian information voids alongside the fourth-largest gas reserves on the planet. Turkmenistan's methane leaks from its infrastructure have made it one of the largest contributors to global warming per GDP — a crisis acknowledged by no one inside the country.",
@@ -9939,8 +10796,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal democrat, anti-corruption, rule of law. Has dramatically pivoted Armenia away from Russia after CSTO failed to defend Armenia in 2020 and 2023. Pro-EU partnership, pro-US normalisation. Pragmatic on peace treaty with Azerbaijan despite 100,000+ Karabakh refugees.",
-    approvalRating: 44,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His pivot away from Russia is the most significant small-state geopolitical reorientation in the post-Soviet space since the Baltic states joined NATO. Armenia's EU application and CSTO suspension represent a tectonic shift — driven by Russia's failure to defend its ally.",
@@ -10004,8 +10859,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Cook Islands sovereignty first — resists New Zealand paternalism. Balance between NZ free association and independent foreign policy. Pro-development, climate vulnerable, Pacific Forum engagement. Views China partnership as economic diversification.",
-    approvalRating: 48,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "His China deal made the Cook Islands one of the most consequential micro-states in Pacific geopolitics — a 17,000-person nation that triggered a diplomatic crisis between China, New Zealand, and the broader Pacific security architecture in 2025.",
@@ -10018,7 +10871,7 @@ const LEADERS: Leader[] = [
     country: "Samoa",
     countryCode: "WS",
     flag: "🇼🇸",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Fiame_Naomi_Mata%27afa_2021_%28cropped%29.jpg/440px-Fiame_Naomi_Mata%27afa_2021_%28cropped%29.jpg",
     age: 65,
@@ -10033,7 +10886,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Fa'atuatua i le Atua Samoa ua Tasi (FAST)",
     ideology: "Social Democrat",
-    termsInOffice: [{ from: 2021, to: "present" }],
+    termsInOffice: [{ from: 2021, to: 2025 }],
     background:
       "Samoa's first female Prime Minister and daughter of independence leader Fiamē Faumuinā Mulinu'u II. Resigned as deputy PM in 2020 to lead the opposition FAST party, then won the April 2021 election by a single seat in one of the Pacific's most dramatic constitutional crises — the Supreme Court had to intervene to allow her swearing-in after outgoing PM Tuilagi Sailele Malielegaoi refused to concede for months. A historic Pacific democratic milestone.",
     significantEvents: [
@@ -10055,10 +10908,9 @@ const LEADERS: Leader[] = [
         impact: "positive",
       },
       {
-        year: 2024,
-        event:
-          "Lost re-election — HRPP returned to power under outgoing PM's party",
-        impact: "negative",
+        year: 2025,
+        event: "Left office on 16 September 2025",
+        impact: "neutral",
       },
     ],
     achievements: [
@@ -10069,11 +10921,9 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, climate-focused, good governance. Sceptical of opaque Chinese debt. Pro-Pacific regional identity and FOSS. Less socially conservative than her predecessor on cultural and gender issues.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "Former",
     impact:
-      "Her election and the constitutional crisis it triggered are the most significant democratic test in Pacific island politics in a generation. Lost her re-election bid in 2024.",
+      "Her election and the constitutional crisis it triggered are the most significant democratic test in Pacific island politics in a generation. She left office in September 2025.",
     region: "Asia-Pacific",
   },
   {
@@ -10138,8 +10988,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative resource nationalist. Pro-Western security alliance amid China's Pacific push. 'Take Back PNG' — greater local ownership of LNG and mining royalties. Balances US/Australian defence ties with Chinese investment in infrastructure.",
-    approvalRating: 38,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "PNG under Marape is one of the most consequential Pacific states in US-China competition — its US defence deal and vast resource wealth make it strategically pivotal. Tribal violence and resource governance failures are his defining domestic challenges.",
@@ -10208,8 +11056,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic transitional technocrat. No strong ideological position — governance survival is the mission. Pro-international security assistance, anti-gang, pro-election pathway. Heavily dependent on US, Canada, and regional support.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "Transitional",
     impact:
       "Governs what the UN describes as the Western Hemisphere's worst humanitarian crisis — a country where gangs control the capital, 5M+ face acute food insecurity, and there has been no elected president for four years. Haiti's collapse is a catastrophic failure of international engagement.",
@@ -10221,7 +11067,7 @@ const LEADERS: Leader[] = [
     country: "Trinidad and Tobago",
     countryCode: "TT",
     flag: "🇹🇹",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Keith_Rowley_2022_%28cropped%29.jpg/440px-Keith_Rowley_2022_%28cropped%29.jpg",
     age: 74,
@@ -10241,7 +11087,7 @@ const LEADERS: Leader[] = [
     ],
     party: "People's National Movement (PNM)",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2015, to: "present" }],
+    termsInOffice: [{ from: 2015, to: 2025 }],
     background:
       "Geologist and longtime PNM politician who has led Trinidad and Tobago since 2015. T&T is the Caribbean's largest energy producer — its LNG exports make it one of the Western Hemisphere's most important gas suppliers. Rowley navigated a controversial waiver from US sanctions to develop the Venezuela-Trinidad Dragon Gas Field — a deal that highlighted the complex energy geopolitics of the Caribbean basin.",
     significantEvents: [
@@ -10275,6 +11121,11 @@ const LEADERS: Leader[] = [
           "Crime crisis — T&T has one of world's highest murder rates per capita",
         impact: "negative",
       },
+      {
+        year: 2025,
+        event: "Left office on 17 March 2025; succeeded by Stuart Young and, after the general election, by Kamla Persad-Bissessar on 1 May",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Dragon Gas Field US sanctions waiver — diplomatic achievement",
@@ -10284,11 +11135,55 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative, pro-energy sovereignty, CARICOM regionalist. Pragmatic on Venezuela — energy realism over ideological anti-Maduro position. Pro-US security but demands Caribbean policy respect. Crime reduction through community policing advocate.",
-    approvalRating: 34,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Leads the Caribbean's most energy-significant nation at a pivotal moment — the Dragon Gas Field deal with Venezuelan gas through a US sanctions waiver is one of the most complex energy diplomacy achievements of any Caribbean leader.",
+    region: "Americas",
+  },
+  {
+    id: "persadbissessar",
+    name: "Kamla Persad-Bissessar",
+    country: "Trinidad and Tobago",
+    countryCode: "TT",
+    flag: "🇹🇹",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Kamla_Persad-Bissessar%2C_2025.jpg/500px-Kamla_Persad-Bissessar%2C_2025.jpg",
+    age: 74,
+    birthYear: 1952,
+    birthPlace: "Siparia, Trinidad and Tobago",
+    education: [
+      { institution: "University of the West Indies", degree: "BA, DipEd, LLB, EMBA" },
+      { institution: "Hugh Wooding Law School", degree: "Legal Education Certificate" },
+    ],
+    party: "United National Congress (UNC)",
+    ideology: null,
+    termsInOffice: [{ from: 2010, to: 2015 }, { from: 2025, to: "present" }],
+    background:
+      "Lawyer and educator, Political Leader of the United National Congress since 2010. She was Prime Minister from 2010 to 2015 and Leader of the Opposition from 2015 to 2025, and earlier served as attorney general. After leading the UNC and its Coalition of Interests to victory in the 2025 general election, she was sworn in again on 1 May 2025.",
+    significantEvents: [
+      {
+        year: 2010,
+        event: "Became Political Leader of the UNC and Prime Minister",
+        impact: "neutral",
+      },
+      {
+        year: 2015,
+        event: "Lost the general election and became Leader of the Opposition",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Won the general election; sworn in as Prime Minister on 1 May",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Trinidad and Tobago's first female prime minister, attorney general and opposition leader",
+      "First woman to chair the Commonwealth of Nations",
+    ],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Americas",
   },
   {
@@ -10297,7 +11192,7 @@ const LEADERS: Leader[] = [
     country: "Rwanda",
     countryCode: "RW",
     flag: "🇷🇼",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Edouard_Ngirente_2018_%28cropped%29.jpg/440px-Edouard_Ngirente_2018_%28cropped%29.jpg",
     age: 54,
@@ -10317,7 +11212,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Rwandan Patriotic Front (RPF)",
     ideology: "Authoritarian",
-    termsInOffice: [{ from: 2017, to: "present" }],
+    termsInOffice: [{ from: 2017, to: 2025 }],
     background:
       "Technocrat and economist who has served as Rwanda's Prime Minister since 2017 under President Kagame. The PM role in Rwanda is largely administrative — Kagame holds absolute executive authority — but Ngirente manages day-to-day government operations, IMF programme compliance, and coordinates Rwanda's remarkable economic development ministries. Rwanda's GDP per capita has grown from $285 in 2000 to over $1,000 in 2024 under RPF governance.",
     significantEvents: [
@@ -10348,6 +11243,11 @@ const LEADERS: Leader[] = [
         event: "IMF programme compliance maintained; Vision 2035 advanced",
         impact: "positive",
       },
+      {
+        year: 2025,
+        event: "Left office on 25 July 2025; succeeded by Justin Nsengiyumva",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Rwanda's Vision 2050 implementation — economic development roadmap management",
@@ -10357,11 +11257,43 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "RPF technocrat — development economics focus within Kagame's Rwanda Inc framework. Pro-foreign investment, anti-corruption (within RPF system), digital transformation advocate. Represents economic competence layer of Rwanda's authoritarian-developmental model.",
-    approvalRating: null,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "As the operational manager of Africa's most cited development success story, Ngirente's technocratic governance has translated Kagame's vision into documented economic results — while the DRC conflict casts a long shadow over Rwanda's international reputation.",
+    region: "Africa",
+  },
+  {
+    id: "nsengiyumva",
+    name: "Justin Nsengiyumva",
+    country: "Rwanda",
+    countryCode: "RW",
+    flag: "🇷🇼",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Justin_Nsengiyumva_in_June_2026_%28cropped%29.jpg/500px-Justin_Nsengiyumva_in_June_2026_%28cropped%29.jpg",
+    age: 54,
+    birthYear: 1971,
+    birthPlace: "",
+    education: [
+      { institution: "Catholic University of Eastern Africa", degree: "Studied" },
+      { institution: "University of Nairobi", degree: "Studied" },
+      { institution: "University of Leicester", degree: "Studied" },
+    ],
+    party: "",
+    ideology: null,
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Banker who became Prime Minister of Rwanda on 25 July 2025.",
+    significantEvents: [
+      {
+        year: 2025,
+        event: "Became Prime Minister on 25 July",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Africa",
   },
   {
@@ -10427,8 +11359,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Authoritarian pragmatist who rents Djibouti's strategic geography to all comers simultaneously. Pro-revenue maximisation through military base hosting. Non-aligned between great powers by design. Gulf states partnership — Qatar and UAE strategic investment.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed a tiny French colonial outpost into the Horn of Africa's most strategically indispensable state. The simultaneous presence of US, Chinese, French, and Japanese military bases is unique in modern history — and entirely Guelleh's achievement in selling Djibouti's geography to everyone.",
@@ -10440,7 +11370,7 @@ const LEADERS: Leader[] = [
     country: "Honduras",
     countryCode: "HN",
     flag: "🇭🇳",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Xiomara_Castro_official_portrait_2022.jpg/440px-Xiomara_Castro_official_portrait_2022.jpg",
     age: 65,
@@ -10455,7 +11385,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Libre (Liberty and Refoundation)",
     ideology: "Social Democrat",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2026 }],
     background:
       "Wife of former President Manuel Zelaya who was himself ousted in a 2009 military coup. Won the November 2021 election with 51.1% — the largest margin in Honduran history — becoming the country's first female president. Her election ended 12 years of the conservative National Party's rule. Honduras is one of Central America's most violent and impoverished nations, with one of the world's highest homicide rates and millions of citizens who have emigrated to the US.",
     significantEvents: [
@@ -10486,6 +11416,11 @@ const LEADERS: Leader[] = [
           "State of exception anti-gang crackdown — modelled on El Salvador's Bukele approach",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "Left office on 27 January 2026; succeeded by Nasry Asfura",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "First female president in Honduran history",
@@ -10495,11 +11430,56 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Left-wing social democratic, feminist, anti-corruption. Switched to China from Taiwan for investment. Critical of US immigration policy on Honduran migrants. Pro-Cuba and Venezuela relations. State of exception anti-gang measures despite civil liberties concerns.",
-    approvalRating: 36,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Historic as Central America's first left-wing female president, but governing one of the hemisphere's hardest-to-govern states — where gang violence, corruption networks, and emigration pressure define every policy choice.",
+    region: "Americas",
+  },
+  {
+    id: "asfura",
+    name: "Nasry Asfura",
+    country: "Honduras",
+    countryCode: "HN",
+    flag: "🇭🇳",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Honduras_President_Nasry_Asfura.jpg/500px-Honduras_President_Nasry_Asfura.jpg",
+    age: 68,
+    birthYear: 1958,
+    birthPlace: "Tegucigalpa, Honduras",
+    education: [
+      { institution: "National Autonomous University of Honduras", degree: "Studied; did not complete" },
+    ],
+    party: "National Party of Honduras",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Construction businessman, deputy for Francisco Morazán in the National Congress from 2010 to 2014 and Mayor of Tegucigalpa from 2014 to 2022. He lost the 2021 presidential election to Xiomara Castro, became president of the National Party in 2025 and narrowly won that year's election against Salvador Nasralla. He was sworn in on 27 January 2026.",
+    significantEvents: [
+      {
+        year: 2014,
+        event: "Became Mayor of Tegucigalpa",
+        impact: "neutral",
+      },
+      {
+        year: 2021,
+        event: "Lost the presidential election to Xiomara Castro",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Narrowly won the presidential election against Salvador Nasralla",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Sworn in on 27 January",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Americas",
   },
   // ── BATCH 24: Libya, South Sudan, Namibia, Eswatini, W.Sahara, Kyrgyzstan, Solomons ──
@@ -10564,8 +11544,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic centrist — no strong ideology; transactional politics. Militia patronage model to maintain power in Tripoli. Western-aligned formally but relies on Turkish military backing. Oil revenue distribution as primary governance lever.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "Governs half a country — Libya's persistent split between his Tripoli-based GNU and Haftar's eastern authority is the defining failure of post-Gaddafi international engagement. Libya's 48Bbl oil reserves make this dysfunction globally consequential.",
@@ -10634,8 +11612,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Dinka ethnic nationalism, liberation movement politics. Relies on oil revenues distributed to militia commanders as patronage. Deep mistrust of international institutions. Survival politics — coalition-building among armed factions is governance.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Transformed South Sudan from the world's most hopeful new democracy to one of its most complete state failures in just three years. The civil war he triggered resulted in the largest African refugee crisis since the Rwandan genocide.",
@@ -10703,8 +11679,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, pan-African liberation movement tradition. SWAPO party continuity. Resource sovereignty — Namibia's offshore oil (estimated 11Bbl) and green hydrogen potential. Non-aligned between China investment and Western trade partnerships. Land reform within legal framework.",
-    approvalRating: 58,
-    approvalTrend: "up",
     status: "In Office",
     impact:
       "Her election is Africa's most significant democratic female leadership milestone of 2024. Namibia's vast offshore oil discoveries and green hydrogen potential make her the steward of one of Africa's most promising emerging energy economies.",
@@ -10769,8 +11743,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Absolute monarchist. Divine right of kingship traditions. All political parties banned. Tinkhundla elected-council system as controlled participation. Taiwan ally — one of only 12 formal Taiwan diplomatic recognition states. Conservative traditional values.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Africa's most complete anachronism — a 21st-century absolute monarch in a country where 63% live in poverty while the royal family's wealth is conspicuously displayed. His pro-democracy protesters' suppression in 2021 sparked an ongoing low-level resistance movement.",
@@ -10841,8 +11813,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Kyrgyz nationalist, resource sovereigntist. Took back Kumtor gold mine from Canadian ownership. Russia-aligned security — CSTO member. China investment accepted via BRI. Suspicious of Western democracy promotion NGOs. Populist framing of politics.",
-    approvalRating: 62,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His Kumtor mine nationalisation is Central Asia's most significant resource sovereignty assertion against Western mining capital in decades. Kyrgyzstan's role as a Russia-sanctions-era re-export corridor has given him unexpected economic leverage.",
@@ -10854,7 +11824,7 @@ const LEADERS: Leader[] = [
     country: "Solomon Islands",
     countryCode: "SB",
     flag: "🇸🇧",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Jeremiah_Manele_2024_%28cropped%29.jpg/440px-Jeremiah_Manele_2024_%28cropped%29.jpg",
     age: 58,
@@ -10869,7 +11839,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Our Party",
     ideology: "Centrist",
-    termsInOffice: [{ from: 2024, to: "present" }],
+    termsInOffice: [{ from: 2024, to: 2026 }],
     background:
       "Former Foreign Minister who replaced Manasseh Sogavare as Prime Minister after the April 2024 elections — though his government represents continuity with Sogavare's controversial China alignment. Solomon Islands became the center of Pacific geopolitics in 2022 when Sogavare signed a security agreement with China — triggering alarm in Australia, the US, and New Zealand. Manele's task is to manage those relationships while leveraging Solomon Islands' strategic geography for maximum development return.",
     significantEvents: [
@@ -10903,6 +11873,11 @@ const LEADERS: Leader[] = [
           "Pacific security dialogue — Solomon Islands between Australian and Chinese pressure",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "Left office on 15 May 2026; succeeded by Matthew Wale",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Diplomatic transition to China achieved national sovereignty framing",
@@ -10912,11 +11887,49 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centrist sovereignty pragmatist — uses China-Australia competition for maximum aid leverage. Non-aligned rhetoric while deeply China-aligned in practice. Resource nationalism — fishing rights and seabed mining potential. Climate vulnerability diplomacy.",
-    approvalRating: 42,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Leads one of the Pacific's most geopolitically significant micro-states — Solomon Islands' China security deal triggered the most serious Pacific security alarm in Washington since the Cold War, directly causing the US to reopen its Honiara embassy and accelerate Pacific engagement.",
+    region: "Asia-Pacific",
+  },
+  {
+    id: "wale",
+    name: "Matthew Wale",
+    country: "Solomon Islands",
+    countryCode: "SB",
+    flag: "🇸🇧",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Matthew_Wale_in_2026_%28cropped%29.jpg/500px-Matthew_Wale_in_2026_%28cropped%29.jpg",
+    age: 58,
+    birthYear: 1968,
+    birthPlace: "Ambu Village, Malaita Province, Solomon Islands",
+    education: [],
+    party: "Solomon Islands Democratic Party",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Member of the National Parliament for Aoke/Langalanga since 2008 and Leader of the Opposition from 2019 to 2026. He became Prime Minister on 15 May 2026.",
+    significantEvents: [
+      {
+        year: 2008,
+        event: "Elected to Parliament for Aoke/Langalanga",
+        impact: "neutral",
+      },
+      {
+        year: 2019,
+        event: "Became Leader of the Opposition",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became Prime Minister on 15 May",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Asia-Pacific",
   },
   // ── BATCH 25: Iraq, Balkans Presidents, West/Central Africa gaps ──────────
@@ -10926,7 +11939,7 @@ const LEADERS: Leader[] = [
     country: "Iraq",
     countryCode: "IQ",
     flag: "🇮🇶",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Mohammed_Shia%27_Al-Sudani_2022_%28cropped%29.jpg/440px-Mohammed_Shia%27_Al-Sudani_2022_%28cropped%29.jpg",
     age: 53,
@@ -10941,7 +11954,7 @@ const LEADERS: Leader[] = [
     ],
     party: "State of Law Coalition / Coordination Framework",
     ideology: "Nationalist",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2026 }],
     background:
       "Technocrat and former governor of Maysān Province who became PM in October 2022 after a year-long political deadlock following Iraq's 2021 elections. His government represents the Iran-aligned Coordination Framework bloc. Navigates the impossible triangle of maintaining cordial US security ties (4,000+ US troops remain in Iraq), satisfying Iran-aligned Popular Mobilisation Units (PMF), and managing Iraq's enormous oil wealth reconstruction agenda.",
     significantEvents: [
@@ -10975,6 +11988,11 @@ const LEADERS: Leader[] = [
           "Iraq Development Road — $17B infrastructure corridor from Basra to Turkey",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Left office on 14 May 2026; succeeded by Ali al-Zaidi",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Iraq-Saudi normalisation — 30-year diplomatic estrangement partially healed",
@@ -10984,11 +12002,41 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic Iraqi nationalist — neither fully pro-Iran nor pro-US. Seeks Iraq's strategic autonomy as mediator between Arab states and Iran. Development economics first. Committed to a sovereign Iraqi state that isn't a battlefield for proxy conflicts.",
-    approvalRating: 42,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Governs the Middle East's most geopolitically complex major state — an OPEC member with 145Bbl in reserves whose territory hosts simultaneously US forces and Iran-backed militias. His Development Road vision could make Iraq a regional logistics hub if political stability holds.",
+    region: "Middle East",
+  },
+  {
+    id: "alzaidi",
+    name: "Ali al-Zaidi",
+    country: "Iraq",
+    countryCode: "IQ",
+    flag: "🇮🇶",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/President_Donald_J._Trump_and_Iraqi_Prime_Minister_Ali_al-Zaidi_%28cropped%29.jpg/500px-President_Donald_J._Trump_and_Iraqi_Prime_Minister_Ali_al-Zaidi_%28cropped%29.jpg",
+    age: 41,
+    birthYear: 1985,
+    birthPlace: "",
+    education: [],
+    party: "Independent",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Banker and businessman who became Prime Minister of Iraq on 14 May 2026. Taking office at 41, he is the youngest prime minister in the country's history.",
+    significantEvents: [
+      {
+        year: 2026,
+        event: "Became Prime Minister on 14 May",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Youngest prime minister in the history of Iraq",
+    ],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Middle East",
   },
   {
@@ -10997,7 +12045,7 @@ const LEADERS: Leader[] = [
     country: "Bulgaria",
     countryCode: "BG",
     flag: "🇧🇬",
-    title: "President",
+    title: "Prime Minister (President 2017–2026)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Rumen_Radev_official_portrait_%282022%29.jpg/440px-Rumen_Radev_official_portrait_%282022%29.jpg",
     age: 62,
@@ -11017,7 +12065,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Independent (BSP-backed)",
     ideology: "Nationalist",
-    termsInOffice: [{ from: 2017, to: "present" }],
+    termsInOffice: [{ from: 2017, to: 2026 }, { from: 2026, to: "present" }],
     background:
       "Former Commander of the Bulgarian Air Force who won the 2016 presidential election as an independent backed by the Bulgarian Socialist Party — a party with roots in the former communist regime. Bulgaria's president has limited executive powers but significant veto ability and moral authority. Radev has been a persistent critic of Bulgaria's GERB-led governments and draws controversy for his sceptical positions on Ukraine sanctions and his relatively Russia-friendly stance — unusual for a NATO member on Russia's flank.",
     significantEvents: [
@@ -11050,6 +12098,11 @@ const LEADERS: Leader[] = [
           "Bulgaria Eurozone entry discussions — Radev relatively cautious",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "Resigned the presidency on 23 January 2026, succeeded by Vice President Iliana Iotova; became Prime Minister on 8 May 2026",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Longest-serving Bulgarian president since post-communist democracy",
@@ -11059,11 +12112,50 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left nationalist, BSP-associated politically. Pro-NATO in alliance obligations but sceptical of escalatory posture toward Russia. Rule of law, anti-corruption. Represents Bulgarian public's more ambivalent view of Russia compared to Baltic NATO allies.",
-    approvalRating: 45,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Bulgaria's most visible political figure in a period of extraordinary governmental instability. His Russia-scepticism on Ukraine policy makes him an outlier within NATO's eastern flank presidents — creating tension with PM Zhelyazkov's more Western-aligned government.",
+    region: "Europe",
+  },
+  {
+    id: "iotova",
+    name: "Iliana Iotova",
+    country: "Bulgaria",
+    countryCode: "BG",
+    flag: "🇧🇬",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/President_Iliyana_Yotova_%283x4_cropped%29.jpg/500px-President_Iliyana_Yotova_%283x4_cropped%29.jpg",
+    age: 61,
+    birthYear: 1964,
+    birthPlace: "Sofia, Bulgaria",
+    education: [
+      { institution: "Sofia University", degree: "Studied" },
+      { institution: "École nationale d'administration", degree: "Studied" },
+      { institution: "University of Strasbourg", degree: "Studied" },
+    ],
+    party: "Bulgarian Socialist Party (BSP)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Journalist and politician, a member of the National Assembly from 2005 to 2007. Vice President under Rumen Radev from 2017, she became President on 23 January 2026 when he resigned - the first Bulgarian vice president to assume the presidency in the middle of a term.",
+    significantEvents: [
+      {
+        year: 2017,
+        event: "Became Vice President",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became President on 23 January after Rumen Radev resigned",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "First woman to be President of Bulgaria",
+    ],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -11128,8 +12220,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centre-left social democrat. More pro-EU and Ukraine than PM Fico. Supports NATO obligations. Domestic social policy — healthcare and welfare investment. Institutional democracy defender. Wants cooperation with Fico on economic issues while maintaining EU partnership.",
-    approvalRating: 54,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Provides Slovakia's democratic check on PM Fico's increasingly Russia-aligned governance. His presidential mandate from a clear majority gives him legitimacy to resist the most extreme aspects of Fico's foreign policy drift — making the Fico-Pellegrini cohabitation one of Europe's most watched political relationships.",
@@ -11141,7 +12231,7 @@ const LEADERS: Leader[] = [
     country: "Benin",
     countryCode: "BJ",
     flag: "🇧🇯",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Patrice_Talon_2017_%28cropped%29.jpg/440px-Patrice_Talon_2017_%28cropped%29.jpg",
     age: 66,
@@ -11156,7 +12246,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Progressive Union for Renewal (UPR) — backed",
     ideology: "Liberal",
-    termsInOffice: [{ from: 2016, to: "present" }],
+    termsInOffice: [{ from: 2016, to: 2026 }],
     background:
       "Cotton magnate who became Africa's most successful private cotton trader before entering politics and winning the 2016 presidential election promising to limit himself to two terms. Governed Benin through a controversial political trajectory — restricting opposition parties through a new electoral code, then winning the 2021 election after key opponents were barred — while achieving genuine economic modernisation and infrastructure development. Benin borders Nigeria and sits at the edge of the Sahel coup wave that has swept its northwestern neighbours.",
     significantEvents: [
@@ -11189,6 +12279,11 @@ const LEADERS: Leader[] = [
           "Cotonou Port expansion completed — West Africa's most modern container terminal",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Left office on 24 May 2026; succeeded by Romuald Wadagni",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Cotonou Port became West Africa's leading logistics hub",
@@ -11198,11 +12293,47 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal pro-business, technocratic governance. Foreign investment attraction, port logistics as economic engine. Anti-corruption rhetoric with selective application. France-aligned, ECOWAS committed. Counter-jihadist security investment in north.",
-    approvalRating: 48,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Governs West Africa's most interesting economic success story — Benin's logistics and digital economy growth while most neighbours face coups or stagnation. But democratic backsliding has made him a cautionary tale about modernising autocrats.",
+    region: "Africa",
+  },
+  {
+    id: "wadagni",
+    name: "Romuald Wadagni",
+    country: "Benin",
+    countryCode: "BJ",
+    flag: "🇧🇯",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Romuald_Wadagni_in_June_2026.jpg/500px-Romuald_Wadagni_in_June_2026.jpg",
+    age: 50,
+    birthYear: 1976,
+    birthPlace: "Lokossa, Benin",
+    education: [
+      { institution: "Grenoble École de Management", degree: "Studied" },
+      { institution: "Harvard Business School", degree: "Studied" },
+    ],
+    party: "Independent",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Worked for the consulting firm Deloitte before entering politics, then served as Minister of Economy and Finance under President Patrice Talon from 2016 to 2026. He became Benin's ninth president on 24 May 2026.",
+    significantEvents: [
+      {
+        year: 2016,
+        event: "Appointed Minister of Economy and Finance",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became President on 24 May",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Africa",
   },
   {
@@ -11211,7 +12342,7 @@ const LEADERS: Leader[] = [
     country: "Gabon",
     countryCode: "GA",
     flag: "🇬🇦",
-    title: "President (Transitional)",
+    title: "President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Brice_Oligui_Nguema_2023_%28cropped%29.jpg/440px-Brice_Oligui_Nguema_2023_%28cropped%29.jpg",
     age: 50,
@@ -11260,6 +12391,11 @@ const LEADERS: Leader[] = [
           "Won transitional presidential election with 91% — opposition limited",
         impact: "neutral",
       },
+      {
+        year: 2025,
+        event: "Sworn in as President on 3 May 2025, ending the transition",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Ended 56-year Bongo family dynastic rule non-violently",
@@ -11269,9 +12405,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Military reformist — positions junta as democratic restoration rather than Russia-aligned takeover. Pro-France, pro-Western investment. Gabon oil and manganese resource sovereignty. Institutional reform — reducing presidential excess and family enrichment model.",
-    approvalRating: 67,
-    approvalTrend: "stable",
-    status: "Transitional",
+    status: "In Office",
     impact:
       "Gabon's coup represents a different model from the Sahel wave — a correction of a specific dynastic corruption rather than an anti-Western realignment. His maintenance of French ties and Western investment distinguishes Gabon from Mali, Burkina, and Niger's trajectory.",
     region: "Africa",
@@ -11282,7 +12416,7 @@ const LEADERS: Leader[] = [
     country: "Guinea",
     countryCode: "GN",
     flag: "🇬🇳",
-    title: "President (Transitional)",
+    title: "President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Mamadi_Doumbouya_2021_%28cropped%29.jpg/440px-Mamadi_Doumbouya_2021_%28cropped%29.jpg",
     age: 40,
@@ -11300,7 +12434,7 @@ const LEADERS: Leader[] = [
         year: 2012,
       },
     ],
-    party: "National Committee of Rally and Development (CNRD)",
+    party: "Generation for Modernity and Development (GMD)",
     ideology: "Military Junta",
     termsInOffice: [{ from: 2021, to: "present" }],
     background:
@@ -11334,6 +12468,11 @@ const LEADERS: Leader[] = [
           "Simandou iron ore mine — first production from world's largest iron ore deposit",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Sworn in as President on 17 January 2026, no longer interim",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "First production from Simandou — world's largest undeveloped iron ore deposit",
@@ -11343,9 +12482,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Military nationalist, resource sovereigntist. Balances Chinese investment in minerals with Western diplomatic pressure for democratic transition. Anti-corruption framing. Transition timeline deliberately vague — no rush to elections.",
-    approvalRating: 52,
-    approvalTrend: "down",
-    status: "Transitional",
+    status: "In Office",
     impact:
       "Controls the raw material for global aluminium production — 65% of world bauxite. The Simandou iron ore mine beginning production under his watch is potentially the most significant African mining development of the decade. Whether resource wealth translates to governance or perpetuates extraction depends on his transition.",
     region: "Africa",
@@ -11356,7 +12493,7 @@ const LEADERS: Leader[] = [
     country: "Greece",
     countryCode: "GR",
     flag: "🇬🇷",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Katerina_Sakellaropoulou_2020_official_portrait.jpg/440px-Katerina_Sakellaropoulou_2020_official_portrait.jpg",
     age: 69,
@@ -11381,7 +12518,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Independent (non-partisan)",
     ideology: "Liberal",
-    termsInOffice: [{ from: 2020, to: "present" }],
+    termsInOffice: [{ from: 2020, to: 2025 }],
     background:
       "Distinguished jurist who served as President of the Greek Council of State — the supreme administrative court — for seven years before being elected President of Greece in January 2020 by a cross-party parliamentary majority including PM Mitsotakis's New Democracy. Greece's first female president — elected unanimously in a country still emerging from a decade of austerity. The presidential role is largely ceremonial but carries significant institutional authority.",
     significantEvents: [
@@ -11407,6 +12544,11 @@ const LEADERS: Leader[] = [
         event: "Re-elected for second term — continued cross-party support",
         impact: "positive",
       },
+      {
+        year: 2025,
+        event: "Her term ended on 13 March 2025; succeeded by Konstantinos Tasoulas",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Greece's first female president — historic constitutional milestone",
@@ -11416,11 +12558,51 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Non-partisan jurist. Rule of law absolutist, EU institutional defender, human rights champion. Greece's constitutional guardian — her legal expertise defining the presidential role. Pro-EU, pro-democratic norms, climate-conscious. Avoids partisan politics by design.",
-    approvalRating: 71,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Greece's highest-approval political figure— a non-partisan jurist whose legal gravitas provides institutional ballast during Greece's continued post-crisis political turbulence. Her historic first presidency represents a genuine social milestone for a country where political life has been male-dominated.",
+    region: "Europe",
+  },
+  {
+    id: "tasoulas",
+    name: "Konstantinos Tasoulas",
+    country: "Greece",
+    countryCode: "GR",
+    flag: "🇬🇷",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Konstantinos_Tasoulas_in_2025.jpg/500px-Konstantinos_Tasoulas_in_2025.jpg",
+    age: 67,
+    birthYear: 1959,
+    birthPlace: "Ioannina, Greece",
+    education: [
+      { institution: "National and Kapodistrian University of Athens", degree: "Studied" },
+    ],
+    party: "New Democracy",
+    ideology: null,
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Lawyer and New Democracy MP for Ioannina from 2000 to 2025. He was Minister of Culture and Sports from 2014 to 2015 and President of the Hellenic Parliament from 2019 to 2025, and became President of Greece on 13 March 2025.",
+    significantEvents: [
+      {
+        year: 2000,
+        event: "Elected MP for Ioannina",
+        impact: "neutral",
+      },
+      {
+        year: 2019,
+        event: "Became President of the Hellenic Parliament",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Became President of Greece on 13 March",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   // ── BATCH 26: Palestine, Vatican, Brunei, Imprisoned/Former Leaders ───────
@@ -11492,8 +12674,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Two-state solution advocate, negotiated settlement over armed resistance. Secular Palestinian nationalism (Fatah tradition). Anti-Hamas politically. Relies on US and EU financial support. Has publicly rejected return to 1948 refugee locations — a major concession from traditional PLO position.",
-    approvalRating: 22,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "At 89 and governing with an expired mandate since 2009, Abbas represents the Palestinian leadership vacuum. The Gaza war has made the question of Palestinian governance post-conflict the most important unresolved political question in the Middle East — and Abbas's PA is the only internationally recognised answer, however contested.",
@@ -11525,7 +12705,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Holy See (non-political)",
     ideology: "Theocrat",
-    termsInOffice: [{ from: 2013, to: "present" }],
+    termsInOffice: [{ from: 2013, to: 2025 }],
     background:
       "Born Jorge Mario Bergoglio in Buenos Aires to Italian immigrant parents. Former Archbishop of Buenos Aires and first Latin American — and first Jesuit — to become Pope. Elected in March 2013 after Benedict XVI's historic resignation. Known for humility (chose the name Francis after St. Francis of Assisi), reform advocacy within the Church, and a highly political papacy on climate, migration, inequality, and peace.",
     significantEvents: [
@@ -11567,8 +12747,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Progressive Catholic social teaching. Climate urgency, migrants' rights, economic inequality as moral crises. Pastoral rather than condemnatory in style. Anti-war — consistently called for Ukraine-Russia peace.",
-    approvalRating: 64,
-    approvalTrend: "stable",
     status: "Former",
     impact:
       "Transformed the papacy's global political relevance — his encyclicals on climate and inequality became reference documents in international diplomacy. Led the world's largest religious institution through its most significant reform attempt in a generation.",
@@ -11638,8 +12816,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Malay Islamic Monarchy (MIB) — official state ideology combining Malay cultural identity, Islamic faith, and royal governance. Absolute rule, no political parties permitted. ASEAN diplomatic engagement. Oil dependency creating urgency for economic diversification.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Governs one of the world's last genuine absolute monarchies with oil wealth that has cushioned citizens from governance concerns. His 2019 sharia law implementation isolated Brunei internationally — but oil money and ASEAN membership insulate him from serious consequences.",
@@ -11711,9 +12887,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Islamic democratic populism, anti-corruption, anti-IMF austerity, independent foreign policy (neither pro-US nor pro-China). Populist welfare state. Opposes Pakistan's military interference in civilian government. Blames Biden administration and military for his removal.",
-    approvalRating: null,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Jailed but arguably more politically powerful than his successor — PTI won the 2024 election in popular votes if not in allocated seats. His imprisonment has made him a global symbol of civilian vs military political conflict in nuclear-armed Pakistan.",
     region: "Asia-Pacific",
@@ -11783,9 +12957,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Liberal democratic, Buddhism-influenced. Non-violent resistance as political philosophy. Federal democratic union for Myanmar's ethnic minorities. Pro-Western partnerships. Her legacy is haunted by Rohingya genocide defence — stripping her of many human rights credentials.",
-    approvalRating: null,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "One of the 20th century's greatest symbols of peaceful resistance to military tyranny — whose legacy was permanently complicated by the Rohingya genocide and whose imprisonment by the same military she had once worked with shows the tragic limits of democratic-military coexistence.",
     region: "Asia-Pacific",
@@ -11856,9 +13028,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Afghan nationalist, Pashtun tribal conservative. Now advocates pragmatic engagement with Taliban for stability. Blames US withdrawal strategy rather than Taliban for collapse. Believes international isolation of Taliban worsens Afghans' suffering. Seeks neutral status between Taliban and exiled republic.",
-    approvalRating: null,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "The human embodiment of NATO's $2 trillion, 20-year Afghanistan investment — which collapsed in 11 days in August 2021. His decision to stay in Kabul gives him unique if constrained moral standing in a country now running the world's most severe anti-female governance experiment.",
     region: "Asia-Pacific",
@@ -11926,8 +13096,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Authoritarian developmentalism, CPP one-party state, deep China alignment. Family capitalism — CPP-linked business empire controls major sectors. No opposition tolerated. Uses 'stability' and anti-Khmer Rouge credentials as perpetual legitimacy claims.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Built Cambodia from one of history's most devastating genocidal destructions into a functioning if authoritarian state. His dynastic transition to Hun Manet is Southeast Asia's most explicit successor experiment — and the fact that he retains Senate power means Cambodia's political story is still fundamentally his.",
@@ -11996,8 +13164,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Marxist-Leninist, anti-US imperialism, third-way socialist economics. Defends revolutionary legacy while acknowledging need for economic reforms. Deeply dependent on Venezuela oil, Russian credits, and remittances. Views emigration as an imperialist aggression consequence rather than governance failure.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "In Office",
     impact:
       "Governs the Western Hemisphere's last communist state through a structural crisis that may be more severe than what ended communism in Eastern Europe. Cuba's mass emigration and blackout crisis under his watch is testing the revolutionary model's final limits.",
@@ -12062,8 +13228,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Absolute monarchist, pragmatic diplomatic neutralist. Oman talks to everyone — US, Iran, Israel, Houthis, Taliban. Believes dialogue over confrontation. Economic liberalisation through Oman Vision 2040. Maintains Qaboos' foreign policy tradition of being the Gulf's indispensable back channel.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Oman under Haitham continues to punch enormously above its weight in diplomacy — facilitating talks that no other Middle Eastern state can. His country's simultaneous relationships with Iran and the US make Muscat essential infrastructure for preventing escalation in the world's most volatile region.",
@@ -12130,9 +13294,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, feminist, environmental. Nordic welfare state defender. The Ukraine invasion converted her to a security hawk — she became one of Europe's most consistent advocates for maximum Ukraine support. Post-PM she has become a global voice for democracy and social democratic values.",
-    approvalRating: 58,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Her decision to apply for NATO will be Finland's most consequential foreign policy act in living memory — permanently transforming the Nordic security architecture. At 38, she remains one of the most globally recognised progressive political figures and a likely future European leader.",
     region: "Europe",
@@ -12143,7 +13305,7 @@ const LEADERS: Leader[] = [
     country: "Vietnam",
     countryCode: "VN",
     flag: "🇻🇳",
-    title: "General Secretary, Communist Party of Vietnam",
+    title: "General Secretary of the Communist Party of Vietnam and President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/T%C3%B4_L%C3%A2m_2024_%28cropped%29.jpg/440px-T%C3%B4_L%C3%A2m_2024_%28cropped%29.jpg",
     age: 67,
@@ -12195,6 +13357,11 @@ const LEADERS: Leader[] = [
         event: "Vietnam's semiconductor and AI investment attraction continues",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Became President on 7 April 2026, while remaining General Secretary",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Led Vietnam's most sweeping anti-corruption campaign in party history",
@@ -12204,8 +13371,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Security-state Marxist-Leninist. Continuity of bamboo multi-directional diplomacy. Anti-corruption as regime legitimacy tool. China relations managed carefully — close but sovereignty-assertive. US comprehensive strategic partnership maintained. Vietnam's economic opening continues.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Vietnam's most powerful figure arrived via the security apparatus — a different model than economist Trong's leadership. His anti-corruption campaign eliminated multiple senior officials and signals a harder-edged governance style. How he manages Vietnam's US–China balance will define Southeast Asian geopolitics for the coming decade.",
@@ -12285,9 +13450,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Progressive democratic, pro-Taiwan identity, opposed to 'one country two systems'. Security hawk who dramatically raised defence capabilities. Pro-US alliance, pro-Japan partnership. Semiconductor sovereignty — positioned TSMC as Taiwan's 'silicon shield'. Pragmatic on cross-strait trade while hardening military deterrence.",
-    approvalRating: 64,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Led Taiwan through its most dangerous eight years since 1996 while building the democratic identity and defence posture that has made Taiwan a credible self-defending democracy. Her semiconductor strategy transformed Taiwan's geopolitical leverage from vulnerability to indispensability.",
     region: "Asia-Pacific",
@@ -12354,9 +13517,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Zulu ethnic populism, ANC liberation movement traditionalism. Used state resources for personal and factional enrichment. Anti-establishment rhetoric despite being establishment. MK party frames ANC leadership as 'betrayers' of liberation legacy. Populist redistribution rhetoric with kleptocratic practice.",
-    approvalRating: 22,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "State capture under Zuma represents the largest self-inflicted economic damage by any African democracy — $34B stolen or wasted, Eskom collapsed, and institutions gutted. His MK party's 2024 resurgence shows the durability of ethnic-populist politics even after comprehensive governance failure.",
     region: "Africa",
@@ -12424,9 +13585,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Mexican nationalist populism, anti-neoliberalism, fourth transformation ideology. Energy sovereigntist — state oil and electricity companies non-negotiable. Non-interventionist foreign policy ('best foreign policy is good domestic policy'). Deep distrust of US supervision of Mexico's internal affairs. Evangelical Christian values despite leftist economics.",
-    approvalRating: 62,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Reshaped Mexican politics permanently — MORENA now dominates all three branches of government under Sheinbaum. His judicial reform may prove his most consequential and most contested legacy, potentially undermining independent courts for decades. The progressive versus authoritarian debate about his six years remains Mexico's defining political argument.",
     region: "Americas",
@@ -12501,8 +13660,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Constitutional monarch — non-political by constitutional requirement. Personally deeply committed to environmental conservation, organic farming, interfaith dialogue, and youth opportunity. Climate change activist before becoming King — the UK and global Commonwealth's ceremonial head.",
-    approvalRating: 42,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Inherited the most globally recognised monarchy at its most tested moment — navigating cancer, Prince Harry's departure, and Commonwealth questioning of the Crown's relevance while bringing genuine personal passion for climate and youth development to the role.",
@@ -12571,9 +13728,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Progressive social democrat, feminist, compassionate governance advocate. Climate action, child poverty reduction, mental health investment. Internationally championed a new model of empathetic political leadership. Post-PM: Harvard Kennedy School fellowship and global democracy advocacy.",
-    approvalRating: 72,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Redefined what political leadership could look like — proving empathy, directness, and humanity are political assets rather than weaknesses. Her resignation was as consequential as her tenure — modelling that acknowledging human limits is not weakness. One of the most globally recognised political figures of the 2020s.",
     region: "Asia-Pacific",
@@ -12647,9 +13802,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "One-nation Conservative, Eurosceptic, pro-free trade globally. Socially liberal by Conservative standards. Big state spender despite fiscal rhetoric. Popularist — pivoted Conservatives toward working-class northern England seats. Pro-Ukraine: one of Zelensky's earliest and most vocal Western supporters.",
-    approvalRating: 23,
-    approvalTrend: "down",
-    status: "In Office",
+    status: "Former",
     impact:
       "Delivered the most consequential policy change in British post-war history (Brexit) while proving the sustainability of populist politics within a Conservative framework. Partygate confirmed that even landslide mandates can't survive systematic hypocrisy on the rules leaders themselves set.",
     region: "Europe",
@@ -12718,9 +13871,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic nationalist, development economics first. Infrastructure over bureaucracy. Non-aligned between US and China — both get investment. Anti-corruption rhetoric with selective enforcement. Nickel sovereigntism — banned raw ore exports to force downstream industrialisation.",
-    approvalRating: 76,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Transformed Indonesian governance from a revolving door of Jakarta elites to a genuine outsider presidency focused on infrastructure and development. His nickel export ban triggered the world's most consequential commodity sovereignty move by any developing country — forcing EV supply chain investment into Indonesia.",
     region: "Asia-Pacific",
@@ -12785,8 +13936,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Personal authoritarian dynasty. No political opposition tolerated. Oil revenues controlled by ruling family. Son Teodorin's corruption cases in Western courts represent the global rule-of-law challenge the regime embodies. Anti-Western democratic pressure.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "The world's most extreme case of oil-funded personal autocracy — higher GDP per capita than most African nations, yet one of the world's highest infant mortality rates. His 46-year rule is the definitive case study in resource curse governance failure.",
@@ -12857,8 +14006,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Populist authoritarian constitutionalist. Frames democracy as 'popular legitimacy' not institutionalism. Anti-Islamist, anti-liberal-democratic party system. Resource nationalist. Suspicious of Western NGOs and international financial conditions.",
-    approvalRating: 35,
-    approvalTrend: "down",
     status: "Incumbent (Disputed)",
     impact:
       "Reversed the Arab Spring's most consequential democratic experiment — Tunisia was the only country where the 2011 uprising produced durable democracy that actually functioned. His 2021 coup ended one of the most hopeful democratic chapters in Arab world history.",
@@ -12870,7 +14017,7 @@ const LEADERS: Leader[] = [
     country: "Poland",
     countryCode: "PL",
     flag: "🇵🇱",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Andrzej_Duda_official_portrait_%282022%29.jpg/440px-Andrzej_Duda_official_portrait_%282022%29.jpg",
     age: 52,
@@ -12890,7 +14037,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Law and Justice (PiS) — backed",
     ideology: "Conservative",
-    termsInOffice: [{ from: 2015, to: "present" }],
+    termsInOffice: [{ from: 2015, to: 2025 }],
     background:
       "Law professor and former MEP who won the 2015 presidential election for PiS and was re-elected in 2020. His presidency has been defined by a constitutional cohabitation clash with PM Donald Tusk since 2023 — Duda repeatedly uses his presidential veto to block Tusk's coalition reforms of PiS-era judicial appointments and laws, creating Poland's most acute separation-of-powers crisis since communism.",
     significantEvents: [
@@ -12923,6 +14070,11 @@ const LEADERS: Leader[] = [
           "Presidential election — Duda constitutionally barred from third term; PiS candidate faces Tusk-aligned challenger",
         impact: "neutral",
       },
+      {
+        year: 2025,
+        event: "His second term ended on 6 August 2025; succeeded by Karol Nawrocki",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Poland's NATO defence spending raised to 4% of GDP during his presidency",
@@ -12932,11 +14084,52 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "National conservative, Catholic social values, sovereign democracy (PiS model). Hawkish Russia security stance — Polish-American alliance as existential. Has blocked Tusk's judicial reforms as presidential check. Strongly pro-Ukraine.",
-    approvalRating: 46,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Poland's constitutional drama — a PiS-aligned President vetoing a pro-EU PM's reforms — is Europe's most complex cohabitation battle. His term ends in 2025; Poland's presidential election will resolve whether the PiS-era judicial appointments can be unwound.",
+    region: "Europe",
+  },
+  {
+    id: "nawrocki",
+    name: "Karol Nawrocki",
+    country: "Poland",
+    countryCode: "PL",
+    flag: "🇵🇱",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Karol_Nawrocki_%282025%29_%28cropped%29.jpg/500px-Karol_Nawrocki_%282025%29_%28cropped%29.jpg",
+    age: 43,
+    birthYear: 1983,
+    birthPlace: "Gdańsk, Poland",
+    education: [
+      { institution: "University of Gdańsk", degree: "PhD", year: 2013 },
+      { institution: "Gdańsk University of Technology", degree: "MBA", year: 2023 },
+    ],
+    party: "Independent (backed by Law and Justice)",
+    ideology: null,
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Historian who directed the Museum of the Second World War in Gdańsk from 2017 to 2021 and the Institute of National Remembrance from 2021 to 2025. Chosen as the presidential candidate of Law and Justice, he ran as a nonpartisan \"citizens' candidate\" in 2025, defeated Rafał Trzaskowski and was inaugurated on 6 August 2025.",
+    significantEvents: [
+      {
+        year: 2017,
+        event: "Became director of the Museum of the Second World War",
+        impact: "neutral",
+      },
+      {
+        year: 2021,
+        event: "Became president of the Institute of National Remembrance",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Won the presidential election against Rafał Trzaskowski; inaugurated on 6 August",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "Holds a pro-welfare and protectionist economic stance alongside right-wing cultural positions. In office he has followed a confrontational course with Donald Tusk's governing coalition and supports constitutional reform towards a semi-presidential system.",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
   {
@@ -13006,8 +14199,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pan-Africanist anti-Western military nationalist. Russia security partnership, China economic partnership. Alliance of Sahel States as counter-ECOWAS institution. No democratic transition timeline. Anti-France, anti-US bases, anti-NGO presence.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "Transitional",
     impact:
       "Niger's coup completed the collapse of France's entire Sahel security architecture — the US's critical Agadez drone base, the largest US African intelligence hub, was also lost. His coup's consequence for counter-terrorism in the world's most jihadist-contested region will be felt for decades.",
@@ -13080,8 +14271,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic modernising absolute monarchist. Pro-business liberalisation without political pluralism. Dubai as global neutral hub — open to all nations. Vision-driven governance. Published poetry and books on leadership. Strategic hedging between East and West as Dubai's business model.",
-    approvalRating: null,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Transformed Dubai from a regional backwater into a global city synonymous with ambition, luxury, and modernity — a feat of governance-as-placemaking unmatched in the modern era. His creation of Emirates Airline alone reshaped global aviation and made Dubai the world's international transit hub.",
@@ -13154,8 +14343,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, anti-corruption, pro-development investment. Close US relationship — Liberia has unique historical ties to America. Pro-ECOWAS regional integration. Rule of law restoration as defining mandate. Agricultural and resource sector diversification.",
-    approvalRating: 52,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "His election maintains Liberia's remarkable democratic consolidation — a country that survived two brutal civil wars to produce peaceful electoral transfers. At 79, he represents the democratic persistence of a generation that rebuilt Liberia from total devastation.",
@@ -13228,8 +14415,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Democratic socialist, MAS ideology, indigenous rights integration, resource nationalism (lithium and gas state ownership). Economic heterodox — state intervention, currency controls. Anti-imperialist rhetoric. Bitter split with Morales dominates final years.",
-    approvalRating: 24,
-    approvalTrend: "down",
     status: "Former",
     impact:
       "His term ended the MAS decade by exposing its contradictions — internal factional war destroying the movement, depletion of the gas wealth that funded its social programs, and a coup attempt underlining Bolivia's perennial institutional fragility. Bolivia's lithium dream remains unrealised.",
@@ -13303,8 +14488,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Progressive Catholic social teaching, continuity with Francis's approach on climate, migration, and poverty. His American origin gives him unique credibility for engaging US political Catholicism and Vatican-Washington relations. Canon law expertise shapes institutional reform agenda.",
-    approvalRating: null,
-    approvalTrend: "up",
     status: "In Office",
     impact:
       "An American pope fundamentally reshapes the Vatican's geopolitical optics — at a moment when the US political relationship with global Catholicism is highly contested. His dual American-Peruvian identity bridges North and South global Catholicism in a historically unprecedented way.",
@@ -13374,6 +14557,11 @@ const LEADERS: Leader[] = [
           "Somalia applies for EAC membership; UAE Berbera base diplomacy ongoing",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "His mandate has been disputed since 15 May 2026",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Led Somalia's largest military offensive against al-Shabaab in a decade",
@@ -13383,9 +14571,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Centrist, moderate Islamist roots but governing as pragmatic nationalist. Pro-Arab League, pro-Turkey and UAE investment, suspicious of Ethiopian regional ambitions. Clan-balancing governance model. Seeks US counter-terrorism partnership while maintaining Islamic identity.",
-    approvalRating: 48,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Incumbent (Disputed)",
     impact:
       "Leads one of the world's most complex governance challenges — a fractious clan state rebuilding from complete collapse against an active jihadist insurgency, with regional powers (Ethiopia, UAE, Turkey) all competing for influence over its territory.",
     region: "Africa",
@@ -13458,8 +14644,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Military nationalist, Islamist-adjacent (unlike RSF's secular-criminal model). Anti-civilian-rule in practice despite rhetoric. UAE and Egypt-backed. Anti-Ethiopian influence in Sudan. Refuses ICC jurisdiction over atrocity allegations.",
-    approvalRating: null,
-    approvalTrend: "down",
     status: "Transitional",
     impact:
       "Presides over what the UN calls the world's worst humanitarian crisis — Sudan's civil war has killed tens of thousands and displaced 10M+ in under two years. The conflict is reshaping the Horn of Africa's geopolitics as Gulf states, Egypt, and Wagner-linked forces back rival factions.",
@@ -13471,7 +14655,7 @@ const LEADERS: Leader[] = [
     country: "Seychelles",
     countryCode: "SC",
     flag: "🇸🇨",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Wavel_Ramkalawan_2020_official_portrait.jpg/440px-Wavel_Ramkalawan_2020_official_portrait.jpg",
     age: 64,
@@ -13491,7 +14675,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Linyon Demokratik Seselwa (LDS)",
     ideology: "Social Democrat",
-    termsInOffice: [{ from: 2020, to: "present" }],
+    termsInOffice: [{ from: 2020, to: 2025 }],
     background:
       "Anglican priest turned politician who fought in opposition for 25 years — losing four consecutive presidential elections to the ruling SPPF/PL party — before finally winning the 2020 election with 54.9%, ending 43 years of one-party dominance. One of Africa's most significant democratic transitions. Governs the Indian Ocean's wealthiest nation per capita — with the world's highest tourism-to-population ratio and significant Chinese and UAE investment.",
     significantEvents: [
@@ -13524,6 +14708,11 @@ const LEADERS: Leader[] = [
           "Indian Ocean geopolitics — Seychelles navigates US, China, France naval presence",
         impact: "neutral",
       },
+      {
+        year: 2025,
+        event: "Left office on 26 October 2025; succeeded by Patrick Herminie",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Ended 43-year one-party rule through democratic election after 5 attempts",
@@ -13533,11 +14722,52 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Social democratic, pro-good governance, anti-corruption. Blue Economy — ocean conservation and sustainable fishing as economic model. Non-aligned between competing great powers in Indian Ocean. Commonwealth and African Union multilateralism.",
-    approvalRating: 58,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "His 2020 victory is one of Africa's most celebrated democratic moments — a priest who never stopped running eventually broke a 43-year political monopoly. Seychelles under Ramkalawan is the Indian Ocean's leading example of small-state democratic governance.",
+    region: "Africa",
+  },
+  {
+    id: "herminie",
+    name: "Patrick Herminie",
+    country: "Seychelles",
+    countryCode: "SC",
+    flag: "🇸🇨",
+    title: "President",
+    photo: "",
+    age: 63,
+    birthYear: 1963,
+    birthPlace: "Baie Sainte Anne, Praslin, Seychelles",
+    education: [
+      { institution: "University of Leeds", degree: "Studied" },
+      { institution: "Charles University", degree: "Studied" },
+    ],
+    party: "United Seychelles",
+    ideology: null,
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "First elected to the National Assembly in 1993, he was Leader of Government Business from 1998 to 2003 and Speaker from 2007 to 2016. He won the 2025 presidential election as the candidate of United Seychelles and took office on 26 October 2025.",
+    significantEvents: [
+      {
+        year: 1993,
+        event: "First elected to the National Assembly",
+        impact: "neutral",
+      },
+      {
+        year: 2007,
+        event: "Became Speaker of the National Assembly",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Became President on 26 October",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Africa",
   },
   {
@@ -13607,8 +14837,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "CNDD-FDD nationalist with pragmatic reform elements. Anti-Western human rights criticism domestically, but willing to engage multilaterals for development funding. Burundian sovereignty framing. Suspicious of Rwanda's regional ambitions.",
-    approvalRating: 41,
-    approvalTrend: "stable",
     status: "In Office",
     impact:
       "Represents a cautious opening from one of Africa's most isolated post-2015 states. Burundi remains deeply poor and authoritarian, but Ndayishimiye's partial pragmatism distinguishes him from his predecessor's complete international isolation.",
@@ -13620,7 +14848,7 @@ const LEADERS: Leader[] = [
     country: "Guinea-Bissau",
     countryCode: "GW",
     flag: "🇬🇼",
-    title: "President",
+    title: "Former President",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Umaro_Sissoco_Embal%C3%B3_2020_%28cropped%29.jpg/440px-Umaro_Sissoco_Embal%C3%B3_2020_%28cropped%29.jpg",
     age: 52,
@@ -13640,7 +14868,7 @@ const LEADERS: Leader[] = [
     ],
     party: "MADEM G-15",
     ideology: "Centrist",
-    termsInOffice: [{ from: 2020, to: "present" }],
+    termsInOffice: [{ from: 2020, to: 2025 }],
     background:
       "Former military general and Prime Minister who won a disputed 2019 presidential election that was resolved in his favour by the Supreme Court in 2020 after a protracted standoff. Guinea-Bissau has experienced more coups than almost any African state — 9 successful or attempted coups since independence in 1974. Embaló has asserted strong presidential authority, dissolved parliaments multiple times, and steered the country toward ECOWAS and international stability while navigating its historic status as a major cocaine transshipment point from Latin America.",
     significantEvents: [
@@ -13674,6 +14902,11 @@ const LEADERS: Leader[] = [
           "Guinea-Bissau economic growth from cashew exports and diversification",
         impact: "positive",
       },
+      {
+        year: 2025,
+        event: "Deposed in a coup on 26 November 2025; General Horta Inta-A Na Man became transitional president the next day",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Survived coup attempt in 2022 — maintained civilian government",
@@ -13683,9 +14916,7 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Pragmatic centrist, ECOWAS institutionalist, strong presidential authority. Anti-drug trafficking rhetoric despite structural state-trafficking nexus. Pro-Portugal relations, pro-EU cooperation. Non-ideological governing style.",
-    approvalRating: 44,
-    approvalTrend: "stable",
-    status: "In Office",
+    status: "Former",
     impact:
       "Provides the closest thing to political stability Guinea-Bissau has seen in decades — though his repeated parliament dissolutions show the limits of that stability. His ECOWAS chairmanship during the Sahel coup wave made him one of West Africa's most prominent faces in 2023.",
     region: "Africa",
@@ -13757,8 +14988,6 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Conservative military-origin leader with genuine democratic transition credentials. Anti-Islamist militancy through combination of security and social integration. Pro-EU partnership, non-aligned on US-China, Arabic League solidarity. Slave trade abolition enforcement advanced.",
-    approvalRating: 56,
-    approvalTrend: "up",
     status: "In Office",
     impact:
       "Mauritania under Ghazouani is the Sahel's most important success story — a counter-example to Mali, Burkina, and Niger's coups and jihadist expansion. Understanding why Mauritania succeeded while neighbours collapsed is one of Africa's most consequential policy questions.",
@@ -13770,7 +14999,7 @@ const LEADERS: Leader[] = [
     country: "Bosnia & Herzegovina (Republika Srpska)",
     countryCode: "BA",
     flag: "🇧🇦",
-    title: "President, Republika Srpska",
+    title: "Former President, Republika Srpska",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Milorad_Dodik_2019_%28cropped%29.jpg/440px-Milorad_Dodik_2019_%28cropped%29.jpg",
     age: 65,
@@ -13790,7 +15019,7 @@ const LEADERS: Leader[] = [
     ],
     party: "Alliance of Independent Social Democrats (SNSD)",
     ideology: "Nationalist",
-    termsInOffice: [{ from: 2022, to: "present" }],
+    termsInOffice: [{ from: 2022, to: 2025 }],
     background:
       "The most provocative Bosnian Serb politician since Radovan Karadžić — Dodik has spent 15 years threatening Bosnian Serb secession, denying the Srebrenica genocide, blocking Bosnian state institutions, and aligning with Serbia's Vučić, Hungary's Orbán, and Russia's Putin. In 2023 he was sanctioned by the US and UK. In 2025 he was convicted and sentenced to a prison term that he refuses to recognise, triggering Bosnia's worst constitutional crisis since the war.",
     significantEvents: [
@@ -13823,6 +15052,11 @@ const LEADERS: Leader[] = [
           "Convicted by Bosnian court; sentenced to prison; refuses to comply — constitutional crisis",
         impact: "negative",
       },
+      {
+        year: 2025,
+        event: "Removed from office on 12 June 2025; Siniša Karan became president on 17 February 2026",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Republika Srpska maintained within Bosnia's federal structure",
@@ -13832,52 +15066,110 @@ const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Greater Serbia nationalism, Republika Srpska independence goal. Genocide denial on Srebrenica. Pro-Russia, anti-NATO expansion, anti-EU integration path. Aligns with Vučić, Orbán, and Putin. Views Bosnia's state institutions as illegitimate impositions.",
-    approvalRating: 43,
-    approvalTrend: "stable",
-    status: "Incumbent (Disputed)",
+    status: "Former",
     impact:
       "Europe's most dangerous destabiliser east of the Kremlin. His 2025 conviction and refusal to comply triggered Bosnia's worst post-war crisis — testing whether the EU and NATO have the will to enforce Dayton when its most provocative violator simply ignores court orders.",
+    region: "Europe",
+  },
+  {
+    id: "karan",
+    name: "Siniša Karan",
+    country: "Bosnia & Herzegovina (Republika Srpska)",
+    countryCode: "BA",
+    flag: "🇧🇦",
+    title: "Former President, Republika Srpska",
+    photo: "",
+    age: 64,
+    birthYear: 1962,
+    birthPlace: "Grabovac, Croatia",
+    education: [
+      { institution: "University of Sarajevo", degree: "BA" },
+      { institution: "University of Banja Luka", degree: "LLM, PhD" },
+    ],
+    party: "Alliance of Independent Social Democrats (SNSD)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: 2026 }],
+    background:
+      "Minister of Interior of Republika Srpska from 2022 to 2025 and its Minister of Scientific-Technological Development and Higher Education from 2025 to 2026. He was President of Republika Srpska from 17 February to November 2026, when Savo Minić succeeded him.",
+    significantEvents: [
+      {
+        year: 2022,
+        event: "Became Minister of Interior of Republika Srpska",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became President of Republika Srpska on 17 February",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Succeeded as President by Savo Minić in November",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "Former",
+    impact: "",
+    region: "Europe",
+  },
+  // President of Republika Srpska since 16 November 2026, checked on 6 Dec 2026 against his own Wikipedia article,
+  // Wikipedia's list of current heads of state and government, and European Western Balkans' reporting.
+  {
+    id: "minic",
+    name: "Savo Minić",
+    country: "Bosnia & Herzegovina (Republika Srpska)",
+    countryCode: "BA",
+    flag: "🇧🇦",
+    title: "President, Republika Srpska",
+    photo: "",
+    age: 52,
+    birthYear: 1974,
+    birthPlace: "Bosanski Šamac, Bosnia and Herzegovina",
+    education: [{ institution: "University of Banja Luka", degree: "LLB, LLM, LLD" }],
+    party: "Alliance of Independent Social Democrats (SNSD)",
+    ideology: null,
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "Minister of Agriculture, Forestry and Water Management of Republika Srpska, then its Prime Minister from 2 September 2025 to 9 November 2026. He became President of Republika Srpska on 16 November 2026.",
+    significantEvents: [
+      {
+        year: 2025,
+        event: "Became Prime Minister of Republika Srpska on 2 September",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Became President of Republika Srpska on 16 November",
+        impact: "neutral",
+      },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "In Office",
+    impact: "",
     region: "Europe",
   },
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const IDEOLOGY_COLORS: Record<Ideology, string> = {
-  Conservative: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  Liberal: "bg-sky-500/15 text-sky-400 border-sky-500/30",
-  "Social Democrat": "bg-rose-500/15 text-rose-400 border-rose-500/30",
-  Nationalist: "bg-orange-500/15 text-orange-400 border-orange-500/30",
-  Communist: "bg-red-600/15 text-red-400 border-red-600/30",
-  Authoritarian: "bg-zinc-500/15 text-zinc-400 border-zinc-500/30",
-  Centrist: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-  Populist: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-  Theocrat: "bg-emerald-700/15 text-emerald-400 border-emerald-700/30",
-  Progressive: "bg-teal-500/15 text-teal-400 border-teal-500/30",
-  "Military Junta": "bg-stone-600/15 text-stone-400 border-stone-600/30",
-  Monarchy: "bg-yellow-700/15 text-yellow-400 border-yellow-700/30",
+  Conservative: TONE.blue,
+  Liberal: TONE.sky,
+  "Social Democrat": TONE.rose,
+  Nationalist: TONE.orange,
+  Communist: TONE.red,
+  Authoritarian: TONE.zinc,
+  Centrist: TONE.purple,
+  Populist: TONE.amber,
+  Theocrat: TONE.emerald,
+  Progressive: TONE.teal,
+  "Military Junta": TONE.stone,
+  Monarchy: TONE.yellow,
 };
 
-const IMPACT_COLORS: Record<string, string> = {
-  positive: "text-green-400",
-  negative: "text-red-400",
-  neutral: "text-muted-foreground",
-};
 
-const IMPACT_ICONS: Record<string, React.ReactNode> = {
-  positive: (
-    <CheckCircle size={13} weight="fill" className="text-green-400 shrink-0" />
-  ),
-  negative: (
-    <XCircle size={13} weight="fill" className="text-red-400 shrink-0" />
-  ),
-  neutral: (
-    <CalendarBlank
-      size={13}
-      weight="fill"
-      className="text-muted-foreground shrink-0"
-    />
-  ),
-};
 
 const REGIONS = [
   "All Regions",
@@ -13887,142 +15179,6 @@ const REGIONS = [
   "Middle East",
   "Africa",
 ];
-
-function ApprovalBar({
-  value,
-  trend,
-}: {
-  value: number | null;
-  trend: "up" | "down" | "stable";
-}) {
-  if (value === null)
-    return (
-      <div className="text-xs text-muted-foreground font-mono italic">
-        No public data
-      </div>
-    );
-  const color = value >= 60 ? "#34d399" : value >= 40 ? "#fbbf24" : "#f87171";
-  const TrendIcon =
-    trend === "up" ? CaretUp : trend === "down" ? CaretDown : null;
-  const trendColor =
-    trend === "up"
-      ? "text-green-400"
-      : trend === "down"
-        ? "text-red-400"
-        : "text-muted-foreground";
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground font-sans">
-          Approval Rating
-        </span>
-        <div className="flex items-center gap-1">
-          <span className="text-sm font-bold font-mono" style={{ color }}>
-            {value}%
-          </span>
-          {TrendIcon && (
-            <TrendIcon size={12} className={trendColor} weight="fill" />
-          )}
-        </div>
-      </div>
-      <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all duration-500"
-          style={{ width: `${value}%`, background: color }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function ElectionCountdownBadge({
-  leaderId,
-  compact = false,
-}: {
-  leaderId: string;
-  compact?: boolean;
-}) {
-  const info = getElectionInfo(leaderId);
-  if (!info) return null;
-  if (!info.isScheduled || !info.nextElection) return null;
-
-  const days = getCountdownDays(info.nextElection);
-  if (days === null) return null;
-
-  const breakdown = getCountdownBreakdown(info.nextElection);
-
-  const isPast = days === 0;
-  const isUrgent = days > 0 && days <= 90;
-  const isSoon = days > 90 && days <= 365;
-
-  const color = isPast
-    ? "text-muted-foreground"
-    : isUrgent
-      ? "text-red-400"
-      : isSoon
-        ? "text-amber-400"
-        : "text-sky-400";
-
-  const bgColor = isPast
-    ? "bg-muted/30 border-border"
-    : isUrgent
-      ? "bg-red-500/10 border-red-500/30"
-      : isSoon
-        ? "bg-amber-500/10 border-amber-500/30"
-        : "bg-sky-500/10 border-sky-500/30";
-
-  // Compact label: short election type
-  const shortType = info.electionType
-    .replace("Presidential Election", "Pres.")
-    .replace("Parliamentary Election", "Parl.")
-    .replace("General Election", "Gen.")
-    .replace("Federal Election", "Fed.")
-    .replace("Legislative Election", "Legis.")
-    .replace("Election", "")
-    .trim();
-
-  if (compact) {
-    const countdownStr = isPast ? "Due" : formatCountdown(days);
-    return (
-      <div className={`flex flex-col gap-0.5 w-full`}>
-        <div
-          className={`flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium font-mono ${bgColor} ${color}`}
-        >
-          <Clock size={9} className="shrink-0" />
-          <span className="truncate">{shortType}</span>
-          <span className="ml-auto font-bold shrink-0">{countdownStr}</span>
-        </div>
-        {!isPast && breakdown && breakdown.totalDays > 0 && (
-          <div className="flex items-center gap-1 px-1.5 text-[9px] text-muted-foreground font-mono">
-            {breakdown.years > 0 && <span>{breakdown.years}y</span>}
-            {breakdown.months > 0 && <span>{breakdown.months}mo</span>}
-            {breakdown.weeks > 0 && <span>{breakdown.weeks}wk</span>}
-            {breakdown.days > 0 && breakdown.years === 0 && (
-              <span>{breakdown.days}d</span>
-            )}
-            <span className="ml-auto">
-              {new Date(info.nextElection).toLocaleDateString("en-GB", {
-                month: "short",
-                year: "numeric",
-              })}
-            </span>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-medium ${bgColor} ${color}`}
-    >
-      <Clock size={12} />
-      <span>
-        {isPast ? "Election overdue" : `Election in ${formatCountdown(days)}`}
-      </span>
-    </div>
-  );
-}
 
 function LeaderCard({
   leader,
@@ -14040,13 +15196,17 @@ function LeaderCard({
       : currentTerm.to - currentTerm.from;
 
   return (
-    <button
+    // A card that opens on a click anywhere, with the button on the leader's name for the keyboard and screen readers: it
+    // was itself a button with the Follow button inside it, which a screen reader cannot reach (WCAG 4.1.2).
+    <div
       onClick={onClick}
-      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group ${
+      // Lit in its country's flag's colour when pointed at, as the state cards are, as asked (it was plain, .cs-plain-card, before).
+      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group cursor-pointer focus-within:ring-2 focus-within:ring-ring ${
         isSelected
           ? "border-secondary/70 bg-secondary/5 ring-1 ring-secondary/30"
           : "border-border bg-card hover:border-secondary/40 hover:bg-card/80 hover:scale-[1.01] hover:shadow-lg"
       }`}
+      style={{ "--glow": flagColor(leader.countryCode.toUpperCase()) ?? undefined } as React.CSSProperties}
     >
       <div className="p-4 flex items-start gap-3">
         <div className="relative shrink-0">
@@ -14057,8 +15217,12 @@ function LeaderCard({
               className="w-full h-full object-cover"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = "none";
-                (e.currentTarget.parentElement as HTMLElement).innerHTML =
-                  `<span class="text-2xl">${leader.flag}</span>`;
+                const fallback = document.createElement("span");
+                fallback.className = "text-2xl";
+                fallback.textContent = leader.flag;
+                (e.currentTarget.parentElement as HTMLElement).replaceChildren(
+                  fallback,
+                );
               }}
             />
           </div>
@@ -14066,13 +15230,19 @@ function LeaderCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-0.5">
             <p className="font-semibold text-sm text-foreground leading-tight truncate">
-              {leader.name}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClick();
+                }}
+                aria-pressed={isSelected}
+                className="text-left cursor-pointer focus-visible:outline-none max-w-full truncate"
+              >
+                {leader.name}
+              </button>
             </p>
-            <span
-              className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded border ${IDEOLOGY_COLORS[leader.ideology]}`}
-            >
-              {leader.ideology}
-            </span>
+            {leader.ideology && <span className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded border ${IDEOLOGY_COLORS[leader.ideology]}`}>{leader.ideology}</span>}
           </div>
           <p className="text-xs text-muted-foreground mb-1 truncate">
             {leader.title} · {leader.country}
@@ -14085,18 +15255,58 @@ function LeaderCard({
             <span className="mx-1 text-border">·</span>
             <span>{yearsInCurrentRole}y in role</span>
           </p>
-          <div className="mt-2 flex flex-col gap-1.5">
-            {leader.approvalRating !== null && (
-              <ApprovalBar
-                value={leader.approvalRating}
-                trend={leader.approvalTrend}
-              />
-            )}
-          </div>
         </div>
+        {/* Followed with a star, as a city is, as asked: kept in this browser, and on the bar of what is followed. */}
+        <FollowStar
+          id={`leader:${leader.id}`}
+          name={leader.name}
+          to={`/dashboard/world-leaders?open=${leader.id}`}
+          sub={`${leader.title} · ${leader.country}`}
+          flag={leader.countryCode}
+        />
       </div>
-    </button>
+    </div>
   );
+}
+
+/**
+ * A person's age and birth, for a tile. Counted from the date of birth
+ * Wikidata gives (data/wikiArticles.ts) where it gives one to the day - the
+ * ages written into the entries stood still while the people aged. From a
+ * year alone the age is one of two, and both are given.
+ */
+function ageOf(id: string, birthYear: number): { age: string; born: string } {
+  const iso = WIKI_ARTICLES[id]?.born;
+  const now = new Date();
+  if (iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const had = now.getMonth() + 1 > m || (now.getMonth() + 1 === m && now.getDate() >= d);
+    return {
+      age: `${now.getFullYear() - y - (had ? 0 : 1)}`,
+      born: `b. ${new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
+    };
+  }
+  const older = now.getFullYear() - birthYear;
+  return { age: `${older - 1}–${older}`, born: `b. ${birthYear}` };
+}
+
+/**
+ * A window's history, in Wikipedia's words: the article found for the entry
+ * (data/wikiArticles.ts) - a person's life, or a family's or an
+ * organisation's history - or a line saying none is linked.
+ */
+function Story({ id, name, mode }: { id: string; name: string; mode: "life" | "history" }) {
+  const article = WIKI_ARTICLES[id];
+  if (!article) return <p className="text-xs font-sans text-muted-foreground py-4">No Wikipedia article is linked for {name}.</p>;
+  return <ArticlePanel title={article.title} name={name} mode={mode} />;
+}
+
+/** What a royal's "since" year is the start of: a reign, the wait as heir, or a reign since ended. */
+function royalRole(m: RoyalMember): { label: string; sub: string; short: string } {
+  const years = new Date().getFullYear() - m.reignSince;
+  if (/abdicat/i.test(m.successionOrder)) return { label: "Reigned From", sub: m.successionOrder, short: `Reigned from ${m.reignSince}` };
+  if (/^heir/i.test(m.successionOrder)) return { label: "Heir Since", sub: `${years} years`, short: `Heir since ${m.reignSince}` };
+  return { label: "Reigning Since", sub: `${years} years`, short: `Since ${m.reignSince} · ${years}y reign` };
 }
 
 function LeaderDetail({
@@ -14106,27 +15316,23 @@ function LeaderDetail({
   leader: Leader;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "career" | "events" | "views">(
-    "overview",
-  );
+  const [tab, setTab] = useState<"overview" | "views" | "history">("overview");
+  const born = ageOf(leader.id, leader.birthYear);
+  const navigate = useNavigate();
+  /* The leader's country, where the site has a record of it: the way through
+     to its window, so its figures can be read beside the person's. */
+  const home = countriesData.find((c) => c.code === leader.countryCode) ?? null;
 
+  /* Career and education, and the timeline of significant events, are part of
+     the overview: they were tabs of their own, each a short page to click to. */
   const tabs = [
     { id: "overview" as const, label: "Overview", icon: <Globe size={13} /> },
-    {
-      id: "career" as const,
-      label: "Career & Education",
-      icon: <GraduationCap size={13} />,
-    },
-    {
-      id: "events" as const,
-      label: "Significant Events",
-      icon: <CalendarBlank size={13} />,
-    },
     {
       id: "views" as const,
       label: "Political Views",
       icon: <Scales size={13} />,
     },
+    { id: "history" as const, label: "History", icon: <ClockCounterClockwise size={13} /> },
   ];
 
   const totalYears = leader.termsInOffice.reduce((acc, t) => {
@@ -14147,6 +15353,35 @@ function LeaderDetail({
         className={`relative z-10 rounded-2xl w-full shadow-2xl animate-fade-in modal-glass border overflow-y-auto transition-all duration-300 ${isExpanded ? "max-w-full max-h-full m-0" : "max-w-2xl max-h-[90vh]"}`}
       >
         <div className="p-6">
+          {/* Its name and the window's buttons: one bar across the top of the window, in sight as it is scrolled - the same in every window of the site. */}
+          {/* Its country, and the region of the world the page sets it in, as asked. */}
+          <WindowTitle title={leader.name} where={leader.region ? `${leader.country} · ${leader.region}` : leader.country}>
+            <FollowStar
+              where="window"
+              id={`leader:${leader.id}`}
+              name={leader.name}
+              to={`/dashboard/world-leaders?open=${leader.id}`}
+              sub={`${leader.title} · ${leader.country}`}
+              flag={leader.countryCode}
+            />
+            <button
+              onClick={() => setIsExpanded((v) => !v)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label={
+                isExpanded ? "Collapse modal" : "Expand modal to full screen"
+              }
+              title={isExpanded ? "Collapse" : "Expand to full screen"}
+            >
+              {isExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          </WindowTitle>
           {/* Header — same shape as the country and state modals. */}
           <div className="flex items-start justify-between mb-4">
             <div className="flex items-center gap-4">
@@ -14158,45 +15393,26 @@ function LeaderDetail({
                 />
               </div>
               <div>
-                <h2 className="text-2xl font-bold font-sans text-foreground">
-                  {leader.name}
-                </h2>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className="text-xs text-muted-foreground font-sans">
+                  <span className={CHIP_TEXT}>
                     {leader.title}
                   </span>
                   <span className="text-muted-foreground">·</span>
-                  <span className="text-xs text-muted-foreground font-sans">
-                    {leader.country}
-                  </span>
-                  <span
-                    className={`text-xs border px-2 py-0.5 rounded-full font-sans ${IDEOLOGY_COLORS[leader.ideology]}`}
-                  >
-                    {leader.ideology}
-                  </span>
+                  {home ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/dashboard/countries?open=${home.id}`)}
+                      className={`${CHIP_TEXT} underline decoration-dotted underline-offset-2 hover:text-foreground cursor-pointer`}
+                      title={`Open ${home.name}'s country profile`}
+                    >
+                      {leader.country}
+                    </button>
+                  ) : (
+                    <span className={CHIP_TEXT}>{leader.country}</span>
+                  )}
+                  {leader.ideology && <span className={`text-xs border px-2 py-0.5 rounded-full font-sans ${IDEOLOGY_COLORS[leader.ideology]}`}>{leader.ideology}</span>}
                 </div>
               </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={() => setIsExpanded((v) => !v)}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                aria-label={
-                  isExpanded ? "Collapse modal" : "Expand modal to full screen"
-                }
-                title={isExpanded ? "Collapse" : "Expand to full screen"}
-              >
-                <span className="text-xs font-sans font-medium">
-                  {isExpanded ? "Collapse" : "Expand"}
-                </span>
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors font-sans cursor-pointer"
-                aria-label="Close"
-              >
-                <span className="text-xs font-sans font-medium">Close</span>
-              </button>
             </div>
           </div>
 
@@ -14205,8 +15421,8 @@ function LeaderDetail({
             {[
               {
                 label: "Age",
-                value: `${leader.age}`,
-                sub: `b. ${leader.birthYear}`,
+                value: born.age,
+                sub: born.born,
               },
               {
                 label: "Party",
@@ -14219,19 +15435,9 @@ function LeaderDetail({
                 sub: `${leader.termsInOffice.length} term${leader.termsInOffice.length > 1 ? "s" : ""}`,
               },
               {
-                label: "Approval",
-                value:
-                  leader.approvalRating !== null
-                    ? `${leader.approvalRating}%`
-                    : "N/A",
-                sub:
-                  leader.approvalRating !== null
-                    ? leader.approvalTrend === "up"
-                      ? "↑ Rising"
-                      : leader.approvalTrend === "down"
-                        ? "↓ Falling"
-                        : "→ Stable"
-                    : "No public data",
+                label: "First Took Office",
+                value: `${Math.min(...leader.termsInOffice.map((t) => t.from))}`,
+                sub: leader.status,
               },
             ].map((s) => (
               <div key={s.label} className="modal-tile rounded-lg p-4">
@@ -14239,7 +15445,7 @@ function LeaderDetail({
                   {s.label}
                 </p>
                 <p className="text-base font-bold font-mono text-foreground">
-                  {s.value}
+                  {figureText(s.value)}
                 </p>
                 <p
                   className="text-[10px] text-muted-foreground font-sans truncate"
@@ -14251,14 +15457,19 @@ function LeaderDetail({
             ))}
           </div>
 
+          {/* Through to the same place on the other pages: the leader's country, its economy, the other leaders
+              profiled for it, its cities and the map. */}
+          <SeeAlso code={leader.countryCode} name={home?.name ?? leader.country} leaderId={leader.id} />
+
           {/* Tab bar — the pill row the country and state modals use, rather
               than the underline row this modal had. */}
-          <div className="flex items-center gap-1 mb-5 bg-muted/60 rounded-xl p-1 border border-border/60 overflow-x-auto">
+          <div className="flex items-center gap-1 mb-5 bg-muted/60 rounded-xl p-1 border border-border/60 overflow-x-auto modal-tabs">
             {tabs.map((t) => (
               <button
+                aria-pressed={tab === t.id}
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center justify-center gap-1.5 flex-1 px-3 py-2 rounded-lg text-xs font-medium font-sans whitespace-nowrap transition-colors cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 flex-1 px-2 py-2 rounded-lg text-xs font-medium font-sans whitespace-nowrap transition-colors cursor-pointer ${
                   tab === t.id
                     ? "bg-card text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
@@ -14271,21 +15482,21 @@ function LeaderDetail({
           </div>
 
           {/* Tab content */}
-          <div className="p-5 space-y-5">
+          <div className="space-y-4">
             {tab === "overview" && (
               <>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <BookOpen size={12} /> Background
-                  </h4>
-                  <p className="text-sm text-foreground leading-relaxed">
+                <div className="modal-tile rounded-lg p-4">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><BookOpen size={13} weight="fill" /></span> Background
+                  </h3>
+                  <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                     {leader.background}
                   </p>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <Trophy size={12} /> Key Achievements
-                  </h4>
+                <div className={`modal-tile rounded-lg p-4${leader.achievements.length ? "" : " hidden"}`}>
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Trophy size={13} weight="fill" /></span> Key Achievements
+                  </h3>
                   <ul className="space-y-1.5">
                     {leader.achievements.map((a, i) => (
                       <li
@@ -14295,59 +15506,32 @@ function LeaderDetail({
                         <CheckCircle
                           size={14}
                           weight="fill"
-                          className="text-green-400 mt-0.5 shrink-0"
+                          className="text-muted-foreground mt-0.5 shrink-0"
                         />
                         <span>{a}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <ChartLineUp size={12} /> Impact Assessment
-                  </h4>
-                  <p className="text-sm text-foreground leading-relaxed">
+                <div className={`modal-tile rounded-lg p-4${leader.impact ? "" : " hidden"}`}>
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><ChartLineUp size={13} weight="fill" /></span> Impact Assessment
+                  </h3>
+                  <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                     {leader.impact}
                   </p>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <ApprovalBar
-                    value={leader.approvalRating}
-                    trend={leader.approvalTrend}
-                  />
-                </div>
                 {(() => {
-                  const info = getElectionInfo(leader.id);
+                  const info = leader.status === "Former" ? null : getElectionInfo(leader.id);
                   if (!info) return null;
                   const days = getCountdownDays(info.nextElection);
-                  const isPast = days === 0;
-                  const isUrgent = days !== null && days > 0 && days <= 90;
-                  const isSoon = days !== null && days > 90 && days <= 365;
-                  const color = !info.isScheduled
-                    ? "text-muted-foreground"
-                    : isPast
-                      ? "text-muted-foreground"
-                      : isUrgent
-                        ? "text-red-400"
-                        : isSoon
-                          ? "text-amber-400"
-                          : "text-sky-400";
-                  const bg = !info.isScheduled
-                    ? "bg-muted/20 border-border"
-                    : isPast
-                      ? "bg-muted/20 border-border"
-                      : isUrgent
-                        ? "bg-red-500/10 border-red-500/30"
-                        : isSoon
-                          ? "bg-amber-500/10 border-amber-500/30"
-                          : "bg-sky-500/10 border-sky-500/30";
+                  const color = info.isScheduled && days !== 0 ? "text-foreground" : "text-muted-foreground";
+                  const bg = "";
                   return (
-                    <div className={`modal-tile rounded-xl p-4 border ${bg}`}>
-                      <h4
-                        className={`text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5 ${color}`}
-                      >
-                        <Clock size={12} /> Next Election / Mandate
-                      </h4>
+                    <div className={`modal-tile rounded-lg p-4 ${bg}`}>
+                      <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Clock size={13} weight="fill" /></span> Next Election / Mandate
+                      </h3>
                       <p className={`text-sm font-semibold ${color}`}>
                         {info.electionType}
                       </p>
@@ -14413,35 +15597,29 @@ function LeaderDetail({
                   );
                 })()}
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <Flag size={12} /> Status
-                  </h4>
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Flag size={13} weight="fill" /></span> Status
+                  </h3>
                   <span
-                    className={`text-xs font-medium px-2 py-1 rounded-full border ${
-                      leader.status === "In Office"
-                        ? "bg-green-500/10 text-green-400 border-green-500/30"
-                        : leader.status === "Incumbent (Disputed)"
-                          ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
-                          : "bg-zinc-500/10 text-zinc-400 border-zinc-500/30"
+                    className={`text-xs font-medium px-2 py-1 rounded-full ${
+                      leader.status === "In Office" ? TONE.green : leader.status === "Incumbent (Disputed)" ? TONE.yellow : TONE.zinc
                     }`}
                   >
                     {leader.status}
                   </span>
                 </div>
-              </>
-            )}
 
-            {tab === "career" && (
-              <>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
-                    <GraduationCap size={12} /> Education
-                  </h4>
+                {/* Career and education */}
+                <div className="modal-tile rounded-lg p-4">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><GraduationCap size={13} weight="fill" /></span> Education
+                  </h3>
                   <div className="space-y-3">
+                    {leader.education.length === 0 && <p className="text-xs text-muted-foreground">Not published.</p>}
                     {leader.education.map((e, i) => (
                       <div key={i} className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center shrink-0">
-                          <GraduationCap size={14} className="text-secondary" />
+                        <div className="w-8 h-8 rounded-md border border-border bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                          <GraduationCap size={14} weight="fill" />
                         </div>
                         <div>
                           <p className="text-sm font-medium text-foreground">
@@ -14456,10 +15634,10 @@ function LeaderDetail({
                     ))}
                   </div>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
-                    <Buildings size={12} /> Terms in Office
-                  </h4>
+                <div className="modal-tile rounded-lg p-4">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Buildings size={13} weight="fill" /></span> Terms in Office
+                  </h3>
                   <div className="space-y-2">
                     {leader.termsInOffice.map((t, i) => (
                       <div key={i} className="flex items-center gap-3">
@@ -14467,9 +15645,7 @@ function LeaderDetail({
                         <span className="text-sm font-mono text-foreground">
                           {t.from} –{" "}
                           {t.to === "present" ? (
-                            <span className="text-secondary font-semibold">
-                              Present
-                            </span>
+                            <span className="font-bold">Present</span>
                           ) : (
                             t.to
                           )}
@@ -14485,27 +15661,23 @@ function LeaderDetail({
                     ))}
                   </div>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <Handshake size={12} /> Party & Affiliation
-                  </h4>
+                <div className="modal-tile rounded-lg p-4">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Handshake size={13} weight="fill" /></span> Party & Affiliation
+                  </h3>
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${IDEOLOGY_COLORS[leader.ideology]}`}
-                    >
-                      {leader.ideology}
-                    </span>
+                    {leader.ideology && <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${IDEOLOGY_COLORS[leader.ideology]}`}>{leader.ideology}</span>}
                     <span className="text-sm text-foreground">
                       {leader.party}
                     </span>
                   </div>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <Users size={12} /> Personal
-                  </h4>
+                <div className="modal-tile rounded-lg p-4">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Users size={13} weight="fill" /></span> Personal
+                  </h3>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="modal-tile rounded-lg p-3">
+                    <div className="rounded-lg border border-border bg-background/40 px-3 py-2.5">
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
                         Born
                       </p>
@@ -14513,37 +15685,29 @@ function LeaderDetail({
                         {leader.birthYear}
                       </p>
                     </div>
-                    <div className="modal-tile rounded-lg p-3">
+                    <div className="rounded-lg border border-border bg-background/40 px-3 py-2.5">
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
                         Birthplace
                       </p>
                       <p className="text-xs text-foreground leading-snug">
-                        {leader.birthPlace}
+                        {leader.birthPlace || "Not published"}
                       </p>
                     </div>
                   </div>
                 </div>
-              </>
-            )}
 
-            {tab === "events" && (
-              <div className="modal-tile rounded-xl p-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-1.5">
-                  <CalendarBlank size={12} /> Timeline of Significant Events
-                </h4>
+                {/* Significant events */}
+              <div className="modal-tile rounded-lg p-4">
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><CalendarBlank size={13} weight="fill" /></span> Timeline of Significant Events
+                </h3>
                 <div className="relative pl-5">
                   <div className="absolute left-1.5 top-0 bottom-0 w-px bg-border" />
                   <div className="space-y-5">
                     {leader.significantEvents.map((e, i) => (
                       <div key={i} className="relative">
                         <div
-                          className={`absolute -left-[21px] w-3 h-3 rounded-full border-2 border-background ${
-                            e.impact === "positive"
-                              ? "bg-green-400"
-                              : e.impact === "negative"
-                                ? "bg-red-400"
-                                : "bg-muted-foreground"
-                          }`}
+                          className="absolute -left-[21px] w-3 h-3 rounded-full border-2 border-background bg-secondary"
                         />
                         <div className="flex items-start gap-2">
                           <span className="text-xs font-bold font-mono text-secondary shrink-0 w-10">
@@ -14551,11 +15715,8 @@ function LeaderDetail({
                           </span>
                           <div className="flex-1">
                             <div className="flex items-start gap-1.5">
-                              {IMPACT_ICONS[e.impact]}
                               <p
-                                className="text-sm text-foreground leading-relaxed"
-                                dangerouslySetInnerHTML={{ __html: e.event }}
-                              />
+                                className="text-[13px] font-sans text-foreground/90 leading-relaxed">{decodeEntities(e.event)}</p>
                             </div>
                           </div>
                         </div>
@@ -14564,40 +15725,39 @@ function LeaderDetail({
                   </div>
                 </div>
               </div>
+              </>
             )}
+
+            {tab === "history" && <Story id={leader.id} name={leader.name} mode="life" />}
 
             {tab === "views" && (
               <>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <Strategy size={12} /> Political Ideology
-                  </h4>
+                <div className="modal-tile rounded-lg p-4">
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Strategy size={13} weight="fill" /></span> Political Ideology
+                  </h3>
                   <div className="flex items-center gap-2 mb-3">
-                    <span
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${IDEOLOGY_COLORS[leader.ideology]}`}
-                    >
-                      {leader.ideology}
-                    </span>
+                    {leader.ideology && <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${IDEOLOGY_COLORS[leader.ideology]}`}>{leader.ideology}</span>}
                     <span className="text-sm text-muted-foreground">
                       {leader.party}
                     </span>
                   </div>
-                  <p className="text-sm text-foreground leading-relaxed">
+                  <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                     {leader.politicalViews}
                   </p>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <ChartLineUp size={12} /> Overall Impact
-                  </h4>
-                  <p className="text-sm text-foreground leading-relaxed">
+                <div className={`modal-tile rounded-lg p-4${leader.impact ? "" : " hidden"}`}>
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><ChartLineUp size={13} weight="fill" /></span> Overall Impact
+                  </h3>
+                  <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                     {leader.impact}
                   </p>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                    <Star size={12} /> Achievements
-                  </h4>
+                <div className={`modal-tile rounded-lg p-4${leader.achievements.length ? "" : " hidden"}`}>
+                  <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Star size={13} weight="fill" /></span> Achievements
+                  </h3>
                   <ul className="space-y-1.5">
                     {leader.achievements.map((a, i) => (
                       <li
@@ -14623,361 +15783,287 @@ function LeaderDetail({
   );
 }
 
-// ── Political Compass Component ───────────────────────────────────────────────
-function PoliticalCompass({
-  leaders,
-  onSelect,
-}: {
-  leaders: Leader[];
-  onSelect: (l: Leader) => void;
-}) {
-  const [tooltip, setTooltip] = useState<{
-    leader: Leader;
-    x: number;
-    y: number;
-  } | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
+// ── The page's own explorer: every politician profiled, a list beside a detail pane ──────────────
 
-  // Map -10..+10 to SVG coords (padding 40px on 500px canvas)
-  const PAD = 40;
-  const SIZE = 500;
-  const inner = SIZE - PAD * 2;
-  const toSvgX = (v: number) => PAD + ((v + 10) / 20) * inner;
-  const toSvgY = (v: number) => PAD + ((10 - v) / 20) * inner;
+/** Each status's colour in the explorer: its dot in the list and its count over it. */
+const STATUS_COLOR: Record<Status, string> = { "In Office": "#10b981", "Incumbent (Disputed)": "#f59e0b", Transitional: "#8b5cf6", Former: "#94a3b8" };
+const STATUSES: Status[] = ["In Office", "Incumbent (Disputed)", "Transitional", "Former"];
+const EXPLORER_COLOR = "#6366f1";
+/** A term as a card writes it: "2019–Now". */
+const termText = (t: Leader["termsInOffice"][number]) => `${t.from}–${t.to === "present" ? "Now" : t.to}`;
+/** The years a leader's terms come to, the present one counted to this year. */
+const yearsInOffice = (l: Leader) => l.termsInOffice.reduce((a, t) => a + ((t.to === "present" ? new Date().getFullYear() : t.to) - t.from), 0);
 
-  const dotColor = (l: Leader) => {
-    const map: Partial<Record<Ideology, string>> = {
-      Conservative: "#60a5fa",
-      Liberal: "#38bdf8",
-      "Social Democrat": "#f87171",
-      Nationalist: "#fb923c",
-      Communist: "#ef4444",
-      Authoritarian: "#a1a1aa",
-      Centrist: "#c084fc",
-      Populist: "#fbbf24",
-      Theocrat: "#34d399",
-      Progressive: "#2dd4bf",
-      "Military Junta": "#78716c",
-      Monarchy: "#eab308",
-    };
-    return map[l.ideology] ?? "#94a3b8";
+/** A row of the detail pane's short table. */
+function ExplorerFact({ t, label, value }: { t: Tokens; label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-1.5" style={{ borderBottom: `1px solid ${t.gridLine}` }}>
+      <span className="text-[10px] font-mono shrink-0" style={{ color: t.mutedText }}>
+        {label}
+      </span>
+      <span className="text-[11px] font-sans font-semibold text-right min-w-0" style={{ color: t.headText }}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The data explorer for the page's politicians, as the Countries, Economies,
+ * Crime and Trends pages have their own: the same card, a list beside a
+ * detail pane, in the same pieces (DataExplorer).
+ *
+ * The list is every leader profiled, by region, each with the office and the
+ * years of the latest term; it is searched by name, country, office, party or
+ * ideology, and narrowed by status from the counts over it. The detail is
+ * the profile at a glance - the office and the years in it, age, party,
+ * where and when born, education, the terms, the background and the first
+ * achievements - with the others profiled for the same country and the full
+ * profile a click away. It is drawn from the same list the cards are
+ * (LEADERS) and works out nothing but the sums of years the cards also show.
+ */
+// Taken off the page as asked - only the Dashboard keeps its explorer; kept here, unmounted, should it be wanted back.
+export function LeadersExplorer({ onOpen }: { onOpen: (l: Leader) => void }) {
+  const t = useTokens();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<Status | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const q = search.trim().toLowerCase();
+  const list = useMemo(
+    () => LEADERS.filter((l) => (!status || l.status === status) && (!q || [l.name, l.country, l.title, l.party, l.ideology ?? "", l.region].some((x) => x.toLowerCase().includes(q)))),
+    [q, status],
+  );
+  const shown = (pickedId ? LEADERS.find((l) => l.id === pickedId) : null) ?? list[0] ?? null;
+  const groups = REGIONS.slice(1)
+    .map((region) => ({ region, rows: list.filter((l) => l.region === region) }))
+    .filter((g) => g.rows.length > 0);
+  const flag = (code: string, size: 40 | 80) => `https://flagcdn.com/w${size}/${code.toLowerCase()}.png`;
+  const hideBroken = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    e.currentTarget.style.visibility = "hidden";
   };
 
-  const leadersWithCoords = leaders.filter((l) => COMPASS_DATA[l.id]);
-
   return (
-    <div className="relative w-full select-none">
-      {/* Legend */}
-      <div className="flex flex-wrap gap-2 mb-3">
-        {(Object.keys(IDEOLOGY_COLORS) as Ideology[]).map((k) => (
-          <div key={k} className="flex items-center gap-1">
-            <span
-              className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
-              style={{
-                background:
-                  (
-                    {
-                      Conservative: "#60a5fa",
-                      Liberal: "#38bdf8",
-                      "Social Democrat": "#f87171",
-                      Nationalist: "#fb923c",
-                      Communist: "#ef4444",
-                      Authoritarian: "#a1a1aa",
-                      Centrist: "#c084fc",
-                      Populist: "#fbbf24",
-                      Theocrat: "#34d399",
-                      Progressive: "#2dd4bf",
-                      "Military Junta": "#78716c",
-                      Monarchy: "#eab308",
-                    } as Record<Ideology, string>
-                  )[k] ?? "#94a3b8",
-              }}
-            />
-            <span className="text-[10px] text-muted-foreground">{k}</span>
-          </div>
-        ))}
+    <div className="explorer flex flex-col rounded-2xl overflow-hidden w-full max-w-6xl mx-auto mb-6" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
+      <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: EXPLORER_COLOR }}>
+        <Users size={12} weight="fill" aria-hidden />
+        <h2 className="text-[11px] font-bold font-sans">Politicians</h2>
+        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: EXPLORER_COLOR + "15" }}>
+          {LEADERS.length}
+        </span>
       </div>
 
-      <div className="overflow-auto rounded-xl border border-border bg-card">
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
-          className="w-full"
-          style={{ minWidth: 320 }}
-          onMouseLeave={() => setTooltip(null)}
-        >
-          {/* Background quadrant fills */}
-          <rect
-            x={PAD}
-            y={PAD}
-            width={inner / 2}
-            height={inner / 2}
-            fill="rgba(239,68,68,0.05)"
-            rx="2"
-          />
-          <rect
-            x={PAD + inner / 2}
-            y={PAD}
-            width={inner / 2}
-            height={inner / 2}
-            fill="rgba(96,165,250,0.05)"
-            rx="2"
-          />
-          <rect
-            x={PAD}
-            y={PAD + inner / 2}
-            width={inner / 2}
-            height={inner / 2}
-            fill="rgba(248,113,113,0.05)"
-            rx="2"
-          />
-          <rect
-            x={PAD + inner / 2}
-            y={PAD + inner / 2}
-            width={inner / 2}
-            height={inner / 2}
-            fill="rgba(34,197,94,0.05)"
-            rx="2"
-          />
+      {/* Search */}
+      <div className="px-4 py-2.5 border-b flex items-center gap-2" style={{ borderColor: t.gridLine }}>
+        <MagnifyingGlass size={13} style={{ color: t.mutedText }} aria-hidden />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search politicians"
+          placeholder="Search names, countries, offices, parties, ideologies…"
+          className="flex-1 bg-transparent text-[11px] font-sans outline-none border-none"
+          style={{ color: t.bodyText }}
+        />
+        {search && (
+          <button type="button" onClick={() => setSearch("")} aria-label="Clear the search" className="cursor-pointer" style={{ color: t.mutedText }}>
+            <X size={11} weight="bold" />
+          </button>
+        )}
+      </div>
 
-          {/* Grid lines */}
-          {[-8, -6, -4, -2, 0, 2, 4, 6, 8].map((v) => (
-            <g key={v}>
-              <line
-                x1={toSvgX(v)}
-                y1={PAD}
-                x2={toSvgX(v)}
-                y2={SIZE - PAD}
-                stroke="rgba(255,255,255,0.04)"
-                strokeWidth="1"
-              />
-              <line
-                x1={PAD}
-                y1={toSvgY(v)}
-                x2={SIZE - PAD}
-                y2={toSvgY(v)}
-                stroke="rgba(255,255,255,0.04)"
-                strokeWidth="1"
-              />
-            </g>
-          ))}
-
-          {/* Axes */}
-          <line
-            x1={PAD}
-            y1={SIZE / 2}
-            x2={SIZE - PAD}
-            y2={SIZE / 2}
-            stroke="rgba(255,255,255,0.2)"
-            strokeWidth="1.5"
-          />
-          <line
-            x1={SIZE / 2}
-            y1={PAD}
-            x2={SIZE / 2}
-            y2={SIZE - PAD}
-            stroke="rgba(255,255,255,0.2)"
-            strokeWidth="1.5"
-          />
-
-          {/* Axis labels */}
-          <text
-            x={PAD + 4}
-            y={SIZE / 2 - 6}
-            fontSize="9"
-            fill="rgba(255,255,255,0.35)"
-            fontFamily="monospace"
-          >
-            ← Economic Left
-          </text>
-          <text
-            x={SIZE - PAD - 4}
-            y={SIZE / 2 - 6}
-            fontSize="9"
-            fill="rgba(255,255,255,0.35)"
-            fontFamily="monospace"
-            textAnchor="end"
-          >
-            Economic Right →
-          </text>
-          <text
-            x={SIZE / 2 + 4}
-            y={PAD + 12}
-            fontSize="9"
-            fill="rgba(255,255,255,0.35)"
-            fontFamily="monospace"
-          >
-            ↑ Libertarian
-          </text>
-          <text
-            x={SIZE / 2 + 4}
-            y={SIZE - PAD - 4}
-            fontSize="9"
-            fill="rgba(255,255,255,0.35)"
-            fontFamily="monospace"
-          >
-            ↓ Authoritarian
-          </text>
-
-          {/* Quadrant labels */}
-          <text
-            x={PAD + 8}
-            y={PAD + 18}
-            fontSize="8"
-            fill="rgba(239,68,68,0.4)"
-            fontFamily="sans-serif"
-            fontWeight="600"
-          >
-            AUTH LEFT
-          </text>
-          <text
-            x={SIZE - PAD - 8}
-            y={PAD + 18}
-            fontSize="8"
-            fill="rgba(96,165,250,0.4)"
-            fontFamily="sans-serif"
-            fontWeight="600"
-            textAnchor="end"
-          >
-            AUTH RIGHT
-          </text>
-          <text
-            x={PAD + 8}
-            y={SIZE - PAD - 8}
-            fontSize="8"
-            fill="rgba(248,113,113,0.4)"
-            fontFamily="sans-serif"
-            fontWeight="600"
-          >
-            LIB LEFT
-          </text>
-          <text
-            x={SIZE - PAD - 8}
-            y={SIZE - PAD - 8}
-            fontSize="8"
-            fill="rgba(34,197,94,0.4)"
-            fontFamily="sans-serif"
-            fontWeight="600"
-            textAnchor="end"
-          >
-            LIB RIGHT
-          </text>
-
-          {/* Leader dots */}
-          {leadersWithCoords.map((l) => {
-            const coords = COMPASS_DATA[l.id];
-            const cx = toSvgX(coords.economicX);
-            const cy = toSvgY(coords.socialY);
-            return (
-              <g
-                key={l.id}
-                onMouseEnter={(_e) => {
-                  const rect = svgRef.current?.getBoundingClientRect();
-                  if (rect) setTooltip({ leader: l, x: cx, y: cy });
-                }}
-                onClick={() => onSelect(l)}
-                className="cursor-pointer"
-              >
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={7}
-                  fill={dotColor(l)}
-                  fillOpacity={0.85}
-                  stroke="rgba(0,0,0,0.4)"
-                  strokeWidth="1"
-                />
-                <text
-                  x={cx}
-                  y={cy + 3}
-                  fontSize="6.5"
-                  textAnchor="middle"
-                  fill="rgba(0,0,0,0.8)"
-                  fontWeight="700"
-                  pointerEvents="none"
-                >
-                  {l.flag}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Tooltip */}
-          {tooltip &&
-            (() => {
-              const cx = toSvgX(COMPASS_DATA[tooltip.leader.id].economicX);
-              const cy = toSvgY(COMPASS_DATA[tooltip.leader.id].socialY);
-              const boxW = 120;
-              const boxH = 44;
-              const tx = cx + 10 + boxW > SIZE - PAD ? cx - boxW - 10 : cx + 10;
-              const ty =
-                cy - boxH / 2 < PAD
-                  ? PAD
-                  : cy + boxH / 2 > SIZE - PAD
-                    ? SIZE - PAD - boxH
-                    : cy - boxH / 2;
+      {/* List beside detail; stacked on a phone */}
+      <div className="explorer-panes flex flex-col md:flex-row md:h-[520px]">
+        <div className="explorer-list flex flex-col overflow-y-auto max-h-[320px] md:max-h-none md:h-full md:w-[44%] border-b md:border-b-0 md:border-r" style={{ borderColor: t.gridLine }}>
+          {/* How many of the profiles are of each status: pick one to see only those. */}
+          <div className="grid grid-cols-2 gap-2 px-4 pt-3">
+            {STATUSES.map((s) => {
+              const on = status === s;
+              const n = LEADERS.filter((l) => l.status === s).length;
               return (
-                <g pointerEvents="none">
-                  <rect
-                    x={tx}
-                    y={ty}
-                    width={boxW}
-                    height={boxH}
-                    rx="5"
-                    fill="rgba(15,15,20,0.95)"
-                    stroke="rgba(255,255,255,0.15)"
-                    strokeWidth="1"
-                  />
-                  <text
-                    x={tx + 8}
-                    y={ty + 14}
-                    fontSize="9"
-                    fill="white"
-                    fontWeight="700"
-                    fontFamily="sans-serif"
-                  >
-                    {tooltip.leader.name}
-                  </text>
-                  <text
-                    x={tx + 8}
-                    y={ty + 24}
-                    fontSize="8"
-                    fill="rgba(255,255,255,0.6)"
-                    fontFamily="sans-serif"
-                  >
-                    {tooltip.leader.country}
-                  </text>
-                  <text
-                    x={tx + 8}
-                    y={ty + 35}
-                    fontSize="7.5"
-                    fill="rgba(255,255,255,0.45)"
-                    fontFamily="monospace"
-                  >
-                    Econ{" "}
-                    {COMPASS_DATA[tooltip.leader.id].economicX > 0 ? "+" : ""}
-                    {COMPASS_DATA[tooltip.leader.id].economicX} · Soc{" "}
-                    {COMPASS_DATA[tooltip.leader.id].socialY > 0 ? "+" : ""}
-                    {COMPASS_DATA[tooltip.leader.id].socialY}
-                  </text>
-                </g>
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setStatus(on ? null : s);
+                    setPickedId(null);
+                  }}
+                  className="rounded-lg px-2.5 py-1.5 text-left cursor-pointer transition-opacity hover:opacity-80"
+                  style={{ background: on ? STATUS_COLOR[s] + "22" : t.tile, border: `1px solid ${on ? STATUS_COLOR[s] + "88" : t.gridLine}` }}
+                >
+                  <span className="block text-sm font-bold font-mono" style={{ color: STATUS_COLOR[s] }}>
+                    {figureText(n)}
+                  </span>
+                  <span className="block text-[9px] font-mono" style={{ color: t.mutedText }}>
+                    {s}
+                  </span>
+                </button>
               );
-            })()}
-        </svg>
+            })}
+          </div>
+          <p className="px-4 pt-2 text-[9px] font-sans leading-snug" style={{ color: t.mutedText }}>
+            The {LEADERS.length} profiles by status, as each profile gives it; pick one to see only those.
+          </p>
+          {groups.map((g) => (
+            <div key={g.region} className="flex flex-col">
+              <div className="px-4 pt-3 pb-1">
+                <Label t={t}>
+                  {g.region} · {g.rows.length}
+                </Label>
+              </div>
+              {g.rows.map((l) => {
+                const term = l.termsInOffice[l.termsInOffice.length - 1];
+                return (
+                  <Row key={l.id} t={t} selected={shown?.id === l.id} color={EXPLORER_COLOR} onClick={() => setPickedId(l.id)}>
+                    <img src={flag(l.countryCode, 40)} alt="" className="w-6 h-4 rounded-sm object-cover shrink-0" loading="lazy" onError={hideBroken} />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-xs font-semibold font-sans truncate" style={{ color: t.headText }}>
+                        {l.name}
+                      </span>
+                      <span className="block text-[10px] font-mono truncate" style={{ color: t.mutedText }}>
+                        {l.title} · {l.country}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[11px] font-mono font-bold" style={{ color: t.headText }}>
+                        {termText(term)}
+                      </span>
+                      <span className="flex items-center justify-end gap-1 text-[9px] font-mono" style={{ color: t.mutedText }}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLOR[l.status] }} aria-hidden />
+                        {l.status}
+                      </span>
+                    </span>
+                  </Row>
+                );
+              })}
+            </div>
+          ))}
+          {list.length === 0 && <Empty t={t}>No politicians match the search.</Empty>}
+        </div>
+
+        <div className="explorer-detail flex-1 overflow-y-auto p-4 flex flex-col gap-3 md:h-full">
+          {shown ? (
+            (() => {
+              const born = ageOf(shown.id, shown.birthYear);
+              const first = Math.min(...shown.termsInOffice.map((x) => x.from));
+              const beside = LEADERS.filter((l) => l.countryCode === shown.countryCode && l.id !== shown.id);
+              return (
+                <>
+                  <Block>
+                    <div className="flex items-start gap-3">
+                      <img src={flag(shown.countryCode, 80)} alt={`${shown.country} flag`} className="w-12 h-8 rounded-md object-cover shrink-0 border" style={{ borderColor: t.gridLine }} onError={hideBroken} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold font-sans leading-tight" style={{ color: t.headText }}>
+                          {shown.name}
+                        </p>
+                        <p className="text-[11px] font-sans" style={{ color: t.mutedText }}>
+                          {shown.title} · {shown.country}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          {shown.ideology && <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${IDEOLOGY_COLORS[shown.ideology]}`}>{shown.ideology}</span>}
+                          <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: STATUS_COLOR[shown.status] + "22", color: t.headText }}>
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLOR[shown.status] }} aria-hidden />
+                            {shown.status}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <Kpi t={t} label="Age" value={born.age} color={t.headText} sub={born.born} />
+                      <Kpi t={t} label="First took office" value={String(first)} color={t.headText} />
+                      <Kpi t={t} label="Years in office" value={`${yearsInOffice(shown)}y`} color={t.headText} sub={`${shown.termsInOffice.length} term${shown.termsInOffice.length > 1 ? "s" : ""}`} />
+                      <Kpi t={t} label="Latest term" value={termText(shown.termsInOffice[shown.termsInOffice.length - 1])} color={t.headText} />
+                    </div>
+                  </Block>
+
+                  <Block>
+                    <div className="flex flex-col">
+                      <ExplorerFact t={t} label="Party" value={shown.party} />
+                      <ExplorerFact t={t} label="Born" value={shown.birthPlace ? `${shown.birthYear} · ${shown.birthPlace}` : String(shown.birthYear)} />
+                      <ExplorerFact t={t} label="Region" value={shown.region} />
+                      <ExplorerFact t={t} label="Terms" value={shown.termsInOffice.map(termText).join(" · ")} />
+                      {shown.education.slice(0, 2).map((e) => (
+                        <ExplorerFact key={e.institution + e.degree} t={t} label="Education" value={`${e.degree} · ${e.institution}${e.year ? ` · ${e.year}` : ""}`} />
+                      ))}
+                    </div>
+                  </Block>
+
+                  <Block>
+                    <Label t={t}>Background</Label>
+                    <p className="text-[11px] font-sans leading-relaxed" style={{ color: t.bodyText }}>
+                      {shown.background}
+                    </p>
+                  </Block>
+
+                  {shown.achievements.length > 0 && (
+                    <Block>
+                      <Label t={t}>Key achievements</Label>
+                      <ul className="flex flex-col gap-1">
+                        {shown.achievements.slice(0, 3).map((a) => (
+                          <li key={a} className="flex items-start gap-2 text-[11px] font-sans" style={{ color: t.bodyText }}>
+                            <span className="w-1 h-1 rounded-full mt-1.5 shrink-0" style={{ background: EXPLORER_COLOR }} aria-hidden />
+                            {a}
+                          </li>
+                        ))}
+                      </ul>
+                    </Block>
+                  )}
+
+                  {beside.length > 0 && (
+                    <Block>
+                      <Label t={t}>Also profiled for {shown.country}</Label>
+                      <div className="flex flex-col">
+                        {beside.map((l) => (
+                          <button
+                            key={l.id}
+                            type="button"
+                            onClick={() => setPickedId(l.id)}
+                            className="flex items-baseline justify-between gap-3 py-1.5 text-left cursor-pointer hover:opacity-80 transition-opacity"
+                            style={{ borderBottom: `1px solid ${t.gridLine}` }}
+                          >
+                            <span className="text-[11px] font-sans font-semibold min-w-0" style={{ color: t.headText }}>
+                              {l.name}
+                              <span className="font-normal" style={{ color: t.mutedText }}>
+                                {" "}
+                                · {l.title}
+                              </span>
+                            </span>
+                            <span className="text-[10px] font-mono shrink-0" style={{ color: t.mutedText }}>
+                              {termText(l.termsInOffice[l.termsInOffice.length - 1])}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </Block>
+                  )}
+
+                  <GoButton color={EXPLORER_COLOR} onClick={() => onOpen(shown)}>
+                    Open {shown.name}'s full profile
+                  </GoButton>
+                </>
+              );
+            })()
+          ) : (
+            <Empty t={t}>No politician to show.</Empty>
+          )}
+        </div>
       </div>
-      <p className="text-[10px] text-muted-foreground text-center mt-2">
-        Click any dot to open the leader&#39;s profile. Hover to see details.
-        Positions are approximate based on policy analysis.
-      </p>
+
+      {/* Footer */}
+      <div className="px-4 py-2.5 border-t" style={{ borderColor: t.gridLine }}>
+        <span className="text-[10px] font-mono" style={{ color: t.mutedText }}>
+          {list.length} of {LEADERS.length} politicians{status ? ` · ${status.toLowerCase()}` : ""} · an age is counted from Wikidata's date of birth where it gives one
+        </span>
+      </div>
     </div>
   );
 }
 
 // ── MonarchCard ───────────────────────────────────────────────────────────────
 const SYSTEM_COLORS: Record<string, string> = {
-  Absolute: "bg-red-500/15 text-red-400 border-red-500/30",
-  Constitutional: "bg-green-500/15 text-green-400 border-green-500/30",
-  "Semi-Constitutional": "bg-amber-500/15 text-amber-400 border-amber-500/30",
+  Absolute: TONE.red,
+  Constitutional: TONE.green,
+  "Semi-Constitutional": TONE.amber,
 };
 
 function MonarchCard({
@@ -14989,15 +16075,19 @@ function MonarchCard({
   onClick: () => void;
   isSelected: boolean;
 }) {
-  const yearsReigning = new Date().getFullYear() - monarch.reignSince;
+  const role = royalRole(monarch);
   return (
-    <button
+    // A card that opens on a click anywhere, with the button on the leader's name for the keyboard and screen readers: it
+    // was itself a button with the Follow button inside it, which a screen reader cannot reach (WCAG 4.1.2).
+    <div
       onClick={onClick}
-      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group ${
+      // Lit in its country's flag's colour when pointed at, as the state cards are, as asked (it was plain, .cs-plain-card, before).
+      className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group cursor-pointer focus-within:ring-2 focus-within:ring-ring ${
         isSelected
           ? "border-yellow-500/50 bg-yellow-500/5 ring-1 ring-yellow-500/20"
           : "border-border bg-card hover:border-yellow-500/30 hover:bg-card/80 hover:scale-[1.01] hover:shadow-lg"
       }`}
+      style={{ "--glow": flagColor(monarch.countryCode.toUpperCase()) ?? undefined } as React.CSSProperties}
     >
       <div className="p-4 flex items-start gap-3">
         {/* Flag + net worth */}
@@ -15009,8 +16099,12 @@ function MonarchCard({
               className="w-full h-full object-cover"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = "none";
-                (e.currentTarget.parentElement as HTMLElement).innerHTML =
-                  `<span class="text-2xl">${monarch.flag}</span>`;
+                const fallback = document.createElement("span");
+                fallback.className = "text-2xl";
+                fallback.textContent = monarch.flag;
+                (e.currentTarget.parentElement as HTMLElement).replaceChildren(
+                  fallback,
+                );
               }}
             />
           </div>
@@ -15021,7 +16115,7 @@ function MonarchCard({
               );
               if (!match) return null;
               return (
-                <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded px-1 py-0.5 leading-tight text-center whitespace-nowrap">
+                <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded px-1 py-0.5 leading-tight text-center whitespace-nowrap">
                   {match[0]}
                 </span>
               );
@@ -15030,7 +16124,16 @@ function MonarchCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-0.5">
             <p className="font-semibold text-sm text-foreground leading-tight truncate">
-              {monarch.name}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClick();
+                }}
+                className="text-left cursor-pointer focus-visible:outline-none max-w-full truncate"
+              >
+                {monarch.name}
+              </button>
             </p>
             <span
               className={`shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded border ${SYSTEM_COLORS[monarch.systemType]}`}
@@ -15047,23 +16150,25 @@ function MonarchCard({
             {monarch.houseName}
           </p>
           <div className="mt-2 flex items-center gap-2">
-            <span className="flex items-center gap-1 text-[10px] text-yellow-400 font-mono font-semibold">
+            <span className="flex items-center gap-1 text-[10px] text-yellow-700 dark:text-yellow-400 font-mono font-semibold">
               <Crown size={9} weight="fill" />
-              Since {monarch.reignSince}
-            </span>
-            <span className="text-[10px] text-muted-foreground font-mono">
-              ·
-            </span>
-            <span className="text-[10px] text-muted-foreground font-mono">
-              {yearsReigning}y reign
+              {role.short}
             </span>
           </div>
           <p className="text-[10px] text-muted-foreground mt-1 truncate">
             {monarch.successionOrder}
           </p>
         </div>
+        {/* Followed with a star, as a leader is, as asked: kept in this browser, and on the bar of what is followed. */}
+        <FollowStar
+          id={`monarch:${monarch.id}`}
+          name={monarch.name}
+          to={`/dashboard/world-leaders?monarch=${monarch.id}`}
+          sub={`${monarch.title} · ${monarch.country}`}
+          flag={monarch.countryCode}
+        />
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -15075,7 +16180,9 @@ function MonarchDetail({
   monarch: RoyalMember;
   onClose: () => void;
 }) {
-  const yearsReigning = new Date().getFullYear() - monarch.reignSince;
+  const role = royalRole(monarch);
+  const born = ageOf(monarch.id, monarch.born);
+  const house = WIKI_ARTICLES[monarch.id]?.house;
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
@@ -15089,6 +16196,34 @@ function MonarchDetail({
         className={`relative z-10 rounded-2xl w-full shadow-2xl animate-fade-in modal-glass border overflow-y-auto transition-all duration-300 ${isExpanded ? "max-w-full max-h-full m-0" : "max-w-2xl max-h-[90vh]"}`}
       >
         <div className="p-6">
+          {/* Its name and the window's buttons: one bar across the top of the window, in sight as it is scrolled - the same in every window of the site. */}
+          <WindowTitle title={monarch.name} where={monarch.country}>
+            <FollowStar
+              where="window"
+              id={`monarch:${monarch.id}`}
+              name={monarch.name}
+              to={`/dashboard/world-leaders?monarch=${monarch.id}`}
+              sub={`${monarch.title} · ${monarch.country}`}
+              flag={monarch.countryCode}
+            />
+            <button
+              onClick={() => setIsExpanded((v) => !v)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label={
+                isExpanded ? "Collapse modal" : "Expand modal to full screen"
+              }
+              title={isExpanded ? "Collapse" : "Expand to full screen"}
+            >
+              {isExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          </WindowTitle>
           {/* Header — same shape as the country and state modals: flag, title,
               meta chips, then Expand and Close as text buttons. */}
           <div className="flex items-start justify-between mb-4">
@@ -15101,15 +16236,12 @@ function MonarchDetail({
                 />
               </div>
               <div>
-                <h2 className="text-2xl font-bold font-sans text-foreground">
-                  {monarch.name}
-                </h2>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className="text-xs text-muted-foreground font-sans">
+                  <span className={CHIP_TEXT}>
                     {monarch.title}
                   </span>
                   <span className="text-muted-foreground">·</span>
-                  <span className="text-xs text-muted-foreground font-sans">
+                  <span className={CHIP_TEXT}>
                     {monarch.country}
                   </span>
                   <span
@@ -15120,27 +16252,6 @@ function MonarchDetail({
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={() => setIsExpanded((v) => !v)}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                aria-label={
-                  isExpanded ? "Collapse modal" : "Expand modal to full screen"
-                }
-                title={isExpanded ? "Collapse" : "Expand to full screen"}
-              >
-                <span className="text-xs font-sans font-medium">
-                  {isExpanded ? "Collapse" : "Expand"}
-                </span>
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors font-sans cursor-pointer"
-                aria-label="Close"
-              >
-                <span className="text-xs font-sans font-medium">Close</span>
-              </button>
-            </div>
           </div>
 
           {/* Stats — tiles on a grid rather than a divided strip, matching the
@@ -15148,14 +16259,14 @@ function MonarchDetail({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
             {[
               {
-                label: "Reigning Since",
+                label: role.label,
                 value: String(monarch.reignSince),
-                sub: `${yearsReigning} years`,
+                sub: role.sub,
               },
               {
                 label: "Age",
-                value: String(monarch.age),
-                sub: `b. ${monarch.born}`,
+                value: born.age,
+                sub: born.born,
               },
               {
                 label: "System",
@@ -15183,10 +16294,10 @@ function MonarchDetail({
                     and state tiles hold, so they wrap instead of truncating —
                     "Constitutional" was rendering as "Constitut…". */}
                 <p
-                  className="text-sm font-bold font-mono text-foreground leading-tight break-words"
+                  className={`${/^[\d–]+$/.test(s.value) ? "text-sm" : "text-[13px]"} font-bold font-mono text-foreground leading-tight break-words`}
                   title={s.value}
                 >
-                  {s.value}
+                  {figureText(s.value)}
                 </p>
                 <p
                   className="text-[10px] text-muted-foreground font-sans truncate"
@@ -15201,22 +16312,22 @@ function MonarchDetail({
           {/* All content displayed at once — no tabs */}
           <div className="space-y-4">
             {/* ── OVERVIEW ── */}
-            <h3 className="text-xs font-bold uppercase tracking-wider text-yellow-400 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-yellow-800 dark:text-yellow-400 flex items-center gap-1.5">
               <Globe size={13} /> Overview
             </h3>
 
-            <div className="modal-tile rounded-xl p-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                <BookOpen size={12} /> Background
+            <div className="modal-tile rounded-lg p-4">
+              <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><BookOpen size={13} weight="fill" /></span> Background
               </h4>
-              <p className="text-sm text-foreground leading-relaxed">
+              <p className="text-[13px] font-sans text-foreground/90 leading-relaxed">
                 {monarch.background}
               </p>
             </div>
 
-            <div className="modal-tile rounded-xl p-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                <Star size={12} /> Key Facts
+            <div className="modal-tile rounded-lg p-4">
+              <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Star size={13} weight="fill" /></span> Key Facts
               </h4>
               <ul className="space-y-1.5">
                 {monarch.keyFacts.map((f, i) => (
@@ -15227,18 +16338,18 @@ function MonarchDetail({
                     <Crown
                       size={12}
                       weight="fill"
-                      className="text-yellow-400 mt-0.5 shrink-0"
+                      className="text-yellow-700 dark:text-yellow-400 mt-0.5 shrink-0"
                     />
-                    <span dangerouslySetInnerHTML={{ __html: f }} />
+                    <span>{decodeEntities(f)}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
             {monarch.religionRole && (
-              <div className="modal-tile rounded-xl p-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Flag size={12} /> Religious Role
+              <div className="modal-tile rounded-lg p-4">
+                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Flag size={13} weight="fill" /></span> Religious Role
                 </h4>
                 <p className="text-sm text-foreground">
                   {monarch.religionRole}
@@ -15247,9 +16358,9 @@ function MonarchDetail({
             )}
 
             {monarch.netWorthNote && (
-              <div className="modal-tile rounded-xl p-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <ChartLineUp size={12} /> Wealth Note
+              <div className="modal-tile rounded-lg p-4">
+                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><ChartLineUp size={13} weight="fill" /></span> Wealth Note
                 </h4>
                 <p className="text-sm text-foreground">
                   {monarch.netWorthNote}
@@ -15258,17 +16369,17 @@ function MonarchDetail({
             )}
 
             {/* ── DYNASTY & HOUSE ── */}
-            <h3 className="text-xs font-bold uppercase tracking-wider text-yellow-400 flex items-center gap-1.5 pt-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-yellow-800 dark:text-yellow-400 flex items-center gap-1.5 pt-2">
               <Crown size={13} /> Dynasty &amp; House
             </h3>
 
-            <div className="modal-tile rounded-xl p-4">
+            <div className="modal-tile rounded-lg p-4">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center shrink-0">
                   <CrownSimple
                     size={18}
                     weight="fill"
-                    className="text-yellow-400"
+                    className="text-yellow-700 dark:text-yellow-400"
                   />
                 </div>
                 <div>
@@ -15281,23 +16392,23 @@ function MonarchDetail({
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="modal-tile rounded-lg p-3">
+                <div className="rounded-lg border border-border bg-background/40 px-3 py-2.5">
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                    Reigning Since
+                    {role.label}
                   </p>
-                  <p className="text-sm font-mono font-bold text-yellow-400">
+                  <p className="text-sm font-mono font-bold text-yellow-700 dark:text-yellow-400">
                     {monarch.reignSince}
                   </p>
                   <p className="text-[10px] text-muted-foreground">
-                    {yearsReigning} years on throne
+                    {role.label === "Reigning Since" ? `${role.sub} on the throne` : role.sub}
                   </p>
                 </div>
-                <div className="modal-tile rounded-lg p-3">
+                <div className="rounded-lg border border-border bg-background/40 px-3 py-2.5">
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
                     System
                   </p>
                   <p
-                    className={`text-sm font-medium ${monarch.systemType === "Absolute" ? "text-red-400" : monarch.systemType === "Constitutional" ? "text-green-400" : "text-amber-400"}`}
+                    className={`text-sm font-medium ${monarch.systemType === "Absolute" ? "text-red-600 dark:text-red-400" : monarch.systemType === "Constitutional" ? "text-green-700 dark:text-green-400" : "text-amber-700 dark:text-amber-400"}`}
                   >
                     {monarch.systemType}
                   </p>
@@ -15308,9 +16419,9 @@ function MonarchDetail({
               </div>
             </div>
 
-            <div className="modal-tile rounded-xl p-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                <Flag size={12} /> Country &amp; Region
+            <div className="modal-tile rounded-lg p-4">
+              <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Flag size={13} weight="fill" /></span> Country &amp; Region
               </h4>
               <div className="flex items-center gap-3">
                 <img
@@ -15330,19 +16441,19 @@ function MonarchDetail({
             </div>
 
             {/* ── SUCCESSION & FAMILY ── */}
-            <h3 className="text-xs font-bold uppercase tracking-wider text-yellow-400 flex items-center gap-1.5 pt-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-yellow-800 dark:text-yellow-400 flex items-center gap-1.5 pt-2">
               <Users size={13} /> Succession &amp; Family
             </h3>
 
-            <div className="modal-tile rounded-xl p-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+            <div className="modal-tile rounded-lg p-4">
+              <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                 <CrownSimple size={12} weight="fill" /> Succession Order
               </h4>
               <div className="flex items-start gap-2">
                 <CrownSimple
                   size={14}
                   weight="fill"
-                  className="text-yellow-400 mt-0.5 shrink-0"
+                  className="text-yellow-700 dark:text-yellow-400 mt-0.5 shrink-0"
                 />
                 <p className="text-sm text-foreground">
                   {monarch.successionOrder}
@@ -15351,9 +16462,9 @@ function MonarchDetail({
             </div>
 
             {monarch.spouses && monarch.spouses.length > 0 && (
-              <div className="modal-tile rounded-xl p-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Handshake size={12} /> Spouse(s)
+              <div className="modal-tile rounded-lg p-4">
+                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Handshake size={13} weight="fill" /></span> Spouse(s)
                 </h4>
                 <ul className="space-y-1">
                   {monarch.spouses.map((s, i) => (
@@ -15374,9 +16485,9 @@ function MonarchDetail({
             )}
 
             {monarch.children && monarch.children.length > 0 && (
-              <div className="modal-tile rounded-xl p-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Users size={12} /> Children
+              <div className="modal-tile rounded-lg p-4">
+                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Users size={13} weight="fill" /></span> Children
                 </h4>
                 <ul className="space-y-1">
                   {monarch.children.map((c, i) => (
@@ -15387,13 +16498,27 @@ function MonarchDetail({
                       <Star
                         size={12}
                         weight="fill"
-                        className="text-yellow-400 mt-0.5 shrink-0"
+                        className="text-yellow-700 dark:text-yellow-400 mt-0.5 shrink-0"
                       />
-                      <span dangerouslySetInnerHTML={{ __html: c }} />
+                      <span>{decodeEntities(c)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
+            )}
+
+            {/* ── HISTORY: the life, and the house ── */}
+            <h3 className="text-xs font-bold uppercase tracking-wider text-yellow-800 dark:text-yellow-400 flex items-center gap-1.5 pt-2">
+              <ClockCounterClockwise size={13} /> History
+            </h3>
+            <Story id={monarch.id} name={monarch.name} mode="life" />
+            {house && (
+              <>
+                <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-0 flex items-center gap-2 pt-2">
+                  <CrownSimple size={12} weight="fill" /> {house}
+                </h4>
+                <ArticlePanel title={house} name={`the ${house}`} mode="history" />
+              </>
             )}
           </div>
         </div>
@@ -15430,27 +16555,38 @@ interface RichFamily {
   trend: "up" | "down" | "stable";
 }
 
-const SECTOR_ICON: Record<RichFamily["sector"], React.ReactNode> = {
-  Tech: <Cpu size={13} className="text-sky-400" />,
-  Finance: <Bank size={13} className="text-green-400" />,
-  Energy: <Factory size={13} className="text-orange-400" />,
-  Retail: <ShoppingBag size={13} className="text-pink-400" />,
-  Media: <Newspaper size={13} className="text-purple-400" />,
-  Diversified: <TrendUp size={13} className="text-amber-400" />,
-  "Real Estate": <Buildings size={13} className="text-teal-400" />,
-  Manufacturing: <Factory size={13} className="text-zinc-400" />,
-};
 
 const SECTOR_COLOR: Record<RichFamily["sector"], string> = {
-  Tech: "bg-sky-500/15 text-sky-400 border-sky-500/30",
-  Finance: "bg-green-500/15 text-green-400 border-green-500/30",
-  Energy: "bg-orange-500/15 text-orange-400 border-orange-500/30",
-  Retail: "bg-pink-500/15 text-pink-400 border-pink-500/30",
-  Media: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-  Diversified: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-  "Real Estate": "bg-teal-500/15 text-teal-400 border-teal-500/30",
-  Manufacturing: "bg-zinc-500/15 text-zinc-400 border-zinc-500/30",
+  Tech: TONE.sky,
+  Finance: TONE.green,
+  Energy: TONE.orange,
+  Retail: TONE.pink,
+  Media: TONE.purple,
+  Diversified: TONE.amber,
+  "Real Estate": TONE.teal,
+  Manufacturing: TONE.zinc,
 };
+
+/**
+ * The published estimate of each family's wealth, by the card's id: the row of the cited list (data/wealthyFamilies.ts)
+ * that is the same family. The figures once typed on the cards (netWorth, netWorthNum) cited nothing and are no longer
+ * shown; a family the list has no row for - the royal houses, which it leaves out, and those whose row gives a range or
+ * cites no publication of record - has no figure, and its card says so.
+ */
+const FAMILY_ESTIMATE: Record<string, WealthyFamily | undefined> = {
+  walton: wealthyFamily("Walton"),
+  mars: wealthyFamily("Mars"),
+  koch: wealthyFamily("Koch"),
+  wertheimer: wealthyFamily("Wertheimer", /Chanel/),
+  "cargill-macmillan": wealthyFamily("Cargill-MacMillan"),
+  thomson: wealthyFamily("Thomson"),
+  arnault: wealthyFamily("Arnault"),
+  pritzker: wealthyFamily("Pritzker"),
+  mulliez: wealthyFamily("Mulliez"),
+  kwok: wealthyFamily("Kwok"),
+};
+/** What a card says under its figure: whose estimate it is and of what year. */
+const estimateNote = (e: WealthyFamily | undefined) => (e ? `estimate${e.year ? ` · ${e.year}` : ""}${e.cite ? ` · ${e.cite.by}` : ""}` : "no published estimate is cited");
 
 const RICHEST_FAMILIES: RichFamily[] = [
   {
@@ -15935,494 +17071,11 @@ const RICHEST_FAMILIES: RichFamily[] = [
   },
 ];
 
-// ── CEO Data ──────────────────────────────────────────────────────────────────
-interface CEOProfile {
-  id: string;
-  name: string;
-  company: string;
-  country: string;
-  countryCode: string;
-  flag: string;
-  title: string;
-  netWorth: string;
-  netWorthNum: number;
-  marketCap: string;
-  revenue: string;
-  employees: string;
-  sector: RichFamily["sector"];
-  tenureSince: number;
-  age: number;
-  education: string;
-  background: string;
-  achievements: string[];
-  compensation: string;
-  trend: "up" | "down" | "stable";
-}
 
-const CEO_DATA: CEOProfile[] = [
-  {
-    id: "elon-musk",
-    name: "Elon Musk",
-    company: "Tesla / SpaceX / X / xAI",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "CEO, Tesla & SpaceX & xAI; Owner, X",
-    netWorth: "$315B",
-    netWorthNum: 315,
-    marketCap: "$1.3T (Tesla)",
-    revenue: "$97B (Tesla, 2024)",
-    employees: "130,000+ (Tesla); 13,000+ (SpaceX)",
-    sector: "Tech",
-    tenureSince: 2008,
-    age: 53,
-    education: "B.A. Physics & Economics, UPenn; Ph.D. (dropped) Stanford",
-    background:
-      "Born in Pretoria, South Africa. Co-founded Zip2, sold for $307M. Founded X.com (became PayPal, sold to eBay for $1.5B in 2002). Founded SpaceX (2002), joined Tesla as chairman (2004), became CEO (2008). Acquired Twitter for $44B (2022) and rebranded as X. Founded xAI (2023) and Grok AI. In 2025 appointed to lead US DOGE advisory body under Trump.",
-    achievements: [
-      "World's richest person (multiple times)",
-      "Tesla became world's most valuable automaker",
-      "SpaceX first private company to reach orbit & ISS",
-      "Reusable rocket technology (Falcon 9, Starship)",
-      "Starlink — world's largest satellite internet constellation (7,000+ satellites)",
-      "Grok AI challenger to ChatGPT launched",
-    ],
-    compensation:
-      "~$56B Tesla comp package (contested); primarily equity-based",
-    trend: "up",
-  },
-  {
-    id: "jeff-bezos",
-    name: "Jeff Bezos",
-    company: "Amazon / Blue Origin",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Executive Chairman, Amazon (former CEO)",
-    netWorth: "$220B",
-    netWorthNum: 220,
-    marketCap: "$2.4T (Amazon)",
-    revenue: "$620B (Amazon, 2024)",
-    employees: "1.5M+ (Amazon)",
-    sector: "Tech",
-    tenureSince: 1994,
-    age: 61,
-    education: "B.S. Electrical Engineering & Computer Science, Princeton",
-    background:
-      "Founded Amazon in a garage in 1994 as an online bookstore. Expanded relentlessly into every retail category, then cloud computing (AWS — now 16% of revenues but 67% of operating profit), streaming (Prime Video), smart home (Alexa), and grocery (Whole Foods). Stepped down as CEO in 2021, handing the role to Andy Jassy. Now focuses on Blue Origin space company and $100M philanthropic initiatives.",
-    achievements: [
-      "Built world's most valuable company (briefly $1.8T)",
-      "AWS — created the cloud computing industry standard",
-      "Amazon Prime — 200M+ subscribers globally",
-      "The Washington Post (purchased 2013 for $250M)",
-      "Blue Origin New Shepard commercial space flights",
-      "World's largest e-commerce platform by GMV",
-    ],
-    compensation:
-      "$81,840 base salary (token amount); wealth is via stock holdings",
-    trend: "stable",
-  },
-  {
-    id: "tim-cook",
-    name: "Tim Cook",
-    company: "Apple Inc.",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Chief Executive Officer, Apple Inc.",
-    netWorth: "$2.2B",
-    netWorthNum: 2.2,
-    marketCap: "$3.4T (world's largest company)",
-    revenue: "$391B (FY2024)",
-    employees: "161,000+",
-    sector: "Tech",
-    tenureSince: 2011,
-    age: 64,
-    education: "B.S. Industrial Engineering, Auburn; MBA, Duke (Fuqua)",
-    background:
-      "Former COO of Apple who succeeded Steve Jobs after his death in October 2011. Supply chain genius who transformed Apple's manufacturing capabilities at Compaq and IBM before joining Apple in 1998. Under Cook, Apple's market cap grew from $350B to $3.4T — adding more value than any company in history. Cook is the first Fortune 500 CEO to come out as gay.",
-    achievements: [
-      "Apple became world's first $1T, $2T, and $3T company",
-      "iPhone sales generated over $2T cumulative revenue under his tenure",
-      "Services business grew from $8B to $100B annually",
-      "M1 chip transition — Apple Silicon surpasses Intel",
-      "Apple Watch — dominant smartwatch market leader",
-      "Apple Intelligence (AI) launch 2024",
-    ],
-    compensation: "$63M (2023); primarily RSUs and performance bonuses",
-    trend: "up",
-  },
-  {
-    id: "jensen-huang",
-    name: "Jensen Huang",
-    company: "NVIDIA Corporation",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Founder & Chief Executive Officer, NVIDIA",
-    netWorth: "$120B",
-    netWorthNum: 120,
-    marketCap: "$3.3T",
-    revenue: "$130B (FY2025 est.)",
-    employees: "36,000+",
-    sector: "Tech",
-    tenureSince: 1993,
-    age: 62,
-    education: "B.S. Electrical Engineering, Oregon State; M.S. EE, Stanford",
-    background:
-      "Born in Tainan, Taiwan. Co-founded NVIDIA in 1993 after working at AMD and LSI Logic. Transformed NVIDIA from a graphics chip maker for gaming into the backbone of the AI revolution. NVIDIA's H100 and B200 GPUs are now the most critical hardware in existence — every major AI model is trained on NVIDIA chips. NVIDIA became the world's most valuable company briefly in 2024.",
-    achievements: [
-      "NVIDIA H100 GPU — most sought-after chip in history",
-      "CUDA platform — created the standard AI computing framework",
-      "NVIDIA surpassed Microsoft and Apple as world's most valuable company (Jun 2024)",
-      "Stock rose 240% in 2023 alone (AI boom)",
-      "DGX Supercomputer — AI data center solutions",
-      "GeForce RTX — dominant gaming GPU market",
-    ],
-    compensation: "$34M (2023); primarily stock awards",
-    trend: "up",
-  },
-  {
-    id: "satya-nadella",
-    name: "Satya Nadella",
-    company: "Microsoft Corporation",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Chairman & Chief Executive Officer, Microsoft",
-    netWorth: "$1.5B",
-    netWorthNum: 1.5,
-    marketCap: "$3.1T",
-    revenue: "$245B (FY2024)",
-    employees: "228,000+",
-    sector: "Tech",
-    tenureSince: 2014,
-    age: 57,
-    education:
-      "B.S. Electrical Engineering, Manipal; M.S. Computer Science, Univ. of Wisconsin-Milwaukee; MBA, University of Chicago",
-    background:
-      "Born in Hyderabad, India. Joined Microsoft in 1992. Took over from Steve Ballmer in 2014 when Microsoft was seen as a fading tech giant. His 'cloud-first, mobile-first' strategy transformed Microsoft around Azure — now the world's second-largest cloud platform. His $69B acquisition of Activision Blizzard (2023) and $13B investment in OpenAI have positioned Microsoft as the leading AI corporate partner.",
-    achievements: [
-      "Microsoft tripled in value from $300B to $3.1T under his leadership",
-      "Azure — grew from $3B to $100B+ in annual revenues",
-      "$69B Activision Blizzard acquisition (2023)",
-      "$13B investment in OpenAI — Copilot AI integration",
-      "LinkedIn acquisition ($26B, 2016)",
-      "Teams — dominant workplace collaboration platform (320M users)",
-    ],
-    compensation: "$79M (2023); primarily stock awards",
-    trend: "up",
-  },
-  {
-    id: "larry-ellison",
-    name: "Larry Ellison",
-    company: "Oracle Corporation",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Chairman & CTO, Oracle (co-founder)",
-    netWorth: "$190B",
-    netWorthNum: 190,
-    marketCap: "$500B",
-    revenue: "$54B (FY2024)",
-    employees: "159,000+",
-    sector: "Tech",
-    tenureSince: 1977,
-    age: 80,
-    education:
-      "University of Illinois (dropped out); University of Chicago (dropped out)",
-    background:
-      "College dropout who founded Oracle in 1977, building it into the world's second-largest software company. Known for his combative personality, America's Cup sailing victories, and massive personal spending (buying 98% of Lana'i island in Hawaii). Stepped down as CEO in 2014 but remains Chairman and CTO. Oracle's pivot to cloud computing under his direction has reinvigorated the company in the AI era.",
-    achievements: [
-      "Oracle Database — world's most used enterprise database",
-      "PeopleSoft ($10.3B hostile takeover, 2005)",
-      "Sun Microsystems ($7.4B acquisition, 2010 — brought Java)",
-      "Oracle Cloud Infrastructure — $8B/year and growing 50%+ annually",
-      "America's Cup yacht racing — multiple victories",
-      "Owns 98% of Lana'i, Hawaii",
-    ],
-    compensation:
-      "~$1 salary; $60B+ net worth increase via equity in last 3 years",
-    trend: "up",
-  },
-  {
-    id: "mark-zuckerberg",
-    name: "Mark Zuckerberg",
-    company: "Meta Platforms Inc.",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Founder, Chairman & CEO, Meta Platforms",
-    netWorth: "$210B",
-    netWorthNum: 210,
-    marketCap: "$1.7T",
-    revenue: "$165B (2024)",
-    employees: "67,000+",
-    sector: "Tech",
-    tenureSince: 2004,
-    age: 40,
-    education: "B.A. Computer Science & Psychology, Harvard (dropped out 2004)",
-    background:
-      "Founded Facebook from his Harvard dorm room at 19. Took company public in 2012 at $104B valuation. Made audacious $1B Instagram acquisition (2012) and $19B WhatsApp acquisition (2014). Renamed company Meta in 2021 to pursue the metaverse — a costly pivot that destroyed $700B in market cap before pivoting to AI in 2023. Meta's Llama AI models became the most widely-used open-source AI systems in the world.",
-    achievements: [
-      "Facebook — 3.3B daily active users across Meta family of apps",
-      "Instagram — $1B acquisition grew to ~$40B in value",
-      "WhatsApp — 3B+ users globally",
-      "Meta AI — Llama models downloaded 650M+ times",
-      "Ray-Ban Meta smart glasses — consumer AI hardware hit",
-      "Threads — 200M+ users in first year",
-    ],
-    compensation: "$24.4M (2023) + $1 base salary",
-    trend: "up",
-  },
-  {
-    id: "warren-buffett",
-    name: "Warren Buffett",
-    company: "Berkshire Hathaway",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Chairman & CEO, Berkshire Hathaway",
-    netWorth: "$145B",
-    netWorthNum: 145,
-    marketCap: "$1.0T",
-    revenue: "$371B (2024)",
-    employees: "392,000+",
-    sector: "Finance",
-    tenureSince: 1965,
-    age: 94,
-    education:
-      "B.S. Business, University of Nebraska; M.S. Economics, Columbia (studied under Benjamin Graham)",
-    background:
-      "The Oracle of Omaha. Bought a controlling stake in the struggling Berkshire Hathaway textile company in 1965 and transformed it into the world's most successful investment conglomerate. His 20%+ compound annual returns over 60 years are unmatched in financial history. Has pledged to give away 99%+ of his wealth — the largest single charitable commitment in history.",
-    achievements: [
-      "Berkshire's stock price grew from $19 (1965) to $700,000+ (2024)",
-      "Best long-term stock market track record in history",
-      "Apple stake worth $90B+ (bought 2016-2018 at ~$35B)",
-      "Pledged $100B+ to Gates Foundation and family foundations",
-      "Precision Castparts ($32B largest acquisition)",
-      "BNSF Railway ($44B acquisition, 2010)",
-    ],
-    compensation: "$100,000 annual salary (unchanged since 1980)",
-    trend: "stable",
-  },
-  {
-    id: "sam-altman",
-    name: "Sam Altman",
-    company: "OpenAI",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Chief Executive Officer, OpenAI",
-    netWorth: "$2.8B",
-    netWorthNum: 2.8,
-    marketCap: "$300B (private, Oct 2024 funding round)",
-    revenue: "$3.7B (2024, growing rapidly)",
-    employees: "3,000+",
-    sector: "Tech",
-    tenureSince: 2019,
-    age: 39,
-    education: "Computer Science, Stanford (dropped out after 2 years)",
-    background:
-      "Former President of Y Combinator who took over OpenAI in 2019. Oversaw the release of GPT-3, DALL-E, and ChatGPT — the fastest-growing consumer product in history (100M users in 2 months). Was briefly fired by OpenAI's board in November 2023 in a dramatic 5-day crisis that ended with his reinstatement after Microsoft threatened to hire him and 700 of 770 OpenAI employees signed a letter demanding his return.",
-    achievements: [
-      "ChatGPT — 200M+ weekly active users (fastest product to 100M ever)",
-      "GPT-4 — most capable AI model of its era",
-      "DALL-E 3 — leading text-to-image AI",
-      "OpenAI valued at $300B (highest AI company valuation)",
-      "Sora — video generation AI",
-      "Restructuring OpenAI to for-profit model (2024)",
-    ],
-    compensation:
-      "No equity at OpenAI (unusual for a CEO); net worth from early investments",
-    trend: "up",
-  },
-  {
-    id: "sundar-pichai",
-    name: "Sundar Pichai",
-    company: "Alphabet Inc. / Google",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "CEO, Alphabet Inc. & Google",
-    netWorth: "$1.4B",
-    netWorthNum: 1.4,
-    marketCap: "$2.3T",
-    revenue: "$350B (2024)",
-    employees: "182,000+",
-    sector: "Tech",
-    tenureSince: 2015,
-    age: 52,
-    education:
-      "B.Tech Metallurgical Engineering, IIT Kharagpur; M.S. Material Sciences, Stanford; MBA, Wharton",
-    background:
-      "Born in Chennai, India. Joined Google in 2004, rose to lead Chrome (world's most used browser) and Android (world's most used OS). Became CEO of Google in 2015 and Alphabet in 2019. Led Google's response to the AI challenge — deploying Gemini AI across Google products after ChatGPT's emergence, though Google's initial AI launches faced criticism.",
-    achievements: [
-      "Chrome Browser — 4B+ users, 65% market share",
-      "Android OS — 3B+ active devices",
-      "Google Cloud — $50B annual revenue",
-      "Google AI Overviews — AI search rollout to 1B+ users",
-      "Waymo — leading autonomous vehicle company",
-      "DeepMind Gemini Ultra — competing with GPT-4",
-    ],
-    compensation: "$226M (2022, primarily stock); $10M base",
-    trend: "stable",
-  },
-  {
-    id: "andy-jassy",
-    name: "Andy Jassy",
-    company: "Amazon.com Inc.",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "President & CEO, Amazon",
-    netWorth: "$700M",
-    netWorthNum: 0.7,
-    marketCap: "$2.4T",
-    revenue: "$620B (2024)",
-    employees: "1.5M+",
-    sector: "Tech",
-    tenureSince: 2021,
-    age: 57,
-    education: "B.A. Government, Harvard; MBA, Harvard Business School",
-    background:
-      "Joined Amazon in 1997, built Amazon Web Services (AWS) from scratch — the world's largest cloud platform generating $100B/year. Succeeded Jeff Bezos as CEO in July 2021. Has led significant workforce restructuring (27,000 layoffs in 2023) while accelerating AI investment and Amazon's healthcare ambitions.",
-    achievements: [
-      "Built AWS from zero to $100B annual revenue",
-      "Amazon's profitability turnaround — $59B net income in 2024",
-      "Amazon Bedrock AI platform for enterprise",
-      "Anthropic investment ($4B+)",
-      "Amazon Nova AI models",
-      "Amazon Pharmacy and One Medical acquisition",
-    ],
-    compensation: "$29M (2023); primarily RSUs",
-    trend: "up",
-  },
-  {
-    id: "dimon",
-    name: "Jamie Dimon",
-    company: "JPMorgan Chase & Co.",
-    country: "United States",
-    countryCode: "US",
-    flag: "🇺🇸",
-    title: "Chairman & Chief Executive Officer",
-    netWorth: "$2.5B",
-    netWorthNum: 2.5,
-    marketCap: "$750B (world's most valuable bank)",
-    revenue: "$178B (2024 net revenue)",
-    employees: "316,000+",
-    sector: "Finance",
-    tenureSince: 2005,
-    age: 68,
-    education:
-      "B.A. Psychology & Economics, Tufts; MBA, Harvard Business School",
-    background:
-      "The most powerful banker in the world, having led JPMorgan through the 2008 financial crisis, acquiring Washington Mutual and Bear Stearns at fire-sale prices. Under his leadership JPMorgan became the world's most profitable and valuable bank. Known for his frank annual shareholder letters, his 2023 letter warned of 'storm clouds' facing the economy. Repeatedly mentioned as potential Treasury Secretary or presidential candidate.",
-    achievements: [
-      "JPMorgan Chase became world's most valuable bank by market cap",
-      "Navigated 2008 financial crisis — acquired Bear Stearns ($2/share) and WaMu",
-      "First Horizon acquisition attempt (2023, abandoned)",
-      "JPMorgan AI — 200+ AI use cases deployed",
-      "Annual letter to shareholders — most read in banking",
-      "Survivor of 2014 esophageal cancer",
-    ],
-    compensation: "$36M (2023); primarily stock",
-    trend: "up",
-  },
-  {
-    id: "bernard-arnault-ceo",
-    name: "Bernard Arnault",
-    company: "LVMH Moët Hennessy Louis Vuitton",
-    country: "France",
-    countryCode: "FR",
-    flag: "🇫🇷",
-    title: "Chairman & CEO, LVMH",
-    netWorth: "$175B",
-    netWorthNum: 175,
-    marketCap: "€340B",
-    revenue: "€84B (2024)",
-    employees: "213,000+",
-    sector: "Retail",
-    tenureSince: 1987,
-    age: 76,
-    education: "Polytechnique (Grande École), Paris (B.S. Engineering)",
-    background:
-      "The 'Wolf in Cashmere' — Arnault gained control of LVMH in a famous hostile takeover in 1987-1989. He has since acquired over 75 luxury brands through aggressive corporate expansion while retaining each brand's unique identity. Was the world's richest person for much of 2022-2023. His five children are all being groomed for succession across LVMH's key divisions.",
-    achievements: [
-      "Built world's largest luxury conglomerate (75 Maisons)",
-      "Tiffany & Co acquisition — $15.8B (2021)",
-      "Louis Vuitton — world's most profitable luxury brand",
-      "LVMH revenues grew from €3B to €84B under his leadership",
-      "Only luxury CEO to compete with tech giants by market cap",
-      "2024 Paris Olympics — LVMH Title Sponsor",
-    ],
-    compensation: "€10M salary + dividends from LVMH stake",
-    trend: "stable",
-  },
-  {
-    id: "mukesh-ambani-ceo",
-    name: "Mukesh Ambani",
-    company: "Reliance Industries Limited",
-    country: "India",
-    countryCode: "IN",
-    flag: "🇮🇳",
-    title: "Chairman & Managing Director, Reliance Industries",
-    netWorth: "$114B",
-    netWorthNum: 114,
-    marketCap: "₹18T (~$220B)",
-    revenue: "₹10T (~$120B, FY2024)",
-    employees: "350,000+",
-    sector: "Diversified",
-    tenureSince: 2002,
-    age: 67,
-    education: "B.Com, University of Mumbai; M.B.A., Stanford (incomplete)",
-    background:
-      "Asia's richest person. Took over Reliance Industries after father Dhirubhai Ambani's death in 2002, then navigated a bitter split with brother Anil. Under his leadership, Reliance became India's most valuable company. His ₹1.5 lakh crore investment in Jio (2016-2019) — offering free data and calls — destroyed India's incumbents and added 450M subscribers in 3 years.",
-    achievements: [
-      "Jio — 450M subscribers added in 3 years, disrupted India's telecom",
-      "Reliance Retail — India's largest retailer ($35B valuation)",
-      "KG-D6 gas discovery — India's largest domestic gas find",
-      "Reliance Jio Financial Services IPO 2023",
-      "IPL team Mumbai Indians — most valuable cricket franchise",
-      "Net debt-free Reliance achieved in 2020",
-    ],
-    compensation: "₹15 crore ($1.8M) annual salary",
-    trend: "up",
-  },
-  {
-    id: "sam-bankman-fried",
-    name: "Gina Rinehart",
-    company: "Hancock Prospecting",
-    country: "Australia",
-    countryCode: "AU",
-    flag: "🇦🇺",
-    title: "Executive Chairman, Hancock Prospecting",
-    netWorth: "$32B",
-    netWorthNum: 32,
-    marketCap: "Private",
-    revenue: "A$8B+ (estimated)",
-    employees: "3,000+",
-    sector: "Manufacturing",
-    tenureSince: 1992,
-    age: 71,
-    education: "No formal university degree (left before completing)",
-    background:
-      "Australia's richest person and the world's richest woman for several years. Inherited Lang Hancock's iron ore and coal empire and expanded it dramatically. Hancock Prospecting produces 70+ million tonnes of iron ore per year. She is politically outspoken — advocating for lower taxes, immigration of skilled workers, and against climate change regulation. Has a complicated public family life — her children have sued her over a trust dispute.",
-    achievements: [
-      "Australia's richest person for over a decade",
-      "Roy Hill iron ore mine — $10B project built and operational",
-      "Hancock Prospecting — 70M tonnes iron ore per year",
-      "Fairfax Media stake (controversial media investment)",
-      "Carrington Farms (agricultural diversification)",
-      "Agriculture & energy diversification strategy",
-    ],
-    compensation: "Owner-operator; compensated through dividends",
-    trend: "stable",
-  },
-];
 
 // ── RichestFamiliesView ───────────────────────────────────────────────────────
-function RichestFamiliesView() {
+/** The Richest Families tab's view. The tab was taken off the page as asked; the view is kept here, and is not drawn. */
+export function RichestFamiliesView() {
   const [selectedFamily, setSelectedFamily] = useState<RichFamily | null>(null);
   const [familyExpanded, setFamilyExpanded] = useState(false);
   // Reset the expanded state on close, otherwise the next family opened
@@ -16446,12 +17099,14 @@ function RichestFamiliesView() {
       sectorFilter === "All"
         ? RICHEST_FAMILIES
         : RICHEST_FAMILIES.filter((f) => f.sector === sectorFilter);
+    // By the cited estimate, largest first; a family with none comes after those with one.
     if (sortBy === "wealth")
-      return [...list].sort((a, b) => b.netWorthNum - a.netWorthNum);
+      return [...list].sort((a, b) => (FAMILY_ESTIMATE[b.id]?.wealth ?? -1) - (FAMILY_ESTIMATE[a.id]?.wealth ?? -1));
     return [...list].sort((a, b) => a.founded - b.founded);
   }, [sectorFilter, sortBy]);
 
-  const totalWealth = RICHEST_FAMILIES.reduce((a, f) => a + f.netWorthNum, 0);
+  /** The cards whose family has a published estimate, and the rows of the list they are: not given again under the cards. */
+  const estimated = RICHEST_FAMILIES.flatMap((f) => (FAMILY_ESTIMATE[f.id] ? [FAMILY_ESTIMATE[f.id]!] : []));
 
   return (
     <div className="space-y-5">
@@ -16461,18 +17116,16 @@ function RichestFamiliesView() {
           {
             label: "Families Tracked",
             value: String(RICHEST_FAMILIES.length),
-            color: "text-amber-400",
           },
+          // Estimates of different years by different publications are not added up: how many of the cards have one is said instead.
           {
-            label: "Combined Est. Wealth",
-            value: `$${totalWealth}B+`,
-            color: "text-green-400",
+            label: "With a cited estimate",
+            value: `${estimated.length} of ${RICHEST_FAMILIES.length}`,
           },
-          { label: "Oldest Dynasty", value: "1744", color: "text-purple-400" },
+          { label: "Oldest Dynasty", value: "1744" },
           {
             label: "Countries Covered",
             value: String(new Set(RICHEST_FAMILIES.map((f) => f.country)).size),
-            color: "text-sky-400",
           },
         ].map((s) => (
           <div
@@ -16480,20 +17133,21 @@ function RichestFamiliesView() {
             className="bg-card border border-border rounded-lg p-4"
           >
             <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className={`text-xl font-bold font-mono ${s.color}`}>
-              {s.value}
+            <p className="text-xl font-bold font-mono text-foreground">
+              {figureText(s.value)}
             </p>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
+      <ChipRow>
         {sectors.map((s) => (
           <button
+                aria-pressed={sectorFilter === s}
             key={s}
             onClick={() => setSectorFilter(s as typeof sectorFilter)}
-            className={`px-3 py-1 rounded-full text-[11px] font-medium border transition-colors ${sectorFilter === s ? "bg-amber-500/15 text-amber-400 border-amber-500/40" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
+            className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${sectorFilter === s ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
           >
             {s === "All" ? "All Sectors" : s}
           </button>
@@ -16501,6 +17155,7 @@ function RichestFamiliesView() {
         <div className="ml-auto flex items-center gap-2">
           <span className="text-xs text-muted-foreground">Sort:</span>
           <select
+            aria-label="Sort royal families"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
             className="bg-transparent text-xs text-muted-foreground focus:outline-none cursor-pointer border border-border rounded-lg px-2 py-1"
@@ -16509,7 +17164,7 @@ function RichestFamiliesView() {
             <option value="founded">Founded</option>
           </select>
         </div>
-      </div>
+      </ChipRow>
 
       {/* Cards grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -16517,13 +17172,13 @@ function RichestFamiliesView() {
           <button
             key={f.id}
             onClick={() => setSelectedFamily(f)}
-            className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group hover:scale-[1.01] hover:shadow-lg ${selectedFamily?.id === f.id ? "border-amber-500/50 bg-amber-500/5 ring-1 ring-amber-500/20" : "border-border bg-card hover:border-amber-500/30"}`}
+            className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group hover:scale-[1.01] hover:shadow-lg ${selectedFamily?.id === f.id ? "border-secondary/50 bg-secondary/5 ring-1 ring-secondary/20" : "border-border bg-card hover:border-secondary/30"}`}
           >
             <div className="p-4">
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold font-mono text-amber-400">
-                    #{sortBy === "wealth" ? idx + 1 : ""}
+                  <span className="text-lg font-bold font-mono text-amber-700 dark:text-amber-400">
+                    {figureText(sortBy === "wealth" && FAMILY_ESTIMATE[f.id] ? `#${idx + 1}` : "")}
                   </span>
                   <img
                     src={`https://flagcdn.com/w40/${f.countryCode.toLowerCase()}.png`}
@@ -16545,19 +17200,19 @@ function RichestFamiliesView() {
               </p>
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-2xl font-bold font-mono text-amber-400">
-                    {f.netWorth}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    estimated net worth
-                  </p>
+                  {FAMILY_ESTIMATE[f.id] ? (
+                    <p className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-400">{figureText(wealthText(FAMILY_ESTIMATE[f.id]!))}</p>
+                  ) : (
+                    <p className="text-base font-bold font-sans text-muted-foreground">Not held</p>
+                  )}
+                  <p className="text-[10px] text-muted-foreground">{estimateNote(FAMILY_ESTIMATE[f.id])}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-muted-foreground font-mono">
                     est. {f.founded}
                   </p>
                   <div
-                    className={`flex items-center gap-0.5 justify-end text-[10px] font-medium ${f.trend === "up" ? "text-green-400" : f.trend === "down" ? "text-red-400" : "text-muted-foreground"}`}
+                    className={`flex items-center gap-0.5 justify-end text-[10px] font-medium ${f.trend === "up" ? "text-green-700 dark:text-green-400" : f.trend === "down" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}
                   >
                     {f.trend === "up" ? "↑" : f.trend === "down" ? "↓" : "→"}{" "}
                     {f.trend}
@@ -16568,6 +17223,9 @@ function RichestFamiliesView() {
           </button>
         ))}
       </div>
+
+      {/* The other families with a published estimate - the Ellisons, the Rockefellers - and the dynasties of the past, the Rothschilds among them. */}
+      <WealthyFamilies held={estimated} />
 
       {/* Detail modal */}
       {selectedFamily && (
@@ -16581,6 +17239,30 @@ function RichestFamiliesView() {
             className={`relative z-10 w-full overflow-y-auto rounded-2xl modal-glass border shadow-2xl animate-fade-in transition-all duration-300 ${familyExpanded ? "max-w-full max-h-full m-0" : "max-w-2xl max-h-[90vh]"}`}
           >
             <div className="p-6 space-y-5">
+              {/* Its name and the window's buttons: one bar across the top of the window, in sight as it is scrolled - the same in every window of the site. */}
+              <WindowTitle title={selectedFamily.family} where={selectedFamily.country}>
+                <button
+                  onClick={() => setFamilyExpanded((v) => !v)}
+                  className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                  aria-label={
+                    familyExpanded
+                      ? "Collapse modal"
+                      : "Expand modal to full screen"
+                  }
+                  title={
+                    familyExpanded ? "Collapse" : "Expand to full screen"
+                  }
+                >
+                  {familyExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
+                </button>
+                <button
+                  onClick={closeFamily}
+                  className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                  aria-label="Close"
+                >
+                  <X size={18} />
+                </button>
+              </WindowTitle>
               {/* Header — the default shape used across the modals: flag,
                   title, meta chips, then Expand and Close as text buttons. */}
               <div className="flex items-start justify-between">
@@ -16593,15 +17275,12 @@ function RichestFamiliesView() {
                     />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold font-sans text-foreground">
-                      {selectedFamily.family}
-                    </h2>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      <span className="text-xs text-muted-foreground font-sans">
+                      <span className={CHIP_TEXT}>
                         {selectedFamily.source}
                       </span>
                       <span className="text-muted-foreground">·</span>
-                      <span className="text-xs text-muted-foreground font-sans">
+                      <span className={CHIP_TEXT}>
                         Est. {selectedFamily.founded}
                       </span>
                       <span
@@ -16612,44 +17291,19 @@ function RichestFamiliesView() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    onClick={() => setFamilyExpanded((v) => !v)}
-                    className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                    aria-label={
-                      familyExpanded
-                        ? "Collapse modal"
-                        : "Expand modal to full screen"
-                    }
-                    title={
-                      familyExpanded ? "Collapse" : "Expand to full screen"
-                    }
-                  >
-                    <span className="text-xs font-sans font-medium">
-                      {familyExpanded ? "Collapse" : "Expand"}
-                    </span>
-                  </button>
-                  <button
-                    onClick={closeFamily}
-                    className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors font-sans cursor-pointer"
-                    aria-label="Close"
-                  >
-                    <span className="text-xs font-sans font-medium">Close</span>
-                  </button>
-                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 {[
                   {
-                    label: "Net Worth",
-                    value: selectedFamily.netWorth,
-                    color: "text-amber-400",
+                    label: `Wealth · ${estimateNote(FAMILY_ESTIMATE[selectedFamily.id])}`,
+                    value: FAMILY_ESTIMATE[selectedFamily.id] ? wealthText(FAMILY_ESTIMATE[selectedFamily.id]!) : "Not held",
+                    color: "text-amber-700 dark:text-amber-400",
                   },
                   {
                     label: "Founded",
                     value: String(selectedFamily.founded),
-                    color: "text-purple-400",
+                    color: "text-purple-700 dark:text-purple-400",
                   },
                   {
                     label: "Trend",
@@ -16661,9 +17315,9 @@ function RichestFamiliesView() {
                           : "→ Stable",
                     color:
                       selectedFamily.trend === "up"
-                        ? "text-green-400"
+                        ? "text-green-700 dark:text-green-400"
                         : selectedFamily.trend === "down"
-                          ? "text-red-400"
+                          ? "text-red-600 dark:text-red-400"
                           : "text-muted-foreground",
                   },
                 ].map((s) => (
@@ -16675,28 +17329,24 @@ function RichestFamiliesView() {
                       {s.label}
                     </p>
                     <p className={`text-sm font-bold font-mono ${s.color}`}>
-                      {s.value}
+                      {figureText(s.value)}
                     </p>
                   </div>
                 ))}
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <BookOpen size={12} /> About
-                </h4>
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><BookOpen size={13} weight="fill" /></span> About
+                </h3>
                 <p
-                  className="text-sm text-foreground leading-relaxed"
-                  dangerouslySetInnerHTML={{
-                    __html: selectedFamily.description,
-                  }}
-                />
+                  className="text-[13px] font-sans text-foreground/90 leading-relaxed">{decodeEntities(selectedFamily.description)}</p>
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Trophy size={12} /> Key Assets
-                </h4>
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Trophy size={13} weight="fill" /></span> Key Assets
+                </h3>
                 <ul className="space-y-1.5">
                   {selectedFamily.keyAssets.map((a, i) => (
                     <li
@@ -16706,18 +17356,18 @@ function RichestFamiliesView() {
                       <CheckCircle
                         size={13}
                         weight="fill"
-                        className="text-amber-400 mt-0.5 shrink-0"
+                        className="text-amber-700 dark:text-amber-400 mt-0.5 shrink-0"
                       />
-                      <span dangerouslySetInnerHTML={{ __html: a }} />
+                      <span>{decodeEntities(a)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Users size={12} /> Key Members
-                </h4>
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Users size={13} weight="fill" /></span> Key Members
+                </h3>
                 <ul className="space-y-1">
                   {selectedFamily.members.map((m, i) => (
                     <li
@@ -16725,20 +17375,25 @@ function RichestFamiliesView() {
                       className="flex items-center gap-2 text-sm text-foreground"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-                      <span dangerouslySetInnerHTML={{ __html: m }} />
+                      <span>{decodeEntities(m)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
               <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1.5">
-                  <Flag size={12} /> Patriarch / Founder
-                </h4>
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Flag size={13} weight="fill" /></span> Patriarch / Founder
+                </h3>
                 <p
-                  className="text-sm text-foreground"
-                  dangerouslySetInnerHTML={{ __html: selectedFamily.patriarch }}
-                />
+                  className="text-sm text-foreground">{decodeEntities(selectedFamily.patriarch)}</p>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><ClockCounterClockwise size={13} weight="fill" /></span> History
+                </h3>
+                <Story id={selectedFamily.id} name={selectedFamily.family} mode="history" />
               </div>
             </div>
           </div>
@@ -16749,345 +17404,558 @@ function RichestFamiliesView() {
 }
 
 // ── CEOsView ──────────────────────────────────────────────────────────────────
-function CEOsView() {
-  const [selectedCEO, setSelectedCEO] = useState<CEOProfile | null>(null);
-  const [sectorFilter, setSectorFilter] = useState<
-    "All" | RichFamily["sector"]
-  >("All");
-  const [sortBy, setSortBy] = useState<"wealth" | "marketcap" | "tenure">(
-    "wealth",
-  );
 
-  const sectors = [
-    "All",
-    ...Array.from(new Set(CEO_DATA.map((c) => c.sector))).sort(),
-  ];
+// ── AllianceModal ─────────────────────────────────────────────────────────────
+/** Full detail for one organisation: what it is, its agenda, and its members. */
+function AllianceModal({
+  alliance,
+  members,
+  onClose,
+}: {
+  alliance: Alliance;
+  members: Country[];
+  onClose: () => void;
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
 
-  const sorted = useMemo(() => {
-    let list =
-      sectorFilter === "All"
-        ? CEO_DATA
-        : CEO_DATA.filter((c) => c.sector === sectorFilter);
-    if (sortBy === "wealth")
-      return [...list].sort((a, b) => b.netWorthNum - a.netWorthNum);
-    if (sortBy === "tenure")
-      return [...list].sort((a, b) => a.tenureSince - b.tenureSince);
-    return list;
-  }, [sectorFilter, sortBy]);
-
-  return (
-    <div className="space-y-5">
-      {/* Stat strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          {
-            label: "CEOs Profiled",
-            value: String(CEO_DATA.length),
-            color: "text-sky-400",
-          },
-          {
-            label: "Combined Net Worth",
-            value: `$${CEO_DATA.reduce((a, c) => a + c.netWorthNum, 0).toFixed(0)}B+`,
-            color: "text-green-400",
-          },
-          {
-            label: "Richest CEO",
-            value:
-              CEO_DATA.sort((a, b) => b.netWorthNum - a.netWorthNum)[0]
-                ?.name.split(" ")
-                .pop() ?? "—",
-            color: "text-amber-400",
-          },
-          {
-            label: "Avg Tenure",
-            value: `${Math.round(CEO_DATA.reduce((a, c) => a + (2025 - c.tenureSince), 0) / CEO_DATA.length)}y`,
-            color: "text-purple-400",
-          },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="bg-card border border-border rounded-lg p-4"
-          >
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className={`text-xl font-bold font-mono ${s.color}`}>
-              {s.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        {sectors.map((s) => (
-          <button
-            key={s}
-            onClick={() => setSectorFilter(s as typeof sectorFilter)}
-            className={`px-3 py-1 rounded-full text-[11px] font-medium border transition-colors ${sectorFilter === s ? "bg-sky-500/15 text-sky-400 border-sky-500/40" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
-          >
-            {s === "All" ? "All Sectors" : s}
-          </button>
-        ))}
-        <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Sort:</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="bg-transparent text-xs text-muted-foreground focus:outline-none cursor-pointer border border-border rounded-lg px-2 py-1"
-          >
-            <option value="wealth">Net Worth</option>
-            <option value="tenure">Tenure (Longest)</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {sorted.map((ceo) => (
-          <button
-            key={ceo.id}
-            onClick={() => setSelectedCEO(ceo)}
-            className={`w-full text-left rounded-xl border transition-all duration-200 overflow-hidden group hover:scale-[1.01] hover:shadow-lg ${selectedCEO?.id === ceo.id ? "border-sky-500/50 bg-sky-500/5 ring-1 ring-sky-500/20" : "border-border bg-card hover:border-sky-500/30"}`}
-          >
-            <div className="p-4">
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <img
-                    src={`https://flagcdn.com/w40/${ceo.countryCode.toLowerCase()}.png`}
-                    alt={ceo.country}
-                    className="w-7 h-5 object-cover rounded border border-border"
-                  />
-                  <span
-                    className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${SECTOR_COLOR[ceo.sector]}`}
-                  >
-                    {ceo.sector}
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`relative z-10 rounded-2xl w-full shadow-2xl animate-fade-in modal-glass border overflow-y-auto transition-all duration-300 ${isExpanded ? "max-w-full max-h-full m-0" : "max-w-2xl max-h-[90vh]"}`}
+      >
+        <div className="p-6">
+          {/* Its name and the window's buttons: one bar across the top of the window, in sight as it is scrolled - the same in every window of the site. */}
+          <WindowTitle title={alliance.short}>
+            <FollowStar where="window" id={`alliance:${alliance.id}`} name={alliance.short} to={`/dashboard/world-leaders?alliance=${alliance.id}`} sub={alliance.name} />
+            <button
+              onClick={() => setIsExpanded((v) => !v)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label={isExpanded ? "Collapse modal" : "Expand modal to full screen"}
+              title={isExpanded ? "Collapse" : "Expand to full screen"}
+            >
+              {isExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          </WindowTitle>
+          {/* Header — the shape used across the modals: emblem, title, meta
+              chips, then Expand and Close as text buttons. */}
+          <div className="flex items-start justify-between mb-6">
+            <div className="flex items-center gap-4">
+              <div>
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
+                  <span className={CHIP_TEXT}>
+                    {alliance.name}
+                  </span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-sans ${TONE.indigo}`}>
+                    {alliance.kind}
+                  </span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-mono font-semibold ${TONE.slate}`}>
+                    {alliance.memberCount} members
                   </span>
                 </div>
-                <div className="text-right">
-                  <div
-                    className={`text-[10px] font-medium ${ceo.trend === "up" ? "text-green-400" : ceo.trend === "down" ? "text-red-400" : "text-muted-foreground"}`}
-                  >
-                    {ceo.trend === "up"
-                      ? "↑"
-                      : ceo.trend === "down"
-                        ? "↓"
-                        : "→"}
-                  </div>
-                </div>
-              </div>
-              <p className="font-bold text-sm text-foreground mb-0.5">
-                {ceo.name}
-              </p>
-              <p
-                className="text-xs text-muted-foreground mb-1 truncate"
-                dangerouslySetInnerHTML={{ __html: ceo.company }}
-              />
-              <p
-                className="text-[10px] text-muted-foreground mb-3 truncate italic"
-                dangerouslySetInnerHTML={{ __html: ceo.title }}
-              />
-              <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-xl font-bold font-mono text-sky-400">
-                    {ceo.netWorth}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">net worth</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-mono text-muted-foreground">
-                    Since {ceo.tenureSince}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {2025 - ceo.tenureSince}y tenure
-                  </p>
-                </div>
-              </div>
-              <div className="mt-2 pt-2 border-t border-border/40">
-                <p className="text-[10px] text-muted-foreground">
-                  Market Cap:{" "}
-                  <span className="text-foreground font-mono">
-                    {ceo.marketCap}
-                  </span>
-                </p>
               </div>
             </div>
-          </button>
-        ))}
-      </div>
+          </div>
 
-      {/* CEO Detail Modal */}
-      {selectedCEO && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedCEO(null);
-          }}
-        >
-          <div className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl modal-glass border animate-fade-in">
-            <button
-              onClick={() => setSelectedCEO(null)}
-              className="absolute top-3 right-3 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 text-white transition-colors"
-            >
-              <XCircle size={18} weight="fill" />
-            </button>
-            <div className="p-6 space-y-5">
-              <div className="flex items-start gap-4">
-                <div className="w-14 h-10 rounded-lg overflow-hidden border border-border flex items-center justify-center bg-muted/30 shrink-0">
-                  <img
-                    src={`https://flagcdn.com/w80/${selectedCEO.countryCode.toLowerCase()}.png`}
-                    alt={selectedCEO.country}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-xl font-bold text-foreground">
-                      {selectedCEO.name}
-                    </h2>
-                    <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${SECTOR_COLOR[selectedCEO.sector]}`}
-                    >
-                      {selectedCEO.sector}
-                    </span>
-                  </div>
-                  <p
-                    className="text-sm text-muted-foreground"
-                    dangerouslySetInnerHTML={{ __html: selectedCEO.title }}
-                  />
-                </div>
+          {/* Facts strip, as on the country and state modals */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+            {[
+              { label: "Members", value: `${alliance.memberCount}`, sub: "current" },
+              ...(alliance.founded
+                ? [{ label: "Founded", value: `${alliance.founded}`, sub: `${new Date().getFullYear() - alliance.founded} yrs ago` }]
+                : []),
+              ...(alliance.headquarters
+                ? [{ label: "Headquarters", value: alliance.headquarters, sub: "secretariat" }]
+                : []),
+            ].map((f) => (
+              <div key={f.label} className="modal-tile rounded-lg p-3">
+                <p className="text-xs text-muted-foreground font-sans">{f.label}</p>
+                <p className="text-lg font-bold font-mono text-foreground">{figureText(f.value)}</p>
+                <p className="text-xs text-muted-foreground font-sans">{f.sub}</p>
               </div>
+            ))}
+          </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                  {
-                    label: "Net Worth",
-                    value: selectedCEO.netWorth,
-                    color: "text-sky-400",
-                  },
-                  {
-                    label: "Market Cap",
-                    value: selectedCEO.marketCap,
-                    color: "text-amber-400",
-                  },
-                  {
-                    label: "Revenue",
-                    value: selectedCEO.revenue,
-                    color: "text-green-400",
-                  },
-                  {
-                    label: "Employees",
-                    value: selectedCEO.employees,
-                    color: "text-purple-400",
-                  },
-                ].map((s) => (
-                  <div
-                    key={s.label}
-                    className="bg-muted/20 rounded-lg p-3 border border-border/40"
-                  >
-                    <p className="text-[10px] text-muted-foreground">
-                      {s.label}
-                    </p>
-                    <p
-                      className={`text-sm font-bold font-mono ${s.color} leading-tight`}
-                    >
-                      {s.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
+          {alliance.what && (
+            <div className="modal-tile rounded-lg p-4 mb-4">
+              <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-2">
+                What it is
+              </p>
+              <p className="text-sm font-sans text-foreground leading-relaxed">{alliance.what}</p>
+            </div>
+          )}
 
-              <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <GraduationCap size={12} /> Education
-                </h4>
-                <p
-                  className="text-sm text-foreground"
-                  dangerouslySetInnerHTML={{ __html: selectedCEO.education }}
-                />
-              </div>
-
-              <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <BookOpen size={12} /> Background
-                </h4>
-                <p
-                  className="text-sm text-foreground leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: selectedCEO.background }}
-                />
-              </div>
-
-              <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Trophy size={12} /> Key Achievements
-                </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            {alliance.agenda && alliance.agenda.length > 0 && (
+              <div className="modal-tile rounded-lg p-4">
+                <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-2">
+                  On its agenda
+                </p>
                 <ul className="space-y-1.5">
-                  {selectedCEO.achievements.map((a, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-2 text-sm text-foreground"
-                    >
-                      <CheckCircle
-                        size={13}
-                        weight="fill"
-                        className="text-sky-400 mt-0.5 shrink-0"
-                      />
-                      <span dangerouslySetInnerHTML={{ __html: a }} />
+                  {alliance.agenda.map((a) => (
+                    <li key={a} className="flex gap-2 text-xs font-sans text-foreground leading-relaxed">
+                      <span className="text-secondary shrink-0">•</span>
+                      {a}
                     </li>
                   ))}
                 </ul>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-muted/20 rounded-lg p-3 border border-border/40">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                    CEO Since
-                  </p>
-                  <p className="text-sm font-mono font-bold text-sky-400">
-                    {selectedCEO.tenureSince}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {2025 - selectedCEO.tenureSince} years
-                  </p>
-                </div>
-                <div className="bg-muted/20 rounded-lg p-3 border border-border/40">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                    Age
-                  </p>
-                  <p className="text-sm font-mono font-bold text-foreground">
-                    {selectedCEO.age}
-                  </p>
-                </div>
+            )}
+            {alliance.impact && alliance.impact.length > 0 && (
+              <div className="modal-tile rounded-lg p-4">
+                <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-2">
+                  Significance
+                </p>
+                <ul className="space-y-1.5">
+                  {alliance.impact.map((a) => (
+                    <li key={a} className="flex gap-2 text-xs font-sans text-foreground leading-relaxed">
+                      <span className="text-amber-700 dark:text-amber-400 shrink-0">•</span>
+                      {a}
+                    </li>
+                  ))}
+                </ul>
               </div>
+            )}
+          </div>
 
-              <div className="bg-muted/20 rounded-xl p-4 border border-border/40">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1.5">
-                  <Money size={12} /> Compensation
-                </h4>
-                <p
-                  className="text-sm text-foreground"
-                  dangerouslySetInnerHTML={{ __html: selectedCEO.compensation }}
-                />
+          {members.length > 0 && (
+            <div className="modal-tile rounded-lg p-4 mb-4">
+              <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-2">
+                Members
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {members.map((c) => (
+                  <span
+                    key={c.code}
+                    className="inline-flex items-center gap-1 text-[10px] bg-card text-foreground border border-border px-2 py-1 rounded-md font-sans"
+                  >
+                    <img
+                      src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`}
+                      alt=""
+                      className="w-3.5 h-auto rounded-[2px]"
+                      loading="lazy"
+                    />
+                    {c.name}
+                  </span>
+                ))}
               </div>
             </div>
+          )}
+
+          <div className="mb-4">
+            <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-2 flex items-center gap-1.5">
+              <ClockCounterClockwise size={11} /> History
+            </p>
+            <Story id={alliance.id} name={alliance.name} mode="history" />
           </div>
+
+          {alliance.note && (
+            <p className="text-xs text-muted-foreground font-sans leading-relaxed mb-2">{alliance.note}</p>
+          )}
+          <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
+            Membership checked on {ALLIANCES_CHECKED}. What it is, its agenda and its significance are
+            a compiled summary, not a quotation from the organisation.
+          </p>
+          <SourceLink sources={[alliance.source]} className="mt-2" />
         </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ── AlliancesView ─────────────────────────────────────────────────────────────
+/** Alliances, blocs and international agencies (data/alliances.ts). */
+function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }) {
+  const [kind, setKind] = useState<"All" | AllianceKind>("All");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Alliance | null>(null);
+  // A link to one (?alliance=<id>, the bar of what is followed): its window opens. Matched against the list only.
+  React.useEffect(() => {
+    if (!openAt) return;
+    const found = ALLIANCES.find((a) => a.id === openAt.id);
+    if (found) setDetail(found);
+  }, [openAt]);
+  const byCode = useMemo(() => new Map(countriesData.map((c) => [c.code, c])), []);
+
+  const kinds: ("All" | AllianceKind)[] = ["All", "Security alliance", "Political & regional bloc", "Economic & trade bloc", "International agency", "Human rights body"];
+  const q = query.trim().toLowerCase();
+  const shown = ALLIANCES.filter((a) => {
+    if (kind !== "All" && a.kind !== kind) return false;
+    if (!q) return true;
+    // Match the organisation, or any member country by name.
+    return (
+      a.name.toLowerCase().includes(q) ||
+      a.short.toLowerCase().includes(q) ||
+      (a.members ?? []).some((m) => byCode.get(m)?.name.toLowerCase().includes(q))
+    );
+  });
+
+  return (
+    <div className="space-y-4">
+      <ChipRow>
+        {kinds.map((k) => (
+          <button
+                aria-pressed={kind === k}
+            key={k}
+            onClick={() => setKind(k)}
+            className={`px-3 py-1.5 rounded-full text-xs font-sans border transition-colors ${kind === k ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
+          >
+            {k === "All" ? "All" : ALLIANCE_KIND_PLURAL[k]}
+          </button>
+        ))}
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search an organisation or a country…"
+          className="ml-auto min-w-0 flex-1 sm:flex-none sm:w-64 bg-card border border-border rounded-lg px-3 py-1.5 text-xs font-sans text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-secondary/50"
+        />
+      </ChipRow>
+
+      <p className="text-[11px] text-muted-foreground font-sans">
+        Membership checked against each organisation's own list on {ALLIANCES_CHECKED}, except where
+        a card says otherwise. Suspensions change often and are described rather than shown.
+      </p>
+
+      {/* One column at every width. Two across split the member-flag rows
+          into short stacks, and a bloc's members read best as one line. */}
+      <div className="grid grid-cols-1 gap-3">
+        {shown.map((a) => {
+          const members = (a.members ?? []).map((m) => byCode.get(m)).filter((c): c is Country => !!c);
+          const isOpen = open === a.id;
+          const visible = isOpen ? members : members.slice(0, 12);
+          return (
+            <div
+              key={a.id}
+              onClick={() => setDetail(a)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setDetail(a);
+                }
+              }}
+              className="modal-tile rounded-lg p-4 border border-border/60 flex flex-col cursor-pointer transition-colors hover:border-secondary/40"
+            >
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold font-sans text-foreground">{a.short}</p>
+                  <p className="text-xs text-muted-foreground font-sans">{a.name}</p>
+                </div>
+                <span className="shrink-0 flex items-center gap-2">
+                  <span className="text-[10px] font-sans px-2 py-0.5 rounded-full border border-border text-muted-foreground">{a.kind}</span>
+                  {/* Followed with a star, as a leader is, as asked: kept in this browser, and on the bar of what is followed. */}
+                  <FollowStar id={`alliance:${a.id}`} name={a.short} to={`/dashboard/world-leaders?alliance=${a.id}`} sub={a.name} />
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-sans text-muted-foreground mb-3">
+                <span>
+                  <span className="font-mono font-semibold text-foreground">{a.memberCount}</span> members
+                </span>
+                {a.founded && <span>Founded {a.founded}</span>}
+                {a.headquarters && <span>HQ {a.headquarters}</span>}
+              </div>
+
+              {members.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {visible.map((c) => (
+                    <span
+                      key={c.code}
+                      className="inline-flex items-center gap-1 text-[10px] font-sans px-1.5 py-0.5 rounded-md border border-border bg-background/40 text-foreground"
+                    >
+                      <img
+                        src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`}
+                        alt=""
+                        className="w-3.5 h-auto rounded-[2px]"
+                        loading="lazy"
+                      />
+                      {c.name}
+                    </span>
+                  ))}
+                  {members.length > 12 && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpen(isOpen ? null : a.id);
+                      }}
+                      className="text-[10px] font-sans px-1.5 py-0.5 rounded-md text-secondary hover:underline"
+                    >
+                      {isOpen ? "Show fewer" : `+${members.length - 12} more`}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="text-[11px] text-muted-foreground font-sans mb-2">
+                  Near-universal membership; the count is the organisation's own.
+                </p>
+              )}
+
+              {a.note && (
+                <p className="text-[11px] text-muted-foreground font-sans leading-relaxed mb-1">{a.note}</p>
+              )}
+              <div className="mt-auto" onClick={(e) => e.stopPropagation()}>
+                <SourceLink sources={[a.source]} />
+              </div>
+              <p className="text-[10px] text-secondary font-sans mt-2">Open details →</p>
+            </div>
+          );
+        })}
+      </div>
+      {shown.length === 0 && (
+        <p className="text-sm text-muted-foreground font-sans">No organisation matches.</p>
+      )}
+      {detail && (
+        <AllianceModal
+          alliance={detail}
+          members={(detail.members ?? []).map((m) => byCode.get(m)).filter((c): c is Country => !!c)}
+          onClose={() => setDetail(null)}
+        />
       )}
     </div>
   );
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
+// ── Leaders in the news ─────────────────────────────────────────────────────
+
+/**
+ * How headlines name a leader, where it is not the full name or the surname
+ * (the name's last word): the names headlines use instead (Lula, Xi, bin
+ * Salman), and the full name alone where the surname would catch someone
+ * else - Montenegro is also a country, Ortega and Sánchez are common names,
+ * Boko is Boko Haram, Manet was a painter. An empty list is a name too
+ * common to find in a headline. Accents are ignored; case is not.
+ */
+const HEADLINE_NAMES: Record<string, string[]> = {
+  xi: ["Xi Jinping", "Xi"],
+  zelensky: ["Volodymyr Zelensky", "Zelensky", "Zelenskyy", "Zelenskiy"],
+  mbs: ["Mohammed bin Salman", "bin Salman"],
+  lula: ["Lula"],
+  kim: ["Kim Jong-un", "Kim Jong Un"],
+  khan: ["Shehbaz Sharif", "Shehbaz"],
+  sanchez: ["Pedro Sánchez"],
+  prabowo: ["Prabowo Subianto", "Prabowo"],
+  han: ["Han Duck-soo", "Han Duck Soo"],
+  mbz: ["Mohammed bin Zayed", "bin Zayed"],
+  abiy: ["Abiy Ahmed", "Abiy"],
+  sisi: ["el-Sisi", "al-Sisi", "Sisi"],
+  marcos: ["Ferdinand Marcos Jr", "Marcos"],
+  paetongtarn: ["Paetongtarn Shinawatra", "Paetongtarn"],
+  anwar: ["Anwar Ibrahim", "Anwar"],
+  frederik: ["King Frederik"],
+  alsharaa: ["al-Sharaa", "Sharaa"],
+  barzani: ["Masrour Barzani"],
+  traore: ["Ibrahim Traoré"],
+  phamminchinh: ["Pham Minh Chinh"],
+  hunmanet: ["Hun Manet"],
+  lee: ["Lawrence Wong"],
+  "lee-jm": ["Lee Jae-myung", "Lee Jae Myung"],
+  abdullah2: ["King Abdullah"],
+  tamim: ["Tamim bin Hamad", "Sheikh Tamim", "Emir Tamim"],
+  faye: ["Bassirou Diomaye Faye", "Diomaye Faye"],
+  minaungHlaing: ["Min Aung Hlaing"],
+  "montenegro-lu": ["Luís Montenegro"],
+  rama: ["Edi Rama"],
+  frieden: ["Luc Frieden"],
+  karis: ["Alar Karis"],
+  hassan: ["Samia Suluhu Hassan", "Samia Suluhu"],
+  decroo: ["Alexander De Croo", "De Croo"],
+  stoere: ["Jonas Gahr Støre", "Gahr Støre", "Gahr Store", "Støre"],
+  martin: ["Micheál Martin"],
+  lai: ["Lai Ching-te", "William Lai"],
+  ortega: ["Daniel Ortega"],
+  yoon: ["Yoon Suk-yeol", "Yoon Suk Yeol", "Yoon"],
+  chaves: ["Rodrigo Chaves"],
+  barrow: ["Adama Barrow"],
+  sassou: ["Denis Sassou Nguesso", "Sassou Nguesso", "Sassou-Nguesso"],
+  boko: ["Duma Boko"],
+  ali: ["Irfaan Ali"],
+  chapo: ["Daniel Chapo"],
+  berdymukhamedov: ["Serdar Berdimuhamedow", "Berdimuhamedow", "Berdymukhamedov"],
+  meleshanu: [],
+  fiame: ["Fiamē Naomi Mataʻafa", "Mataʻafa"],
+  rowley: ["Keith Rowley"],
+  "castro-z": ["Xiomara Castro"],
+  dabaiba: ["Abdul Hamid Dbeibah", "Dbeibah", "Dbeiba", "Dabaiba"],
+  kiir: ["Salva Kiir", "Kiir"],
+  mswati: ["King Mswati", "Mswati"],
+  sudani: ["Mohammed Shia al-Sudani", "al-Sudani", "Al-Sudani", "Sudani"],
+  talon: ["Patrice Talon"],
+  nguema: ["Oligui Nguema", "Oligui"],
+  francis: ["Pope Francis"],
+  imrankhan: ["Imran Khan"],
+  "suu-kyi": ["Aung San Suu Kyi", "Suu Kyi"],
+  sen: ["Hun Sen"],
+  haitham: ["Sultan Haitham", "Haitham bin Tariq"],
+  marin: ["Sanna Marin"],
+  "to-lam": ["Tô Lâm"],
+  tsai: ["Tsai Ing-wen"],
+  amlo: ["Andrés Manuel López Obrador", "López Obrador", "AMLO"],
+  charles3: ["King Charles"],
+  borisjohnson: ["Boris Johnson"],
+  jokowi: ["Joko Widodo", "Jokowi", "Widodo"],
+  obiang: ["Teodoro Obiang", "Obiang"],
+  mbr: ["Mohammed bin Rashid", "bin Rashid"],
+  arce: ["Luis Arce"],
+  leo14: ["Pope Leo"],
+  mohamud: ["Hassan Sheikh Mohamud", "Hassan Sheikh"],
+  burhan: ["al-Burhan", "Burhan"],
+  // Added with the successors of October 2026: a surname that others share is matched by the full name.
+  leminhhung: ["Lê Minh Hưng"],
+  tariquerahman: ["Tarique Rahman", "Tarique Zia"],
+  delcyrodriguez: ["Delcy Rodríguez"],
+  laurafernandez: ["Laura Fernández"],
+  wale: ["Matthew Wale"],
+  karan: ["Siniša Karan"],
+  stocker: ["Christian Stocker"],
+  anutin: ["Anutin Charnvirakul", "Anutin"],
+  elmansouri: ["Fatima Ezzahra El Mansouri", "Fatima-Zahra Mansouri"],
+  khamenei: ["Ali Khamenei"],
+  mojtabakhamenei: ["Mojtaba Khamenei"],
+  magyar: ["Péter Magyar", "Magyar"],
+  keikofujimori: ["Keiko Fujimori", "Fujimori"],
+  mutharika: ["Peter Mutharika", "Mutharika"],
+  dewever: ["Bart De Wever", "De Wever"],
+  iotova: ["Iliana Iotova", "Iliyana Yotova", "Iotova", "Yotova"],
+  alzaidi: ["Ali al-Zaidi", "al-Zaidi"],
+  persadbissessar: ["Kamla Persad-Bissessar", "Persad-Bissessar"],
+  espriella: ["Abelardo de la Espriella", "de la Espriella", "De la Espriella"],
+  kobakhidze: ["Irakli Kobakhidze", "Kobakhidze"],
+};
+
+/** People a headline may mean by a leader's surname: read first and set aside. */
+const NOT_LEADERS = [
+  "Melania Trump", "Ivanka Trump", "Eric Trump", "Lara Trump", "Barron Trump", "Donald Trump Jr", "Trump Jr",
+  "Brigitte Macron", "Sara Netanyahu", "Yair Netanyahu", "Francesca Albanese", "John Carney", "Jay Carney",
+  "Imee Marcos", "Marcos Sr", "Michel Aoun", "Petro Poroshenko", "Abbas Araghchi",
+  // Mojtaba Khamenei is a leader on the page now. With the successors of October 2026: Magyar is also "Hungarian" in names, and these share a surname.
+  "Magyar Nemzet", "Magyar Telekom", "Magyar Hírlap", "Magyar Hang", "Magyar Posta", "Magyar Közlöny",
+  "Bo Burnham", "Burnham-on-Sea", "Burnham-on-Crouch", "Burnham Market",
+  "Alberto Fujimori", "Kenji Fujimori", "Bingu wa Mutharika", "Muntadhar al-Zaidi",
+];
+
+/** Without accents, and with one kind of apostrophe. */
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/[ʻʼ‘’`]/g, "'");
+
+type NamePattern = { form: string; re: RegExp; leader: Leader | null };
+const NAME_PATTERNS: NamePattern[] = (() => {
+  // Whole words: "Xi" but not "Xi'an", while "Putin's" is still Putin. The
+  // word before is captured rather than looked behind, which older Safari
+  // cannot read.
+  const pattern = (name: string, leader: Leader | null): NamePattern => {
+    const form = plain(name);
+    const esc = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return { form, re: new RegExp(`(^|[^\\p{L}\\p{N}])(${esc})(?![\\p{L}\\p{N}]|'\\p{Ll}{2})`, "gu"), leader };
+  };
+  const out = NOT_LEADERS.map((n) => pattern(n, null));
+  for (const l of LEADERS)
+    for (const n of HEADLINE_NAMES[l.id] ?? [l.name, l.name.split(" ").pop() ?? l.name]) out.push(pattern(n, l));
+  // The people set aside first, then the longest names, so "Donald Trump Jr"
+  // is not Trump and "Kim Jong Un" is one name.
+  return out.sort((a, b) => Number(!!a.leader) - Number(!!b.leader) || b.form.length - a.form.length);
+})();
+
+/** The leaders a headline names, in the order found. */
+function leadersIn(title: string): Leader[] {
+  let text = plain(title);
+  const found: Leader[] = [];
+  for (const p of NAME_PATTERNS) {
+    if (!text.includes(p.form)) continue;
+    p.re.lastIndex = 0;
+    if (!p.re.test(text)) continue;
+    text = text.replace(p.re, (_m, before: string, name: string) => before + " ".repeat(name.length));
+    if (p.leader && !found.includes(p.leader)) found.push(p.leader);
+  }
+  return found;
+}
+
+/**
+ * The newest headlines naming a profiled leader, at most three a leader so
+ * the most-covered do not crowd out the rest. The chip is the leader's
+ * country; cyan when a story names leaders of more than one. Asked for
+ * all, every headline naming one.
+ */
+export const pickLeaders = (rows: Headline[], all = false): Shown[] => {
+  const n = new Map<string, number>();
+  const out: Shown[] = [];
+  for (const h of rows) {
+    const named = leadersIn(h.title);
+    if (!named.length || (!all && named.every((l) => (n.get(l.id) ?? 0) >= 3))) continue;
+    for (const l of named) n.set(l.id, (n.get(l.id) ?? 0) + 1);
+    out.push({ h, tag: namesTag([...new Set(named.map((l) => l.country))]) });
+    if (!all && out.length === 30) break;
+  }
+  return out;
+};
+
 export function WorldLeadersPage() {
   const [region, setRegion] = useState("All Regions");
   const [ideology, setIdeology] = useState("All");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Leader | null>(null);
   const [viewMode, setViewMode] = useState<
-    "list" | "compass" | "monarchies" | "richest"
+    "list" | "monarchies" | "alliances"
   >("list");
+
+  /* Deep link: ?open=<leader id> opens that leader's window - the link a
+     country's window makes. The value is only ever matched against the list. */
+  /* Read from the router, so a link from one leader's window to another's works while the page is open; and the
+     address is tidied through the router so the same link works a second time. */
+  const location = useLocation();
+  const goTo = useNavigate();
+  /* ?monarch=<id> and ?alliance=<id> open a monarch's and an alliance's window the same way, in their own view - the links
+     the bar of what is followed makes. Each value is only ever matched against its list. */
+  const [allianceAt, setAllianceAt] = useState<{ id: string; n: number } | null>(null);
+  React.useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const open = q.get("open");
+    const monarch = q.get("monarch");
+    const alliance = q.get("alliance");
+    if (!open && !monarch && !alliance) return;
+    if (open) {
+      const found = LEADERS.find((l) => l.id === open);
+      if (found) setSelected(found);
+    }
+    if (monarch) {
+      const found = ROYAL_FAMILIES.find((m) => m.id === monarch);
+      if (found) {
+        setViewMode("monarchies");
+        setSelectedMonarch(found);
+      }
+    }
+    if (alliance && ALLIANCES.some((a) => a.id === alliance)) {
+      setViewMode("alliances");
+      setAllianceAt({ id: alliance, n: Date.now() });
+    }
+    goTo(location.pathname, { replace: true });
+  }, [location.search, location.pathname, goTo]);
+  React.useEffect(() => {
+    /* The index those links are made from is a generated copy of this page's
+       list; say so, in development, when it has fallen behind. */
+    if (import.meta.env.DEV) {
+      const indexed = Object.values(LEADERS_BY_COUNTRY).flat().map((l) => l.id).sort().join();
+      if (indexed !== LEADERS.map((l) => l.id).sort().join()) {
+        console.warn("[leaders] src/data/leaderIndex.ts is out of date - run: node build-leader-index.cjs");
+      }
+    }
+  }, []);
 
   const ideologies = [
     "All",
-    ...Array.from(new Set(LEADERS.map((l) => l.ideology))).sort(),
+    ...Array.from(new Set(LEADERS.flatMap((l) => (l.ideology ? [l.ideology] : [])))).sort(),
   ];
 
   const filtered = useMemo(() => {
@@ -17118,12 +17986,7 @@ export function WorldLeadersPage() {
   const inOffice = LEADERS.filter(
     (l) => l.status === "In Office" || l.status === "Incumbent (Disputed)",
   ).length;
-  const avgApproval = Math.round(
-    LEADERS.filter((l) => l.approvalRating !== null).reduce(
-      (a, l) => a + (l.approvalRating ?? 0),
-      0,
-    ) / LEADERS.filter((l) => l.approvalRating !== null).length,
-  );
+  const countriesLed = new Set(LEADERS.map((l) => l.countryCode)).size;
 
   return (
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
@@ -17131,13 +17994,10 @@ export function WorldLeadersPage() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div>
-            <h1 className="text-2xl font-bold font-sans text-foreground">
+            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
+              <SiteMark />
               World Leaders
             </h1>
-            <p className="text-muted-foreground text-sm font-sans">
-              In-depth profiles: background, education, political views,
-              achievements, and approval ratings
-            </p>
           </div>
         </div>
 
@@ -17147,22 +18007,18 @@ export function WorldLeadersPage() {
             {
               label: "Leaders Profiled",
               value: String(LEADERS.length),
-              color: "text-secondary",
             },
             {
               label: "Currently in Office",
               value: String(inOffice),
-              color: "text-green-400",
             },
             {
-              label: "Avg Approval Rating",
-              value: `${avgApproval}%`,
-              color: "text-yellow-400",
+              label: "Countries",
+              value: String(countriesLed),
             },
             {
               label: "Regions Covered",
               value: String(REGIONS.length - 1),
-              color: "text-purple-400",
             },
           ].map((s) => (
             <div
@@ -17172,64 +18028,67 @@ export function WorldLeadersPage() {
               <p className="text-xs text-muted-foreground font-sans">
                 {s.label}
               </p>
-              <p className={`text-xl font-bold font-mono ${s.color}`}>
-                {s.value}
+              <p className="text-xl font-bold font-mono text-foreground">
+                {figureText(s.value)}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Unified Search + Filter Bar — two-row, matches CountriesPage layout */}
-        <div className="search-sticky sticky top-16 z-30 flex flex-col border border-border/60 rounded-2xl px-4 py-2.5 mb-6 w-full">
-          {/* Row 1: Search */}
-          <div className="flex items-center gap-2">
-            <MagnifyingGlass
-              size={16}
-              className="text-muted-foreground shrink-0"
-            />
-            <input
-              type="text"
-              placeholder="Search leaders..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 bg-transparent text-sm font-sans text-foreground placeholder:text-muted-foreground focus:outline-none min-w-0"
-            />
-          </div>
-          {/* Row 2: Region pills + divider + ideology select */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 mt-1 border-t border-border/60">
-            {REGIONS.map((r) => (
-              <button
-                key={r}
-                onClick={() => setRegion(r)}
-                className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                  region === r
-                    ? "bg-secondary/20 text-secondary border-secondary/40"
-                    : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                }`}
-              >
-                {r === "All Regions" ? "All" : r}
-              </button>
-            ))}
-            <div className="w-px h-4 bg-border shrink-0" />
-            <select
-              value={ideology}
-              onChange={(e) => setIdeology(e.target.value)}
-              className="bg-transparent text-[11px] font-medium text-muted-foreground font-sans focus:outline-none cursor-pointer shrink-0"
+        {/* Search and filters: one sticky row, like the section bars */}
+        <FilterBar
+          label="Leader filters"
+          className="mb-6"
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: "Search leaders…",
+          }}
+        >
+          {REGIONS.map((r) => (
+            <button
+                aria-pressed={region === r}
+              key={r}
+              onClick={() => setRegion(r)}
+              className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                region === r
+                  ? "chip-selected"
+                  : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`}
             >
-              {ideologies.map((i) => (
-                <option key={i} value={i}>
-                  {i === "All" ? "Filter: Ideology" : i}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+              {r === "All Regions" ? "All" : r}
+            </button>
+          ))}
+          <div className="w-px h-4 bg-border shrink-0" />
+          <FilterSelect label="Ideology" value={ideology} onChange={(v) => setIdeology(v)} options={ideologies.map((i) => ({ value: i, label: i === "All" ? "Filter: Ideology" : i }))} />
+        </FilterBar>
+
+        {/* Leaders in the news: headlines naming a leader profiled here */}
+        <HeadlinesBanner
+          label="Leaders in the news"
+          topics={["world", "policy"]}
+          days={2}
+          read={400}
+          untagged
+          pick={pickLeaders}
+          className="mb-6"
+          note={(outlets) => (
+            <>
+              The last two days' headlines naming a leader profiled here, from {outlets}, refreshed every half hour - three at most a
+              leader, so the most-covered do not crowd out the rest. The tag is the leader's country, cyan when a story names leaders of
+              more than one. Each links to the outlet.
+            </>
+          )}
+        />
+
+        {/* The explorer of leaders stood here; it was taken off as asked - only the Dashboard keeps its explorer. */}
 
         {/* View Mode Toggle */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <button
+            aria-pressed={viewMode === "list"}
             onClick={() => setViewMode("list")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "list" ? "bg-secondary/20 text-secondary border-secondary/40" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "list" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
           >
             <ListBullets
               size={13}
@@ -17238,18 +18097,9 @@ export function WorldLeadersPage() {
             Leader List
           </button>
           <button
-            onClick={() => setViewMode("compass")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "compass" ? "bg-secondary/20 text-secondary border-secondary/40" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            <Compass
-              size={13}
-              weight={viewMode === "compass" ? "fill" : "regular"}
-            />
-            Political Compass
-          </button>
-          <button
+            aria-pressed={viewMode === "monarchies"}
             onClick={() => setViewMode("monarchies")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "monarchies" ? "bg-secondary/20 text-secondary border-secondary/40" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "monarchies" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
           >
             <Crown
               size={13}
@@ -17258,25 +18108,20 @@ export function WorldLeadersPage() {
             Royal Families &amp; Monarchies
           </button>
           <button
-            onClick={() => setViewMode("richest")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "richest" ? "bg-amber-500/20 text-amber-400 border-amber-500/40" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
+            aria-pressed={viewMode === "alliances"}
+            onClick={() => setViewMode("alliances")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "alliances" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
           >
-            <Money
+            <Handshake
               size={13}
-              weight={viewMode === "richest" ? "fill" : "regular"}
+              weight={viewMode === "alliances" ? "fill" : "regular"}
             />
-            Richest Families
+            Alliances &amp; International Agencies
           </button>
-          {viewMode === "compass" && (
-            <span className="text-xs text-muted-foreground ml-1">
-              Showing {filtered.filter((l) => COMPASS_DATA[l.id]).length}{" "}
-              leaders with compass data
-            </span>
-          )}
         </div>
 
-        {/* ── Richest Families View ── */}
-        {viewMode === "richest" && <RichestFamiliesView />}
+        {/* ── Alliances & International Agencies View ── */}
+        {viewMode === "alliances" && <AlliancesView openAt={allianceAt} />}
 
         {/* Monarchies View */}
         {viewMode === "monarchies" && (
@@ -17287,7 +18132,6 @@ export function WorldLeadersPage() {
                 {
                   label: "Reigning Monarchs",
                   value: String(ROYAL_FAMILIES.length),
-                  color: "text-yellow-400",
                 },
                 {
                   label: "Absolute Monarchies",
@@ -17295,7 +18139,6 @@ export function WorldLeadersPage() {
                     ROYAL_FAMILIES.filter((r) => r.systemType === "Absolute")
                       .length,
                   ),
-                  color: "text-red-400",
                 },
                 {
                   label: "Constitutional",
@@ -17304,7 +18147,6 @@ export function WorldLeadersPage() {
                       (r) => r.systemType === "Constitutional",
                     ).length,
                   ),
-                  color: "text-green-400",
                 },
                 {
                   label: "Semi-Constitutional",
@@ -17313,7 +18155,6 @@ export function WorldLeadersPage() {
                       (r) => r.systemType === "Semi-Constitutional",
                     ).length,
                   ),
-                  color: "text-amber-400",
                 },
               ].map((s) => (
                 <div
@@ -17321,14 +18162,14 @@ export function WorldLeadersPage() {
                   className="bg-card border border-border rounded-lg p-4"
                 >
                   <p className="text-xs text-muted-foreground">{s.label}</p>
-                  <p className={`text-xl font-bold font-mono ${s.color}`}>
-                    {s.value}
+                  <p className="text-xl font-bold font-mono text-foreground">
+                    {figureText(s.value)}
                   </p>
                 </div>
               ))}
             </div>
             {/* Region filter */}
-            <div className="flex flex-wrap items-center gap-2">
+            <ChipRow>
               {[
                 "All Regions",
                 "Europe",
@@ -17338,18 +18179,19 @@ export function WorldLeadersPage() {
                 "Americas",
               ].map((r) => (
                 <button
+                aria-pressed={monarchyRegion === r}
                   key={r}
                   onClick={() => setMonarchyRegion(r)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer ${
                     monarchyRegion === r
-                      ? "bg-yellow-500/15 text-yellow-400 border-yellow-500/40"
+                      ? "chip-selected"
                       : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
                   }`}
                 >
                   {r === "All Regions" ? "All" : r}
                 </button>
               ))}
-            </div>
+            </ChipRow>
             {/* Monarch cards grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredMonarchs.map((m) => (
@@ -17361,18 +18203,6 @@ export function WorldLeadersPage() {
                 />
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Political Compass View */}
-        {viewMode === "compass" && (
-          <div className="mb-6">
-            <PoliticalCompass
-              leaders={filtered}
-              onSelect={(l) => {
-                setSelected(l);
-              }}
-            />
           </div>
         )}
 
@@ -17420,16 +18250,11 @@ export function WorldLeadersPage() {
         <div className="mt-8 flex flex-col items-center gap-1">
           <p className="text-xs text-muted-foreground font-sans text-center">
             Profiles compiled from public records, official biographies, and
-            verified news sources. Approval ratings from major polling
-            aggregators as of 2025.
+            verified news sources.
           </p>
           <SourceLink
             sources={[
               { label: "Wikipedia", url: "https://www.wikipedia.org/" },
-              {
-                label: "Morning Consult Global Leader Approval",
-                url: "https://morningconsult.com/global-leader-approval/",
-              },
               {
                 label: "Reuters Leaders Coverage",
                 url: "https://www.reuters.com/world/",

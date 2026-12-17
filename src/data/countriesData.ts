@@ -1,3 +1,16 @@
+import { COUNTRY_REFERENCE } from "./countryReference";
+import { GDP_HISTORY } from "./gdpHistory";
+import {
+  COUNTRY_INDICATORS,
+  COUNTRY_INDICATORS_SOURCE,
+  COUNTRY_INDICATOR_FALLBACKS,
+  type CountryIndicators,
+} from "./countryIndicators";
+import { COUNTRY_PANELS, panelSource, type PanelFigure } from "./countryPanels";
+import { COUNTRY_ENERGY, ENERGY_SOURCE } from "./countryEnergy";
+import { ECONOMY_SECTORS } from "./economySectors";
+import { UN_SECTORS, UN_SECTORS_SOURCE } from "./countrySectorsUn";
+
 export interface Industry {
   name: string;
   /** % share of GDP this industry represents */
@@ -56,11 +69,46 @@ export type EconomyType =
   | "Offshore Financial Economy"
   | "Tourism-Dependent Economy";
 
+/** A citation for one field: what to show, and where to check it. */
+export interface DataSource {
+  label: string;
+  url: string;
+}
+
+/** Fields that can be filled from sourced reference data (see the end of this file). */
+export type ReferenceField =
+  | "religions"
+  | "spokenLanguages"
+  | "landmarks"
+  | "population"
+  | "gdp"
+  | "gdpPerCapita"
+  | "gdpGrowth"
+  | "lifeExpectancy"
+  | "unemploymentRate"
+  | "inflationRate"
+  | "humanDevelopmentIndex"
+  | "tradeBalance"
+  | "keyIndustries"
+  | "energy";
+
 export interface Country {
   id: string;
   name: string;
   code: string;
   continent: string;
+  /** A territory, dependency or special administrative region rather than a
+   *  sovereign state. Its economy card is typed "Territory". */
+  territory?: boolean;
+  /** No permanent population. The page says so rather than show blanks. */
+  uninhabited?: boolean;
+  /** ISO code of the state that administers it (or, for the Cook Islands
+   *  and Niue, the one it is in free association with). That state's card
+   *  lists it. */
+  sovereign?: string;
+  /** How that state's card describes the relationship, where governmentType
+   *  does not already say it. */
+  sovereignStatus?: string;
   capital: string;
   /** High-level classification of economic system. Not yet populated for any
    *  country — optional like every other enrichment field on this interface. */
@@ -76,6 +124,11 @@ export interface Country {
   spokenLanguages?: string[];
   landmarks?: string[];
   religions?: string[];
+  /** Where a field came from, when it was filled from reference data rather
+   *  than written in this file. The Countries page cites it beside the field. */
+  sources?: Partial<Record<ReferenceField, DataSource>>;
+  /** Set when `landmarks` lists UNESCO World Heritage sites: the full count. */
+  worldHeritageCount?: number;
   /** Dominant political ideologies (e.g. Liberal Democracy, Nationalism, Socialism) */
   politicalIdeologies?: string[];
   /** Governance style tags (e.g. Welfare State, Rule of Law, Authoritarian, Theocracy) */
@@ -94,7 +147,9 @@ export interface Country {
   tradeBalance: number; // billions
   inflationRate: number;
   areaKm2: number;
-  trends: { year: string; gdp: number; hdi: number }[];
+  /** GDP by year, in billions of current US dollars, from the World Bank.
+   *  Empty when it reports no usable series; the pages then draw no chart. */
+  trends: { year: string; gdp: number }[];
   /** Homeless persons per 100,000 residents */
   homelessnessRate?: number;
   /** Incarcerated persons per 100,000 residents */
@@ -102,23 +157,6 @@ export interface Country {
 }
 
 // Helper to build a military object
-function mkMilitary(
-  budgetBn: number,
-  activeTroops: number,
-  reserveTroops: number,
-  globalFirepowerRank: number,
-  nuclearWarheads: number,
-  capabilities: string[],
-): MilitaryStats {
-  return {
-    budgetBn,
-    activeTroops,
-    reserveTroops,
-    globalFirepowerRank,
-    nuclearWarheads,
-    capabilities,
-  };
-}
 
 // Helper to build a PMI object
 function mkPMI(
@@ -145,17 +183,9 @@ function mkEnergy(
   };
 }
 
-function mkTrends(
-  gdp2026: number,
-  hdi: number,
-): { year: string; gdp: number; hdi: number }[] {
-  const years = ["2022", "2023", "2024", "2025", "2026"];
-  return years.map((year, i) => ({
-    year,
-    gdp: Math.round(gdp2026 * (0.88 + i * 0.03)),
-    hdi: parseFloat((hdi - 0.01 + i * 0.003).toFixed(3)),
-  }));
-}
+/** Places with no permanent population (CIA World Factbook, "People and
+ *  Society"): research, military or wildlife staff at most. */
+const UNINHABITED = new Set(["AQ", "BV", "HM", "GS", "TF", "IO", "UM"]);
 
 export const countriesData: Country[] = [
   // ── NORTH AMERICA ──
@@ -220,7 +250,7 @@ export const countriesData: Country[] = [
     tradeBalance: -918,
     inflationRate: 2.9,
     areaKm2: 9833520,
-    trends: mkTrends(29170, 0.93),
+    trends: [],
   },
   {
     id: "ca",
@@ -274,7 +304,7 @@ export const countriesData: Country[] = [
     tradeBalance: -22,
     inflationRate: 2.4,
     areaKm2: 9984670,
-    trends: mkTrends(2290, 0.938),
+    trends: [],
   },
   {
     id: "mx",
@@ -334,7 +364,7 @@ export const countriesData: Country[] = [
     tradeBalance: -10,
     inflationRate: 3.8,
     areaKm2: 1964375,
-    trends: mkTrends(1420, 0.762),
+    trends: [],
   },
   {
     id: "gt",
@@ -384,7 +414,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 4.7,
     areaKm2: 108889,
-    trends: mkTrends(104, 0.632),
+    trends: [],
   },
   {
     id: "cu",
@@ -425,7 +455,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 30.0,
     areaKm2: 109884,
-    trends: mkTrends(98, 0.758),
+    trends: [],
   },
   {
     id: "ht",
@@ -461,7 +491,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 18.5,
     areaKm2: 27750,
-    trends: mkTrends(18, 0.53),
+    trends: [],
   },
   {
     id: "do",
@@ -498,7 +528,7 @@ export const countriesData: Country[] = [
     tradeBalance: -10,
     inflationRate: 3.8,
     areaKm2: 48671,
-    trends: mkTrends(132, 0.772),
+    trends: [],
   },
   {
     id: "hn",
@@ -519,7 +549,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.9,
     currency: "HNL",
     governmentType: "Presidential Republic",
-    headOfState: "Xiomara Castro (President, since Jan 2022)",
+    headOfState: "Nasry Asfura (President, since Jan 2026)",
     officialLanguages: ["Spanish"],
     keyIndustries: [
       { name: "Agriculture", gdpShare: 22, color: "hsl(90,60%,40%)" },
@@ -535,7 +565,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 5.8,
     areaKm2: 112492,
-    trends: mkTrends(37, 0.626),
+    trends: [],
   },
   {
     id: "sv",
@@ -576,7 +606,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 1.0,
     areaKm2: 21041,
-    trends: mkTrends(37, 0.681),
+    trends: [],
   },
   {
     id: "ni",
@@ -614,7 +644,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 7.9,
     areaKm2: 130373,
-    trends: mkTrends(19, 0.672),
+    trends: [],
   },
   {
     id: "cr",
@@ -635,7 +665,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 4.0,
     currency: "CRC",
     governmentType: "Presidential Republic",
-    headOfState: "Rodrigo Chaves Robles (President, since May 2022)",
+    headOfState: "Laura Fernández (President, since May 2026)",
     officialLanguages: ["Spanish"],
     keyIndustries: [
       { name: "Medical Devices", gdpShare: 20, color: "hsl(200,85%,55%)" },
@@ -651,7 +681,7 @@ export const countriesData: Country[] = [
     tradeBalance: 4,
     inflationRate: 2.2,
     areaKm2: 51100,
-    trends: mkTrends(81, 0.815),
+    trends: [],
   },
   {
     id: "pa",
@@ -688,7 +718,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 1.5,
     areaKm2: 75417,
-    trends: mkTrends(88, 0.811),
+    trends: [],
   },
   {
     id: "jm",
@@ -725,7 +755,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 5.8,
     areaKm2: 10991,
-    trends: mkTrends(18, 0.714),
+    trends: [],
   },
   {
     id: "tt",
@@ -744,7 +774,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.8,
     currency: "TTD",
     governmentType: "Parliamentary Republic",
-    headOfState: "Stuart Young (PM, since Mar 2025)",
+    headOfState: "Kamla Persad-Bissessar (PM, since May 2025)",
     officialLanguages: ["English"],
     keyIndustries: [
       { name: "Oil & Gas", gdpShare: 38, color: "hsl(45,90%,55%)" },
@@ -760,7 +790,7 @@ export const countriesData: Country[] = [
     tradeBalance: 5,
     inflationRate: 4.9,
     areaKm2: 5128,
-    trends: mkTrends(30, 0.818),
+    trends: [],
   },
   {
     id: "bz",
@@ -800,7 +830,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.6,
     areaKm2: 22966,
-    trends: mkTrends(4, 0.688),
+    trends: [],
   },
   // ── SOUTH AMERICA ──
   {
@@ -852,7 +882,7 @@ export const countriesData: Country[] = [
     tradeBalance: 73,
     inflationRate: 4.7,
     areaKm2: 8510345,
-    trends: mkTrends(2360, 0.766),
+    trends: [],
   },
   {
     id: "ar",
@@ -908,7 +938,7 @@ export const countriesData: Country[] = [
     tradeBalance: 18,
     inflationRate: 118.0,
     areaKm2: 2780400,
-    trends: mkTrends(710, 0.845),
+    trends: [],
   },
   {
     id: "cl",
@@ -930,7 +960,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.6,
     currency: "CLP",
     governmentType: "Presidential Republic",
-    headOfState: "Gabriel Boric (President, since Mar 2022)",
+    headOfState: "José Antonio Kast (President, since Mar 2026)",
     officialLanguages: ["Spanish"],
     spokenLanguages: ["Spanish", "Mapudungun", "Aymara", "English"],
     landmarks: [
@@ -967,7 +997,7 @@ export const countriesData: Country[] = [
     tradeBalance: 6,
     inflationRate: 4.5,
     areaKm2: 756102,
-    trends: mkTrends(368, 0.863),
+    trends: [],
   },
   {
     id: "co_co",
@@ -988,7 +1018,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.7,
     currency: "COP",
     governmentType: "Presidential Republic",
-    headOfState: "Gustavo Petro (President, since Aug 2022)",
+    headOfState: "Abelardo de la Espriella (President, since Aug 2026)",
     officialLanguages: ["Spanish"],
     keyIndustries: [
       { name: "Oil & Gas", gdpShare: 20, color: "hsl(45,90%,55%)" },
@@ -1008,7 +1038,7 @@ export const countriesData: Country[] = [
     tradeBalance: -11,
     inflationRate: 5.2,
     areaKm2: 1141748,
-    trends: mkTrends(338, 0.763),
+    trends: [],
   },
   {
     id: "pe",
@@ -1029,7 +1059,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.0,
     currency: "PEN",
     governmentType: "Presidential Republic",
-    headOfState: "Dina Boluarte (President, since Dec 2022)",
+    headOfState: "Keiko Fujimori (President, since Jul 2026)",
     officialLanguages: ["Spanish", "Quechua", "Aymara"],
     keyIndustries: [
       {
@@ -1049,7 +1079,7 @@ export const countriesData: Country[] = [
     tradeBalance: 14,
     inflationRate: 3.8,
     areaKm2: 1285216,
-    trends: mkTrends(289, 0.767),
+    trends: [],
   },
   {
     id: "ve",
@@ -1085,7 +1115,7 @@ export const countriesData: Country[] = [
     tradeBalance: 8,
     inflationRate: 100.0,
     areaKm2: 916445,
-    trends: mkTrends(104, 0.695),
+    trends: [],
   },
   {
     id: "ec",
@@ -1125,7 +1155,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 2.1,
     areaKm2: 283561,
-    trends: mkTrends(130, 0.769),
+    trends: [],
   },
   {
     id: "bo",
@@ -1145,7 +1175,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.9,
     currency: "BOB",
     governmentType: "Presidential Republic",
-    headOfState: "Luis Arce (President, since Nov 2020)",
+    headOfState: "Rodrigo Paz (President, since Nov 2025)",
     officialLanguages: ["Spanish", "Quechua", "Aymara"],
     keyIndustries: [
       {
@@ -1165,7 +1195,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 4.8,
     areaKm2: 1098581,
-    trends: mkTrends(48, 0.702),
+    trends: [],
   },
   {
     id: "py",
@@ -1184,7 +1214,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.9,
     currency: "PYG",
     governmentType: "Presidential Republic",
-    headOfState: "Santiago Peña (President, since Aug 2023)",
+    headOfState: "Pedro Alliana (President, since Nov 2026)",
     officialLanguages: ["Spanish", "Guaraní"],
     keyIndustries: [
       {
@@ -1208,7 +1238,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 3.9,
     areaKm2: 406752,
-    trends: mkTrends(47, 0.721),
+    trends: [],
   },
   {
     id: "uy",
@@ -1253,7 +1283,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 4.6,
     areaKm2: 176215,
-    trends: mkTrends(84, 0.834),
+    trends: [],
   },
   {
     id: "gy",
@@ -1293,7 +1323,7 @@ export const countriesData: Country[] = [
     tradeBalance: 6,
     inflationRate: 4.2,
     areaKm2: 214969,
-    trends: mkTrends(26, 0.723),
+    trends: [],
   },
   {
     id: "sr",
@@ -1313,7 +1343,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.8,
     currency: "SRD",
     governmentType: "Presidential Republic",
-    headOfState: "Chan Santokhi (President, since Jul 2020)",
+    headOfState: "Jennifer Geerlings-Simons (President, since Jul 2025)",
     officialLanguages: ["Dutch"],
     keyIndustries: [
       {
@@ -1330,10 +1360,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 8.8,
     lifeExpectancy: 71.7,
     humanDevelopmentIndex: 0.73,
-    tradeBalance: 0,
+    tradeBalance: NaN, // no World Bank figure since 2010
     inflationRate: 52.4,
     areaKm2: 163820,
-    trends: mkTrends(4, 0.73),
+    trends: [],
   },
   // ── EUROPE ──
   {
@@ -1388,7 +1418,7 @@ export const countriesData: Country[] = [
     tradeBalance: 248,
     inflationRate: 2.2,
     areaKm2: 357114,
-    trends: mkTrends(4530, 0.952),
+    trends: [],
   },
   {
     id: "fr",
@@ -1436,7 +1466,7 @@ export const countriesData: Country[] = [
     tradeBalance: -106,
     inflationRate: 1.7,
     areaKm2: 551695,
-    trends: mkTrends(3050, 0.913),
+    trends: [],
   },
   {
     id: "gb",
@@ -1450,7 +1480,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.0,
     currency: "GBP",
     governmentType: "Constitutional Monarchy",
-    headOfState: "Keir Starmer (PM, since Jul 2024)",
+    headOfState: "Andy Burnham (PM, since Jul 2026)",
     officialLanguages: ["English"],
     spokenLanguages: [
       "English",
@@ -1496,7 +1526,7 @@ export const countriesData: Country[] = [
     tradeBalance: -185,
     inflationRate: 2.8,
     areaKm2: 243610,
-    trends: mkTrends(3340, 0.943),
+    trends: [],
   },
   {
     id: "it",
@@ -1557,7 +1587,7 @@ export const countriesData: Country[] = [
     tradeBalance: 52,
     inflationRate: 1.1,
     areaKm2: 301340,
-    trends: mkTrends(2290, 0.909),
+    trends: [],
   },
   {
     id: "es",
@@ -1614,7 +1644,7 @@ export const countriesData: Country[] = [
     tradeBalance: -14,
     inflationRate: 2.8,
     areaKm2: 505990,
-    trends: mkTrends(1700, 0.908),
+    trends: [],
   },
   {
     id: "nl",
@@ -1636,7 +1666,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 0.9,
     currency: "EUR",
     governmentType: "Constitutional Monarchy",
-    headOfState: "Dick Schoof (PM, since Jul 2024)",
+    headOfState: "Rob Jetten (PM, since Feb 2026)",
     officialLanguages: ["Dutch"],
     keyIndustries: [
       { name: "Trade & Logistics", gdpShare: 22, color: "hsl(200,85%,55%)" },
@@ -1660,7 +1690,7 @@ export const countriesData: Country[] = [
     tradeBalance: 88,
     inflationRate: 2.7,
     areaKm2: 41543,
-    trends: mkTrends(1150, 0.948),
+    trends: [],
   },
   {
     id: "ch",
@@ -1681,7 +1711,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.5,
     currency: "CHF",
     governmentType: "Federal Council Republic",
-    headOfState: "Karin Keller-Sutter (Federal Council President 2025)",
+    headOfState: "Guy Parmelin (President of the Swiss Confederation for 2026)",
     officialLanguages: ["German", "French", "Italian", "Romansh"],
     keyIndustries: [
       { name: "Finance & Banking", gdpShare: 24, color: "hsl(200,85%,55%)" },
@@ -1701,7 +1731,7 @@ export const countriesData: Country[] = [
     tradeBalance: 62,
     inflationRate: 1.3,
     areaKm2: 41285,
-    trends: mkTrends(960, 0.964),
+    trends: [],
   },
   {
     id: "se",
@@ -1742,7 +1772,7 @@ export const countriesData: Country[] = [
     tradeBalance: 22,
     inflationRate: 1.7,
     areaKm2: 450295,
-    trends: mkTrends(625, 0.954),
+    trends: [],
   },
   {
     id: "no",
@@ -1787,7 +1817,7 @@ export const countriesData: Country[] = [
     tradeBalance: 162,
     inflationRate: 3.1,
     areaKm2: 385207,
-    trends: mkTrends(580, 0.967),
+    trends: [],
   },
   {
     id: "dk",
@@ -1828,7 +1858,7 @@ export const countriesData: Country[] = [
     tradeBalance: 32,
     inflationRate: 2.1,
     areaKm2: 43094,
-    trends: mkTrends(428, 0.955),
+    trends: [],
   },
   {
     id: "fi",
@@ -1874,7 +1904,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 2.0,
     areaKm2: 338145,
-    trends: mkTrends(318, 0.942),
+    trends: [],
   },
   {
     id: "pl",
@@ -1911,7 +1941,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 4.9,
     areaKm2: 312679,
-    trends: mkTrends(810, 0.881),
+    trends: [],
   },
   {
     id: "be",
@@ -1953,7 +1983,7 @@ export const countriesData: Country[] = [
     tradeBalance: 11,
     inflationRate: 2.2,
     areaKm2: 30528,
-    trends: mkTrends(660, 0.944),
+    trends: [],
   },
   {
     id: "at",
@@ -1975,7 +2005,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.1,
     currency: "EUR",
     governmentType: "Federal Parliamentary Republic",
-    headOfState: "Herbert Kickl (Chancellor, since Jan 2025)",
+    headOfState: "Christian Stocker (Chancellor, since Mar 2025)",
     officialLanguages: ["German"],
     keyIndustries: [
       { name: "Tourism", gdpShare: 18, color: "hsl(150,60%,45%)" },
@@ -1995,7 +2025,7 @@ export const countriesData: Country[] = [
     tradeBalance: 8,
     inflationRate: 3.0,
     areaKm2: 83871,
-    trends: mkTrends(550, 0.928),
+    trends: [],
   },
   {
     id: "pt",
@@ -2044,7 +2074,7 @@ export const countriesData: Country[] = [
     tradeBalance: -12,
     inflationRate: 2.4,
     areaKm2: 92212,
-    trends: mkTrends(310, 0.869),
+    trends: [],
   },
   {
     id: "gr",
@@ -2086,7 +2116,7 @@ export const countriesData: Country[] = [
     tradeBalance: -26,
     inflationRate: 2.8,
     areaKm2: 131957,
-    trends: mkTrends(254, 0.897),
+    trends: [],
   },
   {
     id: "cz",
@@ -2108,7 +2138,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.8,
     currency: "CZK",
     governmentType: "Parliamentary Republic",
-    headOfState: "Petr Fiala (PM, since Dec 2021)",
+    headOfState: "Andrej Babiš (PM, since Dec 2025)",
     officialLanguages: ["Czech"],
     keyIndustries: [
       { name: "Automotive (Skoda)", gdpShare: 24, color: "hsl(200,85%,55%)" },
@@ -2128,7 +2158,7 @@ export const countriesData: Country[] = [
     tradeBalance: 9,
     inflationRate: 3.4,
     areaKm2: 78866,
-    trends: mkTrends(352, 0.904),
+    trends: [],
   },
   {
     id: "ro",
@@ -2174,7 +2204,7 @@ export const countriesData: Country[] = [
     tradeBalance: -28,
     inflationRate: 5.4,
     areaKm2: 238397,
-    trends: mkTrends(375, 0.825),
+    trends: [],
   },
   {
     id: "hu",
@@ -2196,7 +2226,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.1,
     currency: "HUF",
     governmentType: "Parliamentary Republic",
-    headOfState: "Viktor Orbán (PM, since 2010, re-elected 2022)",
+    headOfState: "Péter Magyar (PM, since May 2026)",
     officialLanguages: ["Hungarian"],
     keyIndustries: [
       {
@@ -2220,7 +2250,7 @@ export const countriesData: Country[] = [
     tradeBalance: 4,
     inflationRate: 4.8,
     areaKm2: 93028,
-    trends: mkTrends(230, 0.854),
+    trends: [],
   },
   {
     id: "ua",
@@ -2261,7 +2291,7 @@ export const countriesData: Country[] = [
     tradeBalance: -17,
     inflationRate: 11.5,
     areaKm2: 603550,
-    trends: mkTrends(195, 0.778),
+    trends: [],
   },
   {
     id: "sk",
@@ -2307,7 +2337,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 10.5,
     areaKm2: 49035,
-    trends: mkTrends(133, 0.855),
+    trends: [],
   },
   {
     id: "hr",
@@ -2349,7 +2379,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 5.4,
     areaKm2: 56594,
-    trends: mkTrends(82, 0.858),
+    trends: [],
   },
   {
     id: "rs",
@@ -2370,7 +2400,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.5,
     currency: "RSD",
     governmentType: "Parliamentary Republic",
-    headOfState: "Aleksandar Vučić (President, since 2017)",
+    headOfState: "Aleksandar Čupić (Acting President, since Nov 2026)",
     officialLanguages: ["Serbian"],
     keyIndustries: [
       {
@@ -2394,7 +2424,7 @@ export const countriesData: Country[] = [
     tradeBalance: -6,
     inflationRate: 12.4,
     areaKm2: 77474,
-    trends: mkTrends(75, 0.805),
+    trends: [],
   },
   {
     id: "bg",
@@ -2414,9 +2444,9 @@ export const countriesData: Country[] = [
     gdp: 101,
     gdpPerCapita: 15610,
     gdpGrowth: 1.8,
-    currency: "BGN",
+    currency: "EUR",
     governmentType: "Parliamentary Republic",
-    headOfState: "Rossen Jeliazkov (PM, since Jun 2024)",
+    headOfState: "Rumen Radev (PM, since May 2026)",
     officialLanguages: ["Bulgarian"],
     keyIndustries: [
       {
@@ -2444,7 +2474,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 8.5,
     areaKm2: 110879,
-    trends: mkTrends(101, 0.795),
+    trends: [],
   },
   {
     id: "ee",
@@ -2494,7 +2524,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 9.2,
     areaKm2: 45228,
-    trends: mkTrends(41, 0.899),
+    trends: [],
   },
   {
     id: "lv",
@@ -2515,7 +2545,7 @@ export const countriesData: Country[] = [
     gdpGrowth: -0.3,
     currency: "EUR",
     governmentType: "Parliamentary Republic",
-    headOfState: "Evika Siliņa (PM, since Sep 2023)",
+    headOfState: "Andris Kulbergs (PM, since May 2026)",
     officialLanguages: ["Latvian"],
     keyIndustries: [
       {
@@ -2539,7 +2569,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 8.9,
     areaKm2: 64589,
-    trends: mkTrends(44, 0.879),
+    trends: [],
   },
   {
     id: "lt",
@@ -2580,7 +2610,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 9.1,
     areaKm2: 65300,
-    trends: mkTrends(77, 0.875),
+    trends: [],
   },
   {
     id: "si",
@@ -2602,7 +2632,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.6,
     currency: "EUR",
     governmentType: "Parliamentary Republic",
-    headOfState: "Robert Golob (PM, since Jun 2022)",
+    headOfState: "Janez Janša (PM, since Jun 2026)",
     officialLanguages: ["Slovenian"],
     keyIndustries: [
       {
@@ -2622,7 +2652,7 @@ export const countriesData: Country[] = [
     tradeBalance: 2,
     inflationRate: 7.4,
     areaKm2: 20273,
-    trends: mkTrends(68, 0.918),
+    trends: [],
   },
   {
     id: "ie",
@@ -2672,7 +2702,7 @@ export const countriesData: Country[] = [
     tradeBalance: 148,
     inflationRate: 2.4,
     areaKm2: 70273,
-    trends: mkTrends(533, 0.945),
+    trends: [],
   },
   {
     id: "by",
@@ -2692,7 +2722,7 @@ export const countriesData: Country[] = [
     gdp: 73,
     gdpPerCapita: 7730,
     gdpGrowth: 3.9,
-    currency: "BYR",
+    currency: "BYN",
     governmentType: "Presidential Republic",
     headOfState:
       "Alexander Lukashenko (President, since 1994; widely condemned)",
@@ -2723,7 +2753,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 5.1,
     areaKm2: 207600,
-    trends: mkTrends(73, 0.801),
+    trends: [],
   },
   {
     id: "md",
@@ -2768,7 +2798,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 13.4,
     areaKm2: 33846,
-    trends: mkTrends(16, 0.763),
+    trends: [],
   },
   {
     id: "al_al",
@@ -2811,7 +2841,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 4.8,
     areaKm2: 28748,
-    trends: mkTrends(23, 0.796),
+    trends: [],
   },
   {
     id: "mk",
@@ -2856,7 +2886,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 6.5,
     areaKm2: 25713,
-    trends: mkTrends(15, 0.77),
+    trends: [],
   },
   {
     id: "ba",
@@ -2876,7 +2906,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.7,
     currency: "BAM",
     governmentType: "Federal Parliamentary Republic",
-    headOfState: "Denis Bećirović (Chairman of Presidency, since 2022)",
+    headOfState: "Željka Cvijanović (Chair of the Presidency, since Nov 2026)",
     officialLanguages: ["Bosnian", "Croatian", "Serbian"],
     keyIndustries: [
       {
@@ -2900,7 +2930,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 3.4,
     areaKm2: 51197,
-    trends: mkTrends(26, 0.78),
+    trends: [],
   },
   {
     id: "me_eu",
@@ -2944,7 +2974,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 8.6,
     areaKm2: 13812,
-    trends: mkTrends(7, 0.832),
+    trends: [],
   },
   {
     id: "xk",
@@ -2964,7 +2994,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.3,
     currency: "EUR",
     governmentType: "Parliamentary Republic",
-    headOfState: "Vjosa Osmani (President, since Apr 2021)",
+    headOfState: "Justina Shiroka Pula (President, since Oct 2026)",
     officialLanguages: ["Albanian", "Serbian"],
     keyIndustries: [
       { name: "Remittances", gdpShare: 24, color: "hsl(45,90%,55%)" },
@@ -2988,7 +3018,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 4.7,
     areaKm2: 10887,
-    trends: mkTrends(10, 0.739),
+    trends: [],
   },
   {
     id: "lu",
@@ -3029,7 +3059,7 @@ export const countriesData: Country[] = [
     tradeBalance: 6,
     inflationRate: 2.9,
     areaKm2: 2586,
-    trends: mkTrends(85, 0.93),
+    trends: [],
   },
   {
     id: "cy",
@@ -3073,7 +3103,7 @@ export const countriesData: Country[] = [
     tradeBalance: -6,
     inflationRate: 3.4,
     areaKm2: 9251,
-    trends: mkTrends(31, 0.896),
+    trends: [],
   },
   {
     id: "mt_eu",
@@ -3121,7 +3151,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 5.1,
     areaKm2: 316,
-    trends: mkTrends(20, 0.918),
+    trends: [],
   },
   {
     id: "is",
@@ -3140,7 +3170,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 4.1,
     currency: "ISK",
     governmentType: "Parliamentary Republic",
-    headOfState: "Kristín Frostadóttir (PM, since Nov 2024)",
+    headOfState: "Kristrún Frostadóttir (PM, since Dec 2024)",
     officialLanguages: ["Icelandic"],
     keyIndustries: [
       {
@@ -3172,7 +3202,7 @@ export const countriesData: Country[] = [
     tradeBalance: 1,
     inflationRate: 8.7,
     areaKm2: 103000,
-    trends: mkTrends(28, 0.959),
+    trends: [],
   },
   // ── ASIA ──
   {
@@ -3228,7 +3258,7 @@ export const countriesData: Country[] = [
     tradeBalance: 840,
     inflationRate: 0.2,
     areaKm2: 9596960,
-    trends: mkTrends(19530, 0.793),
+    trends: [],
   },
   {
     id: "jp",
@@ -3276,7 +3306,7 @@ export const countriesData: Country[] = [
     tradeBalance: -49,
     inflationRate: 2.9,
     areaKm2: 377930,
-    trends: mkTrends(4440, 0.923),
+    trends: [],
   },
   {
     id: "in",
@@ -3339,7 +3369,7 @@ export const countriesData: Country[] = [
     tradeBalance: -78,
     inflationRate: 4.9,
     areaKm2: 3287263,
-    trends: mkTrends(4270, 0.65),
+    trends: [],
   },
   {
     id: "kr",
@@ -3385,7 +3415,7 @@ export const countriesData: Country[] = [
     tradeBalance: 40,
     inflationRate: 2.3,
     areaKm2: 100210,
-    trends: mkTrends(1840, 0.932),
+    trends: [],
   },
   {
     id: "sa",
@@ -3429,7 +3459,7 @@ export const countriesData: Country[] = [
     tradeBalance: 98,
     inflationRate: 1.7,
     areaKm2: 2149690,
-    trends: mkTrends(1140, 0.878),
+    trends: [],
   },
   {
     id: "ng",
@@ -3481,7 +3511,7 @@ export const countriesData: Country[] = [
     tradeBalance: 6,
     inflationRate: 24.5,
     areaKm2: 923768,
-    trends: mkTrends(490, 0.54),
+    trends: [],
   },
   {
     id: "et",
@@ -3534,7 +3564,7 @@ export const countriesData: Country[] = [
     tradeBalance: -14,
     inflationRate: 22.0,
     areaKm2: 1104300,
-    trends: mkTrends(172, 0.498),
+    trends: [],
   },
   {
     id: "eg",
@@ -3585,7 +3615,7 @@ export const countriesData: Country[] = [
     tradeBalance: -30,
     inflationRate: 12.0,
     areaKm2: 1002450,
-    trends: mkTrends(432, 0.736),
+    trends: [],
   },
   {
     id: "za",
@@ -3647,7 +3677,7 @@ export const countriesData: Country[] = [
     tradeBalance: 7,
     inflationRate: 4.7,
     areaKm2: 1219090,
-    trends: mkTrends(395, 0.721),
+    trends: [],
   },
   {
     id: "sg",
@@ -3686,7 +3716,7 @@ export const countriesData: Country[] = [
     tradeBalance: 69,
     inflationRate: 2.5,
     areaKm2: 724,
-    trends: mkTrends(510, 0.943),
+    trends: [],
   },
   {
     id: "ph",
@@ -3728,7 +3758,7 @@ export const countriesData: Country[] = [
     tradeBalance: -48,
     inflationRate: 3.7,
     areaKm2: 300000,
-    trends: mkTrends(474, 0.715),
+    trends: [],
   },
   {
     id: "vn",
@@ -3773,7 +3803,7 @@ export const countriesData: Country[] = [
     tradeBalance: 32,
     inflationRate: 3.0,
     areaKm2: 331210,
-    trends: mkTrends(476, 0.731),
+    trends: [],
   },
   {
     id: "pk",
@@ -3815,7 +3845,7 @@ export const countriesData: Country[] = [
     tradeBalance: -18,
     inflationRate: 8.5,
     areaKm2: 881913,
-    trends: mkTrends(365, 0.549),
+    trends: [],
   },
   {
     id: "bd",
@@ -3836,7 +3866,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 4.1,
     currency: "BDT",
     governmentType: "Parliamentary Republic",
-    headOfState: "Muhammad Yunus (Chief Adviser, Interim since Aug 2024)",
+    headOfState: "Tarique Rahman (PM, since Feb 2026)",
     officialLanguages: ["Bengali"],
     keyIndustries: [
       { name: "Ready-Made Garments", gdpShare: 32, color: "hsl(330,65%,55%)" },
@@ -3856,7 +3886,7 @@ export const countriesData: Country[] = [
     tradeBalance: -15,
     inflationRate: 7.4,
     areaKm2: 147570,
-    trends: mkTrends(490, 0.666),
+    trends: [],
   },
   {
     id: "ae",
@@ -3899,7 +3929,7 @@ export const countriesData: Country[] = [
     tradeBalance: 48,
     inflationRate: 2.6,
     areaKm2: 83600,
-    trends: mkTrends(540, 0.914),
+    trends: [],
   },
   {
     id: "il_as",
@@ -3947,7 +3977,7 @@ export const countriesData: Country[] = [
     tradeBalance: -24,
     inflationRate: 3.6,
     areaKm2: 22072,
-    trends: mkTrends(548, 0.921),
+    trends: [],
   },
   {
     id: "ir",
@@ -3984,7 +4014,7 @@ export const countriesData: Country[] = [
     tradeBalance: 24,
     inflationRate: 35.0,
     areaKm2: 1648195,
-    trends: mkTrends(385, 0.777),
+    trends: [],
   },
   {
     id: "iq",
@@ -4005,7 +4035,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.7,
     currency: "IQD",
     governmentType: "Federal Parliamentary Republic",
-    headOfState: "Mohammed Shia Al-Sudani (PM, since Oct 2022)",
+    headOfState: "Ali al-Zaidi (PM, since May 2026)",
     officialLanguages: ["Arabic", "Kurdish"],
     keyIndustries: [
       { name: "Oil & Gas", gdpShare: 52, color: "hsl(45,90%,55%)" },
@@ -4033,7 +4063,7 @@ export const countriesData: Country[] = [
     tradeBalance: 40,
     inflationRate: 4.0,
     areaKm2: 438317,
-    trends: mkTrends(264, 0.686),
+    trends: [],
   },
   {
     id: "kz",
@@ -4082,7 +4112,7 @@ export const countriesData: Country[] = [
     tradeBalance: 24,
     inflationRate: 10.8,
     areaKm2: 2724900,
-    trends: mkTrends(260, 0.802),
+    trends: [],
   },
   {
     id: "uz",
@@ -4131,7 +4161,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 10.5,
     areaKm2: 448978,
-    trends: mkTrends(98, 0.727),
+    trends: [],
   },
   {
     id: "mm",
@@ -4152,7 +4182,7 @@ export const countriesData: Country[] = [
     gdpGrowth: -1.0,
     currency: "MMK",
     governmentType: "Military Junta",
-    headOfState: "Min Aung Hlaing (SAC Chair/PM, coup leader since Feb 2021)",
+    headOfState: "Min Aung Hlaing (President, since Apr 2026; in power since the Feb 2021 coup)",
     officialLanguages: ["Burmese"],
     keyIndustries: [
       {
@@ -4176,7 +4206,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 18.0,
     areaKm2: 676578,
-    trends: mkTrends(50, 0.585),
+    trends: [],
   },
   {
     id: "kh",
@@ -4221,7 +4251,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 2.1,
     areaKm2: 181035,
-    trends: mkTrends(30, 0.593),
+    trends: [],
   },
   {
     id: "lk",
@@ -4263,7 +4293,7 @@ export const countriesData: Country[] = [
     tradeBalance: -6,
     inflationRate: 2.5,
     areaKm2: 65610,
-    trends: mkTrends(84, 0.78),
+    trends: [],
   },
   {
     id: "np",
@@ -4282,7 +4312,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.9,
     currency: "NPR",
     governmentType: "Federal Parliamentary Republic",
-    headOfState: "KP Sharma Oli (PM, 4th term since Jul 2024)",
+    headOfState: "Balen Shah (PM, since Mar 2026)",
     officialLanguages: ["Nepali"],
     keyIndustries: [
       { name: "Remittances", gdpShare: 26, color: "hsl(45,90%,55%)" },
@@ -4310,7 +4340,7 @@ export const countriesData: Country[] = [
     tradeBalance: -13,
     inflationRate: 7.8,
     areaKm2: 147181,
-    trends: mkTrends(41, 0.602),
+    trends: [],
   },
   {
     id: "jo",
@@ -4355,7 +4385,7 @@ export const countriesData: Country[] = [
     tradeBalance: -10,
     inflationRate: 2.1,
     areaKm2: 89342,
-    trends: mkTrends(50, 0.736),
+    trends: [],
   },
   {
     id: "lb",
@@ -4399,7 +4429,7 @@ export const countriesData: Country[] = [
     tradeBalance: -12,
     inflationRate: 22.0,
     areaKm2: 10452,
-    trends: mkTrends(23, 0.706),
+    trends: [],
   },
   {
     id: "sy",
@@ -4447,7 +4477,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 140.0,
     areaKm2: 185180,
-    trends: mkTrends(23, 0.577),
+    trends: [],
   },
   {
     id: "ye",
@@ -4487,7 +4517,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 18.0,
     areaKm2: 527968,
-    trends: mkTrends(21, 0.455),
+    trends: [],
   },
   {
     id: "om",
@@ -4534,7 +4564,7 @@ export const countriesData: Country[] = [
     tradeBalance: 11,
     inflationRate: 1.0,
     areaKm2: 309500,
-    trends: mkTrends(105, 0.816),
+    trends: [],
   },
   {
     id: "qa",
@@ -4573,7 +4603,7 @@ export const countriesData: Country[] = [
     tradeBalance: 81,
     inflationRate: 3.0,
     areaKm2: 11586,
-    trends: mkTrends(235, 0.855),
+    trends: [],
   },
   {
     id: "kw",
@@ -4608,7 +4638,7 @@ export const countriesData: Country[] = [
     tradeBalance: 44,
     inflationRate: 3.5,
     areaKm2: 17818,
-    trends: mkTrends(161, 0.831),
+    trends: [],
   },
   {
     id: "bh",
@@ -4655,7 +4685,7 @@ export const countriesData: Country[] = [
     tradeBalance: 5,
     inflationRate: 1.0,
     areaKm2: 786,
-    trends: mkTrends(44, 0.875),
+    trends: [],
   },
   {
     id: "am",
@@ -4708,7 +4738,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 2.5,
     areaKm2: 29743,
-    trends: mkTrends(25, 0.791),
+    trends: [],
   },
   {
     id: "az_as",
@@ -4752,7 +4782,7 @@ export const countriesData: Country[] = [
     tradeBalance: 12,
     inflationRate: 8.8,
     areaKm2: 86600,
-    trends: mkTrends(78, 0.745),
+    trends: [],
   },
   {
     id: "ge_as",
@@ -4800,7 +4830,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 2.5,
     areaKm2: 69700,
-    trends: mkTrends(28, 0.802),
+    trends: [],
   },
   {
     id: "tm",
@@ -4840,7 +4870,7 @@ export const countriesData: Country[] = [
     tradeBalance: 4,
     inflationRate: 8.0,
     areaKm2: 488100,
-    trends: mkTrends(59, 0.745),
+    trends: [],
   },
   {
     id: "kg",
@@ -4884,7 +4914,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 10.8,
     areaKm2: 199951,
-    trends: mkTrends(13, 0.701),
+    trends: [],
   },
   {
     id: "tj",
@@ -4927,7 +4957,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 5.3,
     areaKm2: 143100,
-    trends: mkTrends(12, 0.685),
+    trends: [],
   },
   {
     id: "af",
@@ -4980,7 +5010,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: -5.0,
     areaKm2: 652230,
-    trends: mkTrends(14, 0.478),
+    trends: [],
   },
   {
     id: "mn_as",
@@ -5000,7 +5030,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 7.0,
     currency: "MNT",
     governmentType: "Parliamentary Republic",
-    headOfState: "Luvsannamsrain Oyun-Erdene (PM, since Jan 2021)",
+    headOfState: "Nyam-Osoryn Uchral (PM, since Mar 2026)",
     officialLanguages: ["Mongolian"],
     keyIndustries: [
       {
@@ -5024,7 +5054,7 @@ export const countriesData: Country[] = [
     tradeBalance: 2,
     inflationRate: 10.3,
     areaKm2: 1564110,
-    trends: mkTrends(20, 0.737),
+    trends: [],
   },
   {
     id: "kp",
@@ -5068,7 +5098,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 4.0,
     areaKm2: 120538,
-    trends: mkTrends(17, 0.733),
+    trends: [],
   },
   {
     id: "la",
@@ -5088,7 +5118,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 4.0,
     currency: "LAK",
     governmentType: "One-Party Republic",
-    headOfState: "Sonexay Siphandon (PM, since Dec 2021)",
+    headOfState: "Saleumxay Kommasith (PM, since Oct 2026)",
     officialLanguages: ["Lao"],
     keyIndustries: [
       {
@@ -5120,7 +5150,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 30.0,
     areaKm2: 236800,
-    trends: mkTrends(15, 0.607),
+    trends: [],
   },
   {
     id: "tl",
@@ -5157,10 +5187,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 3.8,
     lifeExpectancy: 69.3,
     humanDevelopmentIndex: 0.607,
-    tradeBalance: 0,
+    tradeBalance: -1.39, // World Bank NE.RSB.GNFS.CD, 2024
     inflationRate: 7.4,
     areaKm2: 14874,
-    trends: mkTrends(3, 0.607),
+    trends: [],
   },
   {
     id: "bn",
@@ -5199,7 +5229,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 0.4,
     areaKm2: 5765,
-    trends: mkTrends(15, 0.829),
+    trends: [],
   },
   // ── AFRICA ──
   {
@@ -5243,7 +5273,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 20.0,
     areaKm2: 2344858,
-    trends: mkTrends(66, 0.479),
+    trends: [],
   },
   {
     id: "tz",
@@ -5293,7 +5323,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 4.0,
     areaKm2: 945087,
-    trends: mkTrends(84, 0.532),
+    trends: [],
   },
   {
     id: "ke",
@@ -5343,7 +5373,7 @@ export const countriesData: Country[] = [
     tradeBalance: -10,
     inflationRate: 6.8,
     areaKm2: 580367,
-    trends: mkTrends(118, 0.601),
+    trends: [],
   },
   {
     id: "gh",
@@ -5384,7 +5414,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 22.0,
     areaKm2: 238533,
-    trends: mkTrends(72, 0.602),
+    trends: [],
   },
   {
     id: "ao",
@@ -5424,7 +5454,7 @@ export const countriesData: Country[] = [
     tradeBalance: 12,
     inflationRate: 13.5,
     areaKm2: 1246700,
-    trends: mkTrends(118, 0.59),
+    trends: [],
   },
   {
     id: "ma",
@@ -5445,7 +5475,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.1,
     currency: "MAD",
     governmentType: "Constitutional Monarchy",
-    headOfState: "King Mohammed VI (Monarch); Aziz Akhannouch (PM since 2021)",
+    headOfState: "King Mohammed VI (Monarch); Fatima Ezzahra El Mansouri (PM, since Sep 2026)",
     officialLanguages: ["Arabic", "Amazigh"],
     keyIndustries: [
       { name: "Tourism", gdpShare: 22, color: "hsl(150,60%,45%)" },
@@ -5473,7 +5503,7 @@ export const countriesData: Country[] = [
     tradeBalance: -16,
     inflationRate: 6.1,
     areaKm2: 446550,
-    trends: mkTrends(142, 0.698),
+    trends: [],
   },
   {
     id: "dz",
@@ -5513,7 +5543,7 @@ export const countriesData: Country[] = [
     tradeBalance: 18,
     inflationRate: 9.3,
     areaKm2: 2381741,
-    trends: mkTrends(239, 0.745),
+    trends: [],
   },
   {
     id: "sd",
@@ -5558,7 +5588,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 83.6,
     areaKm2: 1886068,
-    trends: mkTrends(62, 0.508),
+    trends: [],
   },
   {
     id: "ug",
@@ -5606,7 +5636,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 5.4,
     areaKm2: 241038,
-    trends: mkTrends(50, 0.544),
+    trends: [],
   },
   {
     id: "ci",
@@ -5654,7 +5684,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 4.2,
     areaKm2: 322463,
-    trends: mkTrends(79, 0.55),
+    trends: [],
   },
   {
     id: "cm",
@@ -5698,7 +5728,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 7.4,
     areaKm2: 475442,
-    trends: mkTrends(47, 0.576),
+    trends: [],
   },
   {
     id: "sn",
@@ -5743,7 +5773,7 @@ export const countriesData: Country[] = [
     tradeBalance: -4,
     inflationRate: 4.0,
     areaKm2: 196722,
-    trends: mkTrends(31, 0.511),
+    trends: [],
   },
   {
     id: "zw",
@@ -5761,7 +5791,7 @@ export const countriesData: Country[] = [
     gdp: 26,
     gdpPerCapita: 1714,
     gdpGrowth: 5.3,
-    currency: "ZWL",
+    currency: "ZWG",
     governmentType: "Presidential Republic",
     headOfState: "Emmerson Mnangagwa (President, since 2017, re-elected 2023)",
     officialLanguages: ["Shona", "Ndebele", "English"],
@@ -5795,7 +5825,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 47.6,
     areaKm2: 390757,
-    trends: mkTrends(26, 0.55),
+    trends: [],
   },
   {
     id: "mz",
@@ -5839,7 +5869,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 6.3,
     areaKm2: 801590,
-    trends: mkTrends(18, 0.456),
+    trends: [],
   },
   {
     id: "mg",
@@ -5860,7 +5890,7 @@ export const countriesData: Country[] = [
     currency: "MGA",
     governmentType: "Presidential Republic",
     headOfState:
-      "Andry Rajoelina (President, since 2019, disputed re-election 2023)",
+      "Michael Randrianirina (President, since Oct 2025)",
     officialLanguages: ["Malagasy", "French"],
     keyIndustries: [
       {
@@ -5888,7 +5918,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 9.0,
     areaKm2: 587041,
-    trends: mkTrends(15, 0.503),
+    trends: [],
   },
   {
     id: "zm",
@@ -5932,10 +5962,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 12.3,
     lifeExpectancy: 61.2,
     humanDevelopmentIndex: 0.565,
-    tradeBalance: 0,
+    tradeBalance: 1.88, // World Bank NE.RSB.GNFS.CD, 2024
     inflationRate: 13.1,
     areaKm2: 752612,
-    trends: mkTrends(29, 0.565),
+    trends: [],
   },
   {
     id: "ml",
@@ -5979,7 +6009,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 2.7,
     areaKm2: 1240192,
-    trends: mkTrends(20, 0.428),
+    trends: [],
   },
   {
     id: "bf",
@@ -6024,7 +6054,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 0.8,
     areaKm2: 274222,
-    trends: mkTrends(19, 0.449),
+    trends: [],
   },
   {
     id: "ne",
@@ -6065,7 +6095,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 3.7,
     areaKm2: 1267000,
-    trends: mkTrends(16, 0.394),
+    trends: [],
   },
   {
     id: "tn",
@@ -6109,7 +6139,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 9.3,
     areaKm2: 163610,
-    trends: mkTrends(47, 0.731),
+    trends: [],
   },
   {
     id: "ly",
@@ -6148,7 +6178,7 @@ export const countriesData: Country[] = [
     tradeBalance: 15,
     inflationRate: 2.4,
     areaKm2: 1759540,
-    trends: mkTrends(50, 0.718),
+    trends: [],
   },
   {
     id: "rw",
@@ -6204,7 +6234,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 14.5,
     areaKm2: 26338,
-    trends: mkTrends(14, 0.534),
+    trends: [],
   },
   {
     id: "bj",
@@ -6224,7 +6254,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 6.6,
     currency: "XOF",
     governmentType: "Presidential Republic",
-    headOfState: "Patrice Talon (President, since 2016, re-elected 2021)",
+    headOfState: "Romuald Wadagni (President, since May 2026)",
     officialLanguages: ["French"],
     keyIndustries: [
       {
@@ -6252,7 +6282,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 2.7,
     areaKm2: 114763,
-    trends: mkTrends(19, 0.525),
+    trends: [],
   },
   {
     id: "ss",
@@ -6296,7 +6326,7 @@ export const countriesData: Country[] = [
     tradeBalance: 1,
     inflationRate: 102.0,
     areaKm2: 619745,
-    trends: mkTrends(7, 0.385),
+    trends: [],
   },
   {
     id: "so",
@@ -6340,7 +6370,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 5.1,
     areaKm2: 637657,
-    trends: mkTrends(9, 0.361),
+    trends: [],
   },
   {
     id: "er",
@@ -6385,10 +6415,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 5.0,
     lifeExpectancy: 66.3,
     humanDevelopmentIndex: 0.492,
-    tradeBalance: 0,
+    tradeBalance: NaN, // no World Bank figure since 2011
     inflationRate: 6.0,
     areaKm2: 117600,
-    trends: mkTrends(2, 0.492),
+    trends: [],
   },
   {
     id: "dj",
@@ -6425,10 +6455,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 26.4,
     lifeExpectancy: 67.4,
     humanDevelopmentIndex: 0.509,
-    tradeBalance: 0,
+    tradeBalance: 0.679, // World Bank NE.RSB.GNFS.CD, 2025
     inflationRate: 3.5,
     areaKm2: 23200,
-    trends: mkTrends(4, 0.509),
+    trends: [],
   },
   {
     id: "bi",
@@ -6476,7 +6506,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 27.0,
     areaKm2: 27834,
-    trends: mkTrends(3, 0.426),
+    trends: [],
   },
   {
     id: "mw",
@@ -6496,7 +6526,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.0,
     currency: "MWK",
     governmentType: "Presidential Republic",
-    headOfState: "Lazarus Chakwera (President, since Jun 2020)",
+    headOfState: "Peter Mutharika (President, since Oct 2025)",
     officialLanguages: ["English", "Chichewa"],
     keyIndustries: [
       {
@@ -6528,7 +6558,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 26.0,
     areaKm2: 118484,
-    trends: mkTrends(13, 0.512),
+    trends: [],
   },
   {
     id: "na",
@@ -6578,10 +6608,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 19.8,
     lifeExpectancy: 63.7,
     humanDevelopmentIndex: 0.615,
-    tradeBalance: 0,
+    tradeBalance: -2.90, // World Bank NE.RSB.GNFS.CD, 2025
     inflationRate: 5.9,
     areaKm2: 824292,
-    trends: mkTrends(13, 0.615),
+    trends: [],
   },
   {
     id: "bw",
@@ -6626,7 +6656,7 @@ export const countriesData: Country[] = [
     tradeBalance: 2,
     inflationRate: 4.2,
     areaKm2: 581730,
-    trends: mkTrends(20, 0.693),
+    trends: [],
   },
   {
     id: "mu",
@@ -6671,7 +6701,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 7.0,
     areaKm2: 2040,
-    trends: mkTrends(14, 0.802),
+    trends: [],
   },
   {
     id: "sz",
@@ -6716,10 +6746,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 22.5,
     lifeExpectancy: 57.7,
     humanDevelopmentIndex: 0.597,
-    tradeBalance: 0,
+    tradeBalance: 0.00151, // World Bank NE.RSB.GNFS.CD, 2024
     inflationRate: 5.2,
     areaKm2: 17364,
-    trends: mkTrends(5, 0.597),
+    trends: [],
   },
   {
     id: "ls",
@@ -6762,7 +6792,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 7.0,
     areaKm2: 30355,
-    trends: mkTrends(3, 0.527),
+    trends: [],
   },
   {
     id: "gm",
@@ -6805,7 +6835,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 10.2,
     areaKm2: 11295,
-    trends: mkTrends(2, 0.5),
+    trends: [],
   },
   {
     id: "gn",
@@ -6826,7 +6856,7 @@ export const countriesData: Country[] = [
     currency: "GNF",
     governmentType: "Military Junta",
     headOfState:
-      "Mamadi Doumbouya (Transitional President, Junta since Sep 2021)",
+      "Mamadi Doumbouya (President; in power since the Sep 2021 coup, elected Dec 2025)",
     officialLanguages: ["French"],
     keyIndustries: [
       {
@@ -6854,7 +6884,7 @@ export const countriesData: Country[] = [
     tradeBalance: 1,
     inflationRate: 10.5,
     areaKm2: 245857,
-    trends: mkTrends(16, 0.465),
+    trends: [],
   },
   {
     id: "gw",
@@ -6875,7 +6905,7 @@ export const countriesData: Country[] = [
     currency: "XOF",
     governmentType: "Semi-Presidential Republic",
     headOfState:
-      "Umaro Sissoco Embaló (President, since Feb 2020, re-elected 2024)",
+      "Horta Inta-A Na Man (Transitional President, since Nov 2025)",
     officialLanguages: ["Portuguese"],
     keyIndustries: [
       {
@@ -6892,10 +6922,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 2.5,
     lifeExpectancy: 59.0,
     humanDevelopmentIndex: 0.483,
-    tradeBalance: 0,
+    tradeBalance: -0.332, // World Bank NE.RSB.GNFS.CD, 2025
     inflationRate: 3.8,
     areaKm2: 36125,
-    trends: mkTrends(2, 0.483),
+    trends: [],
   },
   {
     id: "sl",
@@ -6913,7 +6943,7 @@ export const countriesData: Country[] = [
     gdp: 4,
     gdpPerCapita: 475,
     gdpGrowth: 3.8,
-    currency: "SLL",
+    currency: "SLE",
     governmentType: "Presidential Republic",
     headOfState:
       "Julius Maada Bio (President, since Apr 2018, re-elected 2023)",
@@ -6944,7 +6974,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 43.9,
     areaKm2: 71740,
-    trends: mkTrends(4, 0.477),
+    trends: [],
   },
   {
     id: "lr",
@@ -6984,7 +7014,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 7.0,
     areaKm2: 111369,
-    trends: mkTrends(4, 0.481),
+    trends: [],
   },
   {
     id: "tg",
@@ -7032,7 +7062,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 5.2,
     areaKm2: 56785,
-    trends: mkTrends(9, 0.539),
+    trends: [],
   },
   {
     id: "ga_af",
@@ -7073,7 +7103,7 @@ export const countriesData: Country[] = [
     tradeBalance: 3,
     inflationRate: 4.2,
     areaKm2: 267668,
-    trends: mkTrends(21, 0.697),
+    trends: [],
   },
   {
     id: "cg",
@@ -7117,7 +7147,7 @@ export const countriesData: Country[] = [
     tradeBalance: 2,
     inflationRate: 4.5,
     areaKm2: 342000,
-    trends: mkTrends(15, 0.571),
+    trends: [],
   },
   {
     id: "cf",
@@ -7159,10 +7189,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 6.9,
     lifeExpectancy: 53.9,
     humanDevelopmentIndex: 0.404,
-    tradeBalance: 0,
+    tradeBalance: -0.436, // World Bank NE.RSB.GNFS.CD, 2025
     inflationRate: 4.8,
     areaKm2: 622984,
-    trends: mkTrends(3, 0.404),
+    trends: [],
   },
   {
     id: "td",
@@ -7199,10 +7229,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 1.5,
     lifeExpectancy: 54.4,
     humanDevelopmentIndex: 0.394,
-    tradeBalance: 0,
+    tradeBalance: 2.73, // World Bank NE.RSB.GNFS.CD, 2025
     inflationRate: 5.3,
     areaKm2: 1284000,
-    trends: mkTrends(13, 0.394),
+    trends: [],
   },
   {
     id: "cv",
@@ -7241,7 +7271,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 5.2,
     areaKm2: 4033,
-    trends: mkTrends(2, 0.662),
+    trends: [],
   },
   {
     id: "sc",
@@ -7260,7 +7290,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 5.3,
     currency: "SCR",
     governmentType: "Presidential Republic",
-    headOfState: "Wavel Ramkalawan (President, since Oct 2020)",
+    headOfState: "Patrick Herminie (President, since Oct 2025)",
     officialLanguages: ["Seychellois Creole", "English", "French"],
     keyIndustries: [
       {
@@ -7288,7 +7318,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 2.6,
     areaKm2: 459,
-    trends: mkTrends(2, 0.796),
+    trends: [],
   },
   {
     id: "st",
@@ -7327,7 +7357,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 18.0,
     areaKm2: 964,
-    trends: mkTrends(1, 0.618),
+    trends: [],
   },
   {
     id: "gq",
@@ -7368,7 +7398,7 @@ export const countriesData: Country[] = [
     tradeBalance: 2,
     inflationRate: 4.8,
     areaKm2: 28051,
-    trends: mkTrends(12, 0.596),
+    trends: [],
   },
   {
     id: "km",
@@ -7408,7 +7438,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 10.0,
     areaKm2: 2235,
-    trends: mkTrends(1, 0.558),
+    trends: [],
   },
   // ── OCEANIA ──
   {
@@ -7474,7 +7504,7 @@ export const countriesData: Country[] = [
     tradeBalance: 82,
     inflationRate: 2.4,
     areaKm2: 36193,
-    trends: mkTrends(790, 0.925),
+    trends: [],
   },
   {
     id: "au_oc",
@@ -7532,7 +7562,7 @@ export const countriesData: Country[] = [
     tradeBalance: 40,
     inflationRate: 2.8,
     areaKm2: 7692024,
-    trends: mkTrends(1810, 0.948),
+    trends: [],
   },
   {
     id: "nz",
@@ -7582,7 +7612,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 2.8,
     areaKm2: 268838,
-    trends: mkTrends(262, 0.941),
+    trends: [],
   },
   {
     id: "pg",
@@ -7626,7 +7656,7 @@ export const countriesData: Country[] = [
     tradeBalance: 6,
     inflationRate: 5.3,
     areaKm2: 462840,
-    trends: mkTrends(37, 0.558),
+    trends: [],
   },
   {
     id: "fj",
@@ -7670,7 +7700,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 5.0,
     areaKm2: 18274,
-    trends: mkTrends(5, 0.73),
+    trends: [],
   },
   {
     id: "sb",
@@ -7690,7 +7720,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.8,
     currency: "SBD",
     governmentType: "Parliamentary Democracy",
-    headOfState: "Jeremiah Manele (PM, since May 2024)",
+    headOfState: "Matthew Wale (PM, since May 2026)",
     officialLanguages: ["English"],
     keyIndustries: [
       { name: "Forestry & Timber", gdpShare: 36, color: "hsl(150,60%,45%)" },
@@ -7707,10 +7737,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 2.0,
     lifeExpectancy: 73.3,
     humanDevelopmentIndex: 0.564,
-    tradeBalance: 0,
+    tradeBalance: -0.479, // World Bank NE.RSB.GNFS.CD, 2024
     inflationRate: 5.9,
     areaKm2: 28896,
-    trends: mkTrends(2, 0.564),
+    trends: [],
   },
   {
     id: "vu",
@@ -7750,7 +7780,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 4.7,
     areaKm2: 12189,
-    trends: mkTrends(1, 0.596),
+    trends: [],
   },
   {
     id: "ws",
@@ -7770,7 +7800,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 7.9,
     currency: "WST",
     governmentType: "Parliamentary Republic",
-    headOfState: "Fiamē Naomi Mataʻafa (PM, since Jul 2021)",
+    headOfState: "Laʻauli Leuatea Schmidt (PM, since Sep 2025)",
     officialLanguages: ["Samoan", "English"],
     keyIndustries: [
       { name: "Remittances", gdpShare: 34, color: "hsl(45,90%,55%)" },
@@ -7794,7 +7824,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 9.8,
     areaKm2: 2842,
-    trends: mkTrends(1, 0.707),
+    trends: [],
   },
   {
     id: "to",
@@ -7833,7 +7863,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 7.0,
     areaKm2: 747,
-    trends: mkTrends(1, 0.74),
+    trends: [],
   },
   {
     id: "ki",
@@ -7876,7 +7906,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 2.5,
     areaKm2: 726,
-    trends: mkTrends(0, 0.624),
+    trends: [],
   },
   {
     id: "fm",
@@ -7919,7 +7949,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 4.4,
     areaKm2: 702,
-    trends: mkTrends(0, 0.62),
+    trends: [],
   },
   {
     id: "pw",
@@ -7959,7 +7989,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.6,
     areaKm2: 459,
-    trends: mkTrends(0, 0.767),
+    trends: [],
   },
   {
     id: "mh",
@@ -7978,7 +8008,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.6,
     currency: "USD",
     governmentType: "Parliamentary Republic",
-    headOfState: "Hilde Heine (President, since Jan 2023)",
+    headOfState: "Hilda Heine (President, since Jan 2024)",
     officialLanguages: ["Marshallese", "English"],
     keyIndustries: [
       { name: "US Compact Aid", gdpShare: 36, color: "hsl(270,60%,60%)" },
@@ -7998,7 +8028,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.0,
     areaKm2: 181,
-    trends: mkTrends(0, 0.639),
+    trends: [],
   },
   {
     id: "nr",
@@ -8045,7 +8075,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.0,
     areaKm2: 21,
-    trends: mkTrends(0, 0.721),
+    trends: [],
   },
   {
     id: "tv",
@@ -8084,7 +8114,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 4.0,
     areaKm2: 26,
-    trends: mkTrends(0, 0.641),
+    trends: [],
   },
   // ── TERRITORIES & DEPENDENCIES ──
   {
@@ -8092,6 +8122,8 @@ export const countriesData: Country[] = [
     name: "Puerto Rico",
     code: "PR",
     continent: "North America",
+    territory: true,
+    sovereign: "US",
     energy: mkEnergy(22, 20, [
       ["Natural Gas", 48, "hsl(45,90%,55%)"],
       ["Oil", 28, "hsl(30,70%,45%)"],
@@ -8143,13 +8175,15 @@ export const countriesData: Country[] = [
     tradeBalance: 62,
     inflationRate: 3.4,
     areaKm2: 9104,
-    trends: mkTrends(118, 0.845),
+    trends: [],
   },
   {
     id: "gu",
     name: "Guam",
     code: "GU",
     continent: "Oceania",
+    territory: true,
+    sovereign: "US",
     energy: mkEnergy(2, 2, [
       ["Oil/Diesel", 62, "hsl(30,70%,45%)"],
       ["Natural Gas", 26, "hsl(45,90%,55%)"],
@@ -8196,13 +8230,15 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 3.2,
     areaKm2: 541,
-    trends: mkTrends(6, 0.839),
+    trends: [],
   },
   {
     id: "bm",
     name: "Bermuda",
     code: "BM",
     continent: "North America",
+    territory: true,
+    sovereign: "GB",
     energy: mkEnergy(1, 1, [
       ["Oil/Diesel", 82, "hsl(30,70%,45%)"],
       ["Solar", 12, "hsl(50,95%,55%)"],
@@ -8255,13 +8291,15 @@ export const countriesData: Country[] = [
     tradeBalance: 4,
     inflationRate: 2.8,
     areaKm2: 54,
-    trends: mkTrends(8, 0.906),
+    trends: [],
   },
   {
     id: "fo",
     name: "Faroe Islands",
     code: "FO",
     continent: "Europe",
+    territory: true,
+    sovereign: "DK",
     energy: mkEnergy(1, 1, [
       ["Hydro", 40, "hsl(190,70%,50%)"],
       ["Wind", 38, "hsl(200,85%,55%)"],
@@ -8275,7 +8313,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.8,
     currency: "DKK",
     governmentType: "Autonomous Territory of Denmark",
-    headOfState: "Aksel V. Johannesen (Løgmaður/PM, since Dec 2022)",
+    headOfState: "Beinir Johannesen (Løgmaður/PM, since Apr 2026)",
     officialLanguages: ["Faroese", "Danish"],
     spokenLanguages: ["Faroese", "Danish", "English"],
     landmarks: [
@@ -8319,13 +8357,15 @@ export const countriesData: Country[] = [
     tradeBalance: 1,
     inflationRate: 5.1,
     areaKm2: 1393,
-    trends: mkTrends(4, 0.95),
+    trends: [],
   },
   {
     id: "gl",
     name: "Greenland",
     code: "GL",
     continent: "North America",
+    territory: true,
+    sovereign: "DK",
     energy: mkEnergy(1, 1, [
       ["Hydro", 72, "hsl(190,70%,50%)"],
       ["Oil/Diesel", 22, "hsl(30,70%,45%)"],
@@ -8339,7 +8379,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.8,
     currency: "DKK",
     governmentType: "Autonomous Territory of Denmark",
-    headOfState: "Múte Egede (PM/Naalakkersuisooq, since Apr 2021)",
+    headOfState: "Jens-Frederik Nielsen (PM/Naalakkersuisooq, since Apr 2025)",
     officialLanguages: ["Greenlandic (Kalaallisut)", "Danish"],
     spokenLanguages: ["Greenlandic (Kalaallisut)", "Danish", "English"],
     landmarks: [
@@ -8372,7 +8412,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 7.4,
     areaKm2: 2166086,
-    trends: mkTrends(3, 0.84),
+    trends: [],
   },
   // ── CARIBBEAN ──
   {
@@ -8425,7 +8465,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 3.1,
     areaKm2: 13943,
-    trends: mkTrends(13, 0.812),
+    trends: [],
   },
   {
     id: "ag",
@@ -8464,7 +8504,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.5,
     areaKm2: 443,
-    trends: mkTrends(2, 0.78),
+    trends: [],
   },
   {
     id: "dm",
@@ -8513,7 +8553,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.0,
     areaKm2: 751,
-    trends: mkTrends(1, 0.72),
+    trends: [],
   },
   {
     id: "gd",
@@ -8552,7 +8592,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 2.8,
     areaKm2: 344,
-    trends: mkTrends(1, 0.779),
+    trends: [],
   },
   {
     id: "bb",
@@ -8596,7 +8636,7 @@ export const countriesData: Country[] = [
     tradeBalance: -2,
     inflationRate: 4.3,
     areaKm2: 430,
-    trends: mkTrends(5, 0.814),
+    trends: [],
   },
   {
     id: "lc",
@@ -8640,7 +8680,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 4.0,
     areaKm2: 617,
-    trends: mkTrends(2, 0.718),
+    trends: [],
   },
   {
     id: "vc",
@@ -8660,7 +8700,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 5.9,
     currency: "XCD",
     governmentType: "Constitutional Monarchy",
-    headOfState: "Ralph Gonsalves (PM, since Mar 2001)",
+    headOfState: "Godwin Friday (PM, since Nov 2025)",
     officialLanguages: ["English"],
     keyIndustries: [
       { name: "Tourism", gdpShare: 38, color: "hsl(150,60%,45%)" },
@@ -8680,7 +8720,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.6,
     areaKm2: 389,
-    trends: mkTrends(1, 0.751),
+    trends: [],
   },
   {
     id: "kn",
@@ -8727,7 +8767,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 2.9,
     areaKm2: 261,
-    trends: mkTrends(1, 0.777),
+    trends: [],
   },
   // ── SOUTHEAST ASIA (MISSING) ──
   {
@@ -8798,7 +8838,7 @@ export const countriesData: Country[] = [
     tradeBalance: 36,
     inflationRate: 2.8,
     areaKm2: 1904569,
-    trends: mkTrends(1490, 0.705),
+    trends: [],
   },
   {
     id: "my",
@@ -8852,7 +8892,7 @@ export const countriesData: Country[] = [
     tradeBalance: 42,
     inflationRate: 1.8,
     areaKm2: 329847,
-    trends: mkTrends(440, 0.799),
+    trends: [],
   },
   {
     id: "th",
@@ -8874,7 +8914,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.7,
     currency: "THB",
     governmentType: "Constitutional Monarchy",
-    headOfState: "Paetongtarn Shinawatra (PM, since Aug 2024)",
+    headOfState: "Anutin Charnvirakul (PM, since Sep 2025)",
     officialLanguages: ["Thai"],
     spokenLanguages: [
       "Thai",
@@ -8913,7 +8953,7 @@ export const countriesData: Country[] = [
     tradeBalance: 20,
     inflationRate: 0.9,
     areaKm2: 513120,
-    trends: mkTrends(574, 0.8),
+    trends: [],
   },
   // ── SOUTH ASIA (MISSING) ──
   {
@@ -8957,7 +8997,7 @@ export const countriesData: Country[] = [
     tradeBalance: -3,
     inflationRate: 2.5,
     areaKm2: 298,
-    trends: mkTrends(7, 0.762),
+    trends: [],
   },
   {
     id: "bt",
@@ -9007,7 +9047,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 4.2,
     areaKm2: 38394,
-    trends: mkTrends(3, 0.681),
+    trends: [],
   },
   // ── EUROPE (MICRO-STATES) ──
   {
@@ -9028,7 +9068,7 @@ export const countriesData: Country[] = [
     currency: "EUR",
     governmentType: "Parliamentary Republic (Diarchy)",
     headOfState:
-      "Rotating Captains Regent (6-month terms); PM: Alessandro Bevitori",
+      "Captains Regent Gerardo Giovagnoli and William Casali (Oct 2026 to Apr 2027); Secretary of State for Foreign Affairs: Luca Beccari",
     officialLanguages: ["Italian"],
     keyIndustries: [
       { name: "Finance & Banking", gdpShare: 28, color: "hsl(200,85%,55%)" },
@@ -9053,10 +9093,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 7.0,
     lifeExpectancy: 85.4,
     humanDevelopmentIndex: 0.961,
-    tradeBalance: 0,
+    tradeBalance: 0.628, // World Bank NE.RSB.GNFS.CD, 2023
     inflationRate: 2.5,
     areaKm2: 61,
-    trends: mkTrends(2, 0.961),
+    trends: [],
   },
   {
     id: "li",
@@ -9075,7 +9115,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 2.0,
     currency: "CHF",
     governmentType: "Constitutional Monarchy",
-    headOfState: "Daniel Risch (PM, since Mar 2021)",
+    headOfState: "Brigitte Haas (PM, since Apr 2025)",
     officialLanguages: ["German"],
     keyIndustries: [
       { name: "Finance & Banking", gdpShare: 32, color: "hsl(200,85%,55%)" },
@@ -9095,7 +9135,7 @@ export const countriesData: Country[] = [
     tradeBalance: 2,
     inflationRate: 2.0,
     areaKm2: 160,
-    trends: mkTrends(7, 0.967),
+    trends: [],
   },
   {
     id: "ad",
@@ -9147,7 +9187,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 2.8,
     areaKm2: 468,
-    trends: mkTrends(3, 0.858),
+    trends: [],
   },
   {
     id: "mc",
@@ -9193,7 +9233,7 @@ export const countriesData: Country[] = [
     tradeBalance: 1,
     inflationRate: 1.5,
     areaKm2: 2,
-    trends: mkTrends(9, 0.956),
+    trends: [],
   },
   // ── AFRICA (MISSING) ──
   {
@@ -9238,7 +9278,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 9.6,
     areaKm2: 1030700,
-    trends: mkTrends(10, 0.54),
+    trends: [],
   },
   // ── TURKEY & CAUCASUS ──
   {
@@ -9299,7 +9339,7 @@ export const countriesData: Country[] = [
     tradeBalance: -55,
     inflationRate: 38.0,
     areaKm2: 783562,
-    trends: mkTrends(1344, 0.855),
+    trends: [],
   },
   // ── AFRICA (REMAINING) ──
   {
@@ -9336,10 +9376,10 @@ export const countriesData: Country[] = [
     unemploymentRate: 12.0,
     lifeExpectancy: 70.0,
     humanDevelopmentIndex: 0.52,
-    tradeBalance: 0,
+    tradeBalance: NaN, // not covered by the World Bank
     inflationRate: 4.0,
     areaKm2: 266000,
-    trends: mkTrends(1, 0.52),
+    trends: [],
   },
   // ── ASIA (REMAINING) ──
   {
@@ -9387,7 +9427,7 @@ export const countriesData: Country[] = [
     tradeBalance: -5,
     inflationRate: 5.5,
     areaKm2: 6020,
-    trends: mkTrends(19, 0.715),
+    trends: [],
   },
   // ── OCEANIA (REMAINING) ──
   {
@@ -9395,6 +9435,8 @@ export const countriesData: Country[] = [
     name: "Cook Islands",
     code: "CK",
     continent: "Oceania",
+    sovereign: "NZ",
+    sovereignStatus: "Self-governing, in free association with New Zealand",
     energy: mkEnergy(1, 1, [
       ["Oil/Diesel", 58, "hsl(30,70%,45%)"],
       ["Solar", 34, "hsl(50,95%,55%)"],
@@ -9432,13 +9474,15 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.5,
     areaKm2: 236,
-    trends: mkTrends(0, 0.788),
+    trends: [],
   },
   {
     id: "nu",
     name: "Niue",
     code: "NU",
     continent: "Oceania",
+    sovereign: "NZ",
+    sovereignStatus: "Self-governing, in free association with New Zealand",
     energy: mkEnergy(1, 1, [
       ["Oil/Diesel", 64, "hsl(30,70%,45%)"],
       ["Solar", 36, "hsl(50,95%,55%)"],
@@ -9470,7 +9514,7 @@ export const countriesData: Country[] = [
     tradeBalance: -1,
     inflationRate: 3.0,
     areaKm2: 260,
-    trends: mkTrends(0, 0.68),
+    trends: [],
   },
   // ── RUSSIA ──
   {
@@ -9517,6 +9561,293 @@ export const countriesData: Country[] = [
     tradeBalance: 148,
     inflationRate: 9.0,
     areaKm2: 17098242,
-    trends: mkTrends(1960, 0.824),
+    trends: [],
   },
+
+  /* ── Territories, dependencies and the Holy See ──────────────────────────
+     Every place on the ISO 3166 list the site did not otherwise hold. The
+     first group is every economy the World Bank reports, with the Channel
+     Islands as Jersey and Guernsey; the second is the rest - territories the
+     World Bank does not report, France's five overseas regions, and seven
+     places with no permanent population.
+
+     Capital, government, leader, official languages and area are from the
+     CIA World Factbook's final edition (January 2026; the CIA closed the
+     Factbook that February), and for the seven it has no entry
+     for (Åland, the Caribbean Netherlands, the French overseas regions) from
+     Wikidata, keeping only a leader it marks current. Two corrections: the
+     Factbook still lists Montserrat's premier from the 2019 election, a term
+     that ran out in 2024, so its governor is named instead; and French
+     Guiana has been led by Gabriel Serville since July 2021, where Wikidata
+     still holds his predecessor. Curaçao and Sint Maarten have used the
+     Caribbean guilder (XCG) since 31 March 2025.
+
+     The eleventh column is the state that administers the place; its card
+     lists it. Every figure starts unpublished (NaN) and is filled below from
+     COUNTRY_INDICATORS and the rest, each with its source; whatever no
+     source publishes stays blank. */
+  ...(
+    [
+      ["aw", "Aruba", "AW", "North America", "Oranjestad", "AWG", "Constituent Country of the Kingdom of the Netherlands", "Mike Eman (PM, since Mar 2025)", ["Papiamento", "Dutch"], 180, "NL"],
+      ["as", "American Samoa", "AS", "Oceania", "Pago Pago", "USD", "Unincorporated US Territory", "Nikolao Pula (Governor, since Jan 2025)", ["Samoan", "English"], 224, "US"],
+      ["je", "Jersey", "JE", "Europe", "Saint Helier", "GBP", "British Crown Dependency", "Lyndon Farnham (Chief Minister, since Jan 2024)", ["English", "French"], 116, "GB"],
+      ["gg", "Guernsey", "GG", "Europe", "Saint Peter Port", "GBP", "British Crown Dependency", "Lindsay de Sausmarez (Chief Minister, since Jul 2025)", ["English", "French"], 78, "GB"],
+      ["cw", "Curaçao", "CW", "North America", "Willemstad", "XCG", "Constituent Country of the Kingdom of the Netherlands", "Gilmar Pisas (PM, since Jun 2021)", ["Papiamento", "Dutch", "English"], 444, "NL"],
+      ["ky", "Cayman Islands", "KY", "North America", "George Town", "KYD", "British Overseas Territory", "André Ebanks (Premier, since May 2025)", ["English"], 264, "GB"],
+      ["gi", "Gibraltar", "GI", "Europe", "Gibraltar", "GIP", "British Overseas Territory", "Fabian Picardo (Chief Minister, since Dec 2011)", ["English"], 7, "GB"],
+      ["hk", "Hong Kong", "HK", "Asia", "Hong Kong", "HKD", "Special Administrative Region of China", "John Lee Ka-chiu (Chief Executive, since Jul 2022)", ["Chinese", "English"], 1108, "CN"],
+      ["im", "Isle of Man", "IM", "Europe", "Douglas", "GBP", "British Crown Dependency", "Alfred Cannan (Chief Minister, since Oct 2021)", ["English", "Manx Gaelic"], 572, "GB"],
+      ["mo", "Macau", "MO", "Asia", "Macau", "MOP", "Special Administrative Region of China", "Sam Hou Fai (Chief Executive, since Dec 2024)", ["Chinese", "Portuguese"], 28, "CN"],
+      ["mf", "Saint Martin", "MF", "North America", "Marigot", "EUR", "Overseas Collectivity of France", "Louis Mussington (President of the Territorial Council, since Apr 2022)", ["French"], 50, "FR"],
+      ["mp", "Northern Mariana Islands", "MP", "Oceania", "Saipan", "USD", "US Commonwealth", "David M. Apatang (Governor, since Jul 2025)", ["English", "Chamorro", "Carolinian"], 464, "US"],
+      ["nc", "New Caledonia", "NC", "Oceania", "Nouméa", "XPF", "Special Collectivity of France", "Alcide Ponga (President of the Government, since Jan 2025)", ["French"], 18575, "FR"],
+      ["pf", "French Polynesia", "PF", "Oceania", "Papeete", "XPF", "Overseas Collectivity of France", "Moetai Brotherson (President, since May 2023)", ["French"], 4167, "FR"],
+      ["sx", "Sint Maarten", "SX", "North America", "Philipsburg", "XCG", "Constituent Country of the Kingdom of the Netherlands", "Luc Mercelina (PM, since May 2024)", ["English", "Dutch"], 34, "NL"],
+      ["tc", "Turks and Caicos Islands", "TC", "North America", "Cockburn Town", "USD", "British Overseas Territory", "Washington Misick (Premier, since Feb 2021)", ["English"], 948, "GB"],
+      ["vg", "British Virgin Islands", "VG", "North America", "Road Town", "USD", "British Overseas Territory", "Natalio Wheatley (Premier, since May 2022)", ["English"], 151, "GB"],
+      ["vi", "US Virgin Islands", "VI", "North America", "Charlotte Amalie", "USD", "Unincorporated US Territory", "Albert Bryan Jr. (Governor, since Jan 2019)", ["English"], 1910, "US"],
+      // Sovereign, so no administering state. 0.44 km² (44 hectares); the
+      // Factbook rounds it to 0.
+      ["va", "Vatican City", "VA", "Europe", "Vatican City", "EUR", "Ecclesiastical Elective Monarchy", "Pope Leo XIV (Sovereign, since May 2025)", ["Italian", "Latin"], 0.44, ""],
+
+      // Territories the World Bank does not report.
+      ["ai", "Anguilla", "AI", "North America", "The Valley", "XCD", "British Overseas Territory", "Cora Richardson-Hodge (Premier, since Feb 2025)", ["English"], 91, "GB"],
+      ["ms", "Montserrat", "MS", "North America", "Plymouth (abandoned 1997; government at Brades)", "XCD", "British Overseas Territory", "Sarah Tucker (Governor, since Apr 2023)", ["English"], 102, "GB"],
+      ["fk", "Falkland Islands", "FK", "South America", "Stanley", "FKP", "British Overseas Territory (also claimed by Argentina)", "Andrea Clausen (Chief Executive, since Apr 2025)", ["English"], 12173, "GB"],
+      ["sh", "Saint Helena, Ascension and Tristan da Cunha", "SH", "Africa", "Jamestown", "SHP", "British Overseas Territory", "Nigel Phillips (Governor, since Aug 2022)", ["English"], 394, "GB"],
+      ["pn", "Pitcairn Islands", "PN", "Oceania", "Adamstown", "NZD", "British Overseas Territory", "Shawn Christian (Mayor, since Nov 2025)", ["English", "Pitkern"], 47, "GB"],
+      ["tk", "Tokelau", "TK", "Oceania", "None (the seat rotates among the three atolls)", "NZD", "Non-Self-Governing Territory of New Zealand", "Esera Fofō Filipo Tuisano (Ulu o Tokelau, since Mar 2025)", ["Tokelauan", "English"], 12, "NZ"],
+      ["wf", "Wallis and Futuna", "WF", "Oceania", "Mata-Utu", "XPF", "Overseas Collectivity of France", "Munipoese Muli'aka'aka (President of the Territorial Assembly, since Mar 2022)", ["French"], 142, "FR"],
+      ["pm", "Saint Pierre and Miquelon", "PM", "North America", "Saint-Pierre", "EUR", "Overseas Collectivity of France", "Marc Didio (President of the Territorial Council, since Jan 2026)", ["French"], 242, "FR"],
+      ["bl", "Saint Barthélemy", "BL", "North America", "Gustavia", "EUR", "Overseas Collectivity of France", "Xavier Lédée (President of the Territorial Council, since Apr 2022)", ["French"], 25, "FR"],
+      ["bq", "Caribbean Netherlands", "BQ", "North America", "Kralendijk (Bonaire)", "USD", "Special Municipalities of the Netherlands (Bonaire, Sint Eustatius, Saba)", "King Willem-Alexander (Head of State)", ["Dutch", "Papiamento", "English"], 322, "NL"],
+      ["ax", "Åland", "AX", "Europe", "Mariehamn", "EUR", "Autonomous Region of Finland", "Katrin Sjögren (Premier)", ["Swedish"], 1583, "FI"],
+      ["sj", "Svalbard and Jan Mayen", "SJ", "Europe", "Longyearbyen", "NOK", "Territory of Norway", "Lars Fause (Governor of Svalbard, since Jun 2021)", ["Norwegian"], 62045, "NO"],
+      ["nf", "Norfolk Island", "NF", "Oceania", "Kingston", "AUD", "External Territory of Australia", "George Plant (Administrator, since Jun 2023)", ["English", "Norfuk"], 36, "AU"],
+      ["cx", "Christmas Island", "CX", "Oceania", "Flying Fish Cove", "AUD", "External Territory of Australia", "Farzian Zainal (Administrator, since May 2023)", ["English"], 135, "AU"],
+      ["cc", "Cocos (Keeling) Islands", "CC", "Oceania", "West Island", "AUD", "External Territory of Australia", "Farzian Zainal (Administrator, since May 2023)", ["English"], 14, "AU"],
+
+      // France's overseas regions: part of France and of the EU, not
+      // territories in law. territory marks them as not sovereign states.
+      ["gf", "French Guiana", "GF", "South America", "Cayenne", "EUR", "Overseas Region of France", "Gabriel Serville (President of the Territorial Collectivity, since Jul 2021)", ["French"], 83534, "FR"],
+      ["gp", "Guadeloupe", "GP", "North America", "Basse-Terre", "EUR", "Overseas Region of France", "Ary Chalus (President of the Regional Council, since Dec 2015)", ["French"], 1628, "FR"],
+      ["mq", "Martinique", "MQ", "North America", "Fort-de-France", "EUR", "Overseas Region of France", "Serge Letchimy (President of the Executive Council, since Jul 2021)", ["French"], 1128, "FR"],
+      ["re", "Réunion", "RE", "Africa", "Saint-Denis", "EUR", "Overseas Region of France", "Huguette Bello (President of the Regional Council, since 2021)", ["French"], 2512, "FR"],
+      ["yt", "Mayotte", "YT", "Africa", "Mamoudzou", "EUR", "Overseas Region of France", "Ben Issa Ousseni (President of the Departmental Council, since Jul 2021)", ["French"], 374, "FR"],
+
+      // No permanent population.
+      ["aq", "Antarctica", "AQ", "Antarctica", "None", "None", "Governed under the Antarctic Treaty System", "None (no government)", [], 14200000, ""],
+      ["bv", "Bouvet Island", "BV", "Antarctica", "None", "NOK", "Dependency of Norway", "None (administered from Oslo)", [], 49, "NO"],
+      ["hm", "Heard Island and McDonald Islands", "HM", "Antarctica", "None", "AUD", "External Territory of Australia", "None (Australian Antarctic Division)", [], 412, "AU"],
+      ["gs", "South Georgia and the South Sandwich Islands", "GS", "South America", "None (station at King Edward Point)", "GBP", "British Overseas Territory (also claimed by Argentina)", "Colin Martin-Reynolds (Commissioner, since Jul 2025)", [], 3903, "GB"],
+      ["tf", "French Southern and Antarctic Lands", "TF", "Antarctica", "None (administered from Saint-Pierre, Réunion)", "EUR", "Overseas Territory of France", "Florence Jeanblanc-Risler (Prefect, since Oct 2022)", [], 7829, "FR"],
+      ["io", "British Indian Ocean Territory", "IO", "Asia", "None (administered from London)", "USD", "British Overseas Territory (transfer to Mauritius agreed May 2025)", "Nishi Dholakia (Commissioner, since Dec 2024)", [], 60, "GB"],
+      ["um", "United States Minor Outlying Islands", "UM", "Oceania", "None", "USD", "Unincorporated US Territories", "None (US Fish and Wildlife Service and US military)", [], 34.2, "US"],
+    ] as [string, string, string, string, string, string, string, string, string[], number, string][]
+  ).map(
+    ([id, name, code, continent, capital, currency, governmentType, headOfState, officialLanguages, areaKm2, sovereign]): Country => ({
+      id,
+      name,
+      code,
+      continent,
+      territory: code !== "VA" ? true : undefined,
+      uninhabited: UNINHABITED.has(code) ? true : undefined,
+      sovereign: sovereign || undefined,
+      capital,
+      population: NaN,
+      gdp: NaN,
+      gdpPerCapita: NaN,
+      gdpGrowth: NaN,
+      currency,
+      governmentType,
+      headOfState,
+      officialLanguages,
+      unemploymentRate: NaN,
+      lifeExpectancy: NaN,
+      humanDevelopmentIndex: NaN,
+      tradeBalance: NaN,
+      inflationRate: NaN,
+      areaKm2,
+      trends: [],
+    }),
+  ),
 ];
+/* ── Sourced reference data ─────────────────────────────────────────────────
+   Religions, spoken languages and landmarks for countries that have none
+   above, from countryReference.ts (generated by build-country-reference.cjs).
+   A value written above is never replaced, and each field filled here
+   records its source so the page can cite it. */
+/* The CIA closed the Factbook in February 2026 and its address now leads to
+   a farewell notice, so the link is to the archive the site's builds read:
+   the factbook.json mirror, last copied from the Factbook in January 2026. */
+const FACTBOOK_URL = "https://github.com/factbook/factbook.json";
+const WORLD_HERITAGE_URL = "https://data.unesco.org/explore/dataset/whc001/";
+const factbook = (year?: string): DataSource => ({
+  label: `CIA World Factbook${year ? `, ${year}` : ""}`,
+  url: FACTBOOK_URL,
+});
+
+for (const c of countriesData) {
+  /* Real GDP history, or none at all. What this replaced was a formula:
+     each country's current GDP scaled by 0.88, 0.91, 0.94, 0.97 and 1.00
+     across five fixed years, drawn as if it were history. */
+  c.trends = GDP_HISTORY[c.code] ?? [];
+
+  /* Measured figures, refreshed from the World Bank and carrying their year.
+
+     These were written by hand and were very largely real - an audit against
+     the World Bank matched 186 of 200 populations to a published year - but
+     they were not all the same year. The best fit ran from 2018 to 2025
+     depending on the country, with nothing on the page saying so, which made a
+     comparison between two countries silently a comparison between two
+     different years. Each value now states the year it is for.
+
+     A country the World Bank does not report keeps the figure it had. */
+  const wb = COUNTRY_INDICATORS[c.code];
+  if (wb) {
+    for (const [field, m] of Object.entries(wb) as [
+      keyof CountryIndicators,
+      { v: number; y: string; s?: "imf" | "wpp" | "spc" | "adb" | "factbook" | "wikidata" },
+    ][]) {
+      if (!m) continue;
+      (c as unknown as Record<string, number>)[field] = m.v;
+      // Where the World Bank has nothing, the figure is the IMF's or the UN's.
+      const src = m.s ? COUNTRY_INDICATOR_FALLBACKS[m.s] : COUNTRY_INDICATORS_SOURCE;
+      c.sources = {
+        ...c.sources,
+        [field]: { label: `${src.label}, ${m.y}`, url: src.url },
+      };
+    }
+  }
+
+  /* Human development index (UNDP), trade balance and the make-up of the
+     economy (World Bank), each with its year.
+
+     keyIndustries was a hand-written list of "most vital industries" with GDP
+     shares - Russia's "Defense & Arms" at 15% of GDP, for one - that no
+     national accounts publish. It is now the World Bank's value-added split:
+     agriculture, manufacturing, the rest of industry (mining, construction,
+     utilities) and services, all for one year. Where the World Bank has no
+     complete split for a year, the list is emptied rather than left invented.
+
+     A country UNDP does not cover (Taiwan, and a few territories) keeps its
+     written HDI, as before. */
+  const p = COUNTRY_PANELS[c.id];
+  const cite = (field: ReferenceField, f: PanelFigure) => {
+    c.sources = { ...c.sources, [field]: panelSource(f) };
+  };
+  // Life expectancy for a country the World Bank does not cover (Taiwan: its
+  // Ministry of the Interior's official life table).
+  if (p?.lifeExpectancy && !COUNTRY_INDICATORS[c.code]?.lifeExpectancy) {
+    c.lifeExpectancy = p.lifeExpectancy.v;
+    cite("lifeExpectancy", p.lifeExpectancy);
+  }
+  if (p?.hdi) {
+    c.humanDevelopmentIndex = p.hdi.v;
+    cite("humanDevelopmentIndex", p.hdi);
+  }
+  if (p?.tradeBalanceUSD) {
+    // Three significant figures, not tenths of a billion: a small economy's
+    // balance is millions, which the old rounding turned into 0.
+    c.tradeBalance = Number((p.tradeBalanceUSD.v / 1e9).toPrecision(3));
+    cite("tradeBalance", p.tradeBalanceUSD);
+  }
+  const ag = p?.agriculturePct, ind = p?.industryPct, mf = p?.manufacturingPct, sv = p?.servicesPct;
+  if (ag && ind && sv && ag.y === ind.y && ind.y === sv.y) {
+    const hasMf = !!mf && mf.y === ind.y && mf.v <= ind.v;
+    c.keyIndustries = [
+      { name: "Services", gdpShare: sv.v, color: "hsl(200,85%,55%)" },
+      ...(hasMf
+        ? [
+            { name: "Manufacturing", gdpShare: mf!.v, color: "hsl(18,80%,55%)" },
+            { name: "Mining, construction & utilities", gdpShare: Math.round((ind.v - mf!.v) * 10) / 10, color: "hsl(30,70%,45%)" },
+          ]
+        : [{ name: "Industry", gdpShare: ind.v, color: "hsl(18,80%,55%)" }]),
+      { name: "Agriculture, forestry & fishing", gdpShare: ag.v, color: "hsl(90,60%,40%)" },
+    ];
+    cite("keyIndustries", sv);
+  } else {
+    /* No World Bank split. Taiwan's statistics office (DGBAS) publishes one,
+       already used on the Economies page; reuse it rather than leave the
+       chart empty. Its shares are of GDP with taxes distributed across the
+       sectors, so the remainder is a statistical discrepancy. */
+    const es = Object.values(ECONOMY_SECTORS).find((e) => e.name === c.name && e.source === "dgbas");
+    const un = UN_SECTORS[c.id];
+    if (un) {
+      /* Otherwise the UN Statistics Division's national accounts (shares of
+         value added, so they sum to 100), built by build-country-sectors-un.cjs. */
+      const hasMf = un.manufacturing !== null && un.manufacturing <= un.industry;
+      c.keyIndustries = [
+        { name: "Services", gdpShare: un.services, color: "hsl(200,85%,55%)" },
+        ...(hasMf
+          ? [
+              { name: "Manufacturing", gdpShare: un.manufacturing!, color: "hsl(18,80%,55%)" },
+              { name: "Mining, construction & utilities", gdpShare: Math.round((un.industry - un.manufacturing!) * 10) / 10, color: "hsl(30,70%,45%)" },
+            ]
+          : [{ name: "Industry", gdpShare: un.industry, color: "hsl(18,80%,55%)" }]),
+        { name: "Agriculture, forestry & fishing", gdpShare: un.agriculture, color: "hsl(90,60%,40%)" },
+      ];
+      c.sources = { ...c.sources, keyIndustries: { label: `${UN_SECTORS_SOURCE.label}, ${un.y}`, url: UN_SECTORS_SOURCE.url } };
+    } else if (es) {
+      const pct = (n: string) => es.slices.find((x) => x.name === n)?.pct ?? 0;
+      const ind = pct("Industry"), mfg = es.manufacturing;
+      c.keyIndustries = [
+        { name: "Services", gdpShare: pct("Services"), color: "hsl(200,85%,55%)" },
+        ...(mfg !== null && mfg <= ind
+          ? [
+              { name: "Manufacturing", gdpShare: mfg, color: "hsl(18,80%,55%)" },
+              { name: "Mining, construction & utilities", gdpShare: Math.round((ind - mfg) * 10) / 10, color: "hsl(30,70%,45%)" },
+            ]
+          : [{ name: "Industry", gdpShare: ind, color: "hsl(18,80%,55%)" }]),
+        { name: "Agriculture, forestry & fishing", gdpShare: pct("Agriculture"), color: "hsl(90,60%,40%)" },
+      ];
+      c.sources = {
+        ...c.sources,
+        keyIndustries: { label: `Taiwan DGBAS — national accounts, ${es.year}`, url: "https://eng.stat.gov.tw/" },
+      };
+    } else {
+      c.keyIndustries = [];
+    }
+  }
+
+  /* Energy production, consumption and production mix from the US EIA, for
+     one year. The written figures had the United States as a net energy
+     importer (25,700 TWh used, 24,900 produced); EIA has it producing 30,347
+     TWh against 27,712 used in 2024. A country EIA does not cover gets no
+     energy panel rather than keeping an unsourced one. */
+  const en = COUNTRY_ENERGY[c.id];
+  if (en) {
+    c.energy = { totalUseTWh: en.totalUseTWh, totalProductionTWh: en.totalProductionTWh, mix: en.mix };
+    c.sources = { ...c.sources, energy: { label: `${ENERGY_SOURCE.label}, ${en.y}`, url: ENERGY_SOURCE.url } };
+  } else {
+    delete c.energy;
+  }
+
+  /* Headline figures no source publishes. These were hand-written for a few
+     small states and territories that the World Bank, the IMF and the UN
+     do not cover (unemployment for Kiribati or Greenland, inflation for Cuba,
+     North Korea's GDP, an HDI for territories UNDP does not rate). They are blanked rather than shown as if measured;
+     NaN is "not published" everywhere on the site. */
+  for (const f of ["gdp", "gdpPerCapita", "gdpGrowth", "lifeExpectancy", "unemploymentRate", "inflationRate", "humanDevelopmentIndex"] as const) {
+    if (!c.sources?.[f]) (c as unknown as Record<string, number>)[f] = NaN;
+  }
+
+  const ref = COUNTRY_REFERENCE[c.code];
+  if (!ref) continue;
+  if (!c.religions?.length && ref.religions) {
+    c.religions = ref.religions;
+    c.sources = { ...c.sources, religions: factbook(ref.religionsYear) };
+  }
+  if (!c.spokenLanguages?.length && ref.spokenLanguages) {
+    c.spokenLanguages = ref.spokenLanguages;
+    c.sources = { ...c.sources, spokenLanguages: factbook(ref.languagesYear) };
+  }
+  if (!c.landmarks?.length && ref.heritageSites) {
+    c.landmarks = ref.heritageSites;
+    c.worldHeritageCount = ref.heritageSiteCount;
+    c.sources = {
+      ...c.sources,
+      landmarks: { label: "UNESCO World Heritage List (CC BY-SA 4.0)", url: WORLD_HERITAGE_URL },
+    };
+  }
+}

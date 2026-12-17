@@ -1,100 +1,49 @@
 /**
  * useLiveData.ts
- * React hook that fetches live country/state data and keeps it fresh.
  *
- * Refresh strategy — the upstream sources do not change second-by-second, so
- * polling aggressively would burn requests for nothing:
- *   - World Bank  : revised a few times a year
- *   - BLS         : monthly (state unemployment)
- *   - Census ACS  : annual
- * So we refresh on mount, again on a long interval, and opportunistically when
- * the tab regains focus after going stale. That keeps a long-lived tab current
- * without hammering the APIs.
+ * The countries and states the pages read, brought up to date by the
+ * scheduled refresh (see lib/liveFigures.ts).
+ *
+ * It used to pull World Bank indicators from the browser on every page load
+ * and patch them over the bundled data, which went wrong twice over: the
+ * World Bank stopped answering this origin (CORS), and the patch replaced
+ * dated figures with undated ones. The refresh now runs on the server, on a
+ * schedule, and a refreshed figure is used only when it is for the same or
+ * a later period than the built one, with its period on it.
+ *
+ * `countries` and `states` are new arrays whenever the data changes, so
+ * memoised views recompute; the objects in them are the shared ones.
  */
-import { useState, useEffect, useCallback, useRef } from "react";
-import { fetchLiveCountryData, type LiveDataResult } from "../lib/liveData";
+import { useMemo } from "react";
 import { countriesData, type Country } from "../data/countriesData";
 import { usStatesData, type USState } from "../data/statesData";
-
-/** How often a mounted page re-pulls upstream data. */
-export const LIVE_REFRESH_MS = 30 * 60 * 1000; // 30 minutes
-/** Refetch on tab focus only if the data is at least this old. */
-export const LIVE_STALE_MS = 5 * 60 * 1000; // 5 minutes
+import { refreshLive, useLiveStatus } from "../lib/liveFigures";
 
 export interface UseLiveDataReturn {
   countries: Country[];
   states: USState[];
   isRefreshing: boolean;
+  /** When the sources were last checked for new figures. */
   lastUpdated: Date | null;
+  /** How many figures differ from the ones the site was built with. */
   patchedCount: number;
   source: string;
   refresh: () => void;
 }
 
-export function useLiveData(
-  refreshIntervalMs: number = LIVE_REFRESH_MS,
-): UseLiveDataReturn {
-  const [result, setResult] = useState<LiveDataResult | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  // Guards against overlapping fetches and against setting state after unmount.
-  const inFlight = useRef(false);
-  const mounted = useRef(true);
-  const lastAt = useRef<number>(0);
-
-  const refresh = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setIsRefreshing(true);
-    try {
-      const data = await fetchLiveCountryData();
-      if (mounted.current) {
-        setResult(data);
-        lastAt.current = Date.now();
-      }
-    } catch {
-      // Keep whatever we already have; the static data is the floor.
-    } finally {
-      inFlight.current = false;
-      if (mounted.current) setIsRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    mounted.current = true;
-    refresh();
-
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, refreshIntervalMs);
-
-    // A tab left open for hours should catch up as soon as it's looked at.
-    const onVisible = () => {
-      if (
-        document.visibilityState === "visible" &&
-        Date.now() - lastAt.current > LIVE_STALE_MS
-      ) {
-        refresh();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-
-    return () => {
-      mounted.current = false;
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-    };
-  }, [refresh, refreshIntervalMs]);
-
+export function useLiveData(): UseLiveDataReturn {
+  const status = useLiveStatus();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const countries = useMemo(() => [...countriesData], [status.version]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const states = useMemo(() => [...usStatesData], [status.version]);
   return {
-    countries: result?.countries ?? countriesData,
-    states: result?.states ?? usStatesData,
-    isRefreshing,
-    lastUpdated: result?.lastUpdated ?? null,
-    patchedCount: result?.patchedCount ?? 0,
-    source: result?.source ?? "Static data",
-    refresh,
+    countries,
+    states,
+    isRefreshing: status.refreshing,
+    lastUpdated: status.lastChecked,
+    patchedCount: status.patched,
+    source: "Built-in data, each figure dated, refreshed from its source twice a day",
+    refresh: () => void refreshLive(true),
   };
 }

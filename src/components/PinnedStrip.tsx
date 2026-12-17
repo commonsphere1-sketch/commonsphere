@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { na } from "../lib/na";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   PushPin,
@@ -10,9 +11,8 @@ import {
 import { useTheme } from "../contexts/ThemeContext";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
+import { PINS_CHANGED, readPins, writePins } from "../lib/pins";
 
-const LS_KEY_COUNTRIES = "cs_pinned_countries";
-const LS_KEY_STATES = "cs_pinned_states";
 /** Country has no `flag` field — derive the emoji from its ISO alpha-2 code
  *  by mapping each letter to its regional-indicator symbol. */
 function flagEmoji(code: string): string {
@@ -22,23 +22,18 @@ function flagEmoji(code: string): string {
   );
 }
 
-function usePinned(key: string, defaultIds: string[]) {
-  const [ids, setIds] = useState<string[]>(() => {
-    try {
-      const stored = localStorage.getItem(key);
-      return stored ? JSON.parse(stored) : defaultIds;
-    } catch {
-      return defaultIds;
-    }
-  });
+/* Read and written through the pins module, which keeps a signed-in
+   reader's account in step and re-announces changes made elsewhere. */
+function usePinned(type: "country" | "state", defaultIds: string[]) {
+  const [ids, setIds] = useState<string[]>(() => readPins(type) ?? defaultIds);
+  useEffect(() => {
+    const onChange = () => setIds(readPins(type) ?? defaultIds);
+    window.addEventListener(PINS_CHANGED, onChange);
+    return () => window.removeEventListener(PINS_CHANGED, onChange);
+    // defaultIds is a literal at each call site, so type alone keys this.
+  }, [type]);
   const toggle = (id: string) =>
-    setIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : [...prev, id];
-      localStorage.setItem(key, JSON.stringify(next));
-      return next;
-    });
+    writePins(type, ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
   return { ids, toggle };
 }
 
@@ -50,11 +45,11 @@ export function PinnedStrip() {
   const [hovered, setHovered] = useState<string | null>(null);
 
   const { ids: pinnedCountryIds, toggle: toggleCountry } = usePinned(
-    LS_KEY_COUNTRIES,
+    "country",
     ["us", "cn", "de", "gb", "jp"],
   );
   const { ids: pinnedStateIds, toggle: toggleState } = usePinned(
-    LS_KEY_STATES,
+    "state",
     ["ca", "tx", "ny", "fl", "wa"],
   );
 
@@ -69,13 +64,13 @@ export function PinnedStrip() {
 
   const accent = "#6366f1";
   const bg = isLight ? "rgba(255,255,255,0.96)" : "rgba(14,13,26,0.97)";
-  const border = isLight ? "rgba(0,0,0,0.09)" : "rgba(255,255,255,0.09)";
+  const border = isLight ? "rgba(0,0,0,0.09)" : "rgba(255,255,255,0.14)";
   const shadow = isLight
     ? "0 4px 24px rgba(0,0,0,0.10)"
     : "0 4px 24px rgba(0,0,0,0.45)";
-  const mutedText = isLight ? "rgba(30,41,59,0.45)" : "rgba(255,255,255,0.35)";
+  const mutedText = isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const headText = isLight ? "#0f172a" : "#f1f0ff";
-  const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.06)";
+  const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
   const itemBg = isLight ? "rgba(0,0,0,0.025)" : "rgba(255,255,255,0.04)";
   const itemBgHover = isLight
     ? "rgba(99,102,241,0.07)"
@@ -188,8 +183,7 @@ export function PinnedStrip() {
                       className="text-[9px] font-mono mt-0.5"
                       style={{ color: mutedText }}
                     >
-                      {c.gdpGrowth >= 0 ? "+" : ""}
-                      {c.gdpGrowth}% GDP · {c.unemploymentRate.toFixed(1)}%
+                      {na(c.gdpGrowth, (v) => `${v >= 0 ? "+" : ""}${v}%`)} GDP · {na(c.unemploymentRate, (v) => `${v.toFixed(1)}%`)}
                       unemp.
                     </div>
                     {/* arrow */}

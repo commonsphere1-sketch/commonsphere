@@ -1,3 +1,4 @@
+import { decodeEntities } from "../lib/security";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -313,8 +314,6 @@ function NavDropdown({
   dark,
   navigate,
   subFg,
-  fg,
-  navBg,
 }: {
   dark: boolean;
   navigate: (path: string) => void;
@@ -516,7 +515,7 @@ export function LandingPage() {
   }, []);
 
   // Theme tokens
-  const bg = dark ? "bg-[#06101f]" : "bg-[#f8fafc]";
+  const bg = dark ? "bg-[#06101f]" : "bg-white";
   const fg = dark ? "text-white" : "text-gray-900";
   const subFg = dark ? "text-slate-400" : "text-gray-500";
   const cardBg = dark
@@ -775,9 +774,7 @@ export function LandingPage() {
                   {title}
                 </h3>
                 <p
-                  className={`text-xs leading-relaxed ${subFg}`}
-                  dangerouslySetInnerHTML={{ __html: desc }}
-                />
+                  className={`text-xs leading-relaxed ${subFg}`}>{decodeEntities(desc)}</p>
               </div>
             ))}
           </div>

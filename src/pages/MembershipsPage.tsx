@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { SiteMark } from "../components/SiteMark";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { sanitizeText, validateEmail, LIMITS } from "@/lib/security";
+import { countriesData } from "@/data/countriesData";
+import { usStatesData } from "@/data/statesData";
 import {
   CheckCircle,
   Star,
   GraduationCap,
   ArrowRight,
-  ArrowLeft,
   EnvelopeSimple,
   Sparkle,
   CreditCard,
@@ -21,11 +23,8 @@ import {
   Seal,
   Globe,
   MapTrifold,
-  ChartBar,
   ChartLineUp,
-  Buildings,
   Newspaper,
-  Flag,
   UserCircle,
   BookOpen,
   Cpu,
@@ -34,62 +33,89 @@ import {
   MagnifyingGlass,
   Briefcase,
   TreeStructure,
-  Heartbeat,
-  Scales,
-  Atom,
-  Fingerprint,
+  Megaphone,
 } from "@phosphor-icons/react";
+import { figureText } from "../components/FigureText";
+import { AdvertiseBody } from "./AdvertisePage";
 
-// ─── Entitlement Matrix ───────────────────────────────────────────────────────
+// ─── Entitlement Matrix ─────────────────────────────────────────────────────
+
+/**
+ * Every count on this page is read from the data files rather than typed, so
+ * the offer cannot drift from the site the way "195+ countries" and
+ * "300+ cities" once did against an actual 34.
+ */
+const COUNTS = {
+  countries: countriesData.length,
+  states: usStatesData.length,
+  ranked: countriesData.length + usStatesData.length,
+};
+
+type PlanId = "free" | "supporter" | "professional" | "team";
 
 /**
  * Membership tiers.
  *
- * Feature lines describe what the site actually ships. Counts come from the
- * data files — 204 countries, 50 states, 34 cities, 77 economies, 27 royal
- * profiles — not the round numbers this page used to carry ("195+ countries",
- * "300+ cities" against an actual 34).
+ * Three rules govern this file, because a pricing page that oversells is worse
+ * than one that undersells:
  *
- * Anything not built yet sits in `roadmap` and renders as "Planned" rather
- * than as a sold feature. That covers the public API, team seats and citation
- * export; CSV, PNG and print-to-PDF export do ship.
+ *   1. A line in `features` is on the site today. Anything else sits in
+ *      `roadmap` and is marked "Planned", so nobody pays expecting it now.
+ *   2. Counts come from COUNTS, never from memory.
+ *   3. A feature is listed under the plan that has it. Nothing is held back by
+ *      plan today, so every one is under Free: exports, notes, pins and alerts
+ *      stood under the paid plans, as if a reader had to pay for them.
  *
- * Shape of the offer, and why:
- *   Free      no card, so the catalogue itself does the selling. Nothing here
- *             is gated behind a trial clock, which is what a civic-data site
- *             should feel like, and it is the top of the funnel for the rest.
- *   Supporter an impulse price for citizens, journalists and teachers. The
- *             paid line starts at exports and saved work — the things that
- *             turn browsing into a habit.
- *   Pro       expensable without sign-off in most organisations, aimed at
- *             researchers and policy analysts who need to cite and reuse.
- *   Team      per-seat with a five-seat floor, which is where recurring
- *             revenue actually comes from: newsrooms, NGOs and departments.
- * Annual is priced at ten months for twelve, which trades a modest discount
- * for the retention and cash flow that make the cheaper tiers viable.
+ * Checked against the code on 29 November 2026. On the site: every page; CSV of
+ * the countries table, of charts' figures and of a country's political history
+ * (the cities' export button was taken off its page); notes with links, images
+ * and recordings; pins, follows, the watch list and its alerts on the bell; the
+ * calendar; accounts, which keep notes, pins, the watch list and the profile on
+ * every device. Not on the site, and marked Planned: billing, advertising,
+ * chart PNG export (src/lib/exportImage.ts exists but no page calls it), print
+ * stylesheets, the email digest (Settings takes the choice; nothing is sent), an
+ * API, citation and bulk export, invoicing, onboarding, team seats, student
+ * verification and analyst publishing. The Crime and Climate pages were taken
+ * off the site, so no line names them as pages.
+ *
+ * Annual is ten months for twelve. No badge says which plan is most popular:
+ * none has been sold.
  */
-const PLANS = [
+const PLANS: {
+  id: PlanId;
+  name: string;
+  price: string;
+  period: string;
+  priceAnnual: string | null;
+  /** The card's light when pointed at, and its ticks: the plan's own colour, the page's ink for Free. */
+  color: string;
+  desc: string;
+  audience: string;
+  note: string | null;
+  features: string[];
+  roadmap: string[];
+}[] = [
   {
     id: "free",
     name: "Free",
     price: "$0",
-    period: "forever",
+    period: "for good",
     priceAnnual: null,
-    borderClass: "border-border",
-    badge: null,
-    btnClass: "bg-muted hover:bg-muted/80 text-foreground",
-    accentClass: "text-muted-foreground",
-    checkClass: "text-muted-foreground",
-    desc: "The full catalogue, open. No card, no trial countdown.",
+    color: "var(--color-foreground)",
+    desc: "Everything the site offers today. No card and no account needed.",
     audience: "Anyone · Curious readers · Classroom use",
-    note: "Students and educators: verify with an .edu address for Pro features at no cost.",
+    // As its operator decided: Free is the plan with ads. None runs yet.
+    note: "Ads will run on the Free plan.",
     features: [
-      "All 204 countries, 50 US states and 34 city profiles",
-      "77 economies with figures refreshed from the World Bank",
-      "Composite rankings across 254 entities and 7 categories",
-      "World leaders and 27 royal family profiles",
-      "Planetary boundaries, crime and humanitarian modules",
-      "Compare up to 3 entities side by side",
+      "Every page and every figure, with its source named beside it",
+      `Rankings of ${COUNTS.ranked} countries and US states, and up to six compared side by side`,
+      "Download as a spreadsheet (CSV): the countries table, the figures of charts, and a country's political history",
+      "Follow countries, states, cities, municipalities, leaders, alliances and economies",
+      "Notes on any place or page, with links, images and voice recordings",
+      "A watch list of countries and states, with an alert on the bell when a figure you watch changes",
+      "A calendar of world events, elections and council meetings, with directions where an address is listed",
+      "A free account that keeps your notes, pins, watch list and profile on every device",
+      "A currency converter and a policy calculator",
       "Light and dark themes",
     ],
     roadmap: [],
@@ -97,283 +123,109 @@ const PLANS = [
   {
     id: "supporter",
     name: "Supporter",
-    price: "$6",
+    price: "$10",
     period: "per month",
-    priceAnnual: "$60 billed yearly — two months free",
-    borderClass: "border-secondary/50 ring-2 ring-secondary/20",
-    badge: "Most Popular",
-    btnClass:
-      "bg-secondary hover:bg-secondary/80 text-secondary-foreground shadow-lg shadow-secondary/20",
-    accentClass: "text-secondary",
-    checkClass: "text-secondary",
-    desc: "For readers who come back — export what you find and keep your work.",
+    priceAnnual: "or $100 a year: two months free",
+    color: "#3b82f6",
+    desc: "For readers who want to help keep the site open to everyone.",
     audience: "Citizens · Journalists · Teachers · Advocates",
     note: null,
-    features: [
-      "Everything in Free",
-      "Unlimited multi-entity comparisons",
-      "Export any table to CSV",
-      "Export any chart to PNG at 2x resolution",
-      "Print-ready pages — save to PDF from your browser",
-      "Research notes and clippings, kept on your device",
-      "Watchlist alerts for the countries and states you follow",
-      "Supports the running costs of an open civic dataset",
+    features: ["Everything in Free", "Helps pay for an open civic dataset"],
+    roadmap: [
+      "No ads",
+      "Any chart as a PNG image",
+      "Print-ready pages",
+      "An email digest of changes to what you watch",
     ],
-    roadmap: ["Notes synced across your devices"],
   },
   {
     id: "professional",
     name: "Professional",
-    price: "$28",
+    price: "$15",
     period: "per month",
-    priceAnnual: "$280 billed yearly — two months free",
-    borderClass: "border-violet-500/40",
-    badge: null,
-    btnClass:
-      "bg-violet-500 hover:bg-violet-400 text-white shadow-lg shadow-violet-500/20",
-    accentClass: "text-violet-400",
-    checkClass: "text-violet-400",
+    priceAnnual: "or $150 a year: two months free",
+    color: "#8b5cf6",
     desc: "For work that gets published, cited or presented.",
     audience: "Researchers · Policy analysts · NGO and consulting staff",
-    note: null,
-    features: [
-      "Everything in Supporter",
-      "Bulk CSV export across every module, not one page at a time",
-      "Every figure carries its source and reporting year",
-      "Full historical series behind each indicator",
-      "Priority refresh when upstream sources publish",
-      "Early access to new modules",
-    ],
+    note: "Planned to be free for students and faculty with an .edu address.",
+    features: ["Everything in Supporter"],
     roadmap: [
+      "Bulk CSV export across every page at once",
       "Citation export (BibTeX, RIS)",
-      "Read-only API for your own tooling",
+      "Read-only API for your own tools",
+      "Priority refresh when sources publish",
+      "Early access to new pages",
     ],
   },
   {
     id: "team",
     name: "Team",
-    price: "$18",
-    period: "per seat / month",
-    priceAnnual: "Minimum 5 seats · annual invoicing available",
-    borderClass: "border-sky-500/40",
-    badge: null,
-    btnClass:
-      "bg-sky-500 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/20",
-    accentClass: "text-sky-400",
-    checkClass: "text-sky-400",
-    desc: "One account for a newsroom, department or research group.",
-    audience: "Newsrooms · NGOs · University departments · Public sector",
-    note: "Billed per seat with a five-seat minimum. Invoicing and PO accepted.",
-    features: [
-      "Everything in Professional for every seat",
-      "Shared collections and saved comparisons",
-      "Named billing contact and consolidated invoicing",
-      "Onboarding session for the group",
-    ],
+    price: "$20",
+    period: "per seat a month",
+    priceAnnual: "from $100 a month, for five seats",
+    color: "#0ea5e9",
+    desc: "For a newsroom, department or research group.",
+    audience: "Newsrooms · NGOs · Universities · Public sector",
+    note: "Five seats at least.",
+    features: ["Everything in Professional, for every seat"],
     roadmap: [
+      "One invoice and a named billing contact",
+      "An onboarding session for the group",
+      "Shared collections and saved comparisons",
       "Admin console with seat management",
       "Single sign-on",
-      "Shared workspaces with per-seat permissions",
     ],
   },
-];
-
-// ─── Feature grid (shown below plans) ────────────────────────────────────────
-
-const FEATURE_GRID = [
-  {
-    icon: Globe,
-    label: "204 Countries",
-    desc: "Refreshed from the World Bank",
-  },
-  { icon: MapTrifold, label: "34 Cities", desc: "Urban profiles & stats" },
-  {
-    icon: Buildings,
-    label: "All 50 US States",
-    desc: "Full state intelligence",
-  },
-  {
-    icon: ChartLineUp,
-    label: "254 Ranked Entities",
-    desc: "Countries and US states scored",
-  },
-  { icon: Flag, label: "Active Conflicts", desc: "Military & conflict data" },
-  {
-    icon: UserCircle,
-    label: "Congress Tracker",
-    desc: "Bills, votes & positions",
-  },
-  { icon: Newspaper, label: "Political Library", desc: "Ideologies & parties" },
-  {
-    icon: ShieldCheck,
-    label: "Verified Sources",
-    desc: "UN, World Bank, ILO & more",
-  },
-  { icon: Heartbeat, label: "Humanitarian", desc: "Crisis & aid data" },
-  {
-    icon: Fingerprint,
-    label: "Crime Statistics",
-    desc: "National & global stats",
-  },
-  {
-    icon: Atom,
-    label: "Planetary Boundaries",
-    desc: "Biosphere & climate science",
-  },
-  { icon: Scales, label: "Policy Hub", desc: "Public policy deep-dives" },
 ];
 
 // ─── Comparison table rows ────────────────────────────────────────────────────
 
-type FeatureRow = {
-  label: string;
-  student: boolean | string;
-  public: boolean | string;
-  professional: boolean | string;
-};
+type FeatureRow = { label: string } & Record<PlanId, boolean | string>;
+
+const PLANNED = "Planned";
+const all = (label: string): FeatureRow => ({ label, free: true, supporter: true, professional: true, team: true });
+const from = (plan: "supporter" | "professional" | "team", label: string): FeatureRow => ({
+  label,
+  free: false,
+  supporter: plan === "supporter" ? PLANNED : false,
+  professional: plan === "team" ? false : PLANNED,
+  team: PLANNED,
+});
 
 const COMPARISON_ROWS: FeatureRow[] = [
-  {
-    label: "Countries / Cities / States",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Political library & quizzes",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Global rankings & indexes",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Polls & public opinion hub",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Conflicts & military data",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Humanitarian crisis data",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Crime statistics module",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Planetary boundaries & biosphere",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Historical archives (60+ years)",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Advanced comparison tool",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Export (CSV, PNG, PDF)",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Unlimited bookmarks & collections",
-    student: true,
-    public: true,
-    professional: true,
-  },
-  {
-    label: "Bookmarks limit",
-    student: "Unlimited",
-    public: "Unlimited",
-    professional: "Unlimited",
-  },
-  {
-    label: "Research notes & annotations",
-    student: true,
-    public: false,
-    professional: true,
-  },
-  {
-    label: "Clipboard & clipping manager",
-    student: true,
-    public: false,
-    professional: true,
-  },
-  {
-    label: "Choropleth world map",
-    student: true,
-    public: false,
-    professional: true,
-  },
-  {
-    label: "Policy hub deep-dives",
-    student: true,
-    public: false,
-    professional: true,
-  },
-  {
-    label: "Alerts & notifications",
-    student: true,
-    public: false,
-    professional: true,
-  },
-  {
-    label: "API access",
-    student: "Unlimited",
-    public: false,
-    professional: "Full",
-  },
-  { label: "BibTeX export", student: true, public: false, professional: true },
-  {
-    label: "Team seats",
-    student: "Workspace",
-    public: false,
-    professional: "Up to 5",
-  },
-  {
-    label: "Priority support",
-    student: true,
-    public: false,
-    professional: true,
-  },
+  all(`${COUNTS.countries} countries and territories, ${COUNTS.states} US states, and their divisions, cities and towns`),
+  all("Economies, leaders, elections, policy, news and world maps"),
+  all("Rankings, and up to six compared side by side"),
+  all("The source named beside the figures"),
+  all("CSV of the countries table, charts and political history"),
+  all("Notes with links, images and voice recordings"),
+  all("Follow, pin and watch, with alerts on the bell"),
+  all("Calendar, currency converter and policy calculator"),
+  all("An account that keeps your work on every device"),
+  { label: "Advertising, once it begins", free: "Shown", supporter: "None", professional: "None", team: "None" },
+  from("supporter", "Charts as PNG images, and print-ready pages"),
+  from("supporter", "Email digest of changes"),
+  from("professional", "Bulk export across every page"),
+  from("professional", "Citation export (BibTeX, RIS)"),
+  from("professional", "Read-only API"),
+  from("professional", "Priority refresh and early access"),
+  from("team", "Seats, admin console and single sign-on"),
+  from("team", "Invoicing and group onboarding"),
 ];
+
 
 // ─── EDU perks ────────────────────────────────────────────────────────────────
 
+/** What is open to a student today, as to anyone; and, last, what the plan would add. */
 const EDU_PERKS = [
-  "Full Professional plan — completely free for verified students & faculty",
-  "Export tables to CSV and charts to PNG",
-  "Print-ready pages for coursework and handouts",
-  "Priority refresh when upstream sources publish",
-  "Full historical series behind every indicator",
-  "Access to conflicts, humanitarian, crime & planetary data",
-  "Congress tracker, policy hub & political library",
-  "Research notes, clipboard manager & annotation tools",
+  "Every page and dataset, with no paywall anywhere",
+  "The source named beside the figures, ready to cite",
+  "CSV of the countries table, of charts' figures and of a country's political history",
+  "Notes with links, images and voice recordings, for coursework",
+  "An account that keeps your notes, pins and watch list on every device",
+  "Planned: everything in Professional, without ads, free for as long as you are enrolled",
 ];
+
 
 // ─── Analyst tiers ────────────────────────────────────────────────────────────
 
@@ -402,7 +254,7 @@ const ANALYST_TIERS = [
     borderClass: "border-sky-500/40 ring-2 ring-sky-500/20",
     badge: "Most Popular",
     btnClass:
-      "bg-sky-500 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/20",
+      "bg-sky-700 hover:bg-sky-800 text-white shadow-lg shadow-sky-500/20",
     accentClass: "text-sky-400",
     features: [
       "Unlimited data report publishing",
@@ -422,7 +274,7 @@ const ANALYST_TIERS = [
     borderClass: "border-violet-500/40",
     badge: null,
     btnClass:
-      "bg-violet-500 hover:bg-violet-400 text-white shadow-lg shadow-violet-500/20",
+      "bg-violet-700 hover:bg-violet-800 text-white shadow-lg shadow-violet-500/20",
     accentClass: "text-violet-400",
     features: [
       "Everything in Analyst",
@@ -460,22 +312,65 @@ const ANALYST_PROCESS = [
   },
 ];
 
+/** The site's two buttons: filled in the page's ink, and outlined. */
+const PILL_INK = "px-4 py-2 rounded-full text-xs font-semibold font-sans border chip-selected transition-opacity cursor-pointer";
+const PILL_LINE =
+  "px-4 py-2 rounded-full text-xs font-semibold font-sans border border-border bg-transparent text-foreground hover:bg-muted/60 transition-colors cursor-pointer";
+
+/** "Planned", "Not on sale yet". */
+function PlanTag({ children }: { children: React.ReactNode }) {
+  return <span className="inline-block align-middle text-[9px] font-mono font-normal uppercase tracking-wide whitespace-nowrap border border-border rounded-full px-1.5 py-px text-muted-foreground">{children}</span>;
+}
+
+const priceOf = (id: PlanId) => PLANS.find((p) => p.id === id)!.price;
+
 // ─── Tab definition ───────────────────────────────────────────────────────────
 
-type Tab = "plans" | "compare" | "edu" | "analyst";
+type Tab = "plans" | "compare" | "edu" | "analyst" | "advertise";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function MembershipsPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>("plans");
+
+  /* Which plan the reader picked, if any. There is no billing integration,
+     so a paid plan cannot be bought here: the button records the choice, says
+     so plainly, and takes them to the account form, which does work. */
+  const [interest, setInterest] = useState<string | null>(null);
+
+  const noteInterest = (label: string) => {
+    try {
+      localStorage.setItem("cs-plan-interest", label);
+    } catch {
+      /* Private windows and full storage both throw; the choice still shows. */
+    }
+    setInterest(label);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("create-account")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
+
+  const choosePlan = (id: PlanId) => {
+    if (id === "free") {
+      navigate("/dashboard");
+      return;
+    }
+    setTab("plans");
+    const plan = PLANS.find((p) => p.id === id);
+    noteInterest(plan ? plan.name : id);
+  };
+  // The Advertise tab can be linked to: /dashboard/membership?tab=advertise (where /dashboard/advertise leads).
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get("tab") === "advertise" ? "advertise" : "plans"));
+  const showPlan = (id: PlanId) => document.getElementById(`plan-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [eduError, setEduError] = useState("");
 
   // ── Create-account form ──────────────────────────────────────────────
   const { displayName, email: savedEmail, username, save } = useProfile();
-  const { login } = useAuth();
+  const { user, isConfigured, openAuth } = useAuth();
   const [accountName, setAccountName] = useState("");
   const [accountUsername, setAccountUsername] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
@@ -489,7 +384,7 @@ export function MembershipsPage() {
     if (username) setAccountUsername((v) => v || username);
   }, [displayName, savedEmail, username]);
 
-  function handleCreateAccount() {
+  async function handleCreateAccount() {
     const name = sanitizeText(accountName);
     // Usernames are the one field with a shape worth enforcing: it is meant to
     // be a stable handle, so restrict it rather than sanitising silently.
@@ -515,8 +410,9 @@ export function MembershipsPage() {
       setAccountError(ev.message);
       return;
     }
-    if (!save(name, mail, handle)) {
-      setAccountError("Could not save — this browser's storage is full.");
+    const saved = await save(name, mail, handle);
+    if (!saved.ok) {
+      setAccountError(saved.message ?? "Could not save your details.");
       return;
     }
     setAccountName(name);
@@ -549,6 +445,8 @@ export function MembershipsPage() {
       icon: <IdentificationBadge size={14} />,
     },
     { id: "edu", label: "Edu / Students", icon: <GraduationCap size={14} /> },
+    // Beside Edu / Students, as asked: where candidates, nonprofits and outreach initiatives make and book a banner.
+    { id: "advertise", label: "Advertise", icon: <Megaphone size={14} /> },
   ];
 
   const inputCls =
@@ -569,66 +467,25 @@ export function MembershipsPage() {
   return (
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
       <div className="px-6 py-8 max-w-5xl mx-auto space-y-8">
-        {/* ── Page Header ── */}
-        <section className="bg-card border border-border rounded-xl p-6">
-          <div className="flex items-center gap-3 mb-1">
-            <button
-              onClick={() => navigate(-1)}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-secondary transition-colors"
-            >
-              <ArrowLeft size={14} weight="bold" /> Back
-            </button>
-          </div>
-          <div className="mt-2">
-            <span className="text-xs font-semibold uppercase tracking-widest text-warning">
-              Support
-            </span>
-            <h1 className="text-3xl font-bold font-sans text-foreground mt-1">
-              Memberships
-            </h1>
-            <p className="text-muted-foreground text-sm mt-2 max-w-xl">
-              Three plans built around how you engage with the world&#39;s data
-              — whether you&#39;re studying, staying informed, or doing serious
-              research.
-            </p>
-            <div className="flex flex-wrap gap-1.5 mt-4">
-              {[
-                "Countries",
-                "US States",
-                "Cities",
-                "Economies",
-                "Conflicts",
-                "Humanitarian",
-                "Crime Stats",
-                "Congress",
-                "Planetary Boundaries",
-                "Rankings",
-                "Policies",
-                "World Map",
-                "Research Notes",
-                "API Access",
-                "Alerts",
-              ].map((tag) => (
-                <span
-                  key={tag}
-                  className="text-[10px] font-medium bg-muted/50 border border-border rounded-full px-2.5 py-1 text-muted-foreground"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* The page head every page has: the globe, and the page's name as the side menu gives it. It was a card with a
+            Back link, a kicker, a sentence and a list of pages, some of which the site no longer has. */}
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
+            <SiteMark />
+            Membership
+          </h1>
+        </div>
 
         {/* ── Tabs ── */}
         <div className="flex items-center gap-2 flex-wrap">
           {TABS.map((t) => (
             <button
+                aria-pressed={tab === t.id}
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 px-5 py-2 rounded-full text-sm font-semibold transition-all border ${
                 tab === t.id
-                  ? "bg-secondary border-secondary text-secondary-foreground shadow-lg shadow-secondary/20"
+                  ? "chip-selected shadow-sm"
                   : "border-border text-muted-foreground hover:text-foreground hover:border-muted bg-card"
               }`}
             >
@@ -642,154 +499,112 @@ export function MembershipsPage() {
         ══════════════════════════════════════════ */}
         {tab === "plans" && (
           <div className="space-y-6">
-            {/* Audience callout strip */}
-            <div className="grid grid-cols-3 gap-3">
+            {/* Who the plans are for: each tile opens its part of the page, and lights up in its plan's colour when pointed at,
+                as every card on the site does, as asked. */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                {
-                  icon: GraduationCap,
-                  label: "Student",
-                  sub: "Free with .edu",
-                  color: "text-emerald-400",
-                  bg: "bg-emerald-500/8 border-emerald-500/20",
-                },
-                {
-                  icon: MagnifyingGlass,
-                  label: "Public",
-                  sub: "$9 / month",
-                  color: "text-secondary",
-                  bg: "bg-secondary/8 border-secondary/20",
-                },
-                {
-                  icon: Briefcase,
-                  label: "Professional",
-                  sub: "$29 / month",
-                  color: "text-violet-400",
-                  bg: "bg-violet-500/8 border-violet-500/20",
-                },
-              ].map(({ icon: Icon, label, sub, color, bg }) => (
-                <div
+                { icon: GraduationCap, label: "Student", sub: "Professional free with .edu, planned", color: "#10b981", go: () => setTab("edu") },
+                { icon: MagnifyingGlass, label: "Supporter", sub: `${priceOf("supporter")} a month, not on sale yet`, color: "#3b82f6", go: () => showPlan("supporter") },
+                { icon: Briefcase, label: "Professional", sub: `${priceOf("professional")} a month, not on sale yet`, color: "#8b5cf6", go: () => showPlan("professional") },
+              ].map(({ icon: Icon, label, sub, color, go }) => (
+                <button
                   key={label}
-                  className={`rounded-xl border p-4 text-center ${bg}`}
+                  type="button"
+                  onClick={go}
+                  className="cs-glow-card modal-tile rounded-xl p-4 text-center cursor-pointer transition-all duration-200 hover:scale-[1.01]"
+                  style={{ "--glow": color } as React.CSSProperties}
                 >
-                  <Icon size={22} className={`${color} mx-auto mb-1.5`} />
-                  <div className={`text-sm font-bold ${color}`}>{label}</div>
-                  <div className="text-muted-foreground text-xs">{sub}</div>
-                </div>
+                  <Icon size={22} className="mx-auto mb-1.5" style={{ color }} aria-hidden />
+                  <span className="block text-sm font-bold font-sans text-foreground">{label}</span>
+                  <span className="block text-xs font-sans text-muted-foreground">{figureText(sub)}</span>
+                </button>
               ))}
             </div>
 
-            {/* Plan cards */}
+            {/* The plans: Free the width of the page, since it holds everything the site offers today; the three not on sale yet
+                under it, side by side. Each in the site's glass, and lit in its colour when pointed at, as asked. */}
             <div className="grid md:grid-cols-3 gap-5">
               {PLANS.map((plan) => (
-                <div
+                <section
                   key={plan.id}
-                  className={`relative rounded-xl border p-6 flex flex-col bg-card transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${plan.borderClass}`}
+                  id={`plan-${plan.id}`}
+                  aria-label={`The ${plan.name} plan`}
+                  className={`cs-glow-card modal-tile rounded-2xl p-6 flex flex-col scroll-mt-24 transition-all duration-200 hover:scale-[1.005] ${plan.id === "free" ? "md:col-span-3" : ""}`}
+                  style={{ "--glow": plan.color } as React.CSSProperties}
                 >
-                  {plan.badge && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-secondary text-secondary-foreground text-[10px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                      <Star size={10} weight="fill" /> {plan.badge}
+                  <div className={plan.id === "free" ? "flex flex-wrap items-end justify-between gap-x-6 gap-y-2" : ""}>
+                    <div>
+                      <h2 className="text-base font-bold font-sans text-foreground mb-1 flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: plan.color }} aria-hidden />
+                        {plan.name}
+                        {plan.id !== "free" && <PlanTag>Not on sale yet</PlanTag>}
+                      </h2>
+                      <p className="flex items-baseline gap-1.5">
+                        <span className="text-3xl font-bold font-mono text-foreground leading-none">{figureText(plan.price)}</span>
+                        <span className="text-xs font-sans text-muted-foreground">{plan.period}</span>
+                      </p>
+                      {plan.priceAnnual && <p className="text-[11px] font-sans text-muted-foreground mt-1">{figureText(plan.priceAnnual)}</p>}
                     </div>
-                  )}
-                  <h2
-                    className={`text-base font-bold mb-1 ${plan.accentClass}`}
-                  >
-                    {plan.name}
-                  </h2>
-                  <div className="flex items-end gap-1 mb-1">
-                    <span className="text-3xl font-bold font-mono text-foreground">
-                      {plan.price}
-                    </span>
-                    <span className="text-muted-foreground text-xs mb-1">
-                      /{plan.period}
-                    </span>
+                    <div className={plan.id === "free" ? "max-w-md" : "mt-2"}>
+                      <p className="text-xs font-sans text-foreground leading-snug">{plan.desc}</p>
+                      <p className="text-[10px] font-sans text-muted-foreground mt-1">{plan.audience}</p>
+                      {plan.note && <p className="text-[10px] font-sans text-muted-foreground mt-1">{plan.note}</p>}
+                    </div>
                   </div>
-                  <p className="text-muted-foreground text-xs mb-1">
-                    {plan.desc}
-                  </p>
-                  <p
-                    className={`text-[10px] font-medium mb-1 ${plan.accentClass}`}
-                  >
-                    {plan.audience}
-                  </p>
-                  {plan.note && (
-                    <p className="text-[10px] text-muted-foreground/70 italic mb-1">
-                      {plan.note}
-                    </p>
-                  )}
-                  {/* Annual option, where the tier has one. Shown next to the
-                      monthly figure so the yearly saving is visible at the
-                      point of choosing rather than at checkout. */}
-                  {plan.priceAnnual && (
-                    <p className="text-[10px] text-muted-foreground mb-1">
-                      {plan.priceAnnual}
-                    </p>
-                  )}
                   <div className="border-t border-border my-4" />
-                  <ul className="space-y-2.5 flex-1 mb-6">
+                  <ul className={`flex-1 mb-5 gap-x-8 gap-y-2.5 grid ${plan.id === "free" ? "sm:grid-cols-2" : "content-start"}`}>
                     {plan.features.map((f) => (
-                      <li
-                        key={f}
-                        className="flex items-start gap-2 text-sm text-muted-foreground"
-                      >
-                        <CheckCircle
-                          size={14}
-                          weight="fill"
-                          className={`${plan.checkClass} shrink-0 mt-0.5`}
-                        />
-                        {f}
+                      <li key={f} className="flex items-start gap-2 text-[13px] font-sans text-foreground leading-snug">
+                        <CheckCircle size={14} weight="fill" className="shrink-0 mt-0.5" style={{ color: plan.color }} aria-hidden />
+                        <span>{f}</span>
                       </li>
                     ))}
-                    {/* Planned work is listed but visibly not sold: a hollow
-                        marker and a "Planned" tag, so nobody pays for it
-                        expecting it today. */}
+                    {/* What is planned is listed and visibly not sold: a hollow marker and a tag, so nobody expects it today. */}
                     {plan.roadmap.map((f) => (
-                      <li
-                        key={f}
-                        className="flex items-start gap-2 text-sm text-muted-foreground/60"
-                      >
-                        <span className="w-3.5 h-3.5 rounded-full border border-current shrink-0 mt-0.5" />
+                      <li key={f} className="flex items-start gap-2 text-[13px] font-sans text-muted-foreground leading-snug">
+                        <span className="w-3.5 h-3.5 rounded-full border border-current shrink-0 mt-0.5" aria-hidden />
                         <span>
-                          {f}{" "}
-                          <span className="text-[9px] uppercase tracking-wide border border-current rounded px-1 py-0.5 ml-0.5 align-middle">
-                            Planned
-                          </span>
+                          {f} <PlanTag>Planned</PlanTag>
                         </span>
                       </li>
                     ))}
                   </ul>
-                  <button
-                    className={`w-full py-2.5 rounded-lg font-semibold text-sm transition-all ${plan.btnClass}`}
-                  >
-                    {plan.id === "free"
-                      ? "Start browsing"
-                      : plan.id === "team"
-                        ? "Talk to us"
-                        : `Choose ${plan.name}`}
+                  <button type="button" onClick={() => choosePlan(plan.id)} className={`self-start ${plan.id === "free" ? PILL_INK : PILL_LINE}`}>
+                    {plan.id === "free" ? "Start browsing" : "Register interest"}
                   </button>
-                </div>
+                </section>
               ))}
             </div>
 
             {/* ── Create an account ──────────────────────────────────────
-                Profile details are collected here and stored with the rest of
-                the profile. Credentials deliberately are not: there is no
-                backend to create an account against, and the SDK hands sign-in
-                to its own provider, so a password box here would either go
-                nowhere or keep a password in browser storage. The button hands
-                off to that provider instead. */}
+                Profile details are collected here first; the password is set
+                in the sign-in dialog, which sends it straight to Supabase Auth
+                and never keeps it in the page or in browser storage. The
+                details travel with the sign-up, so the new account starts
+                with them. */}
             <div
               id="create-account"
-              className="rounded-xl border border-border bg-card p-5 mt-6"
+              className="modal-tile rounded-2xl p-5"
             >
               <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
-                <UserCircle size={15} className="text-secondary" /> Create your
+                <UserCircle size={15} className="text-foreground" aria-hidden /> Create your
                 account
               </h3>
               <p className="text-xs text-muted-foreground mb-4 max-w-lg">
-                Choose how you appear on CommonSphere. Your password is set with
-                our sign-in provider on the next step — we never ask for it
-                here.
+                {user
+                  ? `You are signed in as ${user.email}. Change how you appear in Settings.`
+                  : isConfigured
+                    ? "Choose how you appear on CommonSphere. You set your password in the secure sign-in window on the next step."
+                    : "Choose how you appear on CommonSphere. Accounts are not open on this site yet, so these details are kept on this device."}
               </p>
+              {interest && (
+                <p className="text-xs font-sans text-foreground mb-4 max-w-lg">
+                  You chose <span className="font-semibold">{interest}</span>.
+                  Billing is not open yet, so nothing has been charged and nothing
+                  is held: the choice is saved on this device, and every module is
+                  open to you in the meantime.
+                </p>
+              )}
 
               {accountSaved ? (
                 <div className="rounded-lg border border-success/30 bg-success/5 p-4">
@@ -805,16 +620,20 @@ export function MembershipsPage() {
                   </p>
                   <div className="flex flex-wrap gap-2 mt-3">
                     <button
-                      onClick={() => {
-                        void login().catch(() => {});
-                      }}
-                      className="px-3 py-2 rounded-lg text-xs font-semibold bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors"
+                      onClick={() =>
+                        openAuth("signup", {
+                          email: accountEmail,
+                          displayName: accountName,
+                          username: accountUsername.trim().replace(/^@/, ""),
+                        })
+                      }
+                      className={PILL_INK}
                     >
                       Continue to secure sign-in
                     </button>
                     <button
                       onClick={() => setAccountSaved(false)}
-                      className="px-3 py-2 rounded-lg text-xs font-semibold border border-border text-muted-foreground hover:text-foreground transition-colors"
+                      className={PILL_LINE}
                     >
                       Edit details
                     </button>
@@ -897,7 +716,7 @@ export function MembershipsPage() {
                   <div className="flex flex-wrap items-center gap-3 mt-4">
                     <button
                       onClick={handleCreateAccount}
-                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors"
+                      className={PILL_INK}
                     >
                       Save and continue
                     </button>
@@ -910,45 +729,14 @@ export function MembershipsPage() {
               )}
             </div>
 
-            {/* What's included grid */}
-            <div className="rounded-xl border border-border bg-card p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-                <ChartBar size={14} className="text-secondary" /> What&#39;s
-                covered across all plans
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {FEATURE_GRID.map(({ icon: Icon, label, desc }) => (
-                  <div key={label} className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-muted/50 border border-border flex items-center justify-center shrink-0">
-                      <Icon size={14} className="text-secondary" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-foreground">
-                        {label}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        {desc}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* CTA row */}
-            <div className="flex items-center justify-center gap-4 pt-2">
-              <button
-                onClick={() => setTab("compare")}
-                className="flex items-center gap-2 text-secondary hover:text-secondary/80 text-sm font-semibold underline underline-offset-2 transition-colors"
-              >
-                See full feature comparison <ArrowRight size={13} />
+            {/* What the site offers, a tile for each page, stood here and was taken off, as asked. */}
+            {/* Where to next */}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onClick={() => setTab("compare")} className={`${PILL_LINE} inline-flex items-center gap-2`}>
+                Compare the plans <ArrowRight size={13} aria-hidden />
               </button>
-              <span className="text-border">|</span>
-              <button
-                onClick={() => setTab("edu")}
-                className="flex items-center gap-2 text-emerald-400 hover:text-emerald-300 text-sm font-semibold underline underline-offset-2 transition-colors"
-              >
-                Student? Verify free access <GraduationCap size={13} />
+              <button type="button" onClick={() => setTab("edu")} className={`${PILL_LINE} inline-flex items-center gap-2`}>
+                Students and faculty <GraduationCap size={13} aria-hidden />
               </button>
             </div>
           </div>
@@ -960,7 +748,7 @@ export function MembershipsPage() {
         {tab === "compare" && (
           <div className="rounded-xl border border-border bg-card overflow-hidden">
             {/* Header row */}
-            <div className="grid grid-cols-4 bg-muted/40 border-b border-border">
+            <div className="grid grid-cols-5 bg-muted/40 border-b border-border">
               <div className="p-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Feature
               </div>
@@ -969,11 +757,17 @@ export function MembershipsPage() {
                   key={p.id}
                   className="p-4 text-center border-l border-border"
                 >
-                  <div className={`text-sm font-bold ${p.accentClass}`}>
+                  <div className="text-sm font-bold font-sans text-foreground inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: p.color }} aria-hidden />
                     {p.name}
                   </div>
                   <div className="text-xs text-muted-foreground font-mono">
-                    {p.price}/{p.id === "student" ? "enrolled" : "mo"}
+                    {p.price}
+                    {p.id === "free"
+                      ? ""
+                      : p.id === "team"
+                        ? " / seat"
+                        : " / mo"}
                   </div>
                 </div>
               ))}
@@ -982,24 +776,23 @@ export function MembershipsPage() {
             {COMPARISON_ROWS.map((row, i) => (
               <div
                 key={row.label}
-                className={`grid grid-cols-4 border-b border-border last:border-0 ${i % 2 === 0 ? "" : "bg-muted/20"}`}
+                className={`grid grid-cols-5 border-b border-border last:border-0 ${i % 2 === 0 ? "" : "bg-muted/20"}`}
               >
                 <div className="p-3 px-4 text-xs text-muted-foreground flex items-center">
                   {row.label}
                 </div>
-                <div className="p-3 flex items-center justify-center border-l border-border">
-                  <CellValue val={row.student} />
-                </div>
-                <div className="p-3 flex items-center justify-center border-l border-border">
-                  <CellValue val={row.public} />
-                </div>
-                <div className="p-3 flex items-center justify-center border-l border-border">
-                  <CellValue val={row.professional} />
-                </div>
+                {PLANS.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-3 flex items-center justify-center border-l border-border"
+                  >
+                    <CellValue val={row[p.id]} />
+                  </div>
+                ))}
               </div>
             ))}
             {/* Footer CTA */}
-            <div className="grid grid-cols-4 bg-muted/40 border-t border-border">
+            <div className="grid grid-cols-5 bg-muted/40 border-t border-border">
               <div className="p-4" />
               {PLANS.map((p) => (
                 <div
@@ -1007,9 +800,10 @@ export function MembershipsPage() {
                   className="p-3 border-l border-border flex justify-center"
                 >
                   <button
-                    className={`w-full py-2 rounded-lg font-semibold text-xs transition-all ${p.btnClass}`}
+                    onClick={() => choosePlan(p.id)}
+                    className={`w-full ${p.id === "free" ? PILL_INK : PILL_LINE} !px-2`}
                   >
-                    {p.id === "student" ? "Verify .edu" : "Get Started"}
+                    {p.id === "free" ? "Start browsing" : "Register interest"}
                   </button>
                 </div>
               ))}
@@ -1031,10 +825,16 @@ export function MembershipsPage() {
               </h2>
               <p className="text-muted-foreground text-sm max-w-2xl">
                 Are you a policy researcher, economist, journalist, or academic?
-                Apply for an Official Analyst subscription to publish verified
-                reports directly on the pages users are already reading — state
+                The Official Analyst programme will let you publish verified
+                reports directly on the pages readers are already on — state
                 profiles, country dashboards, economy pages, and more.
               </p>
+              <div className="mt-4 rounded-lg border border-warning/20 bg-warning/5 px-4 py-3 text-xs text-warning">
+                <span className="font-semibold">Not open yet.</span> Publishing,
+                review and analyst profiles are still being built, so the tiers
+                below describe what is planned and nothing can be bought today.
+                Registering interest records it on this device.
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
                 {[
                   {
@@ -1081,7 +881,7 @@ export function MembershipsPage() {
                   className={`relative rounded-xl border p-6 flex flex-col bg-card transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${tier.borderClass}`}
                 >
                   {tier.badge && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sky-500 text-white text-[10px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sky-700 text-white text-[10px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
                       <Star size={10} weight="fill" /> {tier.badge}
                     </div>
                   )}
@@ -1095,7 +895,7 @@ export function MembershipsPage() {
                   </div>
                   <div className="flex items-end gap-1 mb-1">
                     <span className="text-3xl font-bold font-mono text-foreground">
-                      {tier.price}
+                      {figureText(tier.price)}
                     </span>
                     <span className="text-muted-foreground text-xs mb-1">
                       /{tier.period}
@@ -1118,9 +918,10 @@ export function MembershipsPage() {
                     ))}
                   </ul>
                   <button
+                    onClick={() => noteInterest(`Analyst — ${tier.name}`)}
                     className={`w-full py-2.5 rounded-lg font-semibold text-sm transition-all ${tier.btnClass}`}
                   >
-                    Apply for {tier.name}
+                    Register interest
                   </button>
                 </div>
               ))}
@@ -1201,7 +1002,7 @@ export function MembershipsPage() {
                   {
                     icon: BookOpen,
                     label: "Research Tools",
-                    desc: "Notes, clipboard & annotations",
+                    desc: "Notes with links, images and voice",
                   },
                   {
                     icon: Cpu,
@@ -1210,8 +1011,8 @@ export function MembershipsPage() {
                   },
                   {
                     icon: FileText,
-                    label: "CSV & PNG Export",
-                    desc: "Tables and charts you can reuse",
+                    label: "CSV downloads",
+                    desc: "The countries table and charts' figures",
                   },
                   {
                     icon: Users,
@@ -1264,7 +1065,8 @@ export function MembershipsPage() {
                 </ul>
                 <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
                   <Sparkle size={12} className="text-warning" />
-                  Used by researchers at 200+ universities worldwide
+                  Every module is already open without an account — verification
+                  is for keeping Pro features free once billing starts.
                 </div>
               </div>
 
@@ -1278,14 +1080,16 @@ export function MembershipsPage() {
                       className="text-emerald-400 mx-auto mb-4"
                     />
                     <h3 className="text-xl font-bold mb-2 text-foreground">
-                      Check your inbox
+                      Noted — verification opens with accounts
                     </h3>
                     <p className="text-muted-foreground text-sm">
-                      We&#39;ve sent a verification link to{" "}
+                      No email has been sent to{" "}
                       <span className="text-emerald-400 font-mono text-xs">
                         {email}
                       </span>
-                      . Click it to activate your free Student plan.
+                      , because student verification is not running yet, and the
+                      address is not kept, here or anywhere. Nothing is gated in the
+                      meantime: every module is already open to you.
                     </p>
                     <button
                       onClick={() => {
@@ -1306,9 +1110,10 @@ export function MembershipsPage() {
                       </h3>
                     </div>
                     <p className="text-muted-foreground text-xs mb-5">
-                      Enter your institutional email address. We&#39;ll send a
-                      magic link to verify your enrollment and unlock your free
-                      Student plan.
+                      Student verification is not running yet, so no email is
+                      sent. When it opens, a link sent to your institutional
+                      address is how your enrollment will be confirmed for the
+                      free Student plan.
                     </p>
                     <form onSubmit={handleEduSubmit} className="space-y-4">
                       <div>
@@ -1334,27 +1139,16 @@ export function MembershipsPage() {
                       </div>
                       <button
                         type="submit"
-                        className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-emerald-600/20"
+                        className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-emerald-600/20"
                       >
-                        Send Verification Link <ArrowRight size={14} />
+                        Check the address <ArrowRight size={14} />
                       </button>
                     </form>
-                    <p className="text-muted-foreground text-[11px] mt-5 text-center">
-                      By continuing you agree to our Terms of Service. Verified
-                      annually.
-                    </p>
                     <div className="border-t border-border mt-5 pt-5 text-center">
-                      <p className="text-muted-foreground text-xs mb-3">
-                        Or sign in with
+                      <p className="text-muted-foreground text-xs">
+                        Signing in is by email address only, and nothing is
+                        withheld from a reader who is not signed in.
                       </p>
-                      <div className="flex gap-3">
-                        <button className="flex-1 border border-border hover:border-muted-foreground rounded-lg py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all">
-                          Google
-                        </button>
-                        <button className="flex-1 border border-border hover:border-muted-foreground rounded-lg py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all">
-                          Microsoft
-                        </button>
-                      </div>
                     </div>
                   </>
                 )}
@@ -1362,6 +1156,11 @@ export function MembershipsPage() {
             </div>
           </div>
         )}
+
+        {/* ══════════════════════════════════════════
+            TAB: Advertise - banners booked by candidates, nonprofits and outreach initiatives, as asked
+        ══════════════════════════════════════════ */}
+        {tab === "advertise" && <AdvertiseBody />}
       </div>
     </div>
   );

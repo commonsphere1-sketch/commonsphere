@@ -8,19 +8,24 @@ import {
   Users,
   ArrowUp,
   ArrowDown,
-  MagnifyingGlass,  Info,
+  MagnifyingGlass,
+  Info,
   CheckCircle,
   Clock,
   XCircle,
   Globe,
   Buildings,
-  MapPin,  Heart,
+  MapPin,
+  Heart,
   BookOpen,
   Wrench,
   ShieldChevron,
   TrendUp,
   HandHeart,
   DeviceMobile,
+  ArrowsIn,
+  ArrowsOut,
+  X,
 } from "@phosphor-icons/react";
 import { SourceLink } from "../components/SourceLink";
 import {
@@ -30,7 +35,9 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,} from "recharts";
+  ResponsiveContainer,} from "@/lib/charts";
+import { TONE } from "@/lib/chipTone";
+import { figureText } from "../components/FigureText";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -624,14 +631,14 @@ const policies: Policy[] = [
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const DOMAIN_COLOR: Record<PolicyDomain, string> = {
-  Climate: "bg-emerald-500/15 text-emerald-400",
-  Healthcare: "bg-blue-500/15 text-blue-400",
-  Education: "bg-yellow-500/15 text-yellow-400",
-  Infrastructure: "bg-orange-500/15 text-orange-400",
-  Defense: "bg-red-500/15 text-red-400",
-  Economy: "bg-purple-500/15 text-purple-400",
-  Social: "bg-pink-500/15 text-pink-400",
-  Technology: "bg-cyan-500/15 text-cyan-400",
+  Climate: TONE.emerald,
+  Healthcare: TONE.blue,
+  Education: TONE.yellow,
+  Infrastructure: TONE.orange,
+  Defense: TONE.red,
+  Economy: TONE.purple,
+  Social: TONE.pink,
+  Technology: TONE.cyan,
 };
 
 const SCOPE_ICON: Record<PolicyScope, React.ReactNode> = {
@@ -642,11 +649,11 @@ const SCOPE_ICON: Record<PolicyScope, React.ReactNode> = {
 };
 
 const STATUS_STYLE: Record<PolicyStatus, string> = {
-  Active: "bg-success/15 text-success",
-  Enacted: "bg-blue-500/15 text-blue-400",
-  Proposed: "bg-yellow-500/15 text-yellow-400",
-  Pending: "bg-orange-500/15 text-orange-400",
-  Expired: "bg-muted text-muted-foreground",
+  Active: TONE.green,
+  Enacted: TONE.blue,
+  Proposed: TONE.yellow,
+  Pending: TONE.orange,
+  Expired: TONE.zinc,
 };
 
 const STATUS_ICON: Record<PolicyStatus, React.ReactNode> = {
@@ -794,7 +801,7 @@ function PolicyModal({
 
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", handler);
     document.body.style.overflow = "hidden";
@@ -828,7 +835,7 @@ function PolicyModal({
                 >
                   {policy.domain}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-foreground/80">
                   {SCOPE_ICON[policy.scope]}
                   {policy.scope}
                 </span>
@@ -842,20 +849,18 @@ function PolicyModal({
             </div>
             <button
               onClick={() => setIsExpanded((v) => !v)}
-              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer shrink-0"
               aria-label={isExpanded ? "Collapse modal" : "Expand modal to full screen"}
               title={isExpanded ? "Collapse" : "Expand to full screen"}
             >
-              <span className="text-xs font-sans font-medium">
-                  {isExpanded ? "Collapse" : "Expand"}
-                </span>
+              {isExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer shrink-0"
               aria-label="Close"
             >
-              <span className="text-xs font-sans font-medium">Close</span>
+              <X size={18} />
             </button>
           </div>
 
@@ -880,7 +885,7 @@ function PolicyModal({
                   {s.label}
                 </p>
                 <p className="text-lg font-bold font-mono text-foreground mt-0.5">
-                  {s.value}
+                  {figureText(s.value)}
                 </p>
               </div>
             ))}
@@ -1077,7 +1082,7 @@ function InitiativesTab({ data }: { data: Policy[] }) {
               </div>
               <div className="text-right shrink-0">
                 <p className="text-base font-bold text-foreground font-mono">
-                  {fmt(p.budgetUSD)}
+                  {figureText(fmt(p.budgetUSD))}
                 </p>
                 <p className="text-[10px] text-foreground/60">budget</p>
               </div>
@@ -1292,7 +1297,7 @@ function ImpactTab({ data }: { data: Policy[] }) {
                     <p className="text-muted-foreground">
                       Budget:{" "}
                       <span className="text-foreground font-mono">
-                        {fmt(d.x)}
+                        {figureText(fmt(d.x))}
                       </span>
                     </p>
                     <p className="text-muted-foreground">
@@ -2873,17 +2878,6 @@ function CountriesTab() {
     return true;
   });
 
-  const domainList = [
-    "All",
-    "Climate",
-    "Healthcare",
-    "Education",
-    "Infrastructure",
-    "Defense",
-    "Economy",
-    "Social",
-    "Technology",
-  ] as const;
 
   const getTopPriority = (profile: CountryPolicyProfile) => {
     const sorted = [...profile.priorities].sort((a, b) => b.score - a.score);
@@ -2999,6 +2993,7 @@ function CountriesTab() {
         </div>
         {continents.map((c) => (
           <button
+                aria-pressed={selectedContinent === c}
             key={c}
             onClick={() => setSelectedContinent(c)}
             className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${selectedContinent === c ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3320,6 +3315,7 @@ export function PoliciesPage() {
           <div className="flex flex-wrap gap-1.5">
             {DOMAINS.map((d) => (
               <button
+                aria-pressed={domain === d}
                 key={d}
                 onClick={() => setDomain(d)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${domain === d ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3335,6 +3331,7 @@ export function PoliciesPage() {
             </span>
             {SCOPES.map((s) => (
               <button
+                aria-pressed={scope === s}
                 key={s}
                 onClick={() => setScope(s)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${scope === s ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3348,6 +3345,7 @@ export function PoliciesPage() {
             </span>
             {STATUSES.map((st) => (
               <button
+                aria-pressed={status === st}
                 key={st}
                 onClick={() => setStatus(st)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${status === st ? "bg-secondary text-secondary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"}`}
@@ -3359,9 +3357,10 @@ export function PoliciesPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 mt-3 bg-secondary/50 rounded-xl p-1 w-fit">
+        <div className="flex gap-1 mt-3 bg-secondary/50 rounded-xl p-1 w-fit modal-tabs">
           {TABS.map((tab) => (
             <button
+                aria-pressed={activeTab === tab.id}
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${

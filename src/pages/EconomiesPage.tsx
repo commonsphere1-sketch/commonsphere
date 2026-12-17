@@ -1,5524 +1,106 @@
+import { WindowTitle } from "../components/WindowTitle";
+import { FollowStar } from "../components/FollowStar";
+import { useLocation } from "react-router-dom";
+import { FilterSelect } from "../components/FilterSelect";
+import { SiteMark } from "../components/SiteMark";
+import { na, has, sortKey } from "../lib/na";
+import { usdFromBillions } from "../lib/money";
 import React, { useState, useCallback } from "react";
+import { flagColor } from "../lib/flagColor";
 import {
   CurrencyDollar,
   TrendUp,
   TrendDown,
-  MagnifyingGlass,
   ArrowsLeftRight,
   Tree,
+  Info,
+  ArrowsIn,
+  ArrowsOut,
+  CurrencyCircleDollar,
+  ListBullets,
+  Mountains,
+  Percent,
+  Receipt,
+  X,
 } from "@phosphor-icons/react";
 import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  ReferenceLine,
+  
+  
   PieChart,
   Pie,
   Cell,
-} from "recharts";
-import { economiesData, type Economy } from "../data/economiesData";
-import { getUpcoming } from "../data/upcomingToWatch";
-import { type EconomyRents } from "../data/resourceRents";
+} from "@/lib/charts";
+import {
+  economiesData,
+  ECONOMY_FIGURE_SOURCES,
+  type Economy,
+} from "../data/economiesData";
+import { MORE_ECONOMIES_SOURCE } from "../data/economiesMore";
+import { ECONOMY_INDICATORS_SOURCE } from "../data/economyIndicators";
+import { ECONOMY_ISO3, type EconomyRents } from "../data/resourceRents";
 import { useResourceRents } from "../hooks/useResourceRents";
+import { useLiveStatus } from "../lib/liveFigures";
 import { SourceLink } from "../components/SourceLink";
+import { SLIM_TRACK, gradId, slimFill } from "../components/SlimBars";
+import { WindowGroup } from "../components/WindowGroup";
+import EconomyManufacturing from "../components/EconomyManufacturing";
+import TaxPanel from "../components/TaxPanel";
 import { countriesData } from "../data/countriesData";
+import { CODE_OF_ECONOMY } from "../data/placeIndex";
+import { SiteLoading } from "../components/SiteLoading";
+import { SeeAlso } from "../components/SeeAlso";
+import { FilterBar } from "../components/FilterBar";
+import { StyledSelect } from "../components/StyledSelect";
+import {
+  ECONOMY_SECTORS,
+  ECONOMY_SECTORS_SOURCE,
+  type EconomySectors,
+} from "../data/economySectors";
+import {
+  BUDGET_DIVISIONS,
+  BUDGET_SOURCE,
+  COUNTRY_BUDGET_BY_ISO3,
+  type BudgetDivision,
+  type CountryBudget,
+} from "../data/countryBudget";
+import {
+  ChangeChip,
+  LATEST_PRICE_MONTH,
+  PriceSparkline,
+  ResourceModal,
+  fmtMonth,
+  fmtPrice,
+  holderTitle,
+  priceFacts,
+  producerFacts,
+  type ResourceSummary,
+} from "../components/ResourceModal";
+import { COMMODITY_PRICE_SOURCES } from "../data/commodityPrices";
+import {
+  CRITICAL_MINERALS,
+  CRITICAL_MINERALS_SOURCE,
+  SUPPLY_CONCENTRATION,
+  type Amount,
+  type Share,
+} from "../data/criticalMinerals";
+import { TONE, CHIP_TEXT } from "@/lib/chipTone";
+import { economyStatus, ECONOMY_STATUS_KEY } from "@/lib/economyStatus";
+import { RESOURCES } from "@/data/resourceList";
+import { CommodityStanding } from "@/components/EconomyResources";
+import { EconomyCompanies, EconomyHasNeeds, EconomyTrade, hasEconomyHasNeeds } from "@/components/EconomyStanding";
+import { HeadlinesBanner, SUBJECT } from "@/components/HeadlinesBanner";
+import { AgainstAverage } from "@/components/AgainstAverage";
+import { ECONOMY_PEERS, economyAverageRows } from "@/lib/placeAverages";
+import { FX_RATES, FX_SOURCES, FX_ECB_DATE } from "@/data/fxRates";
+import { figureText } from "../components/FigureText";
 
-// ── Rare Earth Minerals data per economy ────────────────────────────────────
-type RareEarthMineral = {
-  name: string;
-  symbol: string;
-  has: boolean; // does this economy have known reserves?
-  surplus: boolean; // is it a net exporter / surplus producer?
-  reserveKt: number | null; // known reserves in kt (null = trace/unknown)
-  globalShare: string;
-  use: string; // primary strategic use
-  color: string;
-};
-
-const RARE_EARTH_MINERALS: Record<string, RareEarthMineral[]> = {
-  "usa-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 1400,
-      globalShare: "~1.8%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: true,
-      surplus: false,
-      reserveKt: 180,
-      globalShare: "~1.2%",
-      use: "High-temp magnets",
-      color: "#8b5cf6",
-    },
-    {
-      name: "Lanthanum",
-      symbol: "La",
-      has: true,
-      surplus: false,
-      reserveKt: 900,
-      globalShare: "~1.5%",
-      use: "Catalysts, optics",
-      color: "#a78bfa",
-    },
-    {
-      name: "Cerium",
-      symbol: "Ce",
-      has: true,
-      surplus: false,
-      reserveKt: 2100,
-      globalShare: "~2.1%",
-      use: "Polishing, glass",
-      color: "#c4b5fd",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 9800,
-      globalShare: "~8%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: false,
-      reserveKt: 68,
-      globalShare: "~1%",
-      use: "Battery cathodes",
-      color: "#4f46e5",
-    },
-    {
-      name: "Europium",
-      symbol: "Eu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.5%",
-      use: "Phosphors, displays",
-      color: "#818cf8",
-    },
-    {
-      name: "Terbium",
-      symbol: "Tb",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.5%",
-      use: "Solid-state devices",
-      color: "#a5b4fc",
-    },
-  ],
-  "china-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: true,
-      reserveKt: 44000,
-      globalShare: "~60%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: true,
-      surplus: true,
-      reserveKt: 4200,
-      globalShare: "~58%",
-      use: "High-temp magnets",
-      color: "#8b5cf6",
-    },
-    {
-      name: "Lanthanum",
-      symbol: "La",
-      has: true,
-      surplus: true,
-      reserveKt: 36000,
-      globalShare: "~55%",
-      use: "Catalysts, optics",
-      color: "#a78bfa",
-    },
-    {
-      name: "Cerium",
-      symbol: "Ce",
-      has: true,
-      surplus: true,
-      reserveKt: 55000,
-      globalShare: "~58%",
-      use: "Polishing, glass",
-      color: "#c4b5fd",
-    },
-    {
-      name: "Europium",
-      symbol: "Eu",
-      has: true,
-      surplus: true,
-      reserveKt: 320,
-      globalShare: "~65%",
-      use: "Phosphors, displays",
-      color: "#818cf8",
-    },
-    {
-      name: "Terbium",
-      symbol: "Tb",
-      has: true,
-      surplus: true,
-      reserveKt: 140,
-      globalShare: "~60%",
-      use: "Solid-state devices",
-      color: "#a5b4fc",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: true,
-      surplus: true,
-      reserveKt: 8200,
-      globalShare: "~52%",
-      use: "LEDs, superconductors",
-      color: "#67e8f9",
-    },
-    {
-      name: "Praseodymium",
-      symbol: "Pr",
-      has: true,
-      surplus: true,
-      reserveKt: 12000,
-      globalShare: "~57%",
-      use: "Aircraft engines",
-      color: "#38bdf8",
-    },
-  ],
-  "eu-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 1100,
-      globalShare: "~1.4%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 5800,
-      globalShare: "~4.8%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: false,
-      reserveKt: 140,
-      globalShare: "~2%",
-      use: "Battery cathodes",
-      color: "#4f46e5",
-    },
-    {
-      name: "Lanthanum",
-      symbol: "La",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.5%",
-      use: "Catalysts, optics",
-      color: "#a78bfa",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.3%",
-      use: "High-temp magnets",
-      color: "#8b5cf6",
-    },
-    {
-      name: "Cerium",
-      symbol: "Ce",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.5%",
-      use: "Polishing, glass",
-      color: "#c4b5fd",
-    },
-    {
-      name: "Scandium",
-      symbol: "Sc",
-      has: true,
-      surplus: false,
-      reserveKt: 18,
-      globalShare: "~3%",
-      use: "Aerospace alloys",
-      color: "#34d399",
-    },
-    {
-      name: "Gallium",
-      symbol: "Ga",
-      has: true,
-      surplus: false,
-      reserveKt: 31,
-      globalShare: "~4%",
-      use: "Semiconductors",
-      color: "#6ee7b7",
-    },
-  ],
-  "germany-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.1%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.1%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.1%",
-      use: "Battery cathodes",
-      color: "#4f46e5",
-    },
-    {
-      name: "Indium",
-      symbol: "In",
-      has: true,
-      surplus: false,
-      reserveKt: 8,
-      globalShare: "~3%",
-      use: "Thin-film solar, displays",
-      color: "#f59e0b",
-    },
-    {
-      name: "Germanium",
-      symbol: "Ge",
-      has: true,
-      surplus: false,
-      reserveKt: 12,
-      globalShare: "~5%",
-      use: "Fiber optics, IR optics",
-      color: "#84cc16",
-    },
-    {
-      name: "Gallium",
-      symbol: "Ga",
-      has: true,
-      surplus: false,
-      reserveKt: 19,
-      globalShare: "~3.5%",
-      use: "Semiconductors",
-      color: "#6ee7b7",
-    },
-    {
-      name: "Scandium",
-      symbol: "Sc",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.5%",
-      use: "Aerospace alloys",
-      color: "#34d399",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.2%",
-      use: "High-temp magnets",
-      color: "#8b5cf6",
-    },
-  ],
-  "india-eco": [
-    {
-      name: "Lanthanum",
-      symbol: "La",
-      has: true,
-      surplus: false,
-      reserveKt: 6900,
-      globalShare: "~6%",
-      use: "Catalysts, optics",
-      color: "#a78bfa",
-    },
-    {
-      name: "Cerium",
-      symbol: "Ce",
-      has: true,
-      surplus: false,
-      reserveKt: 8200,
-      globalShare: "~8%",
-      use: "Polishing, glass",
-      color: "#c4b5fd",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 3400,
-      globalShare: "~4.5%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Thorium",
-      symbol: "Th",
-      has: true,
-      surplus: true,
-      reserveKt: 290000,
-      globalShare: "~25%",
-      use: "Next-gen nuclear",
-      color: "#f97316",
-    },
-    {
-      name: "Monazite",
-      symbol: "—",
-      has: true,
-      surplus: true,
-      reserveKt: 11000,
-      globalShare: "~10%",
-      use: "REE source mineral",
-      color: "#fbbf24",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: true,
-      surplus: false,
-      reserveKt: 410,
-      globalShare: "~2.5%",
-      use: "LEDs, superconductors",
-      color: "#67e8f9",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: true,
-      surplus: false,
-      reserveKt: 290,
-      globalShare: "~3%",
-      use: "High-temp magnets",
-      color: "#8b5cf6",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 5900,
-      globalShare: "~5%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "japan-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.1%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.1%",
-      use: "High-temp magnets",
-      color: "#8b5cf6",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.1%",
-      use: "Battery cathodes",
-      color: "#4f46e5",
-    },
-    {
-      name: "Indium",
-      symbol: "In",
-      has: true,
-      surplus: false,
-      reserveKt: 220,
-      globalShare: "~5.2%",
-      use: "Thin-film solar, displays",
-      color: "#f59e0b",
-    },
-    {
-      name: "Iodine",
-      symbol: "I",
-      has: true,
-      surplus: true,
-      reserveKt: 9500,
-      globalShare: "~27%",
-      use: "Medical, chemicals",
-      color: "#a21caf",
-    },
-    {
-      name: "Scandium",
-      symbol: "Sc",
-      has: true,
-      surplus: false,
-      reserveKt: 24,
-      globalShare: "~4%",
-      use: "Aerospace alloys",
-      color: "#34d399",
-    },
-    {
-      name: "Seabed REE",
-      symbol: "—",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Emerging",
-      use: "Future ocean mining",
-      color: "#06b6d4",
-    },
-    {
-      name: "Gallium",
-      symbol: "Ga",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.5%",
-      use: "Semiconductors",
-      color: "#6ee7b7",
-    },
-  ],
-  "brazil-eco": [
-    {
-      name: "Niobium",
-      symbol: "Nb",
-      has: true,
-      surplus: true,
-      reserveKt: 10900000,
-      globalShare: "~92%",
-      use: "Steel alloys, superconductors",
-      color: "#f97316",
-    },
-    {
-      name: "Tantalum",
-      symbol: "Ta",
-      has: true,
-      surplus: true,
-      reserveKt: 52000,
-      globalShare: "~35%",
-      use: "Capacitors, electronics",
-      color: "#fb923c",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: true,
-      reserveKt: 220000,
-      globalShare: "~19%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 3200,
-      globalShare: "~4.2%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lanthanum",
-      symbol: "La",
-      has: true,
-      surplus: false,
-      reserveKt: 4800,
-      globalShare: "~4%",
-      use: "Catalysts, optics",
-      color: "#a78bfa",
-    },
-    {
-      name: "Cerium",
-      symbol: "Ce",
-      has: true,
-      surplus: false,
-      reserveKt: 5400,
-      globalShare: "~5.4%",
-      use: "Polishing, glass",
-      color: "#c4b5fd",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: false,
-      reserveKt: 91,
-      globalShare: "~1.3%",
-      use: "Battery cathodes",
-      color: "#4f46e5",
-    },
-    {
-      name: "Scandium",
-      symbol: "Sc",
-      has: true,
-      surplus: false,
-      reserveKt: 4,
-      globalShare: "~1.5%",
-      use: "Aerospace alloys",
-      color: "#34d399",
-    },
-  ],
-  "saudi-arabia": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 420,
-      globalShare: "~0.6%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Phosphate",
-      symbol: "P",
-      has: true,
-      surplus: true,
-      reserveKt: 3800000,
-      globalShare: "~5%",
-      use: "Fertilizers",
-      color: "#84cc16",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: false,
-      reserveKt: 32,
-      globalShare: "~0.5%",
-      use: "Battery cathodes",
-      color: "#4f46e5",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 890,
-      globalShare: "~0.7%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Lanthanum",
-      symbol: "La",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.3%",
-      use: "Catalysts, optics",
-      color: "#a78bfa",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.3%",
-      use: "High-temp magnets",
-      color: "#8b5cf6",
-    },
-    {
-      name: "Tantalum",
-      symbol: "Ta",
-      has: true,
-      surplus: false,
-      reserveKt: 280,
-      globalShare: "~0.8%",
-      use: "Capacitors, electronics",
-      color: "#fb923c",
-    },
-    {
-      name: "Scandium",
-      symbol: "Sc",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "<0.5%",
-      use: "Aerospace alloys",
-      color: "#34d399",
-    },
-  ],
-  "australia-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: true,
-      reserveKt: 7000,
-      globalShare: "~24%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: true,
-      reserveKt: 5700,
-      globalShare: "~5%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: true,
-      reserveKt: 1500,
-      globalShare: "~15%",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: true,
-      surplus: true,
-      reserveKt: 220,
-      globalShare: "~3%",
-      use: "High-temp magnets",
-      color: "#f59e0b",
-    },
-    {
-      name: "Zirconium",
-      symbol: "Zr",
-      has: true,
-      surplus: true,
-      reserveKt: 50000,
-      globalShare: "~65%",
-      use: "Ceramics, nuclear cladding",
-      color: "#10b981",
-    },
-    {
-      name: "Scandium",
-      symbol: "Sc",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Deposits held",
-      use: "Aerospace alloys",
-      color: "#14b8a6",
-    },
-  ],
-  "chile-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: true,
-      reserveKt: 9300,
-      globalShare: "~33%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 190000,
-      globalShare: "~19%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Molybdenum",
-      symbol: "Mo",
-      has: true,
-      surplus: true,
-      reserveKt: 1400,
-      globalShare: "~9%",
-      use: "Steel alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Rhenium",
-      symbol: "Re",
-      has: true,
-      surplus: true,
-      reserveKt: 1.3,
-      globalShare: "~52%",
-      use: "Jet engine superalloys",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "indonesia-eco": [
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: true,
-      reserveKt: 55000,
-      globalShare: "~42%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: true,
-      reserveKt: 600,
-      globalShare: "~5%",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Tin",
-      symbol: "Sn",
-      has: true,
-      surplus: true,
-      reserveKt: 800,
-      globalShare: "~17%",
-      use: "Solder, electronics",
-      color: "#f59e0b",
-    },
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: true,
-      reserveKt: 1000000,
-      globalShare: "~3%",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "russia-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 10000,
-      globalShare: "~9%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Palladium",
-      symbol: "Pd",
-      has: true,
-      surplus: true,
-      reserveKt: 3.1,
-      globalShare: "~40%",
-      use: "Catalytic converters",
-      color: "#f59e0b",
-    },
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: true,
-      reserveKt: 8300,
-      globalShare: "~6%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: true,
-      reserveKt: 250,
-      globalShare: "~2%",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: true,
-      reserveKt: 4000,
-      globalShare: "~9%",
-      use: "Aerospace alloys",
-      color: "#14b8a6",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 1000,
-      globalShare: "~3%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "vietnam-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 3500,
-      globalShare: "~3%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lanthanum",
-      symbol: "La",
-      has: true,
-      surplus: false,
-      reserveKt: 900,
-      globalShare: "~3%",
-      use: "Catalysts, optics",
-      color: "#f59e0b",
-    },
-    {
-      name: "Tungsten",
-      symbol: "W",
-      has: true,
-      surplus: true,
-      reserveKt: 100,
-      globalShare: "~3%",
-      use: "Cutting tools, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: false,
-      reserveKt: 5800000,
-      globalShare: "~19%",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "canada-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 830,
-      globalShare: "~1%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: true,
-      reserveKt: 2200,
-      globalShare: "~2%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: true,
-      reserveKt: 220,
-      globalShare: "~2%",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 3000,
-      globalShare: "~10%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Uranium",
-      symbol: "U",
-      has: true,
-      surplus: true,
-      reserveKt: 590,
-      globalShare: "~10%",
-      use: "Nuclear fuel",
-      color: "#14b8a6",
-    },
-    {
-      name: "Potash",
-      symbol: "K",
-      has: true,
-      surplus: true,
-      reserveKt: 1100000,
-      globalShare: "~31%",
-      use: "Fertilizer",
-      color: "#f97316",
-    },
-  ],
-  "southafrica-eco": [
-    {
-      name: "Platinum",
-      symbol: "Pt",
-      has: true,
-      surplus: true,
-      reserveKt: 63,
-      globalShare: "~90%",
-      use: "Catalysts, hydrogen",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Manganese",
-      symbol: "Mn",
-      has: true,
-      surplus: true,
-      reserveKt: 640000,
-      globalShare: "~37%",
-      use: "Steel, batteries",
-      color: "#f59e0b",
-    },
-    {
-      name: "Chromium",
-      symbol: "Cr",
-      has: true,
-      surplus: true,
-      reserveKt: 200000,
-      globalShare: "~36%",
-      use: "Stainless steel",
-      color: "#10b981",
-    },
-    {
-      name: "Vanadium",
-      symbol: "V",
-      has: true,
-      surplus: true,
-      reserveKt: 3500,
-      globalShare: "~23%",
-      use: "Alloys, grid batteries",
-      color: "#14b8a6",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 790,
-      globalShare: "~1%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "kazakhstan-eco": [
-    {
-      name: "Uranium",
-      symbol: "U",
-      has: true,
-      surplus: true,
-      reserveKt: 815,
-      globalShare: "~13%",
-      use: "Nuclear fuel",
-      color: "#14b8a6",
-    },
-    {
-      name: "Chromium",
-      symbol: "Cr",
-      has: true,
-      surplus: true,
-      reserveKt: 230000,
-      globalShare: "~41%",
-      use: "Stainless steel",
-      color: "#10b981",
-    },
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: true,
-      reserveKt: 900,
-      globalShare: "~2%",
-      use: "Aerospace alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 20000,
-      globalShare: "~2%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "malaysia-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 30,
-      globalShare: "<1%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Ionic clay deposits",
-      use: "LEDs, superconductors",
-      color: "#f59e0b",
-    },
-    {
-      name: "Tin",
-      symbol: "Sn",
-      has: true,
-      surplus: true,
-      reserveKt: 250,
-      globalShare: "~5%",
-      use: "Solder, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: false,
-      reserveKt: 110000,
-      globalShare: "<1%",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "myanmar-eco": [
-    {
-      name: "Dysprosium",
-      symbol: "Dy",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Major heavy-REE supplier",
-      use: "High-temp magnets",
-      color: "#f59e0b",
-    },
-    {
-      name: "Terbium",
-      symbol: "Tb",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Major heavy-REE supplier",
-      use: "Magnets, phosphors",
-      color: "#10b981",
-    },
-    {
-      name: "Tin",
-      symbol: "Sn",
-      has: true,
-      surplus: true,
-      reserveKt: 110,
-      globalShare: "~2%",
-      use: "Solder, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Unquantified",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "turkey-eco": [
-    {
-      name: "Boron",
-      symbol: "B",
-      has: true,
-      surplus: true,
-      reserveKt: 950000,
-      globalShare: "~73%",
-      use: "Glass, ceramics, agriculture",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Beylikova, unproven",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Chromium",
-      symbol: "Cr",
-      has: true,
-      surplus: true,
-      reserveKt: 26000,
-      globalShare: "~5%",
-      use: "Stainless steel",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Marble",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "~33% of trade",
-      use: "Construction stone",
-      color: "#f97316",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "morocco-eco": [
-    {
-      name: "Phosphate",
-      symbol: "P",
-      has: true,
-      surplus: true,
-      reserveKt: 50000000,
-      globalShare: "~70%",
-      use: "Fertilizer, LFP batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: true,
-      reserveKt: 13,
-      globalShare: "<1%",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Silver",
-      symbol: "Ag",
-      has: true,
-      surplus: true,
-      reserveKt: 7,
-      globalShare: "~1%",
-      use: "Electronics, solar",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Negligible",
-      use: "LEDs, superconductors",
-      color: "#14b8a6",
-    },
-  ],
-  "argentina-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: true,
-      reserveKt: 4000,
-      globalShare: "~14%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: false,
-      reserveKt: 12000,
-      globalShare: "~1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Silver",
-      symbol: "Ag",
-      has: true,
-      surplus: true,
-      reserveKt: 6,
-      globalShare: "~2%",
-      use: "Electronics, solar",
-      color: "#f59e0b",
-    },
-    {
-      name: "Boron",
-      symbol: "B",
-      has: true,
-      surplus: true,
-      reserveKt: 2000,
-      globalShare: "~1%",
-      use: "Glass, ceramics",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "peru-eco": [
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 120000,
-      globalShare: "~12%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Silver",
-      symbol: "Ag",
-      has: true,
-      surplus: true,
-      reserveKt: 110,
-      globalShare: "~22%",
-      use: "Electronics, solar",
-      color: "#f59e0b",
-    },
-    {
-      name: "Zinc",
-      symbol: "Zn",
-      has: true,
-      surplus: true,
-      reserveKt: 19000,
-      globalShare: "~8%",
-      use: "Galvanizing, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Molybdenum",
-      symbol: "Mo",
-      has: true,
-      surplus: true,
-      reserveKt: 2300,
-      globalShare: "~15%",
-      use: "Steel alloys",
-      color: "#10b981",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-  ],
-  "mexico-eco": [
-    {
-      name: "Silver",
-      symbol: "Ag",
-      has: true,
-      surplus: true,
-      reserveKt: 37,
-      globalShare: "~7%",
-      use: "Electronics, solar",
-      color: "#f59e0b",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 53000,
-      globalShare: "~5%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Fluorspar",
-      symbol: "F",
-      has: true,
-      surplus: true,
-      reserveKt: 68000,
-      globalShare: "~13%",
-      use: "Refrigerants, steel flux",
-      color: "#10b981",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 1700,
-      globalShare: "~6%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Zinc",
-      symbol: "Zn",
-      has: true,
-      surplus: true,
-      reserveKt: 11000,
-      globalShare: "~5%",
-      use: "Galvanizing, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-  ],
-  "philippines-eco": [
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: true,
-      reserveKt: 4800,
-      globalShare: "~4%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: true,
-      reserveKt: 260,
-      globalShare: "~2%",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: false,
-      reserveKt: 4000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 0.9,
-      globalShare: "~2%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-  ],
-  "ukraine-eco": [
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: true,
-      reserveKt: 5900,
-      globalShare: "~7%",
-      use: "Aerospace alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: false,
-      reserveKt: 19000,
-      globalShare: "~6%",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Manganese",
-      symbol: "Mn",
-      has: true,
-      surplus: false,
-      reserveKt: 140000,
-      globalShare: "~8%",
-      use: "Steel, batteries",
-      color: "#f59e0b",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 500,
-      globalShare: "~2%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Deposits unquantified",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#10b981",
-    },
-  ],
-  "sweden-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 1000,
-      globalShare: "~1%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Iron",
-      symbol: "Fe",
-      has: true,
-      surplus: true,
-      reserveKt: 1300000,
-      globalShare: "~1%",
-      use: "Steel",
-      color: "#f97316",
-    },
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: false,
-      reserveKt: 1000,
-      globalShare: "<1%",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: false,
-      reserveKt: 1000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#10b981",
-    },
-  ],
-  "finland-eco": [
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: true,
-      surplus: true,
-      reserveKt: 210,
-      globalShare: "~2%",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: true,
-      reserveKt: 1600,
-      globalShare: "~1%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 100,
-      globalShare: "<1%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Chromium",
-      symbol: "Cr",
-      has: true,
-      surplus: true,
-      reserveKt: 25000,
-      globalShare: "~4%",
-      use: "Stainless steel",
-      color: "#14b8a6",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Anodes, refractories",
-      color: "#f59e0b",
-    },
-  ],
-  "norway-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Fen complex, unproven",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: false,
-      reserveKt: 100,
-      globalShare: "<1%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: true,
-      reserveKt: 37000,
-      globalShare: "~5%",
-      use: "Aerospace alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: false,
-      reserveKt: 600,
-      globalShare: "<1%",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#f59e0b",
-    },
-  ],
-  "portugal-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 60,
-      globalShare: "Largest in EU",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Tungsten",
-      symbol: "W",
-      has: true,
-      surplus: true,
-      reserveKt: 3,
-      globalShare: "~1%",
-      use: "Cutting tools, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 2000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "LEDs, superconductors",
-      color: "#10b981",
-    },
-  ],
-  "spain-eco": [
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 3000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Tungsten",
-      symbol: "W",
-      has: true,
-      surplus: true,
-      reserveKt: 32,
-      globalShare: "~1%",
-      use: "Cutting tools, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 300,
-      globalShare: "~1%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Fluorspar",
-      symbol: "F",
-      has: true,
-      surplus: true,
-      reserveKt: 6000,
-      globalShare: "~1%",
-      use: "Refrigerants, steel flux",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "poland-eco": [
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 34000,
-      globalShare: "~3%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Silver",
-      symbol: "Ag",
-      has: true,
-      surplus: true,
-      reserveKt: 63,
-      globalShare: "~12%",
-      use: "Electronics, solar",
-      color: "#f59e0b",
-    },
-    {
-      name: "Zinc",
-      symbol: "Zn",
-      has: true,
-      surplus: false,
-      reserveKt: 1600,
-      globalShare: "<1%",
-      use: "Galvanizing, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "czechia-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 1300,
-      globalShare: "~4%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Tungsten",
-      symbol: "W",
-      has: true,
-      surplus: false,
-      reserveKt: 2,
-      globalShare: "<1%",
-      use: "Cutting tools, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Kaolin",
-      symbol: "Al",
-      has: true,
-      surplus: true,
-      reserveKt: 300000,
-      globalShare: "~3%",
-      use: "Ceramics, paper",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "LEDs, superconductors",
-      color: "#f59e0b",
-    },
-  ],
-  "serbia-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 1200,
-      globalShare: "~4%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 3000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Boron",
-      symbol: "B",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Jadar deposit",
-      use: "Glass, ceramics",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "LEDs, superconductors",
-      color: "#f59e0b",
-    },
-  ],
-  "mozambique-eco": [
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: true,
-      reserveKt: 25000,
-      globalShare: "~8%",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: true,
-      reserveKt: 14000,
-      globalShare: "~2%",
-      use: "Aerospace alloys, pigment",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Aluminium",
-      symbol: "Al",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Mozal smelter",
-      use: "Aluminium products",
-      color: "#f97316",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#10b981",
-    },
-  ],
-  "tanzania-eco": [
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: false,
-      reserveKt: 18000,
-      globalShare: "~6%",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: 890,
-      globalShare: "~1%",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 1.1,
-      globalShare: "~2%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: false,
-      reserveKt: 300,
-      globalShare: "<1%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-  ],
-  "ghana-eco": [
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: true,
-      reserveKt: 900000,
-      globalShare: "~3%",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Manganese",
-      symbol: "Mn",
-      has: true,
-      surplus: true,
-      reserveKt: 13000,
-      globalShare: "~1%",
-      use: "Steel, batteries",
-      color: "#f59e0b",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 1.0,
-      globalShare: "~2%",
-      use: "Electronics, reserves",
-      color: "#10b981",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Ewoyaa, pre-production",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "nigeria-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Emerging producer",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Tantalum",
-      symbol: "Ta",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Columbite-tantalite",
-      use: "Capacitors, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Tin",
-      symbol: "Sn",
-      has: true,
-      surplus: false,
-      reserveKt: 50,
-      globalShare: "~1%",
-      use: "Solder, electronics",
-      color: "#f59e0b",
-    },
-    {
-      name: "Zinc",
-      symbol: "Zn",
-      has: true,
-      surplus: false,
-      reserveKt: 500,
-      globalShare: "<1%",
-      use: "Galvanizing, alloys",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "uzbekistan-eco": [
-    {
-      name: "Uranium",
-      symbol: "U",
-      has: true,
-      surplus: true,
-      reserveKt: 130,
-      globalShare: "~2%",
-      use: "Nuclear fuel",
-      color: "#14b8a6",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 1.8,
-      globalShare: "~4%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 6000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Molybdenum",
-      symbol: "Mo",
-      has: true,
-      surplus: false,
-      reserveKt: 60,
-      globalShare: "<1%",
-      use: "Steel alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-  ],
-  "saudiarabia-eco": [
-    {
-      name: "Phosphate",
-      symbol: "P",
-      has: true,
-      surplus: true,
-      reserveKt: 1400000,
-      globalShare: "~2%",
-      use: "Fertilizer",
-      color: "#10b981",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: false,
-      reserveKt: 0.3,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: true,
-      reserveKt: 200000,
-      globalShare: "<1%",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: false,
-      reserveKt: 900,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Brine pilots only",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "colombia-eco": [
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: true,
-      reserveKt: 800,
-      globalShare: "<1%",
-      use: "Stainless steel, batteries",
-      color: "#10b981",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 0.3,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Emeralds",
-      symbol: "Be",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "~55% of trade",
-      use: "Gemstones",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: false,
-      reserveKt: 1000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-  ],
-  "uk-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Cornwall, pre-production",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Tin",
-      symbol: "Sn",
-      has: true,
-      surplus: false,
-      reserveKt: 12,
-      globalShare: "<1%",
-      use: "Solder, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Kaolin",
-      symbol: "Al",
-      has: true,
-      surplus: true,
-      reserveKt: 230000,
-      globalShare: "~2%",
-      use: "Ceramics, paper",
-      color: "#10b981",
-    },
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: 55000,
-      globalShare: "<1%",
-      use: "Plasterboard, cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "france-eco": [
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: 320,
-      globalShare: "~1%",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Talc",
-      symbol: "Mg",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Trimouns, large",
-      use: "Fillers, ceramics",
-      color: "#10b981",
-    },
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: 100000,
-      globalShare: "~1%",
-      use: "Plasterboard, cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Processing, not reserves",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Refining only",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "LEDs, superconductors",
-      color: "#0ea5e9",
-    },
-  ],
-  "southkorea-eco": [
-    {
-      name: "Tungsten",
-      symbol: "W",
-      has: true,
-      surplus: false,
-      reserveKt: 26,
-      globalShare: "~1%",
-      use: "Cutting tools, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: false,
-      reserveKt: 1500,
-      globalShare: "<1%",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Import dependent",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Refining, not reserves",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Refining, not reserves",
-      use: "Battery cathodes",
-      color: "#10b981",
-    },
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Import dependent",
-      use: "Stainless steel, batteries",
-      color: "#f59e0b",
-    },
-  ],
-  "netherlands-eco": [
-    {
-      name: "Salt",
-      symbol: "Na",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Major EU producer",
-      use: "Chemicals, de-icing",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "LEDs, superconductors",
-      color: "#0ea5e9",
-    },
-  ],
-  "switzerland-eco": [
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: false,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "~65% of refining",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Salt",
-      symbol: "Na",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Domestic supply",
-      use: "Chemicals, de-icing",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-  ],
-  "uae-eco": [
-    {
-      name: "Aluminium",
-      symbol: "Al",
-      has: false,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "~3% of smelting",
-      use: "Aluminium products",
-      color: "#f97316",
-    },
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Large exporter",
-      use: "Plasterboard, cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: false,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Major refining hub",
-      use: "Electronics, reserves",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "belgium-eco": [
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Umicore refining hub",
-      use: "Battery cathodes",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Germanium",
-      symbol: "Ge",
-      has: false,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Major refiner",
-      use: "Optics, semiconductors",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Recycling only",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "LEDs, superconductors",
-      color: "#f59e0b",
-    },
-  ],
-  "singapore-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Tin",
-      symbol: "Sn",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "Solder, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "LEDs, superconductors",
-      color: "#f59e0b",
-    },
-  ],
-  "israel-eco": [
-    {
-      name: "Bromine",
-      symbol: "Br",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "~35% of output",
-      use: "Flame retardants, drilling",
-      color: "#f97316",
-    },
-    {
-      name: "Potash",
-      symbol: "K",
-      has: true,
-      surplus: true,
-      reserveKt: 40000,
-      globalShare: "~1%",
-      use: "Fertilizer",
-      color: "#10b981",
-    },
-    {
-      name: "Phosphate",
-      symbol: "P",
-      has: true,
-      surplus: true,
-      reserveKt: 60000,
-      globalShare: "<1%",
-      use: "Fertilizer",
-      color: "#f59e0b",
-    },
-    {
-      name: "Magnesium",
-      symbol: "Mg",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Dead Sea brines",
-      use: "Alloys, lightweighting",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "egypt-eco": [
-    {
-      name: "Phosphate",
-      symbol: "P",
-      has: true,
-      surplus: true,
-      reserveKt: 2800000,
-      globalShare: "~4%",
-      use: "Fertilizer",
-      color: "#10b981",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 0.6,
-      globalShare: "~1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Black sands, unquantified",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Black sand ilmenite",
-      use: "Aerospace alloys, pigment",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "thailand-eco": [
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: 200000,
-      globalShare: "Top exporter",
-      use: "Plasterboard, cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Tin",
-      symbol: "Sn",
-      has: true,
-      surplus: false,
-      reserveKt: 170,
-      globalShare: "~4%",
-      use: "Solder, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Potash",
-      symbol: "K",
-      has: true,
-      surplus: false,
-      reserveKt: 400000,
-      globalShare: "~4%",
-      use: "Fertilizer",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Ionic clay, small",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "denmark-eco": [
-    {
-      name: "Chalk",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Domestic supply",
-      use: "Cement, agriculture",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None in Denmark proper",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "LEDs, superconductors",
-      color: "#0ea5e9",
-    },
-  ],
-  "pakistan-eco": [
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: false,
-      reserveKt: 6000,
-      globalShare: "~1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Salt",
-      symbol: "Na",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Khewra, very large",
-      use: "Chemicals, food",
-      color: "#10b981",
-    },
-    {
-      name: "Chromium",
-      symbol: "Cr",
-      has: true,
-      surplus: false,
-      reserveKt: 500,
-      globalShare: "<1%",
-      use: "Stainless steel",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: false,
-      reserveKt: 0.4,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "bangladesh-eco": [
-    {
-      name: "Limestone",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Domestic supply",
-      use: "Cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Beach sands, small",
-      use: "Pigment, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-  ],
-  "austria-eco": [
-    {
-      name: "Tungsten",
-      symbol: "W",
-      has: true,
-      surplus: true,
-      reserveKt: 10,
-      globalShare: "~1%",
-      use: "Cutting tools, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Magnesite",
-      symbol: "Mg",
-      has: true,
-      surplus: true,
-      reserveKt: 15000,
-      globalShare: "~2%",
-      use: "Refractories, steel",
-      color: "#10b981",
-    },
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Historic producer",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Koralpe, pre-production",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#f59e0b",
-    },
-  ],
-  "iran-eco": [
-    {
-      name: "Zinc",
-      symbol: "Zn",
-      has: true,
-      surplus: true,
-      reserveKt: 20000,
-      globalShare: "~8%",
-      use: "Galvanizing, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 21000,
-      globalShare: "~2%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Iron",
-      symbol: "Fe",
-      has: true,
-      surplus: true,
-      reserveKt: 2700000,
-      globalShare: "~2%",
-      use: "Steel",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Claims unverified",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "iraq-eco": [
-    {
-      name: "Sulfur",
-      symbol: "S",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Mishraq, large",
-      use: "Chemicals, fertilizer",
-      color: "#f59e0b",
-    },
-    {
-      name: "Phosphate",
-      symbol: "P",
-      has: true,
-      surplus: false,
-      reserveKt: 430000,
-      globalShare: "<1%",
-      use: "Fertilizer",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-  ],
-  "greece-eco": [
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: true,
-      reserveKt: 250000,
-      globalShare: "Largest in EU",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Perlite",
-      symbol: "Si",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "~30% of output",
-      use: "Insulation, filtration",
-      color: "#10b981",
-    },
-    {
-      name: "Nickel",
-      symbol: "Ni",
-      has: true,
-      surplus: false,
-      reserveKt: 500,
-      globalShare: "<1%",
-      use: "Stainless steel, batteries",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Magnesite",
-      symbol: "Mg",
-      has: true,
-      surplus: true,
-      reserveKt: 30000,
-      globalShare: "~3%",
-      use: "Refractories, steel",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "kuwait-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Local construction use",
-      use: "Plasterboard, cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "LEDs, superconductors",
-      color: "#0ea5e9",
-    },
-  ],
-  "qatar-eco": [
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Local construction use",
-      use: "Plasterboard, cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "LEDs, superconductors",
-      color: "#0ea5e9",
-    },
-  ],
-  "ethiopia-eco": [
-    {
-      name: "Tantalum",
-      symbol: "Ta",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Kenticha, notable",
-      use: "Capacitors, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Potash",
-      symbol: "K",
-      has: true,
-      surplus: false,
-      reserveKt: 130000,
-      globalShare: "~1%",
-      use: "Fertilizer",
-      color: "#10b981",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 0.2,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Kenticha, pre-production",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "kenya-eco": [
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Kwale mineral sands",
-      use: "Pigment, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Soda ash",
-      symbol: "Na",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Lake Magadi, large",
-      use: "Glass, chemicals",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Mrima Hill, undeveloped",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Zirconium",
-      symbol: "Zr",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Mineral sands by-product",
-      use: "Ceramics, refractories",
-      color: "#f59e0b",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "angola-eco": [
-    {
-      name: "Diamonds",
-      symbol: "C",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Top 5 by value",
-      use: "Gemstones, industrial",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Longonjo, pre-production",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Phosphate",
-      symbol: "P",
-      has: true,
-      surplus: false,
-      reserveKt: 150000,
-      globalShare: "<1%",
-      use: "Fertilizer",
-      color: "#10b981",
-    },
-    {
-      name: "Iron",
-      symbol: "Fe",
-      has: true,
-      surplus: false,
-      reserveKt: 100000,
-      globalShare: "<1%",
-      use: "Steel",
-      color: "#f59e0b",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "venezuela-eco": [
-    {
-      name: "Iron",
-      symbol: "Fe",
-      has: true,
-      surplus: false,
-      reserveKt: 4000000,
-      globalShare: "~2%",
-      use: "Steel",
-      color: "#f59e0b",
-    },
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: false,
-      reserveKt: 320000,
-      globalShare: "~1%",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: false,
-      reserveKt: 0.8,
-      globalShare: "~1%",
-      use: "Electronics, reserves",
-      color: "#10b981",
-    },
-    {
-      name: "Coltan",
-      symbol: "Ta",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Orinoco, informal",
-      use: "Capacitors, electronics",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-  ],
-  "ecuador-eco": [
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 3000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 0.3,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Silver",
-      symbol: "Ag",
-      has: true,
-      surplus: false,
-      reserveKt: 1,
-      globalShare: "<1%",
-      use: "Electronics, solar",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "cambodia-eco": [
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Undeveloped deposits",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: false,
-      reserveKt: 0.1,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Limestone",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Domestic supply",
-      use: "Cement",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "srilanka-eco": [
-    {
-      name: "Graphite",
-      symbol: "C",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Only vein graphite source",
-      use: "Anodes, refractories",
-      color: "#14b8a6",
-    },
-    {
-      name: "Titanium",
-      symbol: "Ti",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Pulmoddai ilmenite",
-      use: "Pigment, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Zirconium",
-      symbol: "Zr",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Mineral sands by-product",
-      use: "Ceramics, refractories",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Monazite, small",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#10b981",
-    },
-  ],
-  "nepal-eco": [
-    {
-      name: "Limestone",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Domestic cement supply",
-      use: "Cement",
-      color: "#f59e0b",
-    },
-    {
-      name: "Magnesite",
-      symbol: "Mg",
-      has: true,
-      surplus: false,
-      reserveKt: 20000,
-      globalShare: "<1%",
-      use: "Refractories, steel",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-  ],
-  "newzealand-eco": [
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 0.2,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Iron",
-      symbol: "Fe",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Titanomagnetite sands",
-      use: "Steel",
-      color: "#f97316",
-    },
-    {
-      name: "Silver",
-      symbol: "Ag",
-      has: true,
-      surplus: false,
-      reserveKt: 1,
-      globalShare: "<1%",
-      use: "Electronics, solar",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "romania-eco": [
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: false,
-      reserveKt: 0.4,
-      globalShare: "~1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Salt",
-      symbol: "Na",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Large domestic reserves",
-      use: "Chemicals, de-icing",
-      color: "#10b981",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: false,
-      reserveKt: 1000,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "hungary-eco": [
-    {
-      name: "Bauxite",
-      symbol: "Al",
-      has: true,
-      surplus: false,
-      reserveKt: 20000,
-      globalShare: "<1%",
-      use: "Aluminium feedstock",
-      color: "#f97316",
-    },
-    {
-      name: "Manganese",
-      symbol: "Mn",
-      has: true,
-      surplus: false,
-      reserveKt: 2000,
-      globalShare: "<1%",
-      use: "Steel, batteries",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Refining, not reserves",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#0ea5e9",
-    },
-  ],
-  "slovakia-eco": [
-    {
-      name: "Magnesite",
-      symbol: "Mg",
-      has: true,
-      surplus: true,
-      reserveKt: 100000,
-      globalShare: "~5%",
-      use: "Refractories, steel",
-      color: "#10b981",
-    },
-    {
-      name: "Talc",
-      symbol: "Mg",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Gemerská Poloma",
-      use: "Fillers, ceramics",
-      color: "#f59e0b",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-  ],
-  "bulgaria-eco": [
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: true,
-      surplus: true,
-      reserveKt: 1500,
-      globalShare: "<1%",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: true,
-      surplus: true,
-      reserveKt: 0.2,
-      globalShare: "<1%",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Zinc",
-      symbol: "Zn",
-      has: true,
-      surplus: false,
-      reserveKt: 500,
-      globalShare: "<1%",
-      use: "Galvanizing, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "croatia-eco": [
-    {
-      name: "Limestone",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Cement and stone",
-      use: "Cement, construction",
-      color: "#f59e0b",
-    },
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Domestic supply",
-      use: "Plasterboard, cement",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-  ],
-  "ireland-eco": [
-    {
-      name: "Zinc",
-      symbol: "Zn",
-      has: true,
-      surplus: true,
-      reserveKt: 1200,
-      globalShare: "Largest in EU",
-      use: "Galvanizing, alloys",
-      color: "#0ea5e9",
-    },
-    {
-      name: "Lead",
-      symbol: "Pb",
-      has: true,
-      surplus: true,
-      reserveKt: 300,
-      globalShare: "<1%",
-      use: "Batteries, shielding",
-      color: "#f59e0b",
-    },
-    {
-      name: "Gypsum",
-      symbol: "Ca",
-      has: true,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Domestic supply",
-      use: "Plasterboard, cement",
-      color: "#10b981",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Exploration stage",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "italy-eco": [
-    {
-      name: "Feldspar",
-      symbol: "Si",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Top global producer",
-      use: "Ceramics, glass",
-      color: "#10b981",
-    },
-    {
-      name: "Marble",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Carrara, premium stone",
-      use: "Construction stone",
-      color: "#f59e0b",
-    },
-    {
-      name: "Pumice",
-      symbol: "Si",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Significant producer",
-      use: "Abrasives, cement",
-      color: "#f97316",
-    },
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Geothermal brine pilots",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "None significant",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-  ],
-  "taiwan-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Import dependent",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Import dependent",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Import dependent",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Import dependent",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Marble",
-      symbol: "Ca",
-      has: true,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Hualien, large",
-      use: "Construction stone",
-      color: "#f59e0b",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Import dependent",
-      use: "LEDs, superconductors",
-      color: "#0ea5e9",
-    },
-  ],
-  "hongkong-eco": [
-    {
-      name: "Neodymium",
-      symbol: "Nd",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "EV motors, wind turbines",
-      color: "#6366f1",
-    },
-    {
-      name: "Lithium",
-      symbol: "Li",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Batteries",
-      color: "#7c3aed",
-    },
-    {
-      name: "Cobalt",
-      symbol: "Co",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Battery cathodes",
-      color: "#14b8a6",
-    },
-    {
-      name: "Copper",
-      symbol: "Cu",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "Trading hub only",
-      use: "Wiring, electrification",
-      color: "#f97316",
-    },
-    {
-      name: "Gold",
-      symbol: "Au",
-      has: false,
-      surplus: true,
-      reserveKt: null,
-      globalShare: "Major bullion market",
-      use: "Electronics, reserves",
-      color: "#f59e0b",
-    },
-    {
-      name: "Yttrium",
-      symbol: "Y",
-      has: false,
-      surplus: false,
-      reserveKt: null,
-      globalShare: "No domestic reserves",
-      use: "LEDs, superconductors",
-      color: "#0ea5e9",
-    },
-  ],
-};
 
 // Default for economies without specific data
-const DEFAULT_RARE_EARTHS: RareEarthMineral[] = [
-  {
-    name: "Neodymium",
-    symbol: "Nd",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "EV motors, wind turbines",
-    color: "#6366f1",
-  },
-  {
-    name: "Lithium",
-    symbol: "Li",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "Batteries",
-    color: "#7c3aed",
-  },
-  {
-    name: "Cobalt",
-    symbol: "Co",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "Battery cathodes",
-    color: "#4f46e5",
-  },
-  {
-    name: "Dysprosium",
-    symbol: "Dy",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "High-temp magnets",
-    color: "#8b5cf6",
-  },
-  {
-    name: "Lanthanum",
-    symbol: "La",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "Catalysts, optics",
-    color: "#a78bfa",
-  },
-  {
-    name: "Cerium",
-    symbol: "Ce",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "Polishing, glass",
-    color: "#c4b5fd",
-  },
-  {
-    name: "Scandium",
-    symbol: "Sc",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "Aerospace alloys",
-    color: "#34d399",
-  },
-  {
-    name: "Yttrium",
-    symbol: "Y",
-    has: false,
-    surplus: false,
-    reserveKt: null,
-    globalShare: "None significant",
-    use: "LEDs, superconductors",
-    color: "#67e8f9",
-  },
-];
 
-// ── Per-economy natural resources data ──────────────────────────────────────
-const ECONOMY_RESOURCES: Record<
-  string,
-  {
-    name: string;
-    value: number;
-    unit: string;
-    color: string;
-    icon: string;
-    share: string;
-  }[]
-> = {
-  "usa-eco": [
-    {
-      name: "Natural Gas",
-      value: 12.6,
-      unit: "tcf/yr",
-      color: "#6366f1",
-      icon: "🔥",
-      share: "Top 1 producer",
-    },
-    {
-      name: "Crude Oil",
-      value: 13.2,
-      unit: "mb/d",
-      color: "#f97316",
-      icon: "🛢️",
-      share: "Top 1 producer",
-    },
-    {
-      name: "Coal",
-      value: 485,
-      unit: "Mt/yr",
-      color: "#6b7280",
-      icon: "⛏️",
-      share: "3rd global",
-    },
-    {
-      name: "Gold",
-      value: 170,
-      unit: "t/yr",
-      color: "#f59e0b",
-      icon: "🥇",
-      share: "4th global",
-    },
-    {
-      name: "Copper",
-      value: 1.1,
-      unit: "Mt/yr",
-      color: "#dc2626",
-      icon: "🔩",
-      share: "4th global",
-    },
-  ],
-  "china-eco": [
-    {
-      name: "Coal",
-      value: 4560,
-      unit: "Mt/yr",
-      color: "#6b7280",
-      icon: "⛏️",
-      share: "50% of global",
-    },
-    {
-      name: "Rare Earth",
-      value: 210,
-      unit: "kt/yr",
-      color: "#059669",
-      icon: "🧲",
-      share: "60% of global",
-    },
-    {
-      name: "Steel",
-      value: 1018,
-      unit: "Mt/yr",
-      color: "#94a3b8",
-      icon: "🏗️",
-      share: "57% of global",
-    },
-    {
-      name: "Copper",
-      value: 1.9,
-      unit: "Mt/yr",
-      color: "#dc2626",
-      icon: "🔩",
-      share: "1st global",
-    },
-    {
-      name: "Gold",
-      value: 330,
-      unit: "t/yr",
-      color: "#f59e0b",
-      icon: "🥇",
-      share: "1st global",
-    },
-  ],
-  "eu-eco": [
-    {
-      name: "Natural Gas",
-      value: 47,
-      unit: "bcm/yr",
-      color: "#6366f1",
-      icon: "🔥",
-      share: "Imports ~80%",
-    },
-    {
-      name: "Coal",
-      value: 132,
-      unit: "Mt/yr",
-      color: "#6b7280",
-      icon: "⛏️",
-      share: "Declining",
-    },
-    {
-      name: "Lithium",
-      value: 0.9,
-      unit: "kt/yr",
-      color: "#7c3aed",
-      icon: "🔋",
-      share: "Growing",
-    },
-    {
-      name: "Copper",
-      value: 0.8,
-      unit: "Mt/yr",
-      color: "#dc2626",
-      icon: "🔩",
-      share: "Refining hub",
-    },
-    {
-      name: "Uranium",
-      value: 0.4,
-      unit: "kt/yr",
-      color: "#84cc16",
-      icon: "☢️",
-      share: "Czech/France",
-    },
-  ],
-  "germany-eco": [
-    {
-      name: "Coal",
-      value: 131,
-      unit: "Mt/yr",
-      color: "#6b7280",
-      icon: "⛏️",
-      share: "EU largest",
-    },
-    {
-      name: "Potash",
-      value: 3.9,
-      unit: "Mt/yr",
-      color: "#a3a3a3",
-      icon: "🌿",
-      share: "3rd global",
-    },
-    {
-      name: "Salt",
-      value: 14,
-      unit: "Mt/yr",
-      color: "#e2e8f0",
-      icon: "🧂",
-      share: "Major EU",
-    },
-    {
-      name: "Gravel/Sand",
-      value: 260,
-      unit: "Mt/yr",
-      color: "#d97706",
-      icon: "🪨",
-      share: "EU top",
-    },
-    {
-      name: "Natural Gas",
-      value: 5,
-      unit: "bcm/yr",
-      color: "#6366f1",
-      icon: "🔥",
-      share: "Imports 90%",
-    },
-  ],
-  "india-eco": [
-    {
-      name: "Coal",
-      value: 898,
-      unit: "Mt/yr",
-      color: "#6b7280",
-      icon: "⛏️",
-      share: "2nd global",
-    },
-    {
-      name: "Iron Ore",
-      value: 230,
-      unit: "Mt/yr",
-      color: "#b45309",
-      icon: "⚙️",
-      share: "3rd global",
-    },
-    {
-      name: "Mica",
-      value: 0.9,
-      unit: "Mt/yr",
-      color: "#f0abfc",
-      icon: "💎",
-      share: "1st global",
-    },
-    {
-      name: "Manganese",
-      value: 3.2,
-      unit: "Mt/yr",
-      color: "#8b5cf6",
-      icon: "🔬",
-      share: "5th global",
-    },
-    {
-      name: "Chromite",
-      value: 3.5,
-      unit: "Mt/yr",
-      color: "#0ea5e9",
-      icon: "🧲",
-      share: "2nd global",
-    },
-  ],
-  "japan-eco": [
-    {
-      name: "Iodine",
-      value: 9.5,
-      unit: "kt/yr",
-      color: "#a21caf",
-      icon: "💧",
-      share: "2nd global",
-    },
-    {
-      name: "Pyrophyllite",
-      value: 0.4,
-      unit: "Mt/yr",
-      color: "#78716c",
-      icon: "🪨",
-      share: "Significant",
-    },
-    {
-      name: "Zinc",
-      value: 0.1,
-      unit: "Mt/yr",
-      color: "#71717a",
-      icon: "🔩",
-      share: "Limited",
-    },
-    {
-      name: "Natural Gas",
-      value: 3.5,
-      unit: "bcm/yr",
-      color: "#6366f1",
-      icon: "🔥",
-      share: "Imports 98%",
-    },
-    {
-      name: "Fish Catch",
-      value: 3.2,
-      unit: "Mt/yr",
-      color: "#06b6d4",
-      icon: "🐟",
-      share: "6th global",
-    },
-  ],
-  "brazil-eco": [
-    {
-      name: "Iron Ore",
-      value: 411,
-      unit: "Mt/yr",
-      color: "#b45309",
-      icon: "⚙️",
-      share: "2nd global",
-    },
-    {
-      name: "Crude Oil",
-      value: 3.6,
-      unit: "mb/d",
-      color: "#f97316",
-      icon: "🛢️",
-      share: "8th global",
-    },
-    {
-      name: "Soybeans",
-      value: 154,
-      unit: "Mt/yr",
-      color: "#65a30d",
-      icon: "🌱",
-      share: "1st global",
-    },
-    {
-      name: "Sugar",
-      value: 42,
-      unit: "Mt/yr",
-      color: "#fde68a",
-      icon: "🍬",
-      share: "1st global",
-    },
-    {
-      name: "Copper",
-      value: 0.4,
-      unit: "Mt/yr",
-      color: "#dc2626",
-      icon: "🔩",
-      share: "Growing",
-    },
-  ],
-  "saudiarabia-eco": [
-    {
-      name: "Crude Oil",
-      value: 10.5,
-      unit: "mb/d",
-      color: "#f97316",
-      icon: "🛢️",
-      share: "2nd global",
-    },
-    {
-      name: "Natural Gas",
-      value: 4.6,
-      unit: "tcf/yr",
-      color: "#6366f1",
-      icon: "🔥",
-      share: "Top 10",
-    },
-    {
-      name: "Petrochemicals",
-      value: 8.6,
-      unit: "%GDP",
-      color: "#a78bfa",
-      icon: "🧪",
-      share: "Major exporter",
-    },
-    {
-      name: "Gold",
-      value: 8,
-      unit: "t/yr",
-      color: "#f59e0b",
-      icon: "🥇",
-      share: "Growing",
-    },
-    {
-      name: "Phosphate",
-      value: 3.8,
-      unit: "Mt/yr",
-      color: "#84cc16",
-      icon: "🌿",
-      share: "Significant",
-    },
-  ],
-};
 
 // Fallback generic resources for economies not explicitly listed
-const FALLBACK_RESOURCES = [
-  {
-    name: "Agricultural",
-    value: 45,
-    unit: "% land",
-    color: "#4ade80",
-    icon: "🌾",
-    share: "Varies",
-  },
-  {
-    name: "Hydro Power",
-    value: 28,
-    unit: "TWh/yr",
-    color: "#38bdf8",
-    icon: "💧",
-    share: "Regional",
-  },
-  {
-    name: "Forestry",
-    value: 22,
-    unit: "% coverage",
-    color: "#65a30d",
-    icon: "🌲",
-    share: "Regional",
-  },
-  {
-    name: "Fisheries",
-    value: 18,
-    unit: "Mt/yr",
-    color: "#06b6d4",
-    icon: "🐟",
-    share: "Regional",
-  },
-  {
-    name: "Minerals",
-    value: 12,
-    unit: "% exports",
-    color: "#94a3b8",
-    icon: "⛏️",
-    share: "Varies",
-  },
-];
 
 const SRC_IMF = [
   {
@@ -5531,18 +113,147 @@ const SRC_OECD = [
   { label: "OECD.Stat", url: "https://stats.oecd.org/" },
   { label: "IMF Data", url: "https://www.imf.org/en/Data" },
 ];
-const SRC_WTO = [
-  {
-    label: "WTO Statistics",
-    url: "https://www.wto.org/english/res_e/statis_e/statis_e.htm",
-  },
-];
 const SRC_MARITIME = [
   {
     label: "UNCTAD Maritime Transport",
     url: "https://unctad.org/topic/transport-and-trade-logistics/review-of-maritime-transport",
   },
 ];
+
+/** World GDP, the World Bank aggregate for 2025 — the figure the summary strip shows. */
+const WORLD_GDP_T = 118.4;
+
+/**
+ * A dollar amount given in billions, scaled so it always reads as a real
+ * figure: $30.77T, $259B, $66M, $420K. The smaller economies are tens of
+ * millions of dollars, which in trillions to two places would read "$0.00T".
+ */
+const fmtUsdB = (b: number) => usdFromBillions(b);
+const fmtUsdT = (t: number) => fmtUsdB(t * 1000);
+/** Whether an economy is a group of countries - a region or a bloc - and not one place. */
+const isGroup = (e: Economy) => e.entityType === "Region" || e.entityType === "Bloc";
+/** The largest GDP among single places, and among groups of them: what a card's GDP bar is measured against, each kind beside its own. */
+const largestGdp = (group: boolean) => economiesData.filter((e) => isGroup(e) === group && Number.isFinite(e.gdpTrillions)).reduce((top, e) => (e.gdpTrillions > top.gdpTrillions ? e : top));
+const LARGEST_GDP = { place: largestGdp(false), group: largestGdp(true) };
+/** The flag an economy's card carries behind it: its country's, by its own code or by its name; the European Union's own; none for a region of several countries. */
+const FLAG_CODE_BY_NAME = new Map(countriesData.map((c) => [c.name, c.code]));
+/** An economy's ISO code, where it is a country (or the European Union, which has a flag of its own). Three go by a name the list of countries does not use for them. */
+const economyCode = (e: Economy) => e.iso2 ?? ({ "European Union": "EU", Turkey: "TR", Czechia: "CZ" } as Record<string, string>)[e.name] ?? FLAG_CODE_BY_NAME.get(e.name);
+const economyFlag = (e: Economy) => {
+  const code = economyCode(e);
+  return code ? `https://flagcdn.com/w640/${code.toLowerCase()}.png` : null;
+};
+
+/** Most cards carry a central-bank policy rate; the generated ones the World Bank lending rate. */
+const rateLabel = (e: Economy) =>
+  e.interestRateBasis === "lending" ? "Lending Rate" : "Interest Rate";
+
+/** Cards shown on one page of the economies list. */
+const ECONOMIES_PER_PAGE = 50;
+
+/** Below this GDP ($10 billion) a generated economy is called small on its card. */
+const SMALL_ECONOMY_T = 0.01;
+
+/**
+ * What the card calls an economy built only from published figures. The
+ * entity-type chip already says "Territory", so a territory needs only the
+ * data note.
+ */
+function limitedLabel(e: Economy): string {
+  if (e.noFiguresReason) return "No published figures";
+  if (e.entityType !== "Territory" && has(e.gdpTrillions) && e.gdpTrillions < SMALL_ECONOMY_T)
+    return "Small economy · limited data";
+  return "Limited data";
+}
+
+/**
+ * The note at the top of a generated economy's modal: what it is, why there is
+ * less here than on the larger cards, and where what is here comes from.
+ */
+function LimitedDataNote({ economy }: { economy: Economy }) {
+  const kind =
+    economy.entityType === "Territory"
+      ? `${economy.name} is a territory rather than a sovereign state, and international bodies publish fewer figures for territories than for countries.`
+      : has(economy.gdpTrillions) && economy.gdpTrillions < SMALL_ECONOMY_T
+        ? `${economy.name} is a small economy, and international bodies publish fewer figures for small economies than for large ones.`
+        : `${economy.name} is covered here from international statistics alone.`;
+  // Cards built from the UN, a regional body or the place's own statistics
+  // office (economiesRemaining.ts) name those instead.
+  const publishers = (economy.dataSources ?? [])
+    .filter((x) => !/exchange rate/i.test(x.label))
+    .map((x) => x.label.split(" — ")[0]);
+  const from = publishers.length
+    ? `${publishers.join(" and ")} ${publishers.length > 1 ? "publish" : "publishes"}`
+    : "the World Bank, the IMF and UN Comtrade publish";
+  return (
+    <div className="mt-4 rounded-xl border border-amber-600/30 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10 px-4 py-3 flex gap-3">
+      <Info size={16} weight="fill" className="text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold font-sans uppercase tracking-widest text-amber-700 dark:text-amber-400 mb-1">
+          {economy.noFiguresReason ? "No published figures" : "Limited data"}
+        </p>
+        {economy.noFiguresReason ? (
+          <p className="text-xs font-sans text-foreground leading-relaxed">
+            {economy.noFiguresReason} It has a card so that every place on the
+            site is here; nothing on it is estimated.
+          </p>
+        ) : (
+          <p className="text-xs font-sans text-foreground leading-relaxed">
+            {kind} This card shows what {from} for it, each figure for the
+            latest year available. There is no credit rating or maritime
+            profile, and a section with no published figures is left out rather
+            than estimated.
+            {economy.figureNote ? ` ${economy.figureNote}` : ""}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The year behind each figure on a generated card. They differ - a small
+ * economy's GDP may be 2024 and its unemployment 2023 - so they are listed
+ * rather than implied to be one year.
+ */
+const FIGURE_YEAR_LABELS: [string, string][] = [
+  ["gdpTrillions", "GDP"],
+  ["gdpPerCapita", "per capita"],
+  ["gdpGrowthRate", "growth"],
+  ["inflationRate", "inflation"],
+  ["unemploymentRate", "unemployment"],
+  ["debtToGDPRatio", "debt"],
+  ["interestRate", "lending rate"],
+  ["tradeVolumeTrillions", "trade"],
+  ["fdiInflowBillions", "FDI"],
+  ["stockMarketCap", "market cap"],
+];
+
+/** The degree of inflation an economy is at, with the year that figure is for: from the source it is cited to, or the card's own record. */
+function statusOf(economy: Economy) {
+  const year = (ECONOMY_FIGURE_SOURCES[economy.id] as Record<string, { year: string } | undefined> | undefined)?.inflationRate?.year ?? economy.figureYears?.inflationRate;
+  return economyStatus(economy.inflationRate, year);
+}
+
+function FigureYears({ economy }: { economy: Economy }) {
+  const cited = ECONOMY_FIGURE_SOURCES[economy.id] ?? {};
+  const parts = FIGURE_YEAR_LABELS.flatMap(([field, label]) => {
+    const y =
+      (cited as Record<string, { year: string } | undefined>)[field]?.year ??
+      economy.figureYears?.[field];
+    const v = (economy as unknown as Record<string, number>)[field];
+    return y && has(v) ? [`${label} ${y}`] : [];
+  });
+  if (!parts.length) return null;
+  return (
+    <p className="text-[10px] font-sans text-muted-foreground mt-2 leading-snug">
+      Latest year published: {parts.join(" · ")}.{" "}
+      {economy.dataSources
+        ? '"—" is a figure these sources do not publish.'
+        : '"—" is a figure no source publishes.'}
+    </p>
+  );
+}
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",
@@ -5605,111 +316,16 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   MMK: "K",
   KHR: "៛",
   LKR: "Rs",
+  ISK: "kr",
   NPR: "Rs",
   IRR: "﷼",
   IQD: "ع.د",
   COP: "$",
 };
 
-// Static mid-market rates vs USD (Aug 2026 approx.)
-const FX_RATES: Record<string, number> = {
-  USD: 1,
-  EUR: 0.921,
-  GBP: 0.787,
-  JPY: 149.8,
-  CNY: 7.24,
-  INR: 83.5,
-  BRL: 4.97,
-  CAD: 1.363,
-  AUD: 1.531,
-  KRW: 1325,
-  RUB: 91.2,
-  MXN: 17.15,
-  IDR: 15640,
-  CHF: 0.894,
-  ARS: 874,
-  AED: 3.673,
-  SAR: 3.751,
-  TRY: 32.4,
-  PLN: 3.96,
-  SEK: 10.42,
-  DKK: 6.87,
-  NOK: 10.55,
-  SGD: 1.339,
-  MYR: 4.71,
-  ILS: 3.73,
-  EGP: 30.9,
-  ZAR: 18.62,
-  THB: 35.1,
-  NGN: 1480,
-  PKR: 278,
-  VND: 24350,
-  CLP: 897,
-  PHP: 56.2,
-  BDT: 110,
-  NZD: 1.628,
-  HUF: 352,
-  CZK: 22.7,
-  RON: 4.58,
-  UAH: 37.2,
-  KWD: 0.308,
-  QAR: 3.641,
-  TWD: 31.9,
-  HKD: 7.825,
-  HKD2: 7.825,
-  KZT: 455,
-  MMK: 2098,
-  LKR: 327,
-};
-
-const CURRENCY_NAMES: Record<string, string> = {
-  USD: "US Dollar",
-  EUR: "Euro",
-  GBP: "British Pound",
-  JPY: "Japanese Yen",
-  CNY: "Chinese Yuan",
-  INR: "Indian Rupee",
-  BRL: "Brazilian Real",
-  CAD: "Canadian Dollar",
-  AUD: "Australian Dollar",
-  KRW: "South Korean Won",
-  RUB: "Russian Ruble",
-  MXN: "Mexican Peso",
-  IDR: "Indonesian Rupiah",
-  CHF: "Swiss Franc",
-  ARS: "Argentine Peso",
-  AED: "UAE Dirham",
-  SAR: "Saudi Riyal",
-  TRY: "Turkish Lira",
-  PLN: "Polish Złoty",
-  SEK: "Swedish Krona",
-  DKK: "Danish Krone",
-  NOK: "Norwegian Krone",
-  SGD: "Singapore Dollar",
-  MYR: "Malaysian Ringgit",
-  ILS: "Israeli Shekel",
-  EGP: "Egyptian Pound",
-  ZAR: "South African Rand",
-  THB: "Thai Baht",
-  NGN: "Nigerian Naira",
-  PKR: "Pakistani Rupee",
-  VND: "Vietnamese Dong",
-  CLP: "Chilean Peso",
-  PHP: "Philippine Peso",
-  BDT: "Bangladeshi Taka",
-  NZD: "New Zealand Dollar",
-  HUF: "Hungarian Forint",
-  CZK: "Czech Koruna",
-  RON: "Romanian Leu",
-  UAH: "Ukrainian Hryvnia",
-  KWD: "Kuwaiti Dinar",
-  QAR: "Qatari Riyal",
-  TWD: "Taiwan Dollar",
-  HKD: "Hong Kong Dollar",
-  KZT: "Kazakhstani Tenge",
-  MMK: "Myanmar Kyat",
-  LKR: "Sri Lankan Rupee",
-};
+// The converter's rates and currency names are published ones now (src/data/fxRates.ts, from build-fx-rates.cjs): the
+// ECB's euro reference rates and, for the currencies it does not publish, the US Treasury's reporting rates. The rates
+// typed here, "Aug 2026 approx.", were far out - a dollar at 83.5 rupees, where the ECB's of 20 Nov 2026 give 92.68.
 
 const POPULAR_PAIRS = [
   { from: "USD", to: "EUR" },
@@ -5728,8 +344,8 @@ function CurrencyConverter() {
   const convert = useCallback((val: string, from: string, to: string) => {
     const n = parseFloat(val);
     if (isNaN(n) || !FX_RATES[from] || !FX_RATES[to]) return "—";
-    const inUSD = n / FX_RATES[from];
-    const result = inUSD * FX_RATES[to];
+    const inUSD = n / FX_RATES[from].perUsd;
+    const result = inUSD * FX_RATES[to].perUsd;
     if (result >= 1e6)
       return result.toLocaleString("en-US", { maximumFractionDigits: 0 });
     if (result >= 1000)
@@ -5745,7 +361,7 @@ function CurrencyConverter() {
 
   const rate = useCallback((from: string, to: string) => {
     if (!FX_RATES[from] || !FX_RATES[to]) return "—";
-    const r = FX_RATES[to] / FX_RATES[from];
+    const r = FX_RATES[to].perUsd / FX_RATES[from].perUsd;
     if (r >= 100)
       return r.toLocaleString("en-US", { maximumFractionDigits: 1 });
     return r.toLocaleString("en-US", {
@@ -5762,31 +378,40 @@ function CurrencyConverter() {
   const fromSym = CURRENCY_SYMBOLS[fromCur] ?? fromCur;
   const toSym = CURRENCY_SYMBOLS[toCur] ?? toCur;
   const resultVal = convert(amount, fromCur, toCur);
-  const currencies = Object.keys(FX_RATES).filter((c) => c !== "HKD2");
+  const currencies = Object.keys(FX_RATES);
 
+  const currencyOptions = currencies.map((c) => ({
+    value: c,
+    label: `${c} — ${FX_RATES[c].name}`,
+  }));
+
+  // The site's clear glass, as asked, with no colour of its own: it was teal, green and teal before. Its words in the site's
+  // reading face and its figures in the figures' face, as asked: its labels and its pairs' chips were in the figures' face.
   return (
-    <div className="bg-card border border-border rounded-2xl p-5 mb-6">
-      <div className="flex items-center gap-2 mb-4">
-        <div className="p-1.5 rounded-lg bg-secondary/20">
-          <ArrowsLeftRight size={16} weight="fill" className="text-secondary" />
+    <div className="modal-tile border rounded-2xl p-5 mb-6">
+      {/* On a phone the pairs wrap onto the lines below the title, rather than running off the screen. */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="p-1.5 rounded-lg bg-muted/60 text-foreground">
+          <ArrowsLeftRight size={16} weight="fill" />
         </div>
         <div>
           <p className="text-sm font-semibold font-sans text-foreground leading-tight">
             Currency Converter
           </p>
           <p className="text-[10px] text-muted-foreground font-sans">
-            Mid-market rates · Aug 2026
+            ECB reference rates · {fxDay(FX_ECB_DATE)}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap justify-end items-center gap-1.5">
           {POPULAR_PAIRS.map((p) => (
             <button
+                aria-pressed={fromCur === p.from && toCur === p.to}
               key={`${p.from}-${p.to}`}
               onClick={() => {
                 setFromCur(p.from);
                 setToCur(p.to);
               }}
-              className={`text-[10px] font-mono px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${fromCur === p.from && toCur === p.to ? "bg-secondary/20 border-secondary/40 text-secondary" : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
+              className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer ${fromCur === p.from && toCur === p.to ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
             >
               {p.from}/{p.to}
             </button>
@@ -5797,11 +422,11 @@ function CurrencyConverter() {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         {/* FROM */}
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-          <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+          <label className="text-xs font-sans text-muted-foreground">
             Amount
           </label>
           <div className="flex items-center gap-2 bg-background/60 border border-border rounded-xl px-3 py-2.5">
-            <span className="text-sm font-bold font-mono text-secondary shrink-0">
+            <span className="text-sm font-bold font-mono shrink-0 text-foreground">
               {fromSym}
             </span>
             <input
@@ -5812,24 +437,19 @@ function CurrencyConverter() {
               className="flex-1 bg-transparent text-sm font-mono text-foreground focus:outline-none min-w-0"
               placeholder="1"
             />
-            <select
+            <StyledSelect
               value={fromCur}
-              onChange={(e) => setFromCur(e.target.value)}
-              className="bg-transparent text-xs font-mono text-muted-foreground focus:outline-none cursor-pointer shrink-0"
-            >
-              {currencies.map((c) => (
-                <option key={c} value={c}>
-                  {c} — {CURRENCY_NAMES[c] ?? c}
-                </option>
-              ))}
-            </select>
+              onValueChange={setFromCur}
+              ariaLabel="Convert from currency"
+              options={currencyOptions}
+            />
           </div>
         </div>
 
         {/* SWAP */}
         <button
           onClick={swap}
-          className="flex items-center justify-center w-9 h-9 rounded-full bg-muted border border-border text-muted-foreground hover:text-foreground hover:bg-secondary/20 hover:border-secondary/40 transition-all cursor-pointer self-end sm:self-auto mb-1 sm:mb-0 shrink-0"
+          className="flex items-center justify-center w-9 h-9 rounded-full border border-border bg-background/60 text-foreground hover:bg-muted/60 transition-all cursor-pointer self-center shrink-0 sm:mt-6"
           aria-label="Swap currencies"
         >
           <ArrowsLeftRight size={14} weight="bold" />
@@ -5837,27 +457,22 @@ function CurrencyConverter() {
 
         {/* TO */}
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-          <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+          <label className="text-xs font-sans text-muted-foreground">
             Result
           </label>
-          <div className="flex items-center gap-2 bg-secondary/5 border border-secondary/20 rounded-xl px-3 py-2.5">
-            <span className="text-sm font-bold font-mono text-secondary shrink-0">
+          <div className="flex items-center gap-2 border border-border rounded-xl px-3 py-2.5">
+            <span className="text-sm font-bold font-mono shrink-0 text-muted-foreground">
               {toSym}
             </span>
             <span className="flex-1 text-sm font-mono font-bold text-foreground min-w-0 truncate">
               {resultVal}
             </span>
-            <select
+            <StyledSelect
               value={toCur}
-              onChange={(e) => setToCur(e.target.value)}
-              className="bg-transparent text-xs font-mono text-muted-foreground focus:outline-none cursor-pointer shrink-0"
-            >
-              {currencies.map((c) => (
-                <option key={c} value={c}>
-                  {c} — {CURRENCY_NAMES[c] ?? c}
-                </option>
-              ))}
-            </select>
+              onValueChange={setToCur}
+              ariaLabel="Convert to currency"
+              options={currencyOptions}
+            />
           </div>
         </div>
       </div>
@@ -5866,7 +481,7 @@ function CurrencyConverter() {
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/40">
         <div className="flex items-center gap-4">
           <div>
-            <p className="text-[9px] text-muted-foreground font-mono uppercase tracking-wide">
+            <p className="text-[11px] text-muted-foreground font-sans">
               1 {fromCur}
             </p>
             <p className="text-sm font-bold font-mono text-foreground">
@@ -5875,7 +490,7 @@ function CurrencyConverter() {
           </div>
           <div className="w-px h-8 bg-border" />
           <div>
-            <p className="text-[9px] text-muted-foreground font-mono uppercase tracking-wide">
+            <p className="text-[11px] text-muted-foreground font-sans">
               1 {toCur}
             </p>
             <p className="text-sm font-bold font-mono text-foreground">
@@ -5889,8 +504,39 @@ function CurrencyConverter() {
           Not for transactional use.
         </p>
       </div>
+      {/* Whose rates the pair is worked out from, and of when: the ECB's (a dollar rate through the euro, worked out
+          here) or, for a currency it does not publish, the US Treasury's quarterly reporting rate. */}
+      <p className="mt-2 text-[10px] font-sans text-muted-foreground leading-snug">
+        {fxNote(fromCur, toCur)}{" "}
+        <a href={FX_SOURCES.ECB.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">ECB</a>
+        {" · "}
+        <a href={FX_SOURCES.Treasury.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">US Treasury</a>
+      </p>
     </div>
   );
+}
+
+/** A rate's day, as the page writes days: 20 Nov 2026 (three letters a month - a browser's own short form gives "Sept"). */
+const FX_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fxDay(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${FX_MONTHS[m - 1]} ${y}`;
+}
+
+/** Which publisher's rate each side of the pair is, and of what day. */
+function fxNote(from: string, to: string) {
+  const side = [from, to].filter((c) => c !== "USD").map((c) => FX_RATES[c]).filter(Boolean);
+  const viaEcb = side.filter((r) => r.source === "ECB");
+  const viaTreasury = [from, to].filter((c) => FX_RATES[c]?.source === "Treasury");
+  const parts: string[] = [];
+  if (viaEcb.length || side.length === 0)
+    parts.push(`The European Central Bank's euro reference rates of ${fxDay(FX_ECB_DATE)}${from !== "EUR" && to !== "EUR" && viaEcb.length ? ", crossed through the euro here" : ""}`);
+  if (viaTreasury.length)
+    parts.push(`the US Treasury's reporting rate${viaTreasury.length > 1 ? "s" : ""} for ${viaTreasury.join(" and ")}, of ${fxDay(FX_RATES[viaTreasury[0]].date)}`);
+  // A Treasury rate against anything but the dollar is a pair the Treasury does not give: worked out here, through it.
+  if (viaTreasury.length && !(from === "USD" || to === "USD")) parts.push("the pair worked out here through the dollar");
+  const said = parts.join("; ");
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
 }
 
 const getCurrencyDisplay = (code: string, name: string) => {
@@ -5899,16 +545,26 @@ const getCurrencyDisplay = (code: string, name: string) => {
 };
 
 const ratingColor = (r: string) => {
-  if (r.startsWith("AAA"))
-    return "text-success bg-success/10 border-success/30";
-  if (r.startsWith("AA"))
-    return "text-secondary bg-secondary/10 border-secondary/30";
-  if (r.startsWith("A"))
-    return "text-yellow-400 bg-yellow-500/10 border-yellow-500/30";
-  return "text-orange-400 bg-orange-500/10 border-orange-500/30";
+  if (r.startsWith("AAA")) return TONE.green;
+  if (r.startsWith("AA")) return TONE.teal;
+  if (r.startsWith("A")) return TONE.yellow;
+  return TONE.orange;
+};
+
+/** The economy's kind, each its own colour. */
+const ENTITY_TONE: Record<string, string> = {
+  Country: TONE.slate,
+  Territory: TONE.amber,
+  Region: TONE.sky,
+  Bloc: TONE.indigo,
 };
 
 const SECTOR_COLORS: Record<string, string> = {
+  /* The residual parts of GDP: whatever is left once the three sectors are
+     counted. Grey, because neither is an industry. Which one applies depends on
+     the source - see economySectors.ts. */
+  "Taxes less subsidies": "#94a3b8",
+  "Statistical discrepancy": "#94a3b8",
   Services: "#38bdf8",
   Industry: "#a78bfa",
   Agriculture: "#4ade80",
@@ -5930,6 +586,54 @@ const SECTOR_COLORS: Record<string, string> = {
   Automotive: "#fb923c",
   Textiles: "#10b981",
 };
+
+/** The eight economies and the minerals the global overview compares. */
+const OVERVIEW_ECONOMIES: [string, string][] = [
+  ["china-eco", "China"],
+  ["usa-eco", "USA"],
+  ["australia-eco", "Australia"],
+  ["brazil-eco", "Brazil"],
+  ["chile-eco", "Chile"],
+  ["russia-eco", "Russia"],
+  ["india-eco", "India"],
+  ["indonesia-eco", "Indonesia"],
+];
+const OVERVIEW_MINERALS = [
+  "Rare Earths",
+  "Lithium",
+  "Cobalt",
+  "Nickel",
+  "Graphite",
+  "Copper",
+  "Tungsten",
+];
+
+/** Tonnes, compactly: 1,900,000 -> "1.9 Mt". A lower bound keeps its ">". */
+function fmtTonnes(a: Amount | null): string {
+  if (!a) return "—";
+  const t = a.tonnes;
+  const body =
+    t >= 1e9
+      ? `${+(t / 1e9).toFixed(1)} Gt`
+      : t >= 1e6
+        ? `${+(t / 1e6).toFixed(1)} Mt`
+        : t >= 1e3
+          ? `${+(t / 1e3).toFixed(1)} kt`
+          : `${Math.round(t)} t`;
+  return (a.lowerBound ? ">" : "") + body;
+}
+
+/**
+ * A share of the world total, saying how exact it is. A share of a world total
+ * that USGS gives only as a minimum overstates the country's part, so it is an
+ * upper bound ("≤"); a share of a country figure given as a minimum is a lower
+ * bound ("≥").
+ */
+function fmtShare(s: Share | null): string {
+  if (!s) return "";
+  const mark = s.bound === "atMost" ? "≤" : s.bound === "atLeast" ? "≥" : "";
+  return `${mark}${s.pct}% of world`;
+}
 
 function getSectorColor(name: string): string {
   return SECTOR_COLORS[name] ?? "#94a3b8";
@@ -5954,7 +658,7 @@ function SectorBar({ name, share }: { name: string; share: number }) {
       </div>
       <div className="h-1.5 bg-muted rounded-full overflow-hidden">
         <div
-          className="h-full rounded-full transition-all duration-500"
+          className="h-full rounded-full"
           style={{ width: `${share}%`, background: color }}
         />
       </div>
@@ -5962,63 +666,90 @@ function SectorBar({ name, share }: { name: string; share: number }) {
   );
 }
 
-function SectorDonut({
-  sectors,
-  economyId,
-}: {
-  sectors: { name: string; shareOfGDP: number }[];
-  economyId: string;
-}) {
-  const dominant = [...sectors].sort((a, b) => b.shareOfGDP - a.shareOfGDP)[0];
-  const pieData = sectors.map((s) => ({ name: s.name, value: s.shareOfGDP }));
+/**
+ * GDP composition as a pie.
+ *
+ * The figures come from ECONOMY_SECTORS, which is generated from the World
+ * Bank's national accounts. The slices sum to exactly 100 by construction, so
+ * the number printed on a slice is the size of that slice — which the hand
+ * written data this replaced could not promise: sixty-one of the seventy-seven
+ * economies had shares that did not sum to 100, and a pie silently normalises
+ * whatever it is handed, so every slice drawn from them was a share of a total
+ * no source reported.
+ *
+ * Manufacturing is not a slice. The World Bank's definition has industry
+ * "comprised of mining, manufacturing, construction, electricity, water, and
+ * gas", so manufacturing is inside the industry slice and is quoted underneath
+ * as an "of which" figure instead.
+ */
+/** A share with one decimal always, so a column of them lines up: 25.0%, not 25%. */
+const pct1 = (v: number) => `${v.toFixed(1)}%`;
+
+/**
+ * A slice colour as text: mixed a quarter of the way towards the page's text
+ * colour, so it stays the same hue but reads on both backgrounds - darker on
+ * the light theme (yellow on white was near invisible), lighter on the dark.
+ */
+const inkOf = (c: string) => `color-mix(in srgb, ${c} 75%, var(--color-foreground))`;
+
+function SectorPie({ sectors }: { sectors: EconomySectors }) {
+  const dominant = [...sectors.slices].sort((a, b) => b.pct - a.pct)[0];
+  const pieData = sectors.slices.map((x) => ({ name: x.name, value: x.pct }));
+  const basisLabel = sectors.basis === "gdp" ? "of GDP" : "of value added";
 
   const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload?.length) {
-      const entry = payload[0];
-      return (
-        <div className="bg-card border border-border rounded-lg p-2.5 text-xs font-mono shadow-lg">
-          <p
-            style={{ color: getSectorColor(entry.name) }}
-            className="font-semibold"
-          >
-            {entry.name}
-          </p>
-          <p className="text-foreground">{entry.value}% of GDP</p>
-        </div>
-      );
-    }
-    return null;
+    if (!active || !payload?.length) return null;
+    const entry = payload[0];
+    return (
+      <div className="cs-chart-tip rounded-lg p-2.5 text-xs font-mono font-bold" style={{ color: getSectorColor(entry.name) }}>
+        <p style={{ color: getSectorColor(entry.name) }} className="font-semibold">
+          {entry.name}
+        </p>
+        <p>
+          {pct1(entry.value)} {basisLabel}
+        </p>
+      </div>
+    );
   };
 
   return (
     <div>
       <div className="flex items-center gap-1 mb-3">
         <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-          Sector Distribution
+          Sector Distribution · {sectors.year}
         </p>
       </div>
       <div className="flex items-center gap-4">
-        {/* Recharts PieChart donut */}
         <div className="shrink-0" style={{ width: 110, height: 110 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
+            <PieChart aria-label={`Sector distribution, ${sectors.year}`} figures={pct1}>
+              <defs>
+                {[...new Set(pieData.map((e) => getSectorColor(e.name)))].map((c) => (
+                  <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor={c} stopOpacity={0.55} />
+                    <stop offset="100%" stopColor={c} stopOpacity={1} />
+                  </linearGradient>
+                ))}
+              </defs>
+              <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={40} outerRadius={52} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
+              <Pie name={`Share ${basisLabel}`}
                 data={pieData}
                 cx="50%"
                 cy="50%"
-                innerRadius={28}
-                outerRadius={50}
-                paddingAngle={2}
+                /* The site's slim ring, as asked of every chart: its parts a hairline apart, each in a gradient of its colour. */
+                innerRadius={40}
+                outerRadius={52}
+                paddingAngle={2.5}
+                cornerRadius={3}
                 dataKey="value"
                 startAngle={90}
                 endAngle={-270}
-                isAnimationActive
-                animationDuration={600}
+                isAnimationActive={false}
               >
                 {pieData.map((entry) => (
                   <Cell
                     key={entry.name}
-                    fill={getSectorColor(entry.name)}
+                    fill={`url(#${gradId(getSectorColor(entry.name))})`}
                     stroke="transparent"
                   />
                 ))}
@@ -6027,63 +758,205 @@ function SectorDonut({
             </PieChart>
           </ResponsiveContainer>
         </div>
-        {/* Center label overlay via absolute-ish trick using a separate div */}
         <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-          {/* Dominant callout */}
           <div className="flex items-baseline gap-1.5 mb-1">
             <span
               className="text-xl font-bold font-mono"
-              style={{ color: getSectorColor(dominant.name) }}
+              style={{ color: inkOf(getSectorColor(dominant.name)) }}
             >
-              {dominant.shareOfGDP}%
+              {figureText(pct1(dominant.pct))}
             </span>
             <span className="text-xs font-sans text-muted-foreground">
               {dominant.name}
             </span>
           </div>
-          {/* Legend rows */}
-          {sectors.slice(0, 5).map((s) => (
-            <div key={s.name} className="flex items-center gap-2 min-w-0">
+          {sectors.slices.map((x) => (
+            <div key={x.name} className="flex items-center gap-2 min-w-0">
               <div
                 className="w-2 h-2 rounded-sm shrink-0"
-                style={{ background: getSectorColor(s.name) }}
+                style={{ background: getSectorColor(x.name) }}
               />
               <span className="text-[11px] font-sans text-foreground truncate flex-1">
-                {s.name}
+                {x.name}
               </span>
               <span
                 className="text-[11px] font-mono shrink-0"
-                style={{ color: getSectorColor(s.name) }}
+                style={{ color: inkOf(getSectorColor(x.name)) }}
               >
-                {s.shareOfGDP}%
+                {pct1(x.pct)}
               </span>
             </div>
           ))}
         </div>
       </div>
+      <p className="text-[9px] font-sans text-muted-foreground mt-2 leading-snug">
+        Value added by sector, {basisLabel.replace("of ", "as a share of ")},{" "}
+        {sectors.year}, from{" "}
+        {sectors.source === "un"
+          ? "the UN Statistics Division's national accounts, which report economies the World Bank does not"
+          : sectors.source === "dgbas"
+            ? "Taiwan's Directorate-General of Budget, Accounting and Statistics, which publishes the breakdown that neither the World Bank nor the UN covers"
+            : ECONOMY_SECTORS_SOURCE.label}
+        .
+        {sectors.source === "dgbas" &&
+          " Its figures already distribute import duties and value-added tax across the three sectors, so what is left over is the statistical discrepancy rather than taxes."}
+        {sectors.basis === "valueAdded" &&
+          (sectors.source === "un"
+            ? " The UN publishes this as a distribution across value added, so the shares are of value added rather than of GDP and there is no separate figure for taxes less subsidies."
+            : " Charted on value added rather than GDP because subsidies on products exceed taxes on them here, so the sectors come to more than GDP.")}
+        {sectors.manufacturing !== null &&
+          ` Of the industry share, manufacturing is ${sectors.manufacturing}% ${
+            sectors.basis === "gdp" ? "of GDP" : "of value added"
+          }.`}
+        {sectors.topSubSector &&
+          ` Its largest single industry is ${sectors.topSubSector.name.toLowerCase()}, at ${sectors.topSubSector.pct}% of GDP on its own.`}
+      </p>
     </div>
   );
 }
 
-function AccordionSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}) {
-  return (
-    <div className="border border-border rounded-lg overflow-hidden">
-      <div className="w-full flex items-center justify-between px-4 py-2.5 bg-muted">
-        <span className="text-sm font-semibold font-sans text-foreground">
-          {title}
-        </span>
+/** One colour per COFOG function, far enough apart to tell ten slices apart. */
+const BUDGET_COLORS: Record<BudgetDivision | "unclassified", string> = {
+  GF01: "#94a3b8", // general public services
+  GF02: "#ef4444", // defence
+  GF03: "#f97316", // public order & safety
+  GF04: "#eab308", // economic affairs
+  GF05: "#22c55e", // environment
+  GF06: "#14b8a6", // housing
+  GF07: "#06b6d4", // health
+  GF08: "#a855f7", // culture
+  GF09: "#3b82f6", // education
+  GF10: "#ec4899", // social protection
+  unclassified: "#64748b",
+};
+
+/**
+ * Where a government's money goes: each of the ten COFOG functions as a share
+ * of total government spending, from the IMF (countryBudget.ts, built by
+ * build-budget.cjs). Laid out like the sector pie above it.
+ *
+ * General government — central, state and local together — wherever the IMF
+ * has it, because that is what compares across countries: a central-government
+ * pie for the US would leave out most of its education spending, which states
+ * and localities carry. Where only central government is available it is used
+ * and the caption says so.
+ */
+function BudgetPie({ budget }: { budget: CountryBudget }) {
+  const slices = [
+    ...BUDGET_DIVISIONS.map((d) => ({
+      key: d.id as BudgetDivision | "unclassified",
+      name: d.label,
+      pct: budget.shares[d.id],
+    })),
+    ...(budget.unclassified
+      ? [{ key: "unclassified" as const, name: "Not classified by function", pct: budget.unclassified }]
+      : []),
+  ].filter((s) => s.pct > 0);
+  /* Largest first, both in the list and round the pie (clockwise from twelve
+     o'clock), so the slices read in the same order as the list beside them.
+     They were drawn in COFOG's numbering while the list was ranked, so the
+     first slice was rarely the first line. */
+  const ranked = [...slices].sort((a, b) => b.pct - a.pct);
+  const top = ranked[0];
+
+  const CustomTooltip = ({ active, payload }: any) => {
+    if (!active || !payload?.length) return null;
+    const e = payload[0].payload;
+    return (
+      <div className="cs-chart-tip rounded-lg p-2.5 text-xs font-mono font-bold" style={{ color: BUDGET_COLORS[e.key as keyof typeof BUDGET_COLORS] }}>
+        <p style={{ color: BUDGET_COLORS[e.key as keyof typeof BUDGET_COLORS] }} className="font-semibold">
+          {e.name}
+        </p>
+        <p>{pct1(e.pct)} of government spending</p>
       </div>
-      <div className="px-4 py-3 bg-muted/40">{children}</div>
+    );
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-1 mb-3">
+        <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+          Spending by function · {budget.y}
+        </p>
+      </div>
+      {/* The pie is sized to the ten-line list and centred on it, rather than
+          a small disc at the top with empty space beneath. */}
+      <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="shrink-0" style={{ width: 160, height: 160 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart aria-label={`Spending by function, ${budget.y}`} figures={pct1}>
+              <defs>
+                {[...new Set(ranked.map((s) => BUDGET_COLORS[s.key]))].map((c) => (
+                  <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor={c} stopOpacity={0.55} />
+                    <stop offset="100%" stopColor={c} stopOpacity={1} />
+                  </linearGradient>
+                ))}
+              </defs>
+              <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={60} outerRadius={76} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
+              <Pie name="Share of spending"
+                data={ranked}
+                cx="50%"
+                cy="50%"
+                innerRadius={60}
+                outerRadius={76}
+                paddingAngle={2.5}
+                cornerRadius={3}
+                dataKey="pct"
+                startAngle={90}
+                endAngle={-270}
+                isAnimationActive={false}
+              >
+                {ranked.map((s) => (
+                  <Cell key={s.key} fill={`url(#${gradId(BUDGET_COLORS[s.key])})`} stroke="transparent" />
+                ))}
+              </Pie>
+              <Tooltip content={<CustomTooltip />} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="flex flex-col gap-1.5 flex-1 min-w-0 w-full">
+          <div className="flex items-baseline gap-1.5 mb-1">
+            <span className="text-xl font-bold font-mono" style={{ color: inkOf(BUDGET_COLORS[top.key]) }}>
+              {figureText(pct1(top.pct))}
+            </span>
+            <span className="text-xs font-sans text-muted-foreground">{top.name}</span>
+          </div>
+          {/* Largest first, so the list reads as a ranking of priorities. */}
+          {ranked.map((s) => (
+            <div key={s.key} className="flex items-center gap-2 min-w-0">
+              <div className="w-2 h-2 rounded-sm shrink-0" style={{ background: BUDGET_COLORS[s.key] }} />
+              <span className="text-[11px] font-sans text-foreground truncate flex-1">{s.name}</span>
+              <span className="text-[11px] font-mono shrink-0" style={{ color: inkOf(BUDGET_COLORS[s.key]) }}>
+                {pct1(s.pct)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="text-[9px] font-sans text-muted-foreground mt-2 leading-snug">
+        Each function as a share of total {budget.basis === "general" ? "general government" : "central government"}{" "}
+        spending, {budget.y}, from the {BUDGET_SOURCE.label}.
+        {budget.basis === "general"
+          ? " General government is central, state and local government together, which is what compares across countries."
+          : " Only central-government figures are published for this country, so spending by regional and local government is not included."}
+        {budget.spendingPctGdp !== undefined &&
+          ` Total spending was ${budget.spendingPctGdp}% of GDP that year.`}
+        {budget.unclassified &&
+          ` ${budget.unclassified}% of spending was not assigned to any function by the country, and is shown as its own slice.`}
+      </p>
     </div>
   );
 }
+
+/** Inflation, deficits and tariffs: three sections with their own series, loaded when a window opens. */
+const EconomyDetails = React.lazy(() => import("../components/EconomyDetails"));
+// The Tax tab: the rates an economy sets, what it takes in tax, and each over the years. Loaded when the tab is opened.
+const EconomyTax = React.lazy(() => import("../components/EconomyTax"));
+const EconomyCurrency = React.lazy(() => import("../components/EconomyCurrency"));
+// An inequality calculator (components/InequalityCalculator) stood under the explorer and was taken off the page as asked: the component is kept, and is not mounted.
+// The charts of markets, prices and stability, with their series: loaded when a window opens.
+const EconomyMarkets = React.lazy(() => import("../components/EconomyMarkets"));
 
 function EconomyModal({
   economy,
@@ -6095,14 +968,15 @@ function EconomyModal({
   /** World Bank resource rents for this economy, when the fetch succeeded. */
   rents?: EconomyRents;
 }) {
-  const [activeChart, setActiveChart] = useState<
-    "gdp" | "growth" | "inflation"
-  >("gdp");
   const [isExpanded, setIsExpanded] = React.useState(false);
+  /** The window's tabs, as a country's and a state's have: the overview, and inflation, deficits and tariffs. */
+  const [tab, setTab] = React.useState<"overview" | "money" | "resources" | "details">("overview");
+  /** Whether it has a currency of its own to tell of: an economy with none has its tax alone in the tab. */
+  const hasCurrency = !!economy.currencyCode && economy.currencyCode !== "None";
 
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", handler);
     document.body.style.overflow = "hidden";
@@ -6112,40 +986,7 @@ function EconomyModal({
     };
   }, [onClose]);
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload?.length) {
-      return (
-        <div className="bg-card border border-border rounded-md p-3 text-xs font-mono">
-          <p className="font-semibold mb-1">{label}</p>
-          {payload.map((e: any) => (
-            <p key={e.name} style={{ color: e.color }}>
-              {e.name}: {e.value}
-            </p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
 
-  const chartDataKey =
-    activeChart === "gdp"
-      ? "gdp"
-      : activeChart === "growth"
-        ? "growth"
-        : "inflation";
-  const chartName =
-    activeChart === "gdp"
-      ? "GDP ($T)"
-      : activeChart === "growth"
-        ? "Growth (%)"
-        : "Inflation (%)";
-  const chartColor =
-    activeChart === "gdp"
-      ? "hsl(200,85%,50%)"
-      : activeChart === "growth"
-        ? "hsl(150,55%,45%)"
-        : "hsl(35,100%,50%)";
 
   // Prefer World Bank resource rents over the curated list: they are
   // sourced, dated and cover ~250 economies. Curated data is the fallback
@@ -6160,7 +1001,27 @@ function EconomyModal({
         icon: "",
         share: `World Bank ${r.year}`,
       }))
-    : (ECONOMY_RESOURCES[economy.id] ?? FALLBACK_RESOURCES);
+    : [];
+  // A generated card leaves the section out when neither rents nor minerals
+  // are published for it; the hand-built cards keep their explanatory notes.
+  const showResources =
+    !economy.limitedData ||
+    resources.length > 0 ||
+    (CRITICAL_MINERALS[economy.id]?.length ?? 0) > 0 ||
+    hasEconomyHasNeeds(economy);
+  // Likewise the markets tiles, which on a card with none of these published
+  // were six dashes (Jersey, the French overseas departments).
+  const showMarketTiles =
+    !economy.limitedData ||
+    !!economy.creditRating ||
+    [
+      economy.stockMarketCap,
+      economy.fdiInflowBillions,
+      economy.tradeVolumeTrillions,
+      economy.interestRate,
+      economy.debtToGDPRatio,
+      economy.cpi ?? NaN,
+    ].some(has);
 
   return (
     <div
@@ -6173,8 +1034,36 @@ function EconomyModal({
         className={`relative z-10 rounded-2xl w-full shadow-2xl animate-fade-in modal-glass border overflow-y-auto transition-all duration-300 ${isExpanded ? "max-w-full max-h-full m-0" : "max-w-2xl max-h-[90vh]"}`}
       >
         <div className="p-6">
+          {/* Its name and the window's buttons: one bar across the top of the window, in sight as it is scrolled - the same in every window of the site. */}
+          <WindowTitle title={economy.name}>
+            <FollowStar
+              where="window"
+              id={`economy:${economy.id}`}
+              name={economy.name}
+              to={`/dashboard/economies?open=${economy.id}`}
+              sub={economy.entityType}
+              flag={economyCode(economy) ?? undefined}
+            />
+            <button
+              onClick={() => setIsExpanded((v) => !v)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label={
+                isExpanded ? "Collapse modal" : "Expand to full screen"
+              }
+              title={isExpanded ? "Collapse" : "Expand to full screen"}
+            >
+              {isExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          </WindowTitle>
           {/* ── HEADER with flag-style background ── */}
-          <div className="relative flex items-start justify-between mb-0 -mx-6 -mt-6 px-6 pt-6 pb-5 rounded-t-2xl overflow-hidden">
+          <div className="relative flex items-start justify-between mb-0 -mx-6 -mt-4 px-6 pt-5 pb-5 overflow-hidden">
             {/* Gradient background banner */}
             <div className="absolute inset-0 bg-gradient-to-r from-secondary/25 via-secondary/10 to-secondary/20 pointer-events-none" />
             <div
@@ -6189,61 +1078,99 @@ function EconomyModal({
             {/* Left: entity icon + name */}
             <div className="relative flex items-center gap-4">
               <div>
-                <h2 className="text-xl font-bold font-sans text-foreground leading-tight">
-                  {economy.name}
-                </h2>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className="text-xs font-mono text-muted-foreground border border-border/60 px-2 py-0.5 rounded-full bg-background/40">
+                  <span className={`text-xs font-sans px-2 py-0.5 rounded-full ${ENTITY_TONE[economy.entityType] ?? TONE.slate}`}>
                     {economy.entityType}
                   </span>
-                  <span
-                    className={`text-xs border px-2 py-0.5 rounded-full font-mono font-semibold ${ratingColor(economy.creditRating)}`}
-                  >
-                    {economy.creditRating}
-                  </span>
-                  <span className="text-xs text-muted-foreground font-sans">
-                    {economy.currencyCode}
-                  </span>
-                  <span
-                    className={`flex items-center gap-1 text-xs font-mono ${economy.gdpGrowthRate >= 0 ? "text-success" : "text-destructive"}`}
-                  >
-                    {economy.gdpGrowthRate}% growth
-                  </span>
+                  {economy.creditRating && (
+                    <span
+                      className={`text-xs border px-2 py-0.5 rounded-full font-mono font-semibold ${ratingColor(economy.creditRating)}`}
+                    >
+                      {economy.creditRating}
+                    </span>
+                  )}
+                  <span className={CHIP_TEXT}>{economy.currencyCode}</span>
+                  {has(economy.gdpGrowthRate) && (
+                    <span
+                      className={`flex items-center gap-1 text-xs font-mono ${economy.gdpGrowthRate >= 0 ? "text-success" : "text-destructive"}`}
+                    >
+                      {economy.gdpGrowthRate}% growth
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
 
             {/* Right: expand + close */}
-            <div className="relative flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={() => setIsExpanded((v) => !v)}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
-                aria-label={
-                  isExpanded ? "Collapse modal" : "Expand to full screen"
-                }
-                title={isExpanded ? "Collapse" : "Expand to full screen"}
-              >
-                <span className="text-xs font-sans font-medium">
-                  {isExpanded ? "Collapse" : "Expand"}
-                </span>
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
-                aria-label="Close"
-              >
-                <span className="text-xs font-sans font-medium">Close</span>
-              </button>
-            </div>
           </div>
 
+          {economy.limitedData && <LimitedDataNote economy={economy} />}
+
+          {/* Through to the same place on the other pages: its country profile, its leaders, the map - its cities taken off, as asked.
+              A bloc's or a region's card is no one country's, and has no such row. */}
+          {CODE_OF_ECONOMY[economy.id] && <SeeAlso code={CODE_OF_ECONOMY[economy.id]} name={economy.name} omit={["economy", "cities"]} className="mt-4" />}
+
+          {/* Tab bar */}
+          <div className="flex items-center gap-1 mt-4 bg-muted/60 rounded-xl p-1 border border-border/60 overflow-x-auto modal-tabs">
+            {(
+              [
+                { id: "overview", label: "Overview", icon: <ListBullets size={13} weight="bold" /> },
+                // Its money and what is taken of it, in one tab as asked: its currency - what it is worth and a converter - and its tax. An economy with no currency of its own has its tax alone.
+                hasCurrency
+                  ? ({ id: "money", label: "Currency & Tax", icon: <CurrencyCircleDollar size={13} weight="bold" /> } as const)
+                  : ({ id: "money", label: "Tax", icon: <Receipt size={13} weight="bold" /> } as const),
+                // A card with neither rents nor minerals published has no Resources tab to open.
+                ...(showResources ? [{ id: "resources", label: "Resources", icon: <Mountains size={13} weight="bold" /> } as const] : []),
+                { id: "details", label: "Inflation, Deficits & Tariffs", icon: <Percent size={13} weight="bold" /> },
+              ] as const
+            ).map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                onClick={() => setTab(x.id)}
+                aria-pressed={tab === x.id}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium font-sans whitespace-nowrap transition-all duration-150 cursor-pointer ${
+                  tab === x.id ? "bg-card text-foreground shadow-sm border border-border/60" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {x.icon}
+                {x.label}
+              </button>
+            ))}
+          </div>
+
+          {/* ── CURRENCY & TAX: the ECB's rate today and over the past year and a converter (else the World Bank's yearly average); then the federal and the state rate on companies, the top rate on incomes, what is taken in tax - each now, over the years, and beside an average ── */}
+          {tab === "money" && (
+            <div className="mt-4 space-y-6 animate-fade-in">
+              {hasCurrency && (
+                <React.Suspense fallback={<SiteLoading label="Loading its currency" />}>
+                  <EconomyCurrency code={economy.currencyCode} name={economy.currencyName} cc={CODE_OF_ECONOMY[economy.id]} place={economy.name} />
+                </React.Suspense>
+              )}
+              <React.Suspense fallback={<SiteLoading label="Loading tax rates and revenue" />}>
+                <EconomyTax code={CODE_OF_ECONOMY[economy.id]} name={economy.name} union={economy.id === "eu-eco"} />
+              </React.Suspense>
+            </div>
+          )}
+
+          {/* ── INFLATION · DEFICITS · TARIFFS: each with its series, its projections where a body makes them, and what it measures ── */}
+          {tab === "details" && (
+            <div className="mt-4 animate-fade-in">
+              <React.Suspense fallback={<SiteLoading label="Loading inflation, deficits and tariffs" />}>
+                <EconomyDetails id={economy.id} name={economy.name} />
+              </React.Suspense>
+            </div>
+          )}
+
           {/* ── ALL SECTIONS ── */}
+          {tab === "overview" && (
           <div className="mt-4 space-y-4 animate-fade-in">
             {/* ════════════════════════════════════════
                 SECTION: OVERVIEW
             ════════════════════════════════════════ */}
             <div className="space-y-4">
-              {/* ── ECONOMIC CATEGORY ── */}
+              {/* ── ECONOMIC CATEGORY ── (a card with no figures says why instead) */}
+              {!economy.noFiguresReason && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
@@ -6251,310 +1178,269 @@ function EconomyModal({
                   </span>
                   <div className="flex-1 h-px bg-border/60" />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    {
-                      label: "GDP",
-                      value: `$${economy.gdpTrillions.toFixed(2)}T`,
-                      color: "text-secondary",
-                    },
-                    {
-                      label: "Per Capita",
-                      value: `$${economy.gdpPerCapita.toLocaleString()}`,
-                      color: "text-foreground",
-                    },
-                    {
-                      label: "Inflation",
-                      value: `${economy.inflationRate}%`,
-                      color:
-                        economy.inflationRate > 5
-                          ? "text-destructive"
-                          : "text-success",
-                    },
-                    {
-                      label: "Unemployment",
-                      value: `${economy.unemploymentRate}%`,
-                      color:
-                        economy.unemploymentRate > 6
-                          ? "text-warning"
-                          : "text-success",
-                    },
-                    {
-                      label: "Debt/GDP",
-                      value: `${economy.debtToGDPRatio}%`,
-                      color:
-                        economy.debtToGDPRatio > 100
-                          ? "text-destructive"
-                          : "text-warning",
-                    },
-                    {
-                      label: "Interest Rate",
-                      value: `${economy.interestRate}%`,
-                      color: "text-foreground",
-                    },
-                    {
-                      label: "Trade Volume",
-                      value: `$${economy.tradeVolumeTrillions}T`,
-                      color: "text-foreground",
-                    },
-                    {
-                      label: "FDI Inflow",
-                      value: `$${economy.fdiInflowBillions}B`,
-                      color: "text-secondary",
-                    },
-                    {
-                      label: "Mkt Cap",
-                      value: `$${economy.stockMarketCap}T`,
-                      color: "text-foreground",
-                    },
-                  ].map((s) => (
-                    <div
-                      key={s.label}
-                      className="modal-tile rounded-lg px-3 py-2.5 flex items-center justify-between gap-2"
-                    >
-                      <p className="text-xs text-muted-foreground font-sans truncate">
-                        {s.label}
-                      </p>
-                      <p
-                        className={`text-sm font-bold font-mono whitespace-nowrap ${s.color}`}
-                      >
-                        {s.value}
-                      </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      { field: "gdpTrillions", label: "GDP", unit: "current US$", value: na(economy.gdpTrillions, fmtUsdT) },
+                      { field: "gdpPerCapita", label: "GDP per person", unit: "current US$", value: na(economy.gdpPerCapita, (v) => `$${v.toLocaleString()}`) },
+                      { field: "inflationRate", label: "Inflation", unit: "consumer prices, a year", value: na(economy.inflationRate, (v) => `${v}%`) },
+                      { field: "unemploymentRate", label: "Unemployment", unit: "of the labour force", value: na(economy.unemploymentRate, (v) => `${v}%`) },
+                      { field: "debtToGDPRatio", label: "Government debt", unit: "of GDP", value: na(economy.debtToGDPRatio, (v) => `${v}%`) },
+                      { field: "interestRate", label: rateLabel(economy), unit: "a year", value: na(economy.interestRate, (v) => `${v}%`) },
+                      { field: "tradeVolumeTrillions", label: "Trade volume", unit: "exports and imports", value: na(economy.tradeVolumeTrillions, fmtUsdT) },
+                      {
+                        field: "fdiInflowBillions",
+                        label: "FDI net inflow",
+                        unit: "a year",
+                        value: na(economy.fdiInflowBillions, fmtUsdB),
+                        title: "New foreign direct investment less disinvestment (World Bank). Negative in a year when more was withdrawn than invested.",
+                      },
+                      { field: "stockMarketCap", label: "Stock market value", unit: "listed companies", value: na(economy.stockMarketCap, fmtUsdT) },
+                    ] as { field: string; label: string; unit: string; value: string; title?: string }[]
+                  ).map((s) => {
+                    // The year the figure is for: from the source it is cited to, or the card's own record. None is shown where none is recorded.
+                    const year = (ECONOMY_FIGURE_SOURCES[economy.id] as Record<string, { year: string } | undefined> | undefined)?.[s.field]?.year ?? economy.figureYears?.[s.field];
+                    const none = s.value === "—";
+                    return (
+                      <div key={s.field} className="modal-tile rounded-lg px-3 py-2.5 min-w-0" title={none ? "Not published" : s.title}>
+                        <p className="text-[10px] font-sans text-muted-foreground leading-snug">{s.label}</p>
+                        <p className={`text-base font-bold font-mono leading-tight mt-0.5 ${none ? "text-muted-foreground" : "text-foreground"}`}>{figureText(none ? "Not published" : s.value)}</p>
+                        {!none && (
+                          <p className="text-[9px] font-mono text-muted-foreground leading-snug mt-0.5">
+                            {s.unit}
+                            {year ? ` · ${year}` : ""}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {economy.limitedData && <FigureYears economy={economy} />}
+              </div>
+              )}
+
+              {!economy.noFiguresReason && (
+                <SourceLink
+                  sources={
+                    economy.dataSources ??
+                    (economy.limitedData
+                      ? [MORE_ECONOMIES_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.imf]
+                      : SRC_IMF)
+                  }
+                  showIcon={false}
+                />
+              )}
+
+              <WindowGroup title="Pay, tax & public money" bodyClass="space-y-4">
+                {/* ── TAX AND WAGES ── what its government takes in tax and of what kinds, the rates it sets, and what its employees are paid; left out for a group of countries, which has no tax of its own. */}
+                {economyCode(economy) && <TaxPanel code={economyCode(economy)!} country={economy.name} className="mb-6" />}
+
+                {/* ── NATIONAL BUDGET ── */}
+                {(economy.entityType === "Country" || economy.entityType === "Territory") &&
+                  (!economy.limitedData ||
+                    COUNTRY_BUDGET_BY_ISO3[ECONOMY_ISO3[economy.id] ?? ""]) && (
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
+                        Government Spending by Function
+                      </span>
+                      <div className="flex-1 h-px bg-border/60" />
                     </div>
-                  ))}
-                </div>
-              </div>
+                    <div className="modal-tile rounded-xl p-4">
+                      {(() => {
+                        const iso3 = ECONOMY_ISO3[economy.id];
+                        const budget = iso3 ? COUNTRY_BUDGET_BY_ISO3[iso3] : undefined;
+                        if (!budget) {
+                          return (
+                            <p className="text-[11px] font-sans text-muted-foreground">
+                              {economy.name} does not report its government spending
+                              by function to the IMF, so no breakdown is shown rather
+                              than an estimate.
+                            </p>
+                          );
+                        }
+                        return <BudgetPie budget={budget} />;
+                      })()}
+                      <SourceLink sources={[BUDGET_SOURCE]} className="mt-3" />
+                    </div>
+                  </div>
+                )}
+              </WindowGroup>
 
-              <SourceLink sources={SRC_IMF} showIcon={false} />
-
-              {/* ── 5-YEAR TRENDS CHART ── */}
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                    5-Year Trends
-                  </span>
-                  <div className="flex-1 h-px bg-border/60" />
-                  <div className="flex gap-1">
-                    {(["gdp", "growth", "inflation"] as const).map((tab) => (
-                      <button
-                        key={tab}
-                        onClick={() => setActiveChart(tab)}
-                        className={`px-2 py-0.5 rounded text-xs font-sans transition-colors cursor-pointer ${activeChart === tab ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                      >
-                        {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                      </button>
-                    ))}
+              <WindowGroup title="What it makes" bodyClass="space-y-4">
+                {/* ── GDP SECTOR COMPOSITION ── */}
+                {(ECONOMY_SECTORS[economy.id] || !economy.limitedData) && (
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
+                      GDP Composition by Sector
+                    </span>
+                    <div className="flex-1 h-px bg-border/60" />
+                  </div>
+                  <div className="modal-tile rounded-xl p-4">
+                    {(() => {
+                      /* One lookup for the whole tile. The World Bank has no
+                         national accounts for two of the economies listed here -
+                         Taiwan is not one of its reporters, and Venezuela has no
+                         figures - so those say so rather than showing a chart
+                         built from nothing. */
+                      const sectors: EconomySectors | undefined =
+                        ECONOMY_SECTORS[economy.id];
+                      if (!sectors) {
+                        return (
+                          <p className="text-[11px] font-sans text-muted-foreground">
+                            The World Bank publishes no sector breakdown for{" "}
+                            {economy.name}, so none is shown. Inventing one would
+                            be worse than leaving it out.
+                          </p>
+                        );
+                      }
+                      const ranked = [...sectors.slices].sort((a, b) => b.pct - a.pct);
+                      const dominant = ranked[0];
+                      return (
+                        <>
+                          <div className="mb-4">
+                            <SectorPie sectors={sectors} />
+                          </div>
+                          <div className="space-y-2.5 mb-3">
+                            {sectors.slices.map((x) => (
+                              <SectorBar key={x.name} name={x.name} share={x.pct} />
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border/40">
+                            <div className="text-center">
+                              <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
+                                Largest
+                              </p>
+                              <p className="text-xs font-bold font-sans text-foreground mt-0.5">
+                                {dominant.name}
+                              </p>
+                              <p
+                                className="text-[10px] font-mono"
+                                style={{ color: getSectorColor(dominant.name) }}
+                              >
+                                {dominant.pct}%{" "}
+                                {sectors.basis === "gdp" ? "of GDP" : "of value added"}
+                              </p>
+                            </div>
+                            <div className="text-center border-x border-border/40">
+                              <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
+                                {sectors.topSubSector ? "Largest industry" : "Manufacturing"}
+                              </p>
+                              <p className="text-xl font-bold font-mono text-foreground mt-0.5">
+                                {figureText(sectors.topSubSector
+                                  ? `${sectors.topSubSector.pct}%`
+                                  : sectors.manufacturing === null
+                                    ? "—"
+                                    : `${sectors.manufacturing}%`)}
+                              </p>
+                              <p className="text-[10px] text-muted-foreground font-sans">
+                                {sectors.topSubSector
+                                  ? sectors.topSubSector.name.toLowerCase()
+                                  : sectors.manufacturing === null
+                                    ? "not reported"
+                                    : sectors.basis === "gdp"
+                                      ? "of GDP, within industry"
+                                      : "of value added, within industry"}
+                              </p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
+                                Reported
+                              </p>
+                              <p className="text-xl font-bold font-mono text-foreground mt-0.5">
+                                {figureText(sectors.year)}
+                              </p>
+                              <p className="text-[10px] text-muted-foreground font-sans">
+                                World Bank
+                              </p>
+                            </div>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <div className="h-40">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart
-                        data={economy.trends}
-                        margin={{ top: 5, right: 10, left: 0, bottom: 5 }}
-                      >
-                        <defs>
-                          <linearGradient
-                            id={`ecoGrad-${economy.id}`}
-                            x1="0"
-                            y1="0"
-                            x2="0"
-                            y2="1"
-                          >
-                            <stop
-                              offset="5%"
-                              stopColor={chartColor}
-                              stopOpacity={0.3}
-                            />
-                            <stop
-                              offset="95%"
-                              stopColor={chartColor}
-                              stopOpacity={0}
-                            />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          stroke="hsl(222,30%,25%)"
-                          vertical={false}
-                        />
-                        <XAxis
-                          dataKey="year"
-                          tick={{
-                            fill: "hsl(0,0%,60%)",
-                            fontSize: 10,
-                            fontFamily: "IBM Plex Mono",
-                          }}
-                          axisLine={false}
-                          tickLine={false}
-                        />
-                        <YAxis
-                          tick={{
-                            fill: "hsl(0,0%,60%)",
-                            fontSize: 10,
-                            fontFamily: "IBM Plex Mono",
-                          }}
-                          axisLine={false}
-                          tickLine={false}
-                          width={40}
-                        />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Area
-                          type="monotone"
-                          dataKey={chartDataKey}
-                          name={chartName}
-                          stroke={chartColor}
-                          strokeWidth={2}
-                          fill={`url(#ecoGrad-${economy.id})`}
-                          dot={false}
-                          isAnimationActive
-                          animationDuration={600}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
+                )}
 
-              {/* ── GDP SECTOR COMPOSITION ── */}
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                    GDP Composition by Sector
-                  </span>
-                  <div className="flex-1 h-px bg-border/60" />
-                </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <div className="mb-4">
-                    <SectorDonut
-                      sectors={economy.topSectors}
-                      economyId={economy.id}
+                {/* ── MANUFACTURING ── its figures, its record over the years and its place among manufacturers; left out where the World Bank publishes nothing. */}
+                <EconomyManufacturing economy={economy} />
+              </WindowGroup>
+
+              <WindowGroup title="What it trades" bodyClass="space-y-4">
+                {/* ── WHAT IT HAS AND WHAT IT NEEDS: its exports, its imports and its trading partners as three tiles. They
+                    stand where the list of where the economy stands did, as asked; the figures of that list are in the tiles above. ── */}
+                <EconomyTrade economy={economy} />
+
+                {/* What the standing does not say, in charts: growth, prices and jobs together, steadiness, the stock market, borrowing. */}
+                <React.Suspense fallback={null}>
+                  <EconomyMarkets economy={economy} />
+                </React.Suspense>
+
+                {/* ── TRADE & PARTNERS ── */}
+
+                {(economy.topExports.length > 0 ||
+                  economy.tradingPartners.length > 0) && (
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
+                      Trade &amp; Partners
+                    </span>
+                    <div className="flex-1 h-px bg-border/60" />
+                  </div>
+                  <div className="modal-tile rounded-xl p-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      {[
+                        {
+                          label: "Top Exports",
+                          items: economy.topExports,
+                          pill: "bg-secondary/10 text-secondary border border-secondary/20",
+                        },
+                        {
+                          label: "Top Partners",
+                          items: economy.tradingPartners,
+                          pill: "bg-muted text-muted-foreground border border-border",
+                        },
+                      ]
+                        .filter((col) => col.items.length > 0)
+                        .map((col) => (
+                          <div key={col.label}>
+                            <p className="text-xs text-muted-foreground font-sans mb-1.5">
+                              {col.label}
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                              {col.items.slice(0, 4).map((x) => (
+                                <span
+                                  key={x}
+                                  className={`text-xs px-2 py-0.5 rounded-full font-sans ${col.pill}`}
+                                >
+                                  {x}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                    {economy.limitedData && economy.tradeYear && (
+                      <p className="text-[10px] font-sans text-muted-foreground mt-3 leading-snug">
+                        Goods trade reported to UN Comtrade for {economy.tradeYear}:
+                        exports by HS chapter, partners by exports plus imports.
+                      </p>
+                    )}
+                  </div>
+                  {economy.limitedData && (
+                    <SourceLink
+                      sources={[MORE_ECONOMIES_SOURCE.comtrade]}
+                      showIcon={false}
+                      className="mt-1"
                     />
-                  </div>
-                  <div className="space-y-2.5 mb-3">
-                    {economy.topSectors.map((s) => (
-                      <SectorBar
-                        key={s.name}
-                        name={s.name}
-                        share={s.shareOfGDP}
-                      />
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border/40">
-                    <div className="text-center">
-                      <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
-                        Dominant
-                      </p>
-                      <p className="text-xs font-bold font-sans text-foreground mt-0.5">
-                        {
-                          [...economy.topSectors].sort(
-                            (a, b) => b.shareOfGDP - a.shareOfGDP,
-                          )[0]?.name
-                        }
-                      </p>
-                      <p
-                        className="text-[10px] font-mono"
-                        style={{
-                          color: getSectorColor(
-                            [...economy.topSectors].sort(
-                              (a, b) => b.shareOfGDP - a.shareOfGDP,
-                            )[0]?.name,
-                          ),
-                        }}
-                      >
-                        {
-                          [...economy.topSectors].sort(
-                            (a, b) => b.shareOfGDP - a.shareOfGDP,
-                          )[0]?.shareOfGDP
-                        }
-                        % of GDP
-                      </p>
-                    </div>
-                    <div className="text-center border-x border-border/40">
-                      <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
-                        Sectors
-                      </p>
-                      <p className="text-xl font-bold font-mono text-foreground mt-0.5">
-                        {economy.topSectors.length}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground font-sans">
-                        tracked
-                      </p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
-                        Diversification
-                      </p>
-                      <p
-                        className="text-xs font-bold font-sans mt-0.5"
-                        style={{
-                          color:
-                            economy.topSectors.length >= 4
-                              ? "#4ade80"
-                              : "#fb923c",
-                        }}
-                      >
-                        {economy.topSectors.length >= 4
-                          ? "High"
-                          : economy.topSectors.length >= 3
-                            ? "Medium"
-                            : "Low"}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground font-sans">
-                        {economy.topSectors.length >= 4
-                          ? "Multi-sector"
-                          : "Concentrated"}
-                      </p>
-                    </div>
-                  </div>
+                  )}
                 </div>
-              </div>
-
-              {/* ── TRADE & PARTNERS ── */}
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                    Trade &amp; Partners
-                  </span>
-                  <div className="flex-1 h-px bg-border/60" />
-                </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="text-xs text-muted-foreground font-sans mb-1.5">
-                        Top Exports
-                      </p>
-                      <div className="flex flex-wrap gap-1">
-                        {economy.topExports.slice(0, 4).map((e) => (
-                          <span
-                            key={e}
-                            className="text-xs bg-secondary/10 text-secondary border border-secondary/20 px-2 py-0.5 rounded-full font-sans"
-                          >
-                            {e}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground font-sans mb-1.5">
-                        Top Partners
-                      </p>
-                      <div className="flex flex-wrap gap-1">
-                        {economy.tradingPartners.slice(0, 4).map((p) => (
-                          <span
-                            key={p}
-                            className="text-xs bg-muted text-muted-foreground border border-border px-2 py-0.5 rounded-full font-sans"
-                          >
-                            {p}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                )}
+              </WindowGroup>
             </div>
 
+            {showMarketTiles && (<>
             {/* ════════════════════════════════════════
                 SECTION DIVIDER: MARKETS
             ════════════════════════════════════════ */}
@@ -6569,6 +1455,7 @@ function EconomyModal({
 
             <div className="space-y-4">
               {/* Quick KPI tiles */}
+              {showMarketTiles && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
@@ -6580,42 +1467,43 @@ function EconomyModal({
                   {[
                     {
                       label: "Stock Market Cap",
-                      value: `$${economy.stockMarketCap}T`,
+                      value: na(economy.stockMarketCap, fmtUsdT),
                       color: "text-secondary",
                     },
                     {
-                      label: "FDI Inflow",
-                      value: `$${economy.fdiInflowBillions}B`,
-                      color: "text-green-400",
+                      label: "FDI Net Inflow",
+                      value: na(economy.fdiInflowBillions, fmtUsdB),
+                      color: economy.fdiInflowBillions < 0 ? "text-destructive" : "text-green-400",
                     },
                     {
                       label: "Trade Volume",
-                      value: `$${economy.tradeVolumeTrillions}T`,
+                      value: na(economy.tradeVolumeTrillions, fmtUsdT),
                       color: "text-blue-400",
                     },
                     {
-                      label: "Interest Rate",
-                      value: `${economy.interestRate}%`,
-                      color:
-                        economy.interestRate > 5
-                          ? "text-warning"
-                          : "text-success",
+                      label: rateLabel(economy),
+                      value: na(economy.interestRate, (v) => `${v}%`),
+                      color: "text-foreground",
                     },
                     {
                       label: "Debt / GDP",
-                      value: `${economy.debtToGDPRatio}%`,
-                      color:
-                        economy.debtToGDPRatio > 100
-                          ? "text-destructive"
-                          : economy.debtToGDPRatio > 60
-                            ? "text-warning"
-                            : "text-success",
+                      value: na(economy.debtToGDPRatio, (v) => `${v}%`),
+                      color: "text-foreground",
                     },
-                    {
-                      label: "Credit Rating",
-                      value: economy.creditRating,
-                      color: ratingColor(economy.creditRating).split(" ")[0],
-                    },
+                    /* A generated card has no rating to show, so the sixth
+                       tile is the consumer price index the World Bank does
+                       publish, keeping the grid whole. */
+                    economy.creditRating
+                      ? {
+                          label: "Credit Rating",
+                          value: economy.creditRating,
+                          color: ratingColor(economy.creditRating).split(" ")[0],
+                        }
+                      : {
+                          label: "Consumer Prices (2010 = 100)",
+                          value: na(economy.cpi, (v) => v.toLocaleString()),
+                          color: "text-foreground",
+                        },
                   ].map((s) => (
                     <div
                       key={s.label}
@@ -6626,412 +1514,39 @@ function EconomyModal({
                           {s.label}
                         </p>
                         <p
-                          className={`text-base font-bold font-mono ${s.color}`}
+                          className={`text-base font-bold font-mono ${s.value === "—" ? "text-muted-foreground" : s.color}`}
+                          title={
+                          s.value === "—"
+                            ? "Not published"
+                            : s.label === "FDI Net Inflow"
+                              ? "New foreign direct investment less disinvestment (World Bank). Negative in a year when more was withdrawn than invested."
+                              : undefined
+                        }
                         >
-                          {s.value}
+                          {figureText(s.value)}
                         </p>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
+              )}
 
-              {/* Inflation vs Growth trend */}
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                    Growth vs Inflation Trend
-                  </span>
-                  <div className="flex-1 h-px bg-border/60" />
-                </div>
-                <div className="modal-tile rounded-xl p-4">
-                  <div className="h-44">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={economy.trends}
-                        margin={{ top: 4, right: 8, left: -16, bottom: 0 }}
-                      >
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          stroke="rgba(255,255,255,0.06)"
-                          vertical={false}
-                        />
-                        <XAxis
-                          dataKey="year"
-                          tick={{
-                            fill: "hsl(0,0%,55%)",
-                            fontSize: 9,
-                            fontFamily: "IBM Plex Mono",
-                          }}
-                          axisLine={false}
-                          tickLine={false}
-                        />
-                        <YAxis
-                          tick={{
-                            fill: "hsl(0,0%,55%)",
-                            fontSize: 9,
-                            fontFamily: "IBM Plex Mono",
-                          }}
-                          axisLine={false}
-                          tickLine={false}
-                          tickFormatter={(v) => `${v}%`}
-                        />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Bar
-                          dataKey="growth"
-                          name="GDP Growth %"
-                          fill="hsl(142,60%,45%)"
-                          radius={[2, 2, 0, 0]}
-                          maxBarSize={18}
-                        />
-                        <Bar
-                          dataKey="inflation"
-                          name="Inflation %"
-                          fill="hsl(35,100%,50%)"
-                          radius={[2, 2, 0, 0]}
-                          maxBarSize={18}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="flex justify-center gap-4 mt-2">
-                    {[
-                      { label: "GDP Growth", color: "hsl(142,60%,45%)" },
-                      { label: "Inflation", color: "hsl(35,100%,50%)" },
-                    ].map((l) => (
-                      <div key={l.label} className="flex items-center gap-1.5">
-                        <div
-                          className="w-3 h-3 rounded-sm"
-                          style={{ background: l.color }}
-                        />
-                        <span className="text-[10px] font-mono text-muted-foreground">
-                          {l.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <SourceLink sources={SRC_OECD} showIcon={false} />
-            </div>
-
-            {/* ════════════════════════════════════════
-                SECTION DIVIDER: RESOURCES
-            ════════════════════════════════════════ */}
-            <div className="flex items-center gap-2 pt-2">
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30">
-                <span className="text-[10px] font-bold font-sans text-amber-400 uppercase tracking-widest">
-                  Resources
-                </span>
-              </div>
-              <div className="flex-1 h-px bg-border/60" />
-            </div>
-
-            <div className="space-y-4">
-              {(() => {
-                const pieData = resources.map((r) => ({
-                  name: r.name,
-                  value: r.value,
-                }));
-                const ResourceTooltip = ({ active, payload }: any) => {
-                  if (active && payload?.length) {
-                    const entry = payload[0];
-                    const res = resources.find((r) => r.name === entry.name);
-                    return (
-                      <div className="bg-card border border-border rounded-lg p-2.5 text-xs font-mono shadow-lg">
-                        <p
-                          style={{ color: res?.color ?? "#fff" }}
-                          className="font-semibold"
-                        >
-                          {entry.name}
-                        </p>
-                        <p className="text-foreground">
-                          {entry.value} {res?.unit}
-                        </p>
-                        <p className="text-muted-foreground">{res?.share}</p>
-                      </div>
-                    );
+              {!economy.noFiguresReason && (
+                <SourceLink
+                  sources={
+                    economy.dataSources ??
+                    (economy.limitedData
+                      ? [MORE_ECONOMIES_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.imf]
+                      : SRC_OECD)
                   }
-                  return null;
-                };
-                return (
-                  <>
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                          Natural Resources &amp; Commodities
-                        </span>
-                        <div className="flex-1 h-px bg-border/60" />
-                        <span className="text-[10px] font-mono text-muted-foreground border border-border px-2 py-0.5 rounded-full bg-background/50">
-                          {resources.length} tracked
-                        </span>
-                      </div>
-
-                      {/* Donut + resource rows in a single tile. The separate
-                          "Production & Output" bar chart listed the same five
-                          resources a second time, so its data is shown here as
-                          inline bars instead. */}
-                      <div className="modal-tile rounded-xl p-4 mb-3">
-                        <div className="flex items-center gap-4 mb-4">
-                          <div
-                            className="shrink-0"
-                            style={{ width: 120, height: 120 }}
-                          >
-                            <ResponsiveContainer width="100%" height="100%">
-                              <PieChart>
-                                <Pie
-                                  data={pieData}
-                                  cx="50%"
-                                  cy="50%"
-                                  innerRadius={30}
-                                  outerRadius={54}
-                                  paddingAngle={2}
-                                  dataKey="value"
-                                  startAngle={90}
-                                  endAngle={-270}
-                                  isAnimationActive
-                                  animationDuration={600}
-                                >
-                                  {pieData.map((entry) => {
-                                    const res = resources.find(
-                                      (r) => r.name === entry.name,
-                                    );
-                                    return (
-                                      <Cell
-                                        key={entry.name}
-                                        fill={res?.color ?? "#94a3b8"}
-                                        stroke="transparent"
-                                      />
-                                    );
-                                  })}
-                                </Pie>
-                                <Tooltip content={<ResourceTooltip />} />
-                              </PieChart>
-                            </ResponsiveContainer>
-                          </div>
-                          <div className="min-w-0">
-                            <p
-                              className="text-sm font-bold font-mono truncate"
-                              style={{ color: resources[0]?.color }}
-                            >
-                              {resources[0]?.name}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground font-sans">
-                              {resources[0]?.share}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2.5">
-                          {resources.slice(0, 5).map((r) => {
-                            // Units differ between rows, so the bar shows each
-                            // resource against the largest value in this set
-                            // rather than implying a like-for-like comparison.
-                            const peak = Math.max(
-                              ...resources.slice(0, 5).map((x) => x.value),
-                              1,
-                            );
-                            return (
-                              <div key={r.name}>
-                                <div className="flex justify-between text-xs mb-1 gap-3">
-                                  <span className="text-muted-foreground font-sans truncate">
-                                    {r.name}
-                                    {r.share && (
-                                      <span className="text-muted-foreground/60">
-                                        {" · "}
-                                        {r.share}
-                                      </span>
-                                    )}
-                                  </span>
-                                  <span className="font-mono text-foreground shrink-0">
-                                    {r.value}
-                                    <span className="text-muted-foreground">
-                                      {" "}
-                                      {r.unit}
-                                    </span>
-                                  </span>
-                                </div>
-                                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                                  <div
-                                    className="h-full rounded-full transition-all duration-500"
-                                    style={{
-                                      width: `${(r.value / peak) * 100}%`,
-                                      background: r.color,
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Summary strip */}
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="modal-tile rounded-xl p-3 text-center">
-                          <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
-                            Resources
-                          </p>
-                          <p className="text-xl font-bold font-mono text-foreground mt-0.5">
-                            {resources.length}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground font-sans">
-                            tracked
-                          </p>
-                        </div>
-                        <div className="modal-tile rounded-xl p-3 text-center">
-                          <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
-                            Top Resource
-                          </p>
-                          <p
-                            className="text-xs font-bold font-sans mt-0.5"
-                            style={{ color: resources[0]?.color }}
-                          >
-                            {resources[0]?.name}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground font-sans">
-                            {resources[0]?.share}
-                          </p>
-                        </div>
-                        <div className="modal-tile rounded-xl p-3 text-center">
-                          <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
-                            Data Source
-                          </p>
-                          <p className="text-[10px] font-sans text-muted-foreground mt-0.5 leading-snug">
-                            World Bank · IEA · BGS 2025
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* ── Rare Earth Minerals ── */}
-                      {(() => {
-                        const rareEarths =
-                          RARE_EARTH_MINERALS[economy.id] ??
-                          DEFAULT_RARE_EARTHS;
-                        const hasCount = rareEarths.filter((r) => r.has).length;
-                        const surplusCount = rareEarths.filter(
-                          (r) => r.surplus,
-                        ).length;
-                        return (
-                          <div className="mt-4 pt-4 border-t border-border/50">
-                            <div className="flex items-center gap-2 mb-3">
-                              <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
-                                Rare Earth &amp; Critical Minerals
-                              </span>
-                              <div className="flex-1 h-px bg-border/60" />
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-success/10 mineral-pill-has border border-success/25">
-                                  {hasCount} has
-                                </span>
-                                <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-warning/10 mineral-pill-surplus border border-warning/25">
-                                  {surplusCount} surplus
-                                </span>
-                              </div>
-                            </div>
-                            {/* Legend */}
-                            <div className="flex items-center gap-3 mb-3">
-                              <div className="flex items-center gap-1.5">
-                                <div className="w-3 h-3 rounded-sm bg-success/20 border border-success/40 flex items-center justify-center">
-                                  <span className="text-[8px] text-success">
-                                    ✓
-                                  </span>
-                                </div>
-                                <span className="text-[10px] text-muted-foreground font-sans">
-                                  Has reserves
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <div className="w-3 h-3 rounded-sm bg-warning/20 border border-warning/40 flex items-center justify-center">
-                                  <span className="text-[8px] text-warning">
-                                    ↑
-                                  </span>
-                                </div>
-                                <span className="text-[10px] text-muted-foreground font-sans">
-                                  Net surplus / exporter
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <div className="w-3 h-3 rounded-sm bg-muted border border-border flex items-center justify-center">
-                                  <span className="text-[8px] text-muted-foreground">
-                                    –
-                                  </span>
-                                </div>
-                                <span className="text-[10px] text-muted-foreground font-sans">
-                                  Scarce / imports
-                                </span>
-                              </div>
-                            </div>
-                            {/* One row per mineral, matching the row lists used
-                                elsewhere in this modal rather than a grid of
-                                tinted cards nested inside this tile. Status
-                                colours use the success/warning tokens, which
-                                are defined for both themes — the previous
-                                emerald-400/amber-400 literals were fixed values
-                                that washed out on the light background. */}
-                            <div className="divide-y divide-border/40">
-                              {rareEarths.map((m) => (
-                                <div
-                                  key={m.name}
-                                  className="flex items-center gap-2 py-2"
-                                >
-                                  <span
-                                    className="text-[10px] font-bold font-mono px-1 py-0.5 rounded shrink-0"
-                                    style={{
-                                      color: m.color,
-                                      background: `${m.color}1f`,
-                                    }}
-                                  >
-                                    {m.symbol}
-                                  </span>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] font-semibold font-sans text-foreground truncate">
-                                      {m.name}
-                                    </p>
-                                    <p className="text-[9px] text-muted-foreground font-sans truncate">
-                                      {m.use}
-                                    </p>
-                                  </div>
-                                  <div className="text-right shrink-0">
-                                    <p className="text-[9px] font-mono text-foreground">
-                                      {m.reserveKt != null
-                                        ? m.reserveKt >= 1000
-                                          ? `${(m.reserveKt / 1000).toFixed(0)}Mt`
-                                          : `${m.reserveKt}kt`
-                                        : "—"}
-                                    </p>
-                                    <p className="text-[9px] font-mono text-muted-foreground">
-                                      {m.globalShare}
-                                    </p>
-                                  </div>
-                                  <span
-                                    className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full border shrink-0 ${
-                                      m.surplus
-                                        ? "bg-warning/15 mineral-pill-surplus border-warning/35"
-                                        : m.has
-                                          ? "bg-success/15 mineral-pill-has border-success/35"
-                                          : "bg-muted text-muted-foreground border-border"
-                                    }`}
-                                  >
-                                    {m.surplus
-                                      ? "surplus"
-                                      : m.has
-                                        ? "has"
-                                        : "none"}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                    <SourceLink sources={SRC_WTO} showIcon={false} />
-                  </>
-                );
-              })()}
+                  showIcon={false}
+                />
+              )}
             </div>
+            </>)}
 
+            {economy.maritime && (<>
             {/* ════════════════════════════════════════
                 SECTION DIVIDER: MARITIME
             ════════════════════════════════════════ */}
@@ -7064,7 +1579,7 @@ function EconomyModal({
                         Annual Cargo
                       </p>
                       <p className="text-base font-bold font-mono text-secondary">
-                        {economy.maritime.annualCargoMT.toLocaleString()}
+                        {figureText(economy.maritime.annualCargoMT.toLocaleString())}
                       </p>
                       <p className="text-[9px] text-muted-foreground font-sans">
                         metric tonnes
@@ -7075,7 +1590,7 @@ function EconomyModal({
                         TEU
                       </p>
                       <p className="text-base font-bold font-mono text-foreground">
-                        {(economy.maritime.containersTEU / 1000000).toFixed(1)}M
+                        {figureText((economy.maritime.containersTEU / 1000000).toFixed(1))}M
                       </p>
                       <p className="text-[9px] text-muted-foreground font-sans">
                         containers
@@ -7128,7 +1643,362 @@ function EconomyModal({
               </div>
               <SourceLink sources={SRC_MARITIME} showIcon={false} />
             </div>
+            </>)}
+
+            {/* The largest companies based there, by name. */}
+            <EconomyCompanies economy={economy} />
+
+            {/* Each of its figures beside the average of every country's economy, with how each is measured: at the foot of the window, as asked. */}
+            {!economy.noFiguresReason && <AgainstAverage rows={economyAverageRows(economy.id)} peers={ECONOMY_PEERS} color="#0ea5e9" />}
           </div>
+          )}
+
+          {/* ── RESOURCES: what the land yields - resource rents, the critical minerals it mines and holds, and its place
+              among each commodity's producers. Its own tab: it was the longest section of the Overview. ── */}
+          {tab === "resources" && showResources && (
+          <div className="mt-4 space-y-4 animate-fade-in">
+            {/* What it has and what it needs: its energy. Its trade is on the Overview. */}
+            <EconomyHasNeeds economy={economy} />
+            <div className="space-y-4">
+              {(() => {
+                const pieData = resources.map((r) => ({
+                  name: r.name,
+                  value: r.value,
+                }));
+                /* Rents are each a share of GDP and do not sum to 100, so the
+                   only whole a pie of them can represent is their own total.
+                   Stated rather than left for the reader to infer from a slice
+                   that is 45% of the circle next to a label reading 3.2%. */
+                const rentTotal = resources.reduce(
+                  (n: number, r: { value: number }) => n + (r.value || 0),
+                  0,
+                );
+                const rentShare = (v: number) =>
+                  rentTotal > 0 ? Math.round((v / rentTotal) * 1000) / 10 : 0;
+
+                const ResourceTooltip = ({ active, payload }: any) => {
+                  if (active && payload?.length) {
+                    const entry = payload[0];
+                    const res = resources.find((r) => r.name === entry.name);
+                    return (
+                      <div className="cs-chart-tip rounded-lg p-2.5 text-xs font-mono font-bold" style={{ color: res?.color ?? "#fff" }}>
+                        <p
+                          style={{ color: res?.color ?? "#fff" }}
+                          className="font-semibold"
+                        >
+                          {entry.name}
+                        </p>
+                        <p>
+                          {rentShare(entry.value)}% of this economy's resource
+                          rents
+                        </p>
+                        <p>
+                          {entry.value} {res?.unit}
+                        </p>
+                        <p className="text-muted-foreground">{res?.share}</p>
+                      </div>
+                    );
+                  }
+                  return null;
+                };
+                return (
+                  <>
+                    <div>
+                      {(resources.length > 0 || !economy.limitedData) && (
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
+                          Natural Resources &amp; Commodities
+                        </span>
+                        <div className="flex-1 h-px bg-border/60" />
+                        <span className="text-[10px] font-mono text-muted-foreground border border-border px-2 py-0.5 rounded-full bg-background/50">
+                          {resources.length} tracked
+                        </span>
+                      </div>
+                      )}
+
+                      {/* Donut + resource rows in a single tile. The separate
+                          "Production & Output" bar chart listed the same five
+                          resources a second time, so its data is shown here as
+                          inline bars instead. */}
+                      {resources.length === 0 ? (
+                        economy.limitedData ? null : (
+                        <div className="modal-tile rounded-xl p-4 mb-3">
+                          <p className="text-[11px] font-sans text-muted-foreground">
+                            The World Bank publishes no resource-rent figures
+                            for {economy.name}, so none are shown.
+                            {economy.name === "Venezuela" &&
+                              " Its last reported oil rents were 11.3% of GDP in 2014; nothing has been published since, and a twelve-year-old figure is not a current one."}
+                          </p>
+                        </div>
+                        )
+                      ) : (
+                      <div className="modal-tile rounded-xl p-4 mb-3">
+                        <div className="flex items-center gap-4 mb-4">
+                          <div
+                            className="shrink-0"
+                            style={{ width: 120, height: 120 }}
+                          >
+                            <ResponsiveContainer width="100%" height="100%">
+                              <PieChart aria-label="Natural resource rents">
+                                <defs>
+                                  {[...new Set(pieData.map((e) => resources.find((r) => r.name === e.name)?.color ?? "#94a3b8"))].map((c) => (
+                                    <linearGradient key={c} id={gradId(c)} x1="0" y1="0" x2="1" y2="1">
+                                      <stop offset="0%" stopColor={c} stopOpacity={0.55} />
+                                      <stop offset="100%" stopColor={c} stopOpacity={1} />
+                                    </linearGradient>
+                                  ))}
+                                </defs>
+                                <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={42} outerRadius={54} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
+                                <Pie name={resources.every((r) => r.unit === resources[0].unit) ? `Rents, ${resources[0].unit}` : "Rents"}
+                                  data={pieData}
+                                  cx="50%"
+                                  cy="50%"
+                                  /* The site's slim ring: its parts a hairline apart, each in a gradient of its colour. */
+                                  innerRadius={42}
+                                  outerRadius={54}
+                                  paddingAngle={2.5}
+                                  cornerRadius={3}
+                                  dataKey="value"
+                                  startAngle={90}
+                                  endAngle={-270}
+                                  isAnimationActive={false}
+                                >
+                                  {pieData.map((entry) => {
+                                    const res = resources.find(
+                                      (r) => r.name === entry.name,
+                                    );
+                                    return (
+                                      <Cell
+                                        key={entry.name}
+                                        fill={`url(#${gradId(res?.color ?? "#94a3b8")})`}
+                                        stroke="transparent"
+                                      />
+                                    );
+                                  })}
+                                </Pie>
+                                <Tooltip content={<ResourceTooltip />} />
+                              </PieChart>
+                            </ResponsiveContainer>
+                          </div>
+                          <div className="min-w-0">
+                            <p
+                              className="text-sm font-bold font-mono truncate"
+                              style={{ color: resources[0]?.color }}
+                            >
+                              {figureText(resources[0]?.name)}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground font-sans">
+                              {resources[0]?.share}
+                            </p>
+                            <p className="text-[9px] text-muted-foreground font-sans mt-1.5 leading-snug">
+                              Slices are each commodity's share of this
+                              economy's resource rents, which together come to{" "}
+                              {Math.round(rentTotal * 10) / 10}% of GDP. The
+                              rows below give each one as its own share of GDP.
+                              2021 is the latest year the World Bank has
+                              published resource rents for any country; the
+                              series has not been updated since.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          {resources.slice(0, 5).map((r) => {
+                            // Units differ between rows, so the bar shows each
+                            // resource against the largest value in this set
+                            // rather than implying a like-for-like comparison.
+                            const peak = Math.max(
+                              ...resources.slice(0, 5).map((x) => x.value),
+                              1,
+                            );
+                            return (
+                              <div key={r.name}>
+                                <div className="flex justify-between text-xs mb-1 gap-3">
+                                  <span className="text-muted-foreground font-sans truncate">
+                                    {r.name}
+                                    {r.share && (
+                                      <span className="text-muted-foreground/60">
+                                        {" · "}
+                                        {r.share}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="font-mono text-foreground shrink-0">
+                                    {figureText(r.value)}
+                                    <span className="text-muted-foreground">
+                                      {" "}
+                                      {r.unit}
+                                    </span>
+                                  </span>
+                                </div>
+                                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full"
+                                    style={{
+                                      width: `${(r.value / peak) * 100}%`,
+                                      background: r.color,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      )}
+
+                      {/* Summary strip. Only where there is something to
+                          summarise: it named a data source even when no source
+                          had reported anything. */}
+                      {resources.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="modal-tile rounded-xl p-3 text-center">
+                          <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
+                            Resources
+                          </p>
+                          <p className="text-xl font-bold font-mono text-foreground mt-0.5">
+                            {figureText(resources.length)}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground font-sans">
+                            tracked
+                          </p>
+                        </div>
+                        <div className="modal-tile rounded-xl p-3 text-center">
+                          <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
+                            Top Resource
+                          </p>
+                          <p
+                            className="text-xs font-bold font-sans mt-0.5"
+                            style={{ color: resources[0]?.color }}
+                          >
+                            {resources[0]?.name}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground font-sans">
+                            {resources[0]?.share}
+                          </p>
+                        </div>
+                        <div className="modal-tile rounded-xl p-3 text-center">
+                          <p className="text-[9px] text-muted-foreground font-sans uppercase tracking-wide">
+                            Data Source
+                          </p>
+                          <p className="text-[10px] font-sans text-muted-foreground mt-0.5 leading-snug">
+                            World Bank 2021 · USGS 2026
+                          </p>
+                        </div>
+                      </div>
+                      )}
+
+                      {/* ── Critical minerals ──
+                          From the USGS Mineral Commodity Summaries 2026, 2025
+                          figures. What was here was hand-written: reserves of
+                          neodymium, dysprosium, lanthanum and cerium given
+                          separately for each economy, which USGS does not
+                          publish for any country, and a generic default list
+                          handed to every economy that had no entry. */}
+                      {(() => {
+                        const minerals = CRITICAL_MINERALS[economy.id] ?? [];
+                        if (economy.limitedData && minerals.length === 0) return null;
+                        const mined = minerals.filter((m) => m.production).length;
+                        const heldOnly = minerals.length - mined;
+                        return (
+                          <div className="mt-4 pt-4 border-t border-border/50">
+                            <div className="flex items-center gap-2 mb-3">
+                              <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
+                                Rare Earth &amp; Critical Minerals
+                              </span>
+                              <div className="flex-1 h-px bg-border/60" />
+                              {minerals.length > 0 && (
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-warning/10 mineral-pill-surplus border border-warning/25">
+                                    {mined} mined
+                                  </span>
+                                  <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-success/10 mineral-pill-has border border-success/25">
+                                    {heldOnly} reserves only
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            {minerals.length === 0 ? (
+                              <p className="text-[11px] font-sans text-muted-foreground">
+                                USGS reports no reserves or mine production of
+                                these minerals for {economy.name}.
+                              </p>
+                            ) : (
+                              <div className="divide-y divide-border/40">
+                                {minerals.map((m) => (
+                                  <div key={m.name} className="flex items-start gap-2 py-2">
+                                    <span className="text-[10px] font-bold font-mono px-1 py-0.5 rounded shrink-0 bg-muted text-foreground mt-0.5">
+                                      {m.symbol}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-[11px] font-semibold font-sans text-foreground">
+                                        {m.name}
+                                      </p>
+                                      {m.use && (
+                                        <p className="text-[9px] text-muted-foreground font-sans leading-snug">
+                                          {m.use}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <div className="text-right shrink-0 grid grid-cols-2 gap-x-3 gap-y-0.5">
+                                      <p className="text-[8px] font-sans uppercase tracking-wide text-muted-foreground">
+                                        Reserves
+                                      </p>
+                                      <p className="text-[8px] font-sans uppercase tracking-wide text-muted-foreground">
+                                        Mined 2025
+                                      </p>
+                                      <p className="text-[10px] font-mono text-foreground">
+                                        {fmtTonnes(m.reserves)}
+                                      </p>
+                                      <p className="text-[10px] font-mono text-foreground">
+                                        {fmtTonnes(m.production)}
+                                      </p>
+                                      <p className="text-[9px] font-mono text-muted-foreground">
+                                        {fmtShare(m.reserveShare)}
+                                      </p>
+                                      <p className="text-[9px] font-mono text-muted-foreground">
+                                        {fmtShare(m.productionShare)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <p className="text-[9px] font-sans text-muted-foreground mt-2 leading-snug">
+                              {CRITICAL_MINERALS_SOURCE.label}, {CRITICAL_MINERALS_SOURCE.year}{" "}
+                              figures (estimates for the latest year). Rare earths
+                              are one total: USGS does not report reserves for
+                              individual rare-earth elements by country. "—" is a
+                              figure USGS withholds or does not report, not a zero.
+                              "≤" marks a share of a world total USGS gives only as
+                              a minimum.
+                            </p>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                    <SourceLink
+                      sources={[
+                        {
+                          label: "World Bank — natural resource rents",
+                          url: "https://data.worldbank.org/indicator/NY.GDP.TOTL.RT.ZS",
+                        },
+                        {
+                          label: CRITICAL_MINERALS_SOURCE.label,
+                          url: CRITICAL_MINERALS_SOURCE.url,
+                        },
+                      ]}
+                      showIcon={false}
+                    />
+                  </>
+                );
+              })()}
+            </div>
+            <CommodityStanding economyId={economy.id} name={economy.name} />
+          </div>
+          )}
         </div>
       </div>
     </div>
@@ -7137,141 +2007,129 @@ function EconomyModal({
 
 type ViewMode = "economies" | "resources";
 
-const RESOURCES_DATA = [
-  {
-    name: "Crude Oil",
-    unit: "$/bbl",
-    price: 83.2,
-    change: +1.8,
-    holder: "Saudi Arabia",
-    reserve: "17% of global",
-    color: "#f97316",
-    icon: "🛢️",
-  },
-  {
-    name: "Natural Gas",
-    unit: "$/MMBtu",
-    price: 2.84,
-    change: -0.3,
-    holder: "Russia",
-    reserve: "24% of global",
-    color: "#6366f1",
-    icon: "🔥",
-  },
-  {
-    name: "Gold",
-    unit: "$/troy oz",
-    price: 2341,
-    change: +0.6,
-    holder: "USA",
-    reserve: "8,133 tons",
-    color: "#f59e0b",
-    icon: "🥇",
-  },
-  {
-    name: "Coal",
-    unit: "$/ton",
-    price: 128,
-    change: -2.1,
-    holder: "China",
-    reserve: "21% of global",
-    color: "#6b7280",
-    icon: "⛏️",
-  },
-  {
-    name: "Iron Ore",
-    unit: "$/ton",
-    price: 114,
-    change: +0.4,
-    holder: "Australia",
-    reserve: "28% of global",
-    color: "#b45309",
-    icon: "⚙️",
-  },
-  {
-    name: "Copper",
-    unit: "$/ton",
-    price: 9280,
-    change: +1.2,
-    holder: "Chile",
-    reserve: "23% of global",
-    color: "#dc2626",
-    icon: "🔩",
-  },
-  {
-    name: "Lithium",
-    unit: "$/ton",
-    price: 15400,
-    change: +3.4,
-    holder: "Chile",
-    reserve: "36% of global",
-    color: "#7c3aed",
-    icon: "🔋",
-  },
-  {
-    name: "Wheat",
-    unit: "$/bushel",
-    price: 5.62,
-    change: -0.8,
-    holder: "Russia",
-    reserve: "17% exports",
-    color: "#ca8a04",
-    icon: "🌾",
-  },
-  {
-    name: "Rare Earth",
-    unit: "$/kg avg",
-    price: 42,
-    change: +2.1,
-    holder: "China",
-    reserve: "38% of global",
-    color: "#059669",
-    icon: "🧲",
-  },
-  {
-    name: "Uranium",
-    unit: "$/lb",
-    price: 91.5,
-    change: +4.2,
-    holder: "Kazakhstan",
-    reserve: "29% of global",
-    color: "#84cc16",
-    icon: "☢️",
-  },
-  {
-    name: "Aluminum",
-    unit: "$/ton",
-    price: 2410,
-    change: +0.9,
-    holder: "China",
-    reserve: "N/A (produced)",
-    color: "#94a3b8",
-    icon: "🏗️",
-  },
-  {
-    name: "Silver",
-    unit: "$/troy oz",
-    price: 29.4,
-    change: +1.1,
-    holder: "Mexico",
-    reserve: "23% of global",
-    color: "#cbd5e1",
-    icon: "🥈",
-  },
-];
+/**
+ * The commodities on the page, and the colour each is drawn in. Nothing else
+ * is written here: a card's price comes from commodityPrices.ts (World Bank
+ * and IMF monthly averages) and its output, largest producer and largest
+ * holder from the same country table its window lists, so a card and the
+ * list inside it cannot disagree.
+ *
+ * Each card used to carry a price, a change and a "top holder" typed in under
+ * the heading "Aug 2026". The holders had drifted from the sources - lithium
+ * said Chile held 36% of the world's reserves (USGS: 24.9%), crude oil named
+ * Saudi Arabia where OPEC's bulletin puts Venezuela first - and the prices
+ * were far from the published averages for that month: gold at $2,341 an
+ * ounce against $4,411, copper at $9,280 a tonne against $14,326.
+ */
+const RESOURCES_DATA: ResourceSummary[] = RESOURCES;
+
+/** One line of a card: what the figure is, and the figure. */
+function CardFact({ label, value, sub }: { label: string; value: string; sub?: string | null }) {
+  return (
+    <div className="flex justify-between items-baseline gap-2">
+      <span className="text-[10px] text-muted-foreground font-sans shrink-0">{label}</span>
+      <span className="text-[10px] font-semibold font-sans text-foreground text-right truncate">
+        {value}
+        {sub && <span className="font-mono font-normal text-muted-foreground"> · {sub}</span>}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * A commodity's card: its published price for the latest month and what that
+ * has done on the month and the year before, five years of the price as a
+ * line, and the headline of its country table - world output, the largest
+ * producer and the largest holder of reserves.
+ */
+function ResourceCard({ resource, onOpen }: { resource: ResourceSummary; onOpen: () => void }) {
+  const price = priceFacts(resource.name);
+  const made = producerFacts(resource.name);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${resource.name} details`}
+      // Flat at rest, as asked (.cs-plain-card: no bezel); and lit when pointed at as the economies cards are, as asked, in the colour the commodity is given (.cs-glow-card) - a fine edge and a soft halo, with a slight lift.
+      className="cs-plain-card cs-glow-card text-left w-full bg-card border border-border rounded-xl p-4 hover:scale-[1.01] transition-all duration-200 cursor-pointer flex flex-col"
+      style={{ "--glow": resource.color } as React.CSSProperties}
+    >
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div className="min-w-0">
+          <p className="text-sm font-bold font-sans text-foreground flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: resource.color }} aria-hidden />
+            {resource.name}
+          </p>
+          <p className="text-[10px] text-muted-foreground font-sans truncate" title={price?.price.about}>
+            {price ? price.price.benchmark : "No published price"}
+          </p>
+        </div>
+        {price?.onMonth && (
+          <span className="flex flex-col items-end gap-0.5 shrink-0">
+            <ChangeChip c={price.onMonth} unit={price.price.unit} now={price.value} />
+            <span className="text-[9px] font-sans text-muted-foreground">on {fmtMonth(price.onMonth.from)}</span>
+          </span>
+        )}
+      </div>
+      {price ? (
+        <>
+          <p className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold font-mono text-foreground leading-none">{figureText(fmtPrice(price.value))}</span>
+            <span className="text-[10px] font-mono text-muted-foreground">{price.price.unit}</span>
+          </p>
+          <p className="text-[10px] font-sans text-muted-foreground mt-1">
+            Average for {fmtMonth(price.month)}
+          </p>
+          {price.onYear && (
+            <p className="text-[10px] font-sans text-muted-foreground flex items-center gap-1 mt-1">
+              <ChangeChip c={price.onYear} unit={price.price.unit} now={price.value} small />
+              on {fmtMonth(price.onYear.from)}
+            </p>
+          )}
+          <div className="mt-2" title={`${price.price.benchmark}, monthly average, ${fmtMonth(price.price.series.slice(-61)[0][0])} to ${fmtMonth(price.month)}`}>
+            <PriceSparkline series={price.price.series} color={resource.color} />
+            <p className="text-[9px] font-mono text-muted-foreground mt-0.5">Five years</p>
+          </div>
+        </>
+      ) : (
+        <p className="text-[11px] font-sans text-muted-foreground">No published price series is held for this commodity.</p>
+      )}
+      {made && (
+        <div className="mt-3 pt-3 border-t border-border/40 space-y-1">
+          <CardFact label="World output" value={made.output} sub={made.outputYear} />
+          {made.topProducer && <CardFact label="Largest producer" value={made.topProducer.name} sub={made.topProducer.share} />}
+          {made.topHolder && <CardFact label={holderTitle(made.heldLabel)} value={made.topHolder.name} sub={made.topHolder.share} />}
+        </div>
+      )}
+      <p className="text-[10px] font-sans text-secondary mt-auto pt-3">Uses, producers and ten years of prices →</p>
+    </button>
+  );
+}
 
 export function EconomiesPage() {
+  // Re-render when the scheduled refresh updates the figures.
+  useLiveStatus();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All");
   const [sortBy, setSortBy] = useState<
     "gdpTrillions" | "gdpGrowthRate" | "inflationRate" | "stockMarketCap"
   >("gdpTrillions");
-  const [selectedEconomy, setSelectedEconomy] = useState<Economy | null>(null);
   const [modalEconomy, setModalEconomy] = useState<Economy | null>(null);
   const { rents: resourceRents } = useResourceRents();
   const [viewMode, setViewMode] = useState<ViewMode>("economies");
+  const [selectedResource, setSelectedResource] =
+    useState<ResourceSummary | null>(null);
+  // In the Resources view the bar's search narrows the commodity cards by name.
+  const sought = search.trim().toLowerCase();
+  const shownResources = RESOURCES_DATA.filter((r) => !sought || r.name.toLowerCase().includes(sought));
+  // Fifty cards a page; a new search, filter or sort starts again at page 1.
+  const [page, setPage] = useState(0);
+  const listTop = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => setPage(0), [search, typeFilter, sortBy]);
 
-  // Deep-link: open entity from search bar via ?open=<id>
+  // Deep-link: open entity from search bar via ?open=<id>. Read again at each move of the router (its key), so a link made
+  // while the page is open - the bar of what is followed - opens its window too.
+  const routeKey = useLocation().key;
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const openId = params.get("open");
@@ -7282,20 +2140,83 @@ export function EconomiesPage() {
       url.searchParams.delete("open");
       window.history.replaceState({}, "", url.toString());
     }
-  }, []);
+    if (params.get("view") === "resources") {
+      setViewMode("resources");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("view");
+      window.history.replaceState({}, "", url.toString());
+    }
+    /* ?resource=<name> is a direct link to one commodity: switch to the
+       resources view with it open. The value is only ever matched against
+       the list, never rendered. */
+    const resourceName = params.get("resource");
+    if (resourceName) {
+      const found = RESOURCES_DATA.find(
+        (r) => r.name.toLowerCase() === resourceName.toLowerCase(),
+      );
+      if (found) {
+        setViewMode("resources");
+        setSelectedResource(found);
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.delete("resource");
+      window.history.replaceState({}, "", url.toString());
+    }
+  }, [routeKey]);
 
   const filtered = economiesData
     .filter((e) => {
+      // The European Union's card was taken off the list, as asked; its figures stay for the rest of the site.
+      if (e.id === "eu-eco") return false;
       const matchSearch = e.name.toLowerCase().includes(search.toLowerCase());
       const matchType = typeFilter === "All" || e.entityType === typeFilter;
       return matchSearch && matchType;
     })
-    .sort((a, b) => b[sortBy] - a[sortBy]);
+    // Unpublished figures sort last rather than scrambling the order.
+    .sort((a, b) => sortKey(b[sortBy], "desc") - sortKey(a[sortBy], "desc"));
 
-  const globalGDP = economiesData.reduce(
-    (sum, e) => sum + (e.entityType === "Country" ? e.gdpTrillions : 0),
-    0,
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ECONOMIES_PER_PAGE));
+  const currentPage = Math.min(page, totalPages - 1);
+  const pageItems = filtered.slice(
+    currentPage * ECONOMIES_PER_PAGE,
+    (currentPage + 1) * ECONOMIES_PER_PAGE,
   );
+  const goToPage = (n: number) => {
+    setPage(n);
+    // Back to the first card of the new page, below the sticky search bar.
+    listTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  /* The summary strip, read from the data rather than written in. It used to
+     say "USA $27.4T" beside a card reading $30.77T. Median inflation, because
+     a handful of economies in the hundreds of percent drag a mean far from
+     anything typical. */
+  const summary = (() => {
+    const withGdp = economiesData.filter(
+      (e) => e.entityType !== "Bloc" && has(e.gdpTrillions),
+    );
+    const largest = withGdp.reduce((a, b) => (b.gdpTrillions > a.gdpTrillions ? b : a));
+    // Growth among economies above $10B, so a micro-state's swing from one
+    // hotel opening does not headline the page.
+    const fastest = withGdp
+      .filter((e) => has(e.gdpGrowthRate) && e.gdpTrillions >= SMALL_ECONOMY_T)
+      .reduce((a, b) => (b.gdpGrowthRate > a.gdpGrowthRate ? b : a));
+    const inflations = economiesData
+      .filter((e) => e.entityType !== "Bloc" && has(e.inflationRate))
+      .map((e) => e.inflationRate)
+      .sort((a, b) => a - b);
+    const mid = inflations.length >> 1;
+    const medianInflation =
+      inflations.length % 2
+        ? inflations[mid]
+        : (inflations[mid - 1] + inflations[mid]) / 2;
+    return { largest, fastest, medianInflation, count: inflations.length };
+  })();
+
+  const typeChips = (["All", "Country", "Territory", "Bloc"] as const).filter(
+    (t) => t === "All" || economiesData.some((e) => e.entityType === t),
+  );
+
 
   return (
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
@@ -7303,13 +2224,10 @@ export function EconomiesPage() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
           <div>
-            <h1 className="text-2xl font-bold font-sans text-foreground">
-              Global Economies
+            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
+              <SiteMark />
+              Economies
             </h1>
-            <p className="text-muted-foreground text-sm font-sans">
-              GDP, growth, trade, inflation, credit ratings, and sector
-              breakdowns
-            </p>
           </div>
         </div>
 
@@ -7327,23 +2245,25 @@ export function EconomiesPage() {
             },
             {
               label: "Fastest Growing",
-              value: "India +6.3%",
-              sub: "tracked nations",
-              color: "text-success",
+              name: summary.fastest.name,
+              value: `${summary.fastest.gdpGrowthRate >= 0 ? "+" : ""}${summary.fastest.gdpGrowthRate}%`,
+              sub: "real GDP growth · economies over $10B",
+              color: summary.fastest.gdpGrowthRate >= 0 ? "text-success" : "text-destructive",
             },
             {
               label: "Largest Market",
-              value: "USA $27.4T",
+              name: summary.largest.name,
+              value: fmtUsdT(summary.largest.gdpTrillions),
               sub: "by nominal GDP",
-              color: "text-warning",
+              color: "text-foreground",
             },
             {
-              label: "Avg Inflation",
-              value: "4.2%",
-              sub: "tracked economies",
-              color: "text-destructive",
+              label: "Median Inflation",
+              value: `${summary.medianInflation.toFixed(1)}%`,
+              sub: `across ${summary.count} economies`,
+              color: "text-foreground",
             },
-          ].map((s) => (
+          ].map((s: { label: string; name?: string; value: string; sub: string; color: string }) => (
             <div
               key={s.label}
               className="bg-card border border-border rounded-lg p-4"
@@ -7351,8 +2271,11 @@ export function EconomiesPage() {
               <p className="text-xs text-muted-foreground font-sans">
                 {s.label}
               </p>
-              <p className={`text-lg font-bold font-mono ${s.color}`}>
-                {s.value}
+              {/* A place's name in the site's reading face, its figure in the figures' face, as the site sets them, as asked:
+                  the name was set in the figures' face with its number. */}
+              <p className="text-lg font-bold leading-snug">
+                {s.name && <span className="font-sans text-foreground">{s.name} </span>}
+                <span className={`font-mono ${s.color}`}>{figureText(s.value)}</span>
               </p>
               <p className="text-xs text-muted-foreground font-sans mt-0.5">
                 {s.sub}
@@ -7366,96 +2289,85 @@ export function EconomiesPage() {
         <SourceLink sources={SRC_IMF} className="mb-4 -mt-2" />
 
         {/* Unified Search + Filter Bar */}
-        <div className="search-sticky sticky top-16 z-30 flex flex-col border border-border/60 rounded-2xl px-4 py-2.5 mb-5 w-full">
-          {/* Row 1: Search */}
-          <div className="flex items-center gap-2">
-            <MagnifyingGlass
-              size={16}
-              className="text-muted-foreground shrink-0"
-            />
-            <input
-              type="text"
-              placeholder="Search economies..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 bg-transparent text-sm font-sans text-foreground placeholder:text-muted-foreground focus:outline-none min-w-0"
-            />
-          </div>
-          {/* Row 2: View tabs + filters + sort */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 mt-1 border-t border-border/60">
-            {(
-              [
-                {
-                  id: "economies",
-                  label: "Economies",
-                  icon: <CurrencyDollar size={13} weight="fill" />,
-                },
-                {
-                  id: "resources",
-                  label: "Resources",
-                  icon: <Tree size={13} weight="fill" />,
-                },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setViewMode(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
-                  viewMode === tab.id
-                    ? "bg-secondary/20 border-secondary/40 text-secondary"
-                    : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
-              </button>
-            ))}
-            <div className="w-px h-4 bg-border shrink-0" />
-            {(["All", "Country", "Bloc"] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => setTypeFilter(t)}
-                className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
-                  typeFilter === t
-                    ? "bg-secondary/20 text-secondary border-secondary/40"
-                    : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-            <div className="w-px h-4 bg-border shrink-0" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-transparent text-[11px] font-medium text-muted-foreground font-sans focus:outline-none cursor-pointer shrink-0"
+        <FilterBar
+          label={viewMode === "resources" ? "Resource filters" : "Economy filters"}
+          className="mb-5"
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: viewMode === "resources" ? "Search resources…" : "Search economies…",
+          }}
+        >
+          {(
+            [
+              {
+                id: "economies",
+                label: "Economies",
+                icon: <CurrencyDollar size={13} weight="fill" />,
+              },
+              {
+                id: "resources",
+                label: "Resources",
+                icon: <Tree size={13} weight="fill" />,
+              },
+            ] as const
+          ).map((tab) => (
+            <button
+                aria-pressed={viewMode === tab.id}
+              key={tab.id}
+              onClick={() => setViewMode(tab.id)}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
+                viewMode === tab.id
+                  ? "chip-selected"
+                  : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`}
             >
-              <option value="gdpTrillions">Sort: GDP</option>
-              <option value="gdpGrowthRate">Sort: GDP Growth</option>
-              <option value="inflationRate">Sort: Inflation</option>
-              <option value="stockMarketCap">Sort: Mkt Cap</option>
-            </select>
-          </div>
-        </div>
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+          {/* The kinds of economy and the sort are for the economies; the Resources view has neither. */}
+          {viewMode === "economies" && (
+            <>
+          <div className="w-px h-4 bg-border shrink-0" />
+          {typeChips.map((t) => (
+            <button
+                aria-pressed={typeFilter === t}
+              key={t}
+              onClick={() => setTypeFilter(t)}
+              className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
+                typeFilter === t
+                  ? "chip-selected"
+                  : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+          <div className="w-px h-4 bg-border shrink-0" />
+          <FilterSelect label="Sort results" value={sortBy} onChange={(v) => setSortBy(v as any)} options={[{ value: "gdpTrillions", label: "Sort: GDP" }, { value: "gdpGrowthRate", label: "Sort: GDP Growth" }, { value: "inflationRate", label: "Sort: Inflation" }, { value: "stockMarketCap", label: "Sort: Mkt Cap" }]} />
+            </>
+          )}
+        </FilterBar>
 
-        {/* ── Upcoming to Watch ── */}
-        <div className="mb-6 bg-card border border-border rounded-2xl p-5">
-          <div>
-            <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-2">
-              🔥 Upcoming to Watch
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {getUpcoming("economies").map((e) => (
-                <span
-                  key={e.id}
-                  className={`text-[10px] font-sans px-2.5 py-1 rounded-full border ${e.className}`}
-                >
-                  {e.label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
+        {/* ── Economy headlines: the business desks' news, kept current ── */}
+        <HeadlinesBanner
+          label="Economy headlines"
+          topics={["economy"]}
+          subject={SUBJECT.economy}
+          days={3}
+          read={120}
+          className="mb-6"
+          note={(outlets) => (
+            <>
+              The last three days' economy and business headlines from {outlets} (five at most from each), refreshed every half hour.
+              The tag is the place a story is about, cyan for more than one. Each links to the outlet.
+            </>
+          )}
+        />
+
+        {/* The explorers of economies and of resources (DataExplorer, ResourceExplorer) stood here; they were taken off as
+            asked - only the Dashboard keeps its explorer. */}
 
         {modalEconomy && (
           <EconomyModal
@@ -7474,74 +2386,34 @@ export function EconomiesPage() {
                   Global Resource Markets
                 </h2>
                 <p className="text-xs text-muted-foreground font-sans">
-                  Commodity prices, reserves & top holders · Aug 2026
+                  Average prices for {fmtMonth(LATEST_PRICE_MONTH)}, world output, and who produces and holds the most - each from a published source
                 </p>
               </div>
-              <span className="text-[10px] font-mono bg-muted border border-border px-2.5 py-1 rounded-full text-muted-foreground">
-                {RESOURCES_DATA.length} commodities tracked
+              <span className="text-[10px] font-mono bg-muted border border-border px-2.5 py-1 rounded-full text-muted-foreground shrink-0">
+                {shownResources.length === RESOURCES_DATA.length ? `${RESOURCES_DATA.length} commodities tracked` : `${shownResources.length} of ${RESOURCES_DATA.length} commodities`}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {RESOURCES_DATA.map((r) => (
-                <div
-                  key={r.name}
-                  className="bg-card border border-border rounded-xl p-4 hover:border-secondary/40 transition-colors"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <div>
-                        <p className="text-sm font-bold font-sans text-foreground">
-                          {r.name}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground font-mono">
-                          {r.unit}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${r.change >= 0 ? "bg-success/10 text-success border border-success/20" : "bg-destructive/10 text-destructive border border-destructive/20"}`}
-                    >
-                      {r.change >= 0 ? "+" : ""}
-                      {r.change}%
-                    </span>
-                  </div>
-                  <p
-                    className="text-2xl font-bold font-mono mb-1"
-                    style={{ color: r.color }}
-                  >
-                    {r.price.toLocaleString()}
-                  </p>
-                  <div className="mt-3 pt-3 border-t border-border/40 space-y-1">
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-muted-foreground font-sans">
-                        Top Holder
-                      </span>
-                      <span className="text-[10px] font-semibold font-sans text-foreground">
-                        {r.holder}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-muted-foreground font-sans">
-                        Reserve
-                      </span>
-                      <span className="text-[10px] font-mono text-foreground">
-                        {r.reserve}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-2 h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${Math.min(100, Math.abs(r.change) * 15 + 30)}%`,
-                        background: r.color,
-                      }}
-                    />
-                  </div>
-                </div>
+              {shownResources.map((r) => (
+                <ResourceCard key={r.name} resource={r} onOpen={() => setSelectedResource(r)} />
               ))}
             </div>
-            {/* ── Rare Earth Minerals Global Overview ── */}
+            {shownResources.length === 0 && <p className="text-xs font-sans text-muted-foreground">No commodity matches "{search.trim()}".</p>}
+            <div className="-mt-2">
+              <p className="text-[10px] font-sans text-muted-foreground leading-snug max-w-4xl">
+                Prices are monthly averages in nominal US dollars, in each publisher's own unit. The two changes on a card - on the month before and on the same
+                month a year before - are worked out here from the two published figures, which each gives when hovered. Output, producers and holders are from the country tables inside each card.
+              </p>
+              <SourceLink sources={[COMMODITY_PRICE_SOURCES.wb, COMMODITY_PRICE_SOURCES.imf]} />
+            </div>
+            {/* ── Critical minerals, global view ──
+                From the USGS Mineral Commodity Summaries 2026. The table used to
+                show neodymium, dysprosium, lanthanum and cerium for eight
+                economies from the same invented per-element figures, labelled
+                "USGS / BGS 2025", and the callouts below it had China at ~60%
+                of rare-earth mining, Brazil at ~92% of niobium reserves and India
+                with the largest thorium reserves. Against USGS those are 69%, at
+                most 67%, and a figure it does not publish. */}
             <div className="mt-2">
               <div className="flex items-center justify-between mb-4">
                 <div>
@@ -7549,11 +2421,11 @@ export function EconomiesPage() {
                     Rare Earth &amp; Critical Minerals — Global Overview
                   </h2>
                   <p className="text-xs text-muted-foreground font-sans">
-                    Which economies have reserves vs. surplus · USGS / BGS 2025
+                    Share of world mine production, {CRITICAL_MINERALS_SOURCE.year} ·{" "}
+                    {CRITICAL_MINERALS_SOURCE.label}
                   </p>
                 </div>
               </div>
-              {/* Economy comparison table */}
               <div className="bg-card border border-border rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
@@ -7562,288 +2434,298 @@ export function EconomiesPage() {
                         <th className="text-left px-4 py-2.5 text-muted-foreground font-semibold min-w-[110px]">
                           Mineral
                         </th>
-                        {[
-                          "China",
-                          "USA",
-                          "Australia",
-                          "Brazil",
-                          "Chile",
-                          "Russia",
-                          "India",
-                          "Indonesia",
-                        ].map((eco) => (
+                        {OVERVIEW_ECONOMIES.map(([, label]) => (
                           <th
-                            key={eco}
+                            key={label}
                             className="text-center px-3 py-2.5 text-muted-foreground font-semibold whitespace-nowrap min-w-[80px]"
                           >
-                            {eco}
+                            {label}
                           </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {[
-                        "Neodymium",
-                        "Lithium",
-                        "Cobalt",
-                        "Dysprosium",
-                        "Lanthanum",
-                        "Cerium",
-                      ].map((mineralName, idx) => {
-                        const econKeys = [
-                          "china-eco",
-                          "usa-eco",
-                          "australia-eco",
-                          "brazil-eco",
-                          "chile-eco",
-                          "russia-eco",
-                          "india-eco",
-                          "indonesia-eco",
-                        ];
-                        return (
-                          <tr
-                            key={mineralName}
-                            className={`border-b border-border/40 ${idx % 2 === 0 ? "" : "bg-muted/10"}`}
-                          >
-                            <td className="px-4 py-2.5 font-semibold text-foreground">
-                              {mineralName}
-                            </td>
-                            {econKeys.map((ecoId) => {
-                              const minerals =
-                                RARE_EARTH_MINERALS[ecoId] ??
-                                DEFAULT_RARE_EARTHS;
-                              const m = minerals.find(
-                                (x) => x.name === mineralName,
-                              );
-                              return (
-                                <td
-                                  key={ecoId}
-                                  className="px-3 py-2.5 text-center"
-                                >
-                                  {m === undefined ? (
-                                    <span
-                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-muted-foreground/50"
-                                      title={`${mineralName} is not among the minerals tracked for this economy`}
-                                    >
-                                      ·
-                                    </span>
-                                  ) : m.surplus ? (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-warning/15 mineral-pill-surplus border border-warning/25">
-                                      ↑ surplus
-                                    </span>
-                                  ) : m.has ? (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-success/15 mineral-pill-has border border-success/25">
-                                      ✓ has
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
-                                      — none
-                                    </span>
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
+                      {OVERVIEW_MINERALS.map((mineralName, idx) => (
+                        <tr
+                          key={mineralName}
+                          className={`border-b border-border/40 ${idx % 2 === 0 ? "" : "bg-muted/10"}`}
+                        >
+                          <td className="px-4 py-2.5 font-semibold text-foreground">
+                            {mineralName}
+                          </td>
+                          {OVERVIEW_ECONOMIES.map(([ecoId, label]) => {
+                            const m = (CRITICAL_MINERALS[ecoId] ?? []).find(
+                              (x) => x.name === mineralName,
+                            );
+                            const share = m?.productionShare ?? null;
+                            return (
+                              <td key={ecoId} className="px-3 py-2.5 text-center font-mono">
+                                {share ? (
+                                  <span
+                                    className="text-foreground"
+                                    title={`${label}: ${fmtTonnes(m!.production)} mined in ${CRITICAL_MINERALS_SOURCE.year}`}
+                                  >
+                                    {fmtShare(share).replace(" of world", "")}
+                                  </span>
+                                ) : m?.reserves ? (
+                                  <span
+                                    className="text-muted-foreground"
+                                    title={`${label}: ${fmtTonnes(m.reserves)} in reserves, no mine production reported`}
+                                  >
+                                    reserves
+                                  </span>
+                                ) : (
+                                  <span
+                                    className="text-muted-foreground/50"
+                                    title={`USGS reports no ${mineralName.toLowerCase()} for ${label}`}
+                                  >
+                                    ·
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
-                <div className="px-4 py-3 border-t border-border bg-muted/10 flex items-center gap-4 flex-wrap">
-                  <div className="flex items-center gap-1.5">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-warning/15 mineral-pill-surplus border border-warning/25 text-[9px] font-mono">
-                      ↑ surplus
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-sans">
-                      Net exporter / strategic surplus
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-success/15 mineral-pill-has border border-success/25 text-[9px] font-mono">
-                      ✓ has
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-sans">
-                      Known reserves, not surplus
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border text-[9px] font-mono">
-                      — none
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-sans">
-                      Scarce / must import
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="inline-block px-2 py-0.5 rounded-full text-muted-foreground/50 text-[9px] font-mono">
-                      ·
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-sans">
-                      Not tracked for that economy
-                    </span>
-                  </div>
-                </div>
+                <p className="px-4 py-3 border-t border-border bg-muted/10 text-[10px] text-muted-foreground font-sans leading-snug">
+                  Each cell is that economy's share of world mine production.
+                  "reserves" means USGS reports reserves but no mine output; "·"
+                  means USGS reports neither, or withholds the figure. Rare earths
+                  are one total, as USGS reports them.
+                </p>
               </div>
-              {/* Strategic context callout */}
+
+              {/* The most concentrated supply, computed from the same release -
+                  including producers with no card on this page, since the
+                  Democratic Republic of the Congo mines most cobalt either way. */}
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  {
-                    flag: "🇨🇳",
-                    title: "China dominates",
-                    body: "Controls ~60% of global rare earth mining and ~85% of processing capacity. Key leverage in tech supply chains.",
-                    color: "border-red-500/30 bg-red-500/8",
-                  },
-                  {
-                    flag: "🇧🇷",
-                    title: "Brazil — rising force",
-                    body: "Holds ~92% of global Niobium reserves and growing Lithium deposits. Positioned as a critical counterweight.",
-                    color: "border-green-500/30 bg-green-500/8",
-                  },
-                  {
-                    flag: "🇮🇳",
-                    title: "India — Thorium giant",
-                    body: "World's largest Thorium reserves (~25%). Pursuing rare earth self-sufficiency under PM Gati Shakti.",
-                    color: "border-orange-500/30 bg-orange-500/8",
-                  },
-                ].map((c) => (
-                  <div
-                    key={c.title}
-                    className={`rounded-xl border p-4 ${c.color}`}
-                  >
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-xl">{c.flag}</span>
-                      <span className="text-xs font-bold font-sans text-foreground">
-                        {c.title}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                      {c.body}
+                {SUPPLY_CONCENTRATION.slice(0, 3).map((c) => (
+                  <div key={c.mineral} className="rounded-xl border border-border p-4">
+                    <p className="text-xs font-bold font-sans text-foreground mb-1">
+                      {c.mineral}
+                    </p>
+                    <p className="text-2xl font-bold font-mono text-foreground leading-none">
+                      {figureText(c.pct)}%
+                    </p>
+                    <p className="text-[11px] text-muted-foreground font-sans leading-snug mt-1">
+                      of world mine production comes from {c.country} (
+                      {fmtTonnes({ tonnes: c.tonnes, lowerBound: false })} of{" "}
+                      {fmtTonnes({ tonnes: c.worldTonnes, lowerBound: false })}).
                     </p>
                   </div>
                 ))}
               </div>
             </div>
-            <SourceLink sources={SRC_WTO} className="mt-2" />
+            <SourceLink
+              sources={[{ label: CRITICAL_MINERALS_SOURCE.label, url: CRITICAL_MINERALS_SOURCE.url }]}
+              className="mt-2"
+            />
           </div>
         )}
 
         {/* ── Economies View (default) ── */}
         {viewMode === "economies" && (
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div className="min-w-0">
             {/* Economy Cards */}
-            <div className="xl:col-span-2 space-y-4 min-w-0">
-              {filtered.map((economy) => (
+            <div ref={listTop} className="scroll-mt-40" />
+            <p className="text-[11px] text-muted-foreground font-sans mb-2">
+              {filtered.length === 0
+                ? "No economies match."
+                : `Showing ${currentPage * ECONOMIES_PER_PAGE + 1}–${Math.min((currentPage + 1) * ECONOMIES_PER_PAGE, filtered.length)} of ${filtered.length} economies`}
+            </p>
+            {/* What the tab down a card's side says, before any is read: the degree of inflation the economy is at. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3" aria-label="What the coloured tab on each card means">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Side tab</span>
+              {ECONOMY_STATUS_KEY.map((k) => (
+                <span key={k.key} className="inline-flex items-center gap-1.5" title={`${k.label}: ${k.means}`}>
+                  <span aria-hidden className="w-[3px] h-4 rounded-full" style={{ background: k.edge }} />
+                  <span className={`text-[10px] font-semibold font-sans px-2 py-0.5 rounded-full ${k.chip}`}>{k.label}</span>
+                </span>
+              ))}
+              <span className="text-[10px] font-sans text-muted-foreground leading-snug basis-full">
+                An economy's consumer-price inflation for its latest year against the world's for the same year, both the World Bank's. The
+                lines are zero, the world's rate and twice it. It reads prices alone; growth, jobs and debt are the figures on each card.
+              </span>
+            </div>
+            <div className="space-y-4 min-w-0">
+              {pageItems.map((economy) => (
                 <div
                   key={economy.id}
-                  className="flex gap-3 items-stretch min-w-0 overflow-hidden"
+                  // Not clipped: the card grows a little and glows when pointed at, and its edges must show.
+                  className="flex gap-3 items-stretch min-w-0"
                 >
                   {/* ── Main card ── */}
                   <article
                     onClick={() => setModalEconomy(economy)}
-                    className="modal-tile rounded-xl p-2 cursor-pointer transition-all duration-200 hover:scale-[1.01] hover:shadow-lg hover:border-secondary/40 flex-1 min-w-0"
+                    className="cs-glow-card modal-tile relative overflow-hidden rounded-xl p-2 pl-3.5 cursor-pointer focus-within:ring-2 focus-within:ring-ring transition-all duration-200 hover:scale-[1.01] flex-1 min-w-0"
+                    // Lit in its flag's colour when pointed at, as every card is.
+                    style={{ "--glow": (economyCode(economy) && flagColor(economyCode(economy)!)) || undefined } as React.CSSProperties}
+                    title={statusOf(economy).detail}
                   >
+                    {/* Its flag behind the whole card, dimmed, as the country and state cards have theirs: under the inflation tab and everything written on the card. */}
+                    {economyFlag(economy) && (
+                      <img
+                        src={economyFlag(economy)!}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover card-flag scale-105 select-none pointer-events-none"
+                        onError={(e) => (e.currentTarget.style.display = "none")}
+                      />
+                    )}
+
+                    {/* The degree of inflation the economy is at, as a coloured tab down the card's left side - the edge the
+                        Worldview's pillars have. A strip, not a shadow: the card's own shadow is set !important and would win. */}
+                    <div aria-hidden className="absolute inset-y-0 left-0 w-[3px] pointer-events-none" style={{ background: statusOf(economy).edge }} />
+                    <div className="relative">
                     <div className="flex items-start justify-between mb-1">
                       <div>
                         <div className="flex items-center gap-1.5 mb-0.5">
-                          <h3 className="text-sm font-semibold font-sans text-foreground leading-tight">
-                            {economy.name}
-                          </h3>
-                          <span
-                            className={`text-[10px] border px-1.5 py-px rounded-full font-mono font-semibold ${ratingColor(economy.creditRating)}`}
-                          >
-                            {economy.creditRating}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground border border-border px-1.5 py-px rounded-full font-sans">
+                          <h2 className="text-base font-semibold font-sans text-foreground leading-tight">
+                            {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name. */}
+                            <button type="button" onClick={(e) => { e.stopPropagation(); setModalEconomy(economy); }} className="text-left cursor-pointer focus-visible:outline-none">
+                              {economy.name}
+                            </button>
+                          </h2>
+                          {economy.creditRating && (
+                            <span
+                              className={`text-xs border px-1.5 py-px rounded-full font-mono font-semibold ${ratingColor(economy.creditRating)}`}
+                            >
+                              {economy.creditRating}
+                            </span>
+                          )}
+                          <span className="text-xs text-muted-foreground border border-border px-1.5 py-px rounded-full font-sans">
                             {economy.entityType}
                           </span>
+                          {/* The degree the hue stands for, in words. */}
+                          <span className={`text-xs font-semibold px-1.5 py-px rounded-full font-sans ${statusOf(economy).chip}`} title={statusOf(economy).detail}>
+                            {statusOf(economy).label}
+                          </span>
+                          {economy.limitedData && (
+                            <span
+                              className="text-xs border border-amber-600/40 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300 px-1.5 py-px rounded-full font-sans"
+                              title="Built from what the World Bank, the IMF and UN Comtrade publish; no credit rating or maritime profile. Open the card for details."
+                            >
+                              {limitedLabel(economy)}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-[10px] text-muted-foreground font-sans leading-tight">
+                        <p className="text-xs text-muted-foreground font-sans leading-tight">
                           {getCurrencyDisplay(
                             economy.currencyCode,
                             economy.currencyName,
-                          )}{" "}
-                          · Interest Rate: {economy.interestRate}%
+                          )}
+                          {has(economy.interestRate) &&
+                            ` · ${rateLabel(economy)}: ${economy.interestRate}%`}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-base font-bold font-mono text-secondary leading-tight">
-                          ${economy.gdpTrillions.toFixed(2)}T
-                        </p>
-                        <p
-                          className={`text-[10px] font-mono flex items-center gap-0.5 justify-end ${economy.gdpGrowthRate >= 0 ? "text-success" : "text-destructive"}`}
-                        >
-                          {economy.gdpGrowthRate >= 0 ? (
-                            <TrendUp size={10} weight="bold" />
-                          ) : (
-                            <TrendDown size={10} weight="bold" />
-                          )}
-                          {economy.gdpGrowthRate >= 0 ? "+" : ""}
-                          {economy.gdpGrowthRate}%
-                        </p>
+                        {/* Followed with a star, as a city is, as asked: kept in this browser, and on the bar of what is followed. */}
+                        <div className="flex items-center justify-end gap-2">
+                          <FollowStar
+                            id={`economy:${economy.id}`}
+                            name={economy.name}
+                            to={`/dashboard/economies?open=${economy.id}`}
+                            sub={economy.entityType}
+                            flag={economyCode(economy) ?? undefined}
+                          />
+                          <p className="text-lg font-bold font-mono text-secondary leading-tight">
+                            {figureText(na(economy.gdpTrillions, fmtUsdT))}
+                          </p>
+                        </div>
+                        {has(economy.gdpGrowthRate) && (
+                          <p
+                            className={`text-xs font-mono flex items-center gap-0.5 justify-end ${economy.gdpGrowthRate >= 0 ? "text-success" : "text-destructive"}`}
+                          >
+                            {economy.gdpGrowthRate >= 0 ? (
+                              <TrendUp size={10} weight="bold" />
+                            ) : (
+                              <TrendDown size={10} weight="bold" />
+                            )}
+                            {economy.gdpGrowthRate >= 0 ? "+" : ""}
+                            {economy.gdpGrowthRate}%
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-2 gap-y-0.5 mb-1.5">
                       <div>
-                        <p className="text-[9px] text-muted-foreground font-sans">
+                        <p className="text-[11px] text-muted-foreground font-sans">
                           GDP/Capita
                         </p>
-                        <p className="text-xs font-bold font-mono text-foreground leading-tight">
-                          ${economy.gdpPerCapita.toLocaleString()}
+                        <p className="text-sm font-bold font-mono text-foreground leading-tight">
+                          {figureText(na(economy.gdpPerCapita, (v) => `$${v.toLocaleString()}`))}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-muted-foreground font-sans">
+                        <p className="text-[11px] text-muted-foreground font-sans">
                           Inflation
                         </p>
                         <p
-                          className={`text-xs font-bold font-mono leading-tight ${economy.inflationRate > 6 ? "text-destructive" : economy.inflationRate > 3 ? "text-warning" : "text-success"}`}
+                          className={`text-sm font-bold font-mono leading-tight ${has(economy.inflationRate) ? "text-foreground" : "text-muted-foreground"}`}
                         >
-                          {economy.inflationRate}%
+                          {figureText(na(economy.inflationRate, (v) => `${v}%`))}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-muted-foreground font-sans">
+                        <p className="text-[11px] text-muted-foreground font-sans">
                           Unemployment
                         </p>
-                        <p className="text-xs font-bold font-mono text-foreground leading-tight">
-                          {economy.unemploymentRate}%
+                        <p className="text-sm font-bold font-mono text-foreground leading-tight">
+                          {figureText(na(economy.unemploymentRate, (v) => `${v}%`))}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-muted-foreground font-sans">
+                        <p className="text-[11px] text-muted-foreground font-sans">
                           Debt/GDP
                         </p>
                         <p
-                          className={`text-xs font-bold font-mono leading-tight ${economy.debtToGDPRatio > 120 ? "text-destructive" : economy.debtToGDPRatio > 80 ? "text-warning" : "text-success"}`}
+                          className={`text-sm font-bold font-mono leading-tight ${has(economy.debtToGDPRatio) ? "text-foreground" : "text-muted-foreground"}`}
                         >
-                          {economy.debtToGDPRatio}%
+                          {figureText(na(economy.debtToGDPRatio, (v) => `${v}%`))}
                         </p>
                       </div>
                     </div>
 
-                    {/* GDP share bar */}
+                    {/* GDP bar: the economy's own GDP, as asked - it was its share of the world's, which left most bars a sliver. */}
                     <div className="mb-1">
-                      <div className="flex justify-between text-[9px] mb-0.5">
+                      <div className="flex justify-between text-[11px] mb-0.5">
                         <span className="text-muted-foreground font-sans">
-                          Share of Global GDP
+                          GDP
                         </span>
                         <span className="font-mono text-muted-foreground">
-                          {((economy.gdpTrillions / 104.5) * 100).toFixed(1)}%
+                          {na(economy.gdpTrillions, (v) => {
+                            const pct = (v / WORLD_GDP_T) * 100;
+                            // The figure itself, and its share of the world's beside it - a real share too small to show at one decimal says so.
+                            return `${fmtUsdT(v)} · ${pct < 0.1 ? "<0.1%" : `${pct.toFixed(1)}%`} of the world's`;
+                          })}
                         </span>
                       </div>
-                      <div className="h-1 bg-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-sky-500 transition-all duration-500"
-                          style={{
-                            width: `${Math.min(100, (economy.gdpTrillions / 104.5) * 100 * 4)}%`,
-                          }}
-                        />
+                      {/* On the scale of the largest of its kind: the whole track is the GDP of the largest country - or, for a region or a bloc, the largest of those - and the bar is this economy's own. */}
+                      <div
+                        className="h-2 rounded-full overflow-hidden"
+                        style={{ background: SLIM_TRACK }}
+                        title={`The full bar is ${(isGroup(economy) ? LARGEST_GDP.group : LARGEST_GDP.place).name}${/s$/.test((isGroup(economy) ? LARGEST_GDP.group : LARGEST_GDP.place).name) ? "'" : "'s"} ${fmtUsdT((isGroup(economy) ? LARGEST_GDP.group : LARGEST_GDP.place).gdpTrillions)}, the largest ${isGroup(economy) ? "region or bloc" : "single economy"} listed`}
+                      >
+                        {has(economy.gdpTrillions) && (
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              background: slimFill("#0ea5e9"),
+                              width: `${Math.min(100, (economy.gdpTrillions / (isGroup(economy) ? LARGEST_GDP.group : LARGEST_GDP.place).gdpTrillions) * 100)}%`,
+                              minWidth: 2,
+                            }}
+                          />
+                        )}
                       </div>
                     </div>
 
                     {/* ── Inline country economic stats (for Country-type economies) ── */}
-                    {economy.entityType === "Country" &&
+                    {(economy.entityType === "Country" || economy.entityType === "Territory") &&
                       (() => {
                         const country = countriesData.find(
                           (c) => c.name === economy.name || c.id === economy.id,
@@ -7852,12 +2734,12 @@ export function EconomiesPage() {
                         const stats = [
                           {
                             label: "GDP Per Capita",
-                            value: `$${country.gdpPerCapita.toLocaleString()}`,
+                            value: na(country.gdpPerCapita, (v) => `${v.toLocaleString()}`),
                             color: "text-foreground",
                           },
                           {
                             label: "GDP Growth",
-                            value: `${country.gdpGrowth > 0 ? "+" : ""}${country.gdpGrowth}%`,
+                            value: na(country.gdpGrowth, (v) => `${v > 0 ? "+" : ""}${v}%`),
                             color:
                               country.gdpGrowth >= 0
                                 ? "text-success"
@@ -7865,36 +2747,29 @@ export function EconomiesPage() {
                           },
                           {
                             label: "Unemployment",
-                            value: `${country.unemploymentRate}%`,
-                            color:
-                              country.unemploymentRate <= 5
-                                ? "text-success"
-                                : country.unemploymentRate <= 10
-                                  ? "text-warning"
-                                  : "text-destructive",
+                            value: na(country.unemploymentRate, (v) => `${v}%`),
+                            color: "text-foreground",
                           },
                           {
                             label: "Inflation",
-                            value: `${country.inflationRate}%`,
-                            color:
-                              country.inflationRate <= 3
-                                ? "text-success"
-                                : country.inflationRate <= 8
-                                  ? "text-warning"
-                                  : "text-destructive",
+                            value: na(country.inflationRate, (v) => `${v}%`),
+                            color: "text-foreground",
                           },
                           {
                             label: "Trade Balance",
-                            value: `${country.tradeBalance >= 0 ? "+" : ""}$${country.tradeBalance}B`,
-                            color:
-                              country.tradeBalance >= 0
+                            value: Number.isFinite(country.tradeBalance)
+                              ? usdFromBillions(country.tradeBalance, true)
+                              : "No data",
+                            color: !Number.isFinite(country.tradeBalance)
+                              ? "text-muted-foreground"
+                              : country.tradeBalance >= 0
                                 ? "text-success"
                                 : "text-destructive",
                           },
                         ];
                         return (
                           <div className="mt-2 pt-2 border-t border-border/40">
-                            <p className="text-[9px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-1.5">
+                            <p className="text-[11px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-1.5">
                               Country Economic Stats
                             </p>
                             <div className="grid grid-cols-5 gap-1">
@@ -7907,9 +2782,9 @@ export function EconomiesPage() {
                                     {s.label}
                                   </p>
                                   <p
-                                    className={`text-[10px] font-bold font-mono leading-tight ${s.color}`}
+                                    className={`text-xs font-bold font-mono leading-tight ${s.color}`}
                                   >
-                                    {s.value}
+                                    {figureText(s.value)}
                                   </p>
                                 </div>
                               ))}
@@ -7923,849 +2798,100 @@ export function EconomiesPage() {
                       {economy.topExports.slice(0, 3).map((exp) => (
                         <span
                           key={exp}
-                          className="text-[10px] bg-secondary/10 text-secondary border border-secondary/20 px-1.5 py-px rounded-full font-sans"
+                          className="text-xs bg-secondary/10 text-secondary border border-secondary/20 px-1.5 py-px rounded-full font-sans"
                         >
                           {exp}
                         </span>
                       ))}
-                      <span className="text-[10px] text-muted-foreground border border-border px-1.5 py-px rounded-full font-sans">
-                        +{economy.topExports.length - 3} more
-                      </span>
+                      {economy.topExports.length > 3 && (
+                        <span className="text-xs text-muted-foreground border border-border px-1.5 py-px rounded-full font-sans">
+                          +{economy.topExports.length - 3} more
+                        </span>
+                      )}
+                      {economy.topExports.length === 0 && (
+                        <span className="text-xs text-muted-foreground font-sans py-px">
+                          {economy.noFiguresReason ??
+                            (economy.dataSources
+                              ? `Figures from ${economy.dataSources[0].label.split(" — ")[0]}; no trade by product`
+                              : "Exports not reported to UN Comtrade since 2020")}
+                        </span>
+                      )}
+                    </div>
                     </div>
                   </article>
 
-                  {/* ── GDP chart box ── */}
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="hidden sm:flex w-28 md:w-36 h-28 md:h-36 shrink-0 bg-card border border-border rounded-xl p-2 flex-col justify-between"
-                  >
-                    {(() => {
-                      const gdpVals = economy.trends.map((t) => t.gdp);
-                      const minGdp = Math.min(...gdpVals);
-                      const maxGdp = Math.max(...gdpVals);
-                      const pad = (maxGdp - minGdp) * 0.12 || maxGdp * 0.05;
-                      const domainMin = Math.max(0, minGdp - pad);
-                      const domainMax = maxGdp + pad;
-                      const loPoint = economy.trends.find(
-                        (t) => t.gdp === minGdp,
-                      );
-                      const hiPoint = economy.trends.find(
-                        (t) => t.gdp === maxGdp,
-                      );
-                      return (
-                        <>
-                          <div className="flex items-center justify-between mb-0.5">
-                            <p className="text-[9px] font-mono uppercase tracking-widest text-secondary leading-none">
-                              GDP $T
-                            </p>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[8px] font-mono text-emerald-400 leading-none">
-                                ▲{maxGdp.toFixed(2)}
-                              </span>
-                              <span className="text-[8px] font-mono text-rose-400 leading-none">
-                                ▼{minGdp.toFixed(2)}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex-1 min-h-0">
-                            <ResponsiveContainer width="100%" height="100%">
-                              <AreaChart
-                                data={economy.trends}
-                                margin={{
-                                  top: 4,
-                                  right: 2,
-                                  left: -28,
-                                  bottom: 0,
-                                }}
-                              >
-                                <defs>
-                                  <linearGradient
-                                    id={`cardGdpGrad-${economy.id}`}
-                                    x1="0"
-                                    y1="0"
-                                    x2="0"
-                                    y2="1"
-                                  >
-                                    <stop
-                                      offset="0%"
-                                      stopColor="hsl(200,85%,50%)"
-                                      stopOpacity={0.4}
-                                    />
-                                    <stop
-                                      offset="100%"
-                                      stopColor="hsl(200,85%,50%)"
-                                      stopOpacity={0}
-                                    />
-                                  </linearGradient>
-                                </defs>
-                                <CartesianGrid
-                                  strokeDasharray="3 3"
-                                  stroke="rgba(255,255,255,0.05)"
-                                  vertical={false}
-                                />
-                                <XAxis
-                                  dataKey="year"
-                                  tick={{
-                                    fill: "hsl(0,0%,50%)",
-                                    fontSize: 8,
-                                    fontFamily: "IBM Plex Mono",
-                                  }}
-                                  axisLine={false}
-                                  tickLine={false}
-                                  interval={1}
-                                />
-                                <YAxis
-                                  domain={[domainMin, domainMax]}
-                                  tick={{
-                                    fill: "hsl(0,0%,50%)",
-                                    fontSize: 8,
-                                    fontFamily: "IBM Plex Mono",
-                                  }}
-                                  axisLine={false}
-                                  tickLine={false}
-                                  tickFormatter={(v) =>
-                                    `${v % 1 === 0 ? v : v.toFixed(1)}`
-                                  }
-                                  tickCount={4}
-                                  width={28}
-                                />
-                                <Tooltip
-                                  contentStyle={{
-                                    background: "hsl(222,30%,14%)",
-                                    border: "1px solid rgba(255,255,255,0.1)",
-                                    borderRadius: 8,
-                                    fontSize: 10,
-                                    fontFamily: "IBM Plex Mono",
-                                  }}
-                                  formatter={(v: number) => [`$${v}T`, "GDP"]}
-                                  labelStyle={{ color: "hsl(0,0%,55%)" }}
-                                />
-                                <Area
-                                  type="monotone"
-                                  dataKey="gdp"
-                                  name="GDP"
-                                  stroke="hsl(200,85%,50%)"
-                                  fill={`url(#cardGdpGrad-${economy.id})`}
-                                  strokeWidth={1.5}
-                                  dot={(props: any) => {
-                                    const { cx, cy, payload } = props;
-                                    if (payload.gdp === maxGdp) {
-                                      return (
-                                        <circle
-                                          key={`hi-${economy.id}-${cx}`}
-                                          cx={cx}
-                                          cy={cy}
-                                          r={3}
-                                          fill="#4ade80"
-                                          stroke="hsl(222,30%,14%)"
-                                          strokeWidth={1}
-                                        />
-                                      );
-                                    }
-                                    if (payload.gdp === minGdp) {
-                                      return (
-                                        <circle
-                                          key={`lo-${economy.id}-${cx}`}
-                                          cx={cx}
-                                          cy={cy}
-                                          r={3}
-                                          fill="#f87171"
-                                          stroke="hsl(222,30%,14%)"
-                                          strokeWidth={1}
-                                        />
-                                      );
-                                    }
-                                    return (
-                                      <circle
-                                        key={`dot-${economy.id}-${cx}`}
-                                        cx={cx}
-                                        cy={cy}
-                                        r={0}
-                                        fill="transparent"
-                                      />
-                                    );
-                                  }}
-                                  isAnimationActive
-                                  animationDuration={600}
-                                />
-                              </AreaChart>
-                            </ResponsiveContainer>
-                          </div>
-                          {/* growth badge */}
-                          <div className="mt-1 flex items-center justify-between gap-1 min-w-0">
-                            <span className="text-[8px] text-muted-foreground font-mono truncate">
-                              {economy.trends[0]?.year}–
-                              {economy.trends[economy.trends.length - 1]?.year}
-                            </span>
-                            <span
-                              className={`text-[9px] font-mono font-bold shrink-0 ${economy.gdpGrowthRate >= 0 ? "text-success" : "text-destructive"}`}
-                            >
-                              {economy.gdpGrowthRate >= 0 ? "+" : ""}
-                              {economy.gdpGrowthRate}%
-                            </span>
-                          </div>
-                        </>
-                      );
-                    })()}
-                  </div>
+                  {/* The GDP chart box beside each card - the series in $T, $B or $M with its highest and lowest - was taken
+                      off, as asked. */}
                 </div>
               ))}
             </div>
 
-            {/* ── GDP Growth Projections Sidebar ─────────────────────── */}
-            <div className="xl:col-span-1 flex flex-col gap-5 min-w-0">
-              {/* GDP Growth Bar Chart */}
-              <div className="bg-card border border-border rounded-2xl p-5">
-                <p className="text-[10px] font-mono uppercase tracking-widest text-secondary mb-1">
-                  GDP Growth Projections
-                </p>
-                <h3 className="text-sm font-bold font-sans text-foreground mb-4">
-                  Projected GDP Growth 2025–2030
-                </h3>
-                <ResponsiveContainer width="100%" height={200}>
-                  <BarChart
-                    data={[
-                      {
-                        year: "2025",
-                        world: 3.1,
-                        usa: 2.3,
-                        china: 4.6,
-                        india: 6.5,
-                        eu: 1.4,
-                      },
-                      {
-                        year: "2026",
-                        world: 3.3,
-                        usa: 2.5,
-                        china: 4.8,
-                        india: 6.8,
-                        eu: 1.7,
-                      },
-                      {
-                        year: "2027",
-                        world: 3.4,
-                        usa: 2.4,
-                        china: 4.9,
-                        india: 7.0,
-                        eu: 1.8,
-                      },
-                      {
-                        year: "2028",
-                        world: 3.2,
-                        usa: 2.6,
-                        china: 5.0,
-                        india: 7.1,
-                        eu: 1.9,
-                      },
-                      {
-                        year: "2029",
-                        world: 3.3,
-                        usa: 2.5,
-                        china: 5.1,
-                        india: 7.3,
-                        eu: 2.0,
-                      },
-                      {
-                        year: "2030",
-                        world: 3.4,
-                        usa: 2.7,
-                        china: 5.2,
-                        india: 7.5,
-                        eu: 2.1,
-                      },
-                    ]}
-                    margin={{ top: 4, right: 4, left: -16, bottom: 0 }}
+            {/* Pagination, as on the Rankings page */}
+            {totalPages > 1 && (
+              <nav
+                aria-label="Economy pages"
+                className="mt-6 flex items-center justify-between gap-2 flex-wrap border-t border-border pt-4"
+              >
+                <span className="text-[11px] text-muted-foreground font-sans">
+                  {currentPage * ECONOMIES_PER_PAGE + 1}–
+                  {Math.min((currentPage + 1) * ECONOMIES_PER_PAGE, filtered.length)} of{" "}
+                  {filtered.length}
+                </span>
+                <div className="flex items-center gap-1 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => goToPage(Math.max(0, currentPage - 1))}
+                    disabled={currentPage === 0}
+                    className="px-2.5 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="rgba(255,255,255,0.06)"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="year"
-                      tick={{
-                        fill: "hsl(0,0%,55%)",
-                        fontSize: 9,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      tick={{
-                        fill: "hsl(0,0%,55%)",
-                        fontSize: 9,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) => `${v}%`}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: "hsl(222,30%,14%)",
-                        border: "1px solid rgba(255,255,255,0.1)",
-                        borderRadius: 10,
-                        fontSize: 11,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      formatter={(v: number, name: string) => [
-                        `${v}%`,
-                        name.toUpperCase(),
-                      ]}
-                      labelStyle={{ color: "hsl(0,0%,55%)", marginBottom: 2 }}
-                    />
-                    <Bar
-                      dataKey="world"
-                      name="World"
-                      fill="#a855f7"
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={8}
-                    />
-                    <Bar
-                      dataKey="usa"
-                      name="USA"
-                      fill="#3b82f6"
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={8}
-                    />
-                    <Bar
-                      dataKey="china"
-                      name="China"
-                      fill="#ef4444"
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={8}
-                    />
-                    <Bar
-                      dataKey="india"
-                      name="India"
-                      fill="#f97316"
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={8}
-                    />
-                    <Bar
-                      dataKey="eu"
-                      name="EU"
-                      fill="#10b981"
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={8}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-                <div className="flex flex-wrap items-center gap-3 mt-3 justify-center">
-                  {[
-                    { label: "World", color: "#a855f7" },
-                    { label: "USA", color: "#3b82f6" },
-                    { label: "China", color: "#ef4444" },
-                    { label: "India", color: "#f97316" },
-                    { label: "EU", color: "#10b981" },
-                  ].map((l) => (
-                    <div key={l.label} className="flex items-center gap-1">
-                      <div
-                        className="w-2.5 h-2.5 rounded-sm"
-                        style={{ background: l.color }}
-                      />
-                      <span className="text-[9px] font-mono text-muted-foreground">
-                        {l.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Area chart: GDP absolute $T */}
-              <div className="bg-card border border-border rounded-2xl p-5">
-                <p className="text-[10px] font-mono uppercase tracking-widest text-secondary mb-1">
-                  GDP Trajectory
-                </p>
-                <h3 className="text-sm font-bold font-sans text-foreground mb-1">
-                  Nominal GDP ($T) to 2030
-                </h3>
-                <p className="text-[10px] text-muted-foreground font-sans mb-4">
-                  IMF WEO projections by economy
-                </p>
-                <ResponsiveContainer width="100%" height={210}>
-                  <AreaChart
-                    data={[
-                      {
-                        year: "2024",
-                        usa: 27.4,
-                        china: 18.5,
-                        india: 3.9,
-                        germany: 4.5,
-                        japan: 4.2,
-                      },
-                      {
-                        year: "2025",
-                        usa: 28.2,
-                        china: 19.8,
-                        india: 4.3,
-                        germany: 4.7,
-                        japan: 4.3,
-                      },
-                      {
-                        year: "2026",
-                        usa: 29.5,
-                        china: 21.2,
-                        india: 4.8,
-                        germany: 4.9,
-                        japan: 4.4,
-                      },
-                      {
-                        year: "2027",
-                        usa: 30.8,
-                        china: 22.8,
-                        india: 5.4,
-                        germany: 5.1,
-                        japan: 4.5,
-                      },
-                      {
-                        year: "2028",
-                        usa: 32.1,
-                        china: 24.6,
-                        india: 6.1,
-                        germany: 5.3,
-                        japan: 4.6,
-                      },
-                      {
-                        year: "2029",
-                        usa: 33.4,
-                        china: 26.5,
-                        india: 6.9,
-                        germany: 5.5,
-                        japan: 4.7,
-                      },
-                      {
-                        year: "2030",
-                        usa: 34.9,
-                        china: 28.6,
-                        india: 7.8,
-                        germany: 5.8,
-                        japan: 4.8,
-                      },
-                    ]}
-                    margin={{ top: 4, right: 4, left: -16, bottom: 0 }}
+                    ← Prev
+                  </button>
+                  {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+                    const n =
+                      totalPages <= 7
+                        ? i
+                        : currentPage < 4
+                          ? i
+                          : currentPage > totalPages - 4
+                            ? totalPages - 7 + i
+                            : currentPage - 3 + i;
+                    return (
+                      <button
+                        type="button"
+                        key={n}
+                        onClick={() => goToPage(n)}
+                        aria-label={`Page ${n + 1}`}
+                        aria-current={currentPage === n ? "page" : undefined}
+                        className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          currentPage === n
+                            ? "chip-selected"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        {n + 1}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => goToPage(Math.min(totalPages - 1, currentPage + 1))}
+                    disabled={currentPage === totalPages - 1}
+                    className="px-2.5 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
-                    <defs>
-                      <linearGradient
-                        id="ecoUsaGrad"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#3b82f6"
-                          stopOpacity={0.35}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#3b82f6"
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                      <linearGradient
-                        id="ecoChinaGrad"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#ef4444"
-                          stopOpacity={0.25}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#ef4444"
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                      <linearGradient
-                        id="ecoIndiaGrad"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#f97316"
-                          stopOpacity={0.25}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#f97316"
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="rgba(255,255,255,0.06)"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="year"
-                      tick={{
-                        fill: "hsl(0,0%,55%)",
-                        fontSize: 9,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      tick={{
-                        fill: "hsl(0,0%,55%)",
-                        fontSize: 9,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) => `$${v}T`}
-                    />
-                    <ReferenceLine
-                      x="2025"
-                      stroke="rgba(255,255,255,0.2)"
-                      strokeDasharray="4 2"
-                      label={{
-                        value: "Now",
-                        position: "top",
-                        fontSize: 9,
-                        fill: "hsl(0,0%,55%)",
-                      }}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: "hsl(222,30%,14%)",
-                        border: "1px solid rgba(255,255,255,0.1)",
-                        borderRadius: 10,
-                        fontSize: 11,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      formatter={(v: number, name: string) => [
-                        `$${v}T`,
-                        name.toUpperCase(),
-                      ]}
-                      labelStyle={{ color: "hsl(0,0%,55%)", marginBottom: 2 }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="usa"
-                      name="USA"
-                      stroke="#3b82f6"
-                      fill="url(#ecoUsaGrad)"
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="china"
-                      name="China"
-                      stroke="#ef4444"
-                      fill="url(#ecoChinaGrad)"
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="india"
-                      name="India"
-                      stroke="#f97316"
-                      fill="url(#ecoIndiaGrad)"
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="germany"
-                      name="Germany"
-                      stroke="#6366f1"
-                      fill="none"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 2"
-                      dot={false}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="japan"
-                      name="Japan"
-                      stroke="#10b981"
-                      fill="none"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 2"
-                      dot={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-                <div className="flex flex-wrap items-center gap-3 mt-2 justify-center">
-                  {[
-                    { label: "USA", color: "#3b82f6" },
-                    { label: "China", color: "#ef4444" },
-                    { label: "India", color: "#f97316" },
-                    { label: "Germany", color: "#6366f1" },
-                    { label: "Japan", color: "#10b981" },
-                  ].map((l) => (
-                    <div key={l.label} className="flex items-center gap-1">
-                      <div
-                        className="w-3 h-0.5 rounded-full"
-                        style={{ background: l.color }}
-                      />
-                      <span className="text-[9px] font-mono text-muted-foreground">
-                        {l.label}
-                      </span>
-                    </div>
-                  ))}
+                    Next →
+                  </button>
                 </div>
-              </div>
-
-              {/* Growth Rate Line Chart */}
-              <div className="bg-card border border-border rounded-2xl p-5">
-                <p className="text-[10px] font-mono uppercase tracking-widest text-secondary mb-1">
-                  Annual Growth Rate
-                </p>
-                <h3 className="text-sm font-bold font-sans text-foreground mb-4">
-                  YoY GDP Growth % Forecast
-                </h3>
-                <ResponsiveContainer width="100%" height={180}>
-                  <LineChart
-                    data={[
-                      {
-                        year: "2022",
-                        usa: 2.1,
-                        china: 3.0,
-                        india: 7.2,
-                        world: 3.5,
-                      },
-                      {
-                        year: "2023",
-                        usa: 2.5,
-                        china: 5.2,
-                        india: 8.2,
-                        world: 3.2,
-                      },
-                      {
-                        year: "2024",
-                        usa: 2.3,
-                        china: 4.6,
-                        india: 6.1,
-                        world: 3.1,
-                      },
-                      {
-                        year: "2025",
-                        usa: 2.3,
-                        china: 4.8,
-                        india: 6.5,
-                        world: 3.1,
-                      },
-                      {
-                        year: "2026",
-                        usa: 2.5,
-                        china: 4.9,
-                        india: 6.8,
-                        world: 3.3,
-                      },
-                      {
-                        year: "2027",
-                        usa: 2.4,
-                        china: 5.0,
-                        india: 7.0,
-                        world: 3.4,
-                      },
-                      {
-                        year: "2028",
-                        usa: 2.6,
-                        china: 5.1,
-                        india: 7.1,
-                        world: 3.2,
-                      },
-                      {
-                        year: "2030",
-                        usa: 2.7,
-                        china: 5.2,
-                        india: 7.5,
-                        world: 3.4,
-                      },
-                    ]}
-                    margin={{ top: 4, right: 4, left: -16, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="rgba(255,255,255,0.06)"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="year"
-                      tick={{
-                        fill: "hsl(0,0%,55%)",
-                        fontSize: 9,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      tick={{
-                        fill: "hsl(0,0%,55%)",
-                        fontSize: 9,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) => `${v}%`}
-                      domain={[0, "auto"]}
-                    />
-                    <ReferenceLine
-                      x="2025"
-                      stroke="rgba(255,255,255,0.2)"
-                      strokeDasharray="4 2"
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: "hsl(222,30%,14%)",
-                        border: "1px solid rgba(255,255,255,0.1)",
-                        borderRadius: 10,
-                        fontSize: 11,
-                        fontFamily: "IBM Plex Mono",
-                      }}
-                      formatter={(v: number, name: string) => [
-                        `${v}%`,
-                        name.toUpperCase(),
-                      ]}
-                      labelStyle={{ color: "hsl(0,0%,55%)", marginBottom: 2 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="world"
-                      name="World"
-                      stroke="#a855f7"
-                      strokeWidth={2}
-                      dot={{ fill: "#a855f7", r: 2.5, strokeWidth: 0 }}
-                      activeDot={{ r: 4 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="usa"
-                      name="USA"
-                      stroke="#3b82f6"
-                      strokeWidth={2}
-                      dot={{ fill: "#3b82f6", r: 2.5, strokeWidth: 0 }}
-                      activeDot={{ r: 4 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="china"
-                      name="China"
-                      stroke="#ef4444"
-                      strokeWidth={2}
-                      dot={{ fill: "#ef4444", r: 2.5, strokeWidth: 0 }}
-                      activeDot={{ r: 4 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="india"
-                      name="India"
-                      stroke="#f97316"
-                      strokeWidth={2}
-                      dot={{ fill: "#f97316", r: 2.5, strokeWidth: 0 }}
-                      activeDot={{ r: 4 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-                <div className="flex flex-wrap items-center gap-3 mt-2 justify-center">
-                  {[
-                    { label: "World", color: "#a855f7" },
-                    { label: "USA", color: "#3b82f6" },
-                    { label: "China", color: "#ef4444" },
-                    { label: "India", color: "#f97316" },
-                  ].map((l) => (
-                    <div key={l.label} className="flex items-center gap-1">
-                      <div
-                        className="w-3 h-0.5 rounded-full"
-                        style={{ background: l.color }}
-                      />
-                      <span className="text-[9px] font-mono text-muted-foreground">
-                        {l.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[10px] text-muted-foreground font-sans mt-3">
-                  Dashed line = 2025 threshold.
-                </p>
-                <SourceLink sources={SRC_OECD} className="mt-1" />
-              </div>
-
-              {/* Confidence/Forecast quality strip */}
-              <div className="bg-card border border-border rounded-2xl p-5">
-                <p className="text-[10px] font-mono uppercase tracking-widest text-secondary mb-1">
-                  Forecast Quality
-                </p>
-                <h3 className="text-sm font-bold font-sans text-foreground mb-4">
-                  Model Confidence
-                </h3>
-                <div className="flex flex-col gap-3">
-                  {[
-                    {
-                      label: "GDP ($T) path",
-                      confidence: 81,
-                      color: "#3b82f6",
-                    },
-                    {
-                      label: "Growth rate (YoY)",
-                      confidence: 74,
-                      color: "#a855f7",
-                    },
-                    {
-                      label: "Emerging markets",
-                      confidence: 63,
-                      color: "#f97316",
-                    },
-                    {
-                      label: "High-income bloc",
-                      confidence: 79,
-                      color: "#10b981",
-                    },
-                    {
-                      label: "Transition economies",
-                      confidence: 58,
-                      color: "#f59e0b",
-                    },
-                  ].map((f) => (
-                    <div key={f.label} className="flex items-center gap-3">
-                      <span className="text-[11px] font-sans text-foreground flex-1 truncate">
-                        {f.label}
-                      </span>
-                      <div className="w-20 h-1.5 rounded-full overflow-hidden bg-muted shrink-0">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: `${f.confidence}%`,
-                            background: f.color,
-                          }}
-                        />
-                      </div>
-                      <span
-                        className="text-[10px] font-mono w-8 text-right shrink-0"
-                        style={{ color: f.color }}
-                      >
-                        {f.confidence}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[10px] text-muted-foreground font-sans mt-3">
-                  Confidence reflects model back-test accuracy on 5-year
-                  horizons.
-                </p>
-              </div>
-            </div>
+              </nav>
+            )}
           </div>
         )}
       </div>
+      {selectedResource && (
+        <ResourceModal
+          resource={selectedResource}
+          onClose={() => setSelectedResource(null)}
+        />
+      )}
     </div>
   );
 }

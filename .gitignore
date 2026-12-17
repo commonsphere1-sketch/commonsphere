@@ -47,7 +47,16 @@ coverage/
 
 # ...but the template is meant to be shared; it holds no values.
 !.env.example
+# The deployed site's build defaults: publishable values only (see the file).
+!.env.production
 
 # Agent skills installed via `npx skills add` — machine-local tooling
 .agents/
 skills-lock.json
+admin1-10m-raw.geojson
+
+# Wrangler local state (dry runs, dev sessions)
+.wrangler/
+
+# Raw downloads a build reads from (the World Bank SPID file, the FBI estimates): kept out of the repository.
+data-raw/

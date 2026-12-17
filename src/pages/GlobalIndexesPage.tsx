@@ -1,3 +1,5 @@
+import { SourceLink } from "../components/SourceLink";
+import { SiteMark } from "../components/SiteMark";
 import React, { useState, useMemo } from "react";
 import {
   DOMAINS,
@@ -22,14 +24,15 @@ import {
   Newspaper,
   Globe,
   MagnifyingGlass,
-  ArrowSquareOut,
   Star,
   CaretDown,
   CaretUp,
-  X,
   Funnel,
   SlidersHorizontal,
 } from "@phosphor-icons/react";
+import { FilterBar } from "../components/FilterBar";
+import { HeadlinesBanner } from "../components/HeadlinesBanner";
+import { figureText } from "../components/FigureText";
 
 // ─── Icon map ─────────────────────────────────────────────────────────────────
 
@@ -185,10 +188,18 @@ function IndicatorCard({
           {indicator.tier === "primary" ? "Core" : "Ext"}
         </span>
 
-        {/* Label */}
-        <span className="text-xs font-semibold text-foreground flex-1 leading-snug">
+        {/* Label: the row opens on a click anywhere; for the keyboard and screen readers, on this button. */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          aria-expanded={expanded}
+          className="text-xs font-semibold text-foreground flex-1 leading-snug text-left cursor-pointer"
+        >
           {indicator.label}
-        </span>
+        </button>
 
         {/* Unit */}
         <span className="text-[10px] font-mono text-muted-foreground shrink-0">
@@ -218,18 +229,9 @@ function IndicatorCard({
             {indicator.description}
           </p>
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground">Source:</span>
-              <a
-                href={indicator.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className={`text-[10px] font-semibold ${c.text} hover:underline flex items-center gap-1`}
-              >
-                {indicator.source}
-                <ArrowSquareOut size={9} weight="bold" />
-              </a>
+            {/* Its source, folded under the site's Sources pill; a press on it does not fold the card. */}
+            <div onClick={(e) => e.stopPropagation()}>
+              <SourceLink sources={{ label: indicator.source, url: indicator.sourceUrl }} className="!mt-0" />
             </div>
             <div className="flex items-center gap-2">
               <span
@@ -451,15 +453,11 @@ export function GlobalIndexesPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold text-foreground">
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
+              <SiteMark />
               Global Indexes & Indicators
             </h1>
           </div>
-          <p className="text-sm text-muted-foreground max-w-2xl">
-            Comprehensive reference of every societal, economic, political, and
-            environmental index used across CommonSphere — organized by domain,
-            with source links and methodology notes.
-          </p>
         </div>
       </div>
 
@@ -519,7 +517,7 @@ export function GlobalIndexesPage() {
                 {card.lbl}
               </p>
               <p className="text-sm font-bold text-foreground font-mono">
-                {card.val}
+                {figureText(card.val)}
               </p>
               <p className="text-[10px] text-muted-foreground truncate">
                 {card.sub}
@@ -552,64 +550,48 @@ export function GlobalIndexesPage() {
         })}
       </div>
 
-      {/* Filters bar */}
-      <div className="search-sticky sticky top-16 z-30 flex items-center gap-3 flex-wrap rounded-2xl px-4 py-2.5">
-        {/* Search */}
-        <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-xl px-3 py-1.5 flex-1 min-w-[200px] max-w-sm">
-          <MagnifyingGlass
-            size={13}
-            className="text-muted-foreground shrink-0"
-          />
-          <input
-            type="text"
-            placeholder="Search indexes, sources…"
-            value={searchQ}
-            onChange={(e) => setSearchQ(e.target.value)}
-            className="bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-none flex-1"
-          />
-          {searchQ && (
-            <button
-              onClick={() => setSearchQ("")}
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X size={12} />
-            </button>
-          )}
-        </div>
-
+      {/* Filters bar: one sticky row, like the section bars */}
+      <FilterBar
+        label="Index filters"
+        search={{
+          value: searchQ,
+          onChange: setSearchQ,
+          placeholder: "Search indexes, sources…",
+        }}
+      >
         {/* Tier filter */}
-        <div className="flex items-center gap-1 bg-muted/50 border border-border rounded-xl p-0.5">
-          {(["all", "primary", "secondary"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTierFilter(t)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
-                tierFilter === t
-                  ? "bg-secondary text-secondary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t === "all"
-                ? "All"
-                : t === "primary"
-                  ? "Core Only"
-                  : "Extended Only"}
-            </button>
-          ))}
-        </div>
+        {(["all", "primary", "secondary"] as const).map((t) => (
+          <button
+                aria-pressed={tierFilter === t}
+            key={t}
+            onClick={() => setTierFilter(t)}
+            className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
+              tierFilter === t
+                ? "chip-selected"
+                : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+            }`}
+          >
+            {t === "all"
+              ? "All"
+              : t === "primary"
+                ? "Core Only"
+                : "Extended Only"}
+          </button>
+        ))}
+        <div className="w-px h-4 bg-border shrink-0" />
 
         {/* Expand / Collapse all */}
         <button
           onClick={handleExpandAll}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-muted/50 border border-border text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium font-sans border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer shrink-0"
         >
-          <Funnel size={12} />
+          <Funnel size={11} />
           {expandAll ? "Collapse All" : "Expand All"}
         </button>
 
         {/* Result count */}
         {(searchQ || tierFilter !== "all") && (
-          <span className="text-[11px] text-muted-foreground font-mono">
+          <span className="text-[11px] text-muted-foreground font-mono shrink-0 whitespace-nowrap">
             {visibleDomains.reduce((s, d) => {
               let inds = d.indicators;
               if (tierFilter !== "all")
@@ -628,7 +610,22 @@ export function GlobalIndexesPage() {
             results
           </span>
         )}
-      </div>
+      </FilterBar>
+
+      {/* Policy and society headlines */}
+      <HeadlinesBanner
+        label="Policy and society headlines"
+        topics={["policy", "humanitarian"]}
+        days={2}
+        read={120}
+        note={(outlets) => (
+          <>
+            The last two days' politics, policy and humanitarian headlines - the news behind what these indexes measure -
+            from {outlets} (five at most from each), refreshed every half hour. The tag is the place a story is about,
+            cyan for more than one. Each links to the outlet.
+          </>
+        )}
+      />
 
       {/* Domain sections */}
       {visibleDomains.length === 0 ? (

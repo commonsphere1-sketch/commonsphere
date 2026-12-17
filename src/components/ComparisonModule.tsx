@@ -1,3 +1,5 @@
+import { usdFromBillions } from "../lib/money";
+import { na } from "../lib/na";
 import { useState, useMemo, useRef, useEffect } from "react";
 import {
   X,
@@ -12,17 +14,15 @@ import {
   PolarAngleAxis,
   ResponsiveContainer,
   Tooltip,
-} from "recharts";
+} from "@/lib/charts";
 import { countriesData, type Country } from "../data/countriesData";
 import { usStatesData, type USState } from "../data/statesData";
+import { STATE_INDICATORS as STATE_FIGURES } from "../data/stateIndicators";
+import { quiet } from "../lib/quiet";
 
-const COLORS = [
-  "hsl(200,85%,50%)",
-  "hsl(330,70%,55%)",
-  "hsl(150,60%,45%)",
-  "hsl(45,90%,55%)",
-  "hsl(270,60%,60%)",
-];
+/* The colours of the places compared, in the order they are picked: four of the palette the site's charts share,
+   whose neighbours stay apart for colour-blind readers on the light and the dark card. */
+const COLORS = ["#2563eb", "#d97706", "#0d9488", "#c026d3"];
 
 type EntityItem =
   | { kind: "country"; data: Country }
@@ -35,92 +35,111 @@ function entityName(e: EntityItem) {
   return e.data.name;
 }
 
-// Normalise a value 0–100 for radar
-function norm(val: number, lo: number, hi: number) {
-  return Math.round(Math.min(100, Math.max(0, ((val - lo) / (hi - lo)) * 100)));
+const money0 = (v: number) => `$${Math.round(v).toLocaleString()}`;
+/** Billions in, T or B out. The sign leads the currency: -$898B, not $-898B. */
+// Scaled to T/B/M so a small economy is not "$0B".
+const bnUSD = (v: number) => usdFromBillions(v);
+const people = (v: number) =>
+  v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${(v / 1e3).toFixed(0)}k`;
+const areaKm = (v: number) =>
+  v >= 1e6 ? `${(v / 1e6).toFixed(2)}M km²` : `${Math.round(v).toLocaleString()} km²`;
+
+/*
+ * What the profile shows, and why it changed twice.
+ *
+ * It first labelled proxies as the thing named - a country's "Transport" axis
+ * was its GDP growth, "Crime" its unemployment. Those went, but what replaced
+ * them still drew each axis between a floor and a ceiling picked to look
+ * right (employment from 75 to 100, life expectancy from 50 to 90), and one
+ * axis, "Price stability", was a sum of the page's own making: ten less the
+ * distance of inflation from two. A spoke's length meant whatever the range
+ * had been set to.
+ *
+ * Each axis is a published figure now, and its scale is the largest of the
+ * places being compared: that place reaches the edge, and one halfway in has
+ * half its figure. A longer spoke is a larger figure, not a better one -
+ * unemployment is among them - and the chart says so.
+ */
+type AxisDef = { axis: string; get: (e: EntityItem) => number | undefined; print: (v: number) => string };
+
+const COUNTRY_AXES: AxisDef[] = [
+  { axis: "GDP per capita", get: (e) => (e.data as Country).gdpPerCapita, print: money0 },
+  { axis: "HDI", get: (e) => (e.data as Country).humanDevelopmentIndex, print: (v) => String(v) },
+  { axis: "Life expectancy", get: (e) => (e.data as Country).lifeExpectancy, print: (v) => `${v} yrs` },
+  { axis: "Unemployment", get: (e) => (e.data as Country).unemploymentRate, print: (v) => `${v}%` },
+];
+const STATE_AXES: AxisDef[] = [
+  { axis: "GDP per capita", get: (e) => ((e.data as USState).gdp * 1e9) / (e.data as USState).population, print: money0 },
+  { axis: "Unemployment", get: (e) => (e.data as USState).unemploymentRate, print: (v) => `${v}%` },
+  { axis: "Median household income", get: (e) => (e.data as USState).medianIncome, print: money0 },
+  { axis: "Bachelor's degree+", get: (e) => STATE_FIGURES[e.data.id]?.education.bachelorsOrHigherPct, print: (v) => `${v}%` },
+  { axis: "Home ownership", get: (e) => STATE_FIGURES[e.data.id]?.housing.homeOwnershipPct, print: (v) => `${v}%` },
+];
+const axesOf = (e: EntityItem) => (e.kind === "country" ? COUNTRY_AXES : STATE_AXES);
+/** An entity's figure on an axis, where it has one and it is above zero: a spoke has nowhere to put anything else. */
+const figureOn = (e: EntityItem, axis: string) => {
+  const v = axesOf(e).find((a) => a.axis === axis)?.get(e);
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : undefined;
+};
+
+/** The axes every selected entity has a figure for, in the first one's order. */
+function sharedAxes(sel: EntityItem[]): AxisDef[] {
+  if (sel.length === 0) return [];
+  return axesOf(sel[0]).filter((a) => sel.every((e) => figureOn(e, a.axis) !== undefined));
 }
 
-function radarData(e: EntityItem) {
-  if (e.kind === "country") {
-    const c = e.data;
-    return [
-      { axis: "Economy", value: norm(c.gdpPerCapita, 0, 120000) },
-      { axis: "HDI", value: norm(c.humanDevelopmentIndex, 0.3, 1) },
-      { axis: "Life Exp.", value: norm(c.lifeExpectancy, 50, 90) },
-      {
-        axis: "Housing",
-        value: norm(100 - Math.min(100, c.inflationRate * 2), 40, 100),
-      },
-      { axis: "Transport", value: norm(c.gdpGrowth, -5, 15) },
-      { axis: "Education", value: norm(c.humanDevelopmentIndex, 0.3, 1) },
-      { axis: "Crime", value: norm(100 - c.unemploymentRate, 70, 100) },
-    ];
-  } else {
-    const s = e.data;
-    const avgIncome = s.averageIncome ?? s.medianIncome ?? 0;
-    return [
-      { axis: "Economy", value: norm(avgIncome / 1000, 30, 120) },
-      {
-        axis: "HDI",
-        value: norm(s.educationRank ? 51 - s.educationRank : 25, 0, 50),
-      },
-      {
-        axis: "Life Exp.",
-        value: norm(s.healthcareRank ? 51 - s.healthcareRank : 25, 0, 50),
-      },
-      { axis: "Housing", value: norm(avgIncome / 1000, 30, 120) },
-      { axis: "Transport", value: norm(s.approvalRating, 0, 100) },
-      {
-        axis: "Education",
-        value: norm(s.educationRank ? 51 - s.educationRank : 25, 0, 50),
-      },
-      { axis: "Crime", value: norm(100 - s.unemploymentRate * 4, 60, 100) },
-    ];
-  }
-}
-
-// Stat rows for comparison table
-function statRow(e: EntityItem) {
+/**
+ * Stat rows for the comparison table: the same measures the dashboard's
+ * compare card carries, so the two agree on what "comparing" means. Ten for a
+ * country, ten for a state, four of them shared.
+ *
+ * Shared measures deliberately use the same key — GDP, Population,
+ * Unemployment, Area — so a country and a state pinned together line up on one
+ * row instead of producing two rows that say the same thing. A key an entity
+ * does not have renders "—".
+ *
+ * The labels lost their emoji here. Ten rows of assorted pictograms read as
+ * decoration rather than a table, and there is no sensible glyph for a top
+ * marginal income tax rate.
+ *
+ * The radar above is unchanged on purpose: it needs a measure that normalises
+ * to 0–100 with a defensible floor and ceiling, which size (GDP, population,
+ * area) and tax rates do not have. Bigger is not better, so an axis for it
+ * would assert something false.
+ */
+function statRow(e: EntityItem): Record<string, string> {
   if (e.kind === "country") {
     const c = e.data;
     return {
-      "🏠 Housing": (() => {
-        const inflation = c.inflationRate;
-        return inflation > 8
-          ? "⚠ High cost pressure"
-          : inflation > 4
-            ? "Moderate affordability"
-            : "Relatively affordable";
-      })(),
-      "🚌 Transportation": `GDP growth ${c.gdpGrowth > 0 ? "+" : ""}${c.gdpGrowth}%`,
-      "❤️ Life Expectancy": `${c.lifeExpectancy} yrs`,
-      "💰 Economy": `$${c.gdpPerCapita.toLocaleString()} GDP/cap`,
-      "📈 HDI": `${c.humanDevelopmentIndex}`,
-      "🎓 Education": (() => {
-        const hdi = c.humanDevelopmentIndex;
-        return hdi >= 0.8
-          ? "Very High"
-          : hdi >= 0.7
-            ? "High"
-            : hdi >= 0.55
-              ? "Medium"
-              : "Low";
-      })(),
-      "🔒 Crime": `${c.unemploymentRate}% unemploy. (proxy)`,
-    };
-  } else {
-    const s = e.data;
-    const income = (s.averageIncome ?? s.medianIncome ?? 0).toLocaleString();
-    return {
-      "🏠 Housing": `$${income} avg income`,
-      "🚌 Transportation": `${s.approvalRating}% gov. approval`,
-      "❤️ Life Expectancy": `Healthcare rank #${s.healthcareRank ?? "—"}`,
-      "💰 Economy": `$${s.gdp}B GDP`,
-      "📈 HDI": `Education rank #${s.educationRank ?? "—"}`,
-      "🎓 Education": `Edu. rank #${s.educationRank ?? "—"}`,
-      "🔒 Crime": `${s.unemploymentRate}% unemployment`,
+      GDP: na(c.gdp, bnUSD),
+      "GDP per capita": na(c.gdpPerCapita, money0),
+      "GDP growth": na(c.gdpGrowth, (v) => `${v > 0 ? "+" : ""}${v}%`),
+      Population: na(c.population, people),
+      Unemployment: na(c.unemploymentRate, (v) => `${v}%`),
+      Inflation: na(c.inflationRate, (v) => `${v}%`),
+      "Life expectancy": na(c.lifeExpectancy, (v) => `${v} yrs`),
+      HDI: na(c.humanDevelopmentIndex, (v) => String(v)),
+      "Trade balance": na(c.tradeBalance, (v) => `${v > 0 ? "+" : ""}${bnUSD(v)}`),
+      Area: na(c.areaKm2, areaKm),
     };
   }
+  const s = e.data;
+  const f = STATE_FIGURES[s.id];
+  return {
+    GDP: bnUSD(s.gdp),
+    "GDP per capita": money0((s.gdp * 1e9) / s.population),
+    Population: people(s.population),
+    Unemployment: `${s.unemploymentRate}%`,
+    "Median household income": money0(s.medianIncome),
+    "Income per person": money0(s.averageIncome),
+    "Top state income tax": `${s.stateTaxRate.toFixed(1)}%`,
+    "State sales tax": `${s.salesTaxRate.toFixed(2)}%`,
+    // 0 means the state sets none of its own and follows the federal floor,
+    // which is an answer rather than a gap.
+    "Minimum wage": s.minimumWage === 0 ? "federal $7.25" : `$${s.minimumWage.toFixed(2)}/hr`,
+    "Bachelor's degree+": f ? `${f.education.bachelorsOrHigherPct}%` : "—",
+    Area: areaKm(s.areaKm2),
+  };
 }
 
 export function ComparisonModule() {
@@ -180,28 +199,25 @@ export function ComparisonModule() {
   const removeEntity = (id: string) =>
     setSelected((prev) => prev.filter((x) => entityId(x) !== id));
 
-  // Build merged radar data
-  const radarAxes = [
-    "Economy",
-    "HDI",
-    "Life Exp.",
-    "Housing",
-    "Transport",
-    "Education",
-    "Crime",
-  ];
-  const mergedRadar = radarAxes.map((axis) => {
-    const row: Record<string, any> = { axis };
-    selected.forEach((e) => {
-      row[entityName(e)] =
-        radarData(e).find((r) => r.axis === axis)?.value ?? 0;
+  // Radar: only axes every selected entity has. Mixing countries and states
+  // leaves two (GDP per capita, employment), too few for a radar, so the
+  // chart is shown only when at least three axes are shared.
+  const radarAxes = sharedAxes(selected);
+  /* A row an axis: each place's figure as a share of the largest among them (the spoke), and the figure itself as
+     printed (the tooltip and the list under the chart). */
+  const mergedRadar = radarAxes.map((a) => {
+    const figures = selected.map((e) => figureOn(e, a.axis)!);
+    const top = Math.max(...figures);
+    const row: Record<string, string | number> = { axis: a.axis };
+    selected.forEach((e, i) => {
+      row[entityName(e)] = Math.round((1000 * figures[i]) / top) / 10;
+      row[`${entityName(e)}__text`] = a.print(figures[i]);
     });
     return row;
   });
 
-  const statKeys = Object.keys(
-    statRow(selected[0] ?? { kind: "country", data: countriesData[0] }),
-  );
+  // Table: every metric any selected entity has.
+  const statKeys = [...new Set(selected.flatMap((e) => Object.keys(statRow(e))))];
 
   return (
     <div className="space-y-6">
@@ -233,7 +249,7 @@ export function ComparisonModule() {
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: COLORS[idx % COLORS.length] }}
                 />
-                <span style={{ color: COLORS[idx % COLORS.length] }}>
+                <span aria-hidden="true" style={{ color: COLORS[idx % COLORS.length] }}>
                   {e.kind === "state" ? "🗺️" : "🌍"}
                 </span>
                 {entityName(e)}
@@ -253,11 +269,12 @@ export function ComparisonModule() {
           <div className="flex gap-1">
             {(["countries", "states"] as const).map((t) => (
               <button
+                aria-pressed={tab === t}
                 key={t}
                 onClick={() => setTab(t)}
                 className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors cursor-pointer ${tab === t ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
               >
-                {t === "countries" ? "🌍 Countries" : "🗺️ US States"}
+                {quiet(t === "countries" ? "🌍 Countries" : "🗺️ US States")}
               </button>
             ))}
           </div>
@@ -284,7 +301,7 @@ export function ComparisonModule() {
             {popupOpen && (
               <div
                 ref={popupRef}
-                className="absolute left-0 top-full mt-2 w-72 bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden"
+                className="search-dropdown-glass absolute left-0 top-full mt-2 w-72 bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden"
               >
                 <div className="flex flex-wrap gap-1.5 p-3 max-h-52 overflow-y-auto">
                   {(tab === "countries" ? filteredCountries : filteredStates)
@@ -306,13 +323,14 @@ export function ComparisonModule() {
                       );
                       return (
                         <button
+                aria-pressed={isSelected}
                           key={entityId(e)}
                           onClick={() => {
                             isSelected
                               ? removeEntity(entityId(e))
                               : addEntity(e);
                           }}
-                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans cursor-pointer border transition-colors ${isSelected ? "bg-secondary/20 text-secondary border-secondary/40" : "bg-muted text-muted-foreground border-border hover:bg-secondary/10 hover:text-foreground"}`}
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans cursor-pointer border transition-colors ${isSelected ? "chip-selected" : "bg-muted text-muted-foreground border-border hover:bg-secondary/10 hover:text-foreground"}`}
                         >
                           {!isSelected && <Plus size={10} weight="bold" />}
                           {isSelected && (
@@ -336,35 +354,41 @@ export function ComparisonModule() {
 
       {selected.length >= 2 && (
         <>
-          {/* Radar chart */}
+          {/* The profile */}
+          {radarAxes.length < 3 ? (
+            <div className="bg-card border border-border rounded-xl p-5 text-xs text-muted-foreground font-sans">
+              Countries and US states share only GDP per capita and
+              unemployment, too few measures for a profile chart. Compare
+              countries with countries, or states with states, to see one;
+              the table below lists every measure.
+            </div>
+          ) : (
           <div className="bg-card border border-border rounded-xl p-5">
-            <h3 className="text-xs font-semibold font-sans text-foreground uppercase tracking-wider mb-4">
-              Performance Radar
+            <h3 className="text-xs font-semibold font-sans text-foreground uppercase tracking-wider mb-1">
+              Profile
             </h3>
-            <div className="h-64">
+            <p className="text-[10px] text-muted-foreground font-sans mb-3 max-w-3xl leading-relaxed">
+              Each spoke is one published figure, on the scale of the largest of the places compared: that place reaches the edge, and a point
+              halfway in is half its figure. A longer spoke is a larger figure, not a better one - unemployment is among them. Point at the chart for
+              the figures.
+            </p>
+            <div className="h-64 text-muted-foreground">
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart
+                <RadarChart aria-label={`A profile of ${selected.map(entityName).join(", ")} on ${radarAxes.map((a) => a.axis.toLowerCase()).join(", ")}, each as a share of the largest among them.`}
                   data={mergedRadar}
                   margin={{ top: 8, right: 32, bottom: 8, left: 32 }}
                 >
-                  <PolarGrid stroke="hsl(222,30%,25%)" />
+                  <PolarGrid stroke="currentColor" strokeOpacity={0.25} />
                   <PolarAngleAxis
                     dataKey="axis"
                     tick={{
-                      fill: "hsl(0,0%,60%)",
+                      fill: "currentColor",
                       fontSize: 11,
-                      fontFamily: "IBM Plex Mono",
+                      fontFamily: "Figures, IBM Plex Mono",
                     }}
                   />
-                  <Tooltip
-                    contentStyle={{
-                      background: "hsl(222,44%,12%)",
-                      border: "1px solid hsl(222,30%,24%)",
-                      borderRadius: 6,
-                      fontFamily: "IBM Plex Mono",
-                      fontSize: 11,
-                    }}
-                  />
+                  {/* The figure as published, not the spoke's length. */}
+                  <Tooltip formatter={(_v: unknown, name: string, item: { payload?: Record<string, string | number> }) => [String(item.payload?.[`${name}__text`] ?? ""), name]} />
                   {selected.map((e, idx) => (
                     <Radar
                       key={entityId(e)}
@@ -374,26 +398,46 @@ export function ComparisonModule() {
                       fill={COLORS[idx % COLORS.length]}
                       fillOpacity={0.08}
                       strokeWidth={2}
+                      isAnimationActive={false}
                     />
                   ))}
                 </RadarChart>
               </ResponsiveContainer>
             </div>
-            {/* Legend */}
-            <div className="flex flex-wrap justify-center gap-4 mt-2">
-              {selected.map((e, idx) => (
-                <div key={entityId(e)} className="flex items-center gap-1.5">
-                  <span
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: COLORS[idx % COLORS.length] }}
-                  />
-                  <span className="text-xs font-sans text-muted-foreground">
-                    {entityName(e)}
-                  </span>
-                </div>
-              ))}
+            {/* The same figures, to the number: a row an axis, a column a place. */}
+            <div className="overflow-x-auto mt-3">
+              <table className="w-full text-[11px] font-mono">
+                <caption className="sr-only">The figures the profile is drawn from.</caption>
+                <thead>
+                  <tr>
+                    <td />
+                    {selected.map((e, idx) => (
+                      <th key={entityId(e)} scope="col" className="px-2 py-1 text-right font-sans font-semibold text-foreground">
+                        <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-baseline" style={{ backgroundColor: COLORS[idx % COLORS.length] }} aria-hidden />
+                        {entityName(e)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {mergedRadar.map((r) => (
+                    <tr key={String(r.axis)} className="border-t border-border">
+                      <th scope="row" className="py-1 pr-2 text-left font-sans font-normal text-muted-foreground">
+                        {r.axis}
+                      </th>
+                      {selected.map((e) => (
+                        <td key={entityId(e)} className="px-2 py-1 text-right text-foreground">
+                          {r[`${entityName(e)}__text`]}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
+
+          )}
 
           {/* Comparison table */}
           <div className="bg-card border border-border rounded-xl overflow-hidden">

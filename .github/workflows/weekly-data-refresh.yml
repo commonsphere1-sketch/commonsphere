@@ -1,0 +1,52 @@
+# Every week: read the site's figures again from their sources. run-builds.cjs
+# runs every build-*.cjs, the data log, the type-check and the site build, and
+# the changes are opened as a pull request against TARGET with its report -
+# for review only: nothing reaches the site until the pull request is merged
+# and the deployment promoted.
+#
+# Needs, in the repository's Settings → Actions → General: "Allow GitHub
+# Actions to create and approve pull requests". GitHub runs scheduled
+# workflows only from the default branch, so this file must be there; it
+# checks out TARGET, the branch the site is deployed from.
+name: Weekly data refresh
+
+on:
+  schedule:
+    - cron: "0 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  TARGET: claude/world-leaders-audit
+
+concurrency:
+  group: weekly-data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node run-builds.cjs "${{ runner.temp }}/build-report.md"
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data-refresh/weekly
+          base: ${{ env.TARGET }}
+          title: Weekly data refresh
+          body-path: ${{ runner.temp }}/build-report.md
+          commit-message: "The weekly data refresh: the site's figures read again from their sources (run-builds.cjs)"
+          delete-branch: true

@@ -1,4 +1,57 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Cormorant+Garant:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap");
+/* The typefaces, from the site's own files (fonts.css), not Google Fonts: nothing of a visitor's reaches Google for
+   the text to be drawn. Cormorant Garant, which the old Google address also named, is no longer served by Google and
+   was never loaded; the header names it only as a fallback. */
+@import "./fonts.css";
+
+/* ── Figures: one typeface for every number on the site ──────────────────────
+   Spectral, restricted by unicode-range to U+0030–0039 — the ten digits and
+   nothing else. Named first in --font-sans, --font-mono and --font-display,
+   it supplies the digits wherever they appear while every other character
+   falls through to the family behind it, so a table of figures is set in
+   Spectral without turning its headings into a serif.
+
+   Spectral is the face because its digits are all one width in the font
+   itself (0.516em each), so columns still line up and a ticking clock does
+   not jitter — which is what the monospace was doing this job for.
+
+   Self-hosted rather than pointed at fonts.gstatic.com: unicode-range needs
+   its own @font-face, and the CDN's file paths are version-stamped (v15
+   today) and would break silently when that bumps. Four weights, latin
+   subset, ~90KB in total. Spectral is under the SIL Open Font License.
+   Only the range is restricted here; fonts.css (imported above) loads the
+   whole face for the counters, which set Spectral directly. */
+@font-face {
+  font-family: "Figures";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/spectral-latin-400.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: "Figures";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/spectral-latin-500.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: "Figures";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/spectral-latin-600.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: "Figures";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/spectral-latin-700.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
 
 @tailwind base;
 @tailwind components;
@@ -9,8 +62,10 @@
      date pickers) with dark chrome. Without it the currency-converter
      dropdown rendered its options on the default white system popup. */
   color-scheme: dark;
-  --hero-gradient: #050509;
-  --color-header-bg: #030308;
+  /* Neutral near-blacks: with a little more blue than red, as these were, the
+     header's and the bars' saturate() filters turned the theme navy. */
+  --hero-gradient: #060606;
+  --color-header-bg: #040404;
   --color-primary: hsl(42, 22%, 94%);
   --color-primary-foreground: hsl(40, 25%, 8%);
   --color-secondary: hsl(0, 0%, 92%);
@@ -21,16 +76,29 @@
   --color-neutral-foreground: hsl(220, 10%, 12%);
   --color-success: hsl(158, 52%, 38%);
   --color-warning: hsl(38, 100%, 50%);
-  --color-background: #050509;
+  --color-background: #060606;
   --color-foreground: hsl(40, 16%, 92%);
   --color-card: rgba(255, 255, 255, 0.032);
   --color-card-foreground: hsl(40, 16%, 92%);
-  --color-border: rgba(255, 255, 255, 0.065);
+  /* The site's lines in dark mode - dividers, rules and outlines on every
+     page. They were 0.065, which on the near-black page left a list's
+     dividers all but invisible; 0.14 is the step the headline banners
+     already used, plainly seen and still well below the lettering, as asked. */
+  --color-border: rgba(255, 255, 255, 0.14);
   --color-muted: rgba(255, 255, 255, 0.045);
-  --color-muted-foreground: rgba(255, 255, 255, 0.42);
-  --font-sans: "DM Sans", sans-serif;
-  --font-display: "Playfair Display", "Cormorant Garant", Georgia, serif;
-  --font-mono: "IBM Plex Mono", monospace;
+  /* The site's grey lettering in dark mode. It was 0.46 - 4.5:1, the floor for
+     body text - and read as faint at the small sizes most of it is set in; 0.66
+     is about 8:1 on the page and the card, still plainly below the white. */
+  --color-muted-foreground: rgba(255, 255, 255, 0.66);
+  /* Spectral is the site's typeface for words as well as numbers: the word
+     font that matches the figures is the figures' own family, a text face
+     drawn for reading on screen. "Figures" still leads every stack — it covers
+     the ten digits only, and is what keeps them in Spectral inside
+     --font-mono, whose letters stay IBM Plex Mono. DM Sans and Playfair are
+     fallbacks now. */
+  --font-sans: "Figures", "Spectral", "DM Sans", Georgia, serif;
+  --font-display: "Figures", "Spectral", "Playfair Display", Georgia, serif;
+  --font-mono: "Figures", "IBM Plex Mono", monospace;
   --border-radius: 12px;
 
   /* Luxury silver gradient for accent lines / shimmer */
@@ -42,10 +110,16 @@
     hsl(0, 0%, 84%) 70%,
     transparent 100%
   );
-  /* Subtle inner glow for cards */
+  /* Top-edge shimmer, then a faint inner ring and an outer seat.
+     Matching light mode's contrast put this at 0.115, which composites to
+     rgb(41,41,43) against a rgb(13,13,16) card — present but not legible as
+     a highlight. Dark mode carries a brighter edge than light on purpose:
+     a lit rim is what reads as glass against near-black. */
   --card-glow:
-    inset 0 1px 0 rgba(200, 200, 200, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
     inset 0 0 0 1px rgba(255, 255, 255, 0.035), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  /* The line that parts figures set out in rows (.cs-figlines): the cards' grid line (lib/cardTokens gridLine). */
+  --figline: rgba(255, 255, 255, 0.12);
   /* Premium shadow */
   --premium-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.3);
 }
@@ -58,9 +132,9 @@ body,
 
 html,
 body {
-  background-color: #050509;
+  background-color: #060606;
   color: hsl(40, 16%, 92%);
-  font-family: "DM Sans", sans-serif;
+  font-family: "Figures", "Spectral", "DM Sans", Georgia, serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -87,67 +161,146 @@ html.light {
   --color-header-bg: #fefcf8;
   --color-primary: hsl(40, 20%, 90%);
   --color-primary-foreground: hsl(40, 25%, 12%);
-  --color-secondary: hsl(0, 0%, 68%);
+  /* Was 68%, which rendered #adadad — 2.24:1 on the white page and the
+     single largest source of contrast failures site-wide. 46% is the first
+     step clearing 4.5:1. */
+  --color-secondary: hsl(0, 0%, 46%);
   --color-secondary-foreground: hsl(0, 0%, 100%);
   --color-tertiary: hsl(0, 0%, 56%);
   --color-tertiary-foreground: hsl(0, 0%, 100%);
   --color-neutral: hsl(42, 20%, 93%);
   --color-neutral-foreground: hsl(38, 15%, 15%);
   --color-success: hsl(152, 52%, 32%);
-  --color-warning: hsl(35, 90%, 42%);
-  --color-background: hsl(0, 0%, 96%);
+  /* Was 42% — #cb7b0b, 3.29:1 on white. 35% clears 4.5:1 at the same hue. */
+  --color-warning: hsl(35, 90%, 35%);
+  --color-background: hsl(0, 0%, 100%);
   --color-foreground: hsl(38, 18%, 8%);
   --color-card: hsl(0, 0%, 100%);
   --color-card-foreground: hsl(38, 18%, 8%);
-  --color-border: hsl(40, 18%, 85%);
+  --color-border: hsl(40, 14%, 82%);
   --color-muted: hsl(42, 16%, 92%);
   --color-muted-foreground: hsl(38, 10%, 40%);
-  --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  /* Dark mode lights the top edge; on a white card a white line is
+     invisible, so light mode draws the same edge in ink instead. */
+  --card-glow: inset 0 1px 0 rgba(15, 23, 42, 0.26);
+  --figline: rgba(0, 0, 0, 0.06);
 }
 
+/* Coloured text in the light theme. The 300-500 shades are drawn for the dark theme; on white they fell to 1.5-3.8:1
+   (yellow 1.5:1, emerald 2.5:1). Each hue takes the lightest shade of its own that reaches 4.5:1 (WCAG 1.4.3) on every
+   light surface it sits on: white, the #f7f7f7 card, the muted fill, and its own 15% badge tint. Worked out with
+   Tailwind 3.4's palette on 16 December 2026; the dark theme is unchanged. */
+/* The warning red as text on the dark theme: hsl(0 70% 50%) was 4.1:1 on the page; Tailwind's red-400 is 7.3:1 there and 5.6:1
+   on its own 10% tint (an error box). Fills (bg-destructive) keep the red. */
+html.dark .text-destructive { color: #f87171; }
+/* A page or panel drawn dark in both themes (the student sign-in page) keeps the bright text it was designed with: class always-dark. */
+html.light .text-emerald-300:not(.always-dark *), html.light .text-emerald-400:not(.always-dark *), html.light .text-emerald-500:not(.always-dark *) { color: #047857; }
+html.light .text-yellow-300:not(.always-dark *), html.light .text-yellow-400:not(.always-dark *), html.light .text-yellow-500:not(.always-dark *) { color: #854d0e; }
+html.light .text-blue-300:not(.always-dark *), html.light .text-blue-400:not(.always-dark *), html.light .text-blue-500:not(.always-dark *) { color: #1d4ed8; }
+html.light .text-rose-300:not(.always-dark *), html.light .text-rose-400:not(.always-dark *), html.light .text-rose-500:not(.always-dark *) { color: #be123c; }
+html.light .text-violet-300:not(.always-dark *), html.light .text-violet-400:not(.always-dark *), html.light .text-violet-500:not(.always-dark *) { color: #7c3aed; }
+html.light .text-green-300:not(.always-dark *), html.light .text-green-400:not(.always-dark *), html.light .text-green-500:not(.always-dark *) { color: #166534; }
+html.light .text-red-300:not(.always-dark *), html.light .text-red-400:not(.always-dark *), html.light .text-red-500:not(.always-dark *) { color: #b91c1c; }
+html.light .text-amber-300:not(.always-dark *), html.light .text-amber-400:not(.always-dark *), html.light .text-amber-500:not(.always-dark *) { color: #92400e; }
+html.light .text-sky-300:not(.always-dark *), html.light .text-sky-400:not(.always-dark *), html.light .text-sky-500:not(.always-dark *) { color: #0369a1; }
+html.light .text-cyan-300:not(.always-dark *), html.light .text-cyan-400:not(.always-dark *), html.light .text-cyan-500:not(.always-dark *) { color: #0e7490; }
+html.light .text-orange-300:not(.always-dark *), html.light .text-orange-400:not(.always-dark *), html.light .text-orange-500:not(.always-dark *) { color: #9a3412; }
+html.light .text-purple-300:not(.always-dark *), html.light .text-purple-400:not(.always-dark *), html.light .text-purple-500:not(.always-dark *) { color: #7e22ce; }
+html.light .text-indigo-300:not(.always-dark *), html.light .text-indigo-400:not(.always-dark *), html.light .text-indigo-500:not(.always-dark *) { color: #4f46e5; }
+html.light .text-teal-300:not(.always-dark *), html.light .text-teal-400:not(.always-dark *), html.light .text-teal-500:not(.always-dark *) { color: #0f766e; }
+html.light .text-pink-300:not(.always-dark *), html.light .text-pink-400:not(.always-dark *), html.light .text-pink-500:not(.always-dark *) { color: #be185d; }
+html.light .text-lime-300:not(.always-dark *), html.light .text-lime-400:not(.always-dark *), html.light .text-lime-500:not(.always-dark *) { color: #3f6212; }
+html.light .text-fuchsia-300:not(.always-dark *), html.light .text-fuchsia-400:not(.always-dark *), html.light .text-fuchsia-500:not(.always-dark *) { color: #a21caf; }
+html.light .text-slate-300:not(.always-dark *), html.light .text-slate-400:not(.always-dark *), html.light .text-slate-500:not(.always-dark *) { color: #475569; }
+html.light .text-yellow-400\/70:not(.always-dark *) { color: rgb(133 77 14 / 0.85); }
+
 html.light body {
-  background-color: hsl(0, 0%, 96%);
+  background-color: hsl(0, 0%, 100%);
   color: hsl(38, 18%, 8%);
+}
+
+/* Cards used to read as raised because the page behind them was grey. On a
+   white page the fill no longer separates them, so they get a soft shadow to
+   keep that sense of a panel sitting above the surface.
+
+   --card-glow leads every one of these lists on purpose. box-shadow replaces
+   rather than merges, so setting a drop shadow here silently dropped the
+   inset top-edge shimmer that .rounded-xl/.rounded-2xl paint on cards. It has
+   to be re-stated to survive. */
+html.light .bg-card {
+  box-shadow:
+    var(--card-glow),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 /* ── Header frosted-glass search ───────────────────────── */
 .header-search-input {
   background: rgba(255, 255, 255, 0.05) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   color: inherit !important;
+  box-shadow:
+    var(--card-glow),
+    0 1px 2px rgba(0, 0, 0, 0.28) !important;
   transition:
     border-color 0.2s ease,
-    background 0.2s ease !important;
+    background 0.2s ease,
+    box-shadow 0.2s ease !important;
 }
 .header-search-input:focus {
-  background: rgba(255, 255, 255, 0.07) !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  backdrop-filter: blur(16px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(200%) !important;
   border-color: rgba(180, 180, 180, 0.45) !important;
-  box-shadow: 0 0 0 1px rgba(180, 180, 180, 0.15) !important;
+  box-shadow:
+    var(--card-glow),
+    0 0 0 3px rgba(255, 255, 255, 0.07),
+    0 2px 8px rgba(0, 0, 0, 0.34) !important;
 }
 .header-search-input::placeholder {
-  color: rgba(255, 255, 255, 0.32) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+/* The box has its own clear button; the browser's, drawn beside it in a search box, is hidden so there is one. */
+.header-search-input::-webkit-search-cancel-button,
+.header-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
 }
 html.light .header-search-input {
-  background: rgba(0, 0, 0, 0.04) !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
+  background: rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(14px) saturate(150%) brightness(0.965) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) brightness(0.965) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
   color: hsl(38, 18%, 10%) !important;
+  box-shadow:
+    var(--card-glow),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.03),
+    0 1px 2px rgba(15, 23, 42, 0.05) !important;
 }
 html.light .header-search-input:focus {
-  border-color: rgba(120, 120, 120, 0.4) !important;
-  box-shadow: 0 0 0 1px rgba(120, 120, 120, 0.12) !important;
+  background: rgba(255, 255, 255, 0.66) !important;
+  backdrop-filter: blur(18px) saturate(175%) brightness(0.985) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(175%) brightness(0.985) !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+  box-shadow:
+    var(--card-glow),
+    0 0 0 3px rgba(15, 23, 42, 0.05),
+    0 2px 8px rgba(15, 23, 42, 0.08) !important;
 }
 html.light .header-search-input::placeholder {
   color: rgba(0, 0, 0, 0.36) !important;
 }
 
 /* ── Header icon/text — dark mode white, light mode dark ─── */
+/* White in the dark theme, as the side menu's icons are, as asked (it was three quarters white); pointed at, a little dimmed. */
 .header-action-icon {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: #ffffff !important;
 }
 .header-action-icon:hover {
-  color: hsl(0, 0%, 92%) !important;
+  color: hsl(0, 0%, 80%) !important;
 }
 
 html.light .header-action-icon {
@@ -156,11 +309,16 @@ html.light .header-action-icon {
 html.light .header-action-icon:hover {
   color: hsl(0, 0%, 38%) !important;
 }
-html.light .header-action-icon:hover {
-  color: hsl(0, 0%, 38%) !important;
+/* The theme button lights up when pointed at (its glow, in the component) and its icon keeps its ink, as asked. */
+.header-action-icon.header-glow:hover {
+  color: #ffffff !important;
 }
+html.light .header-action-icon.header-glow:hover {
+  color: hsl(0, 0%, 22%) !important;
+}
+/* "Common" white in the dark theme, as asked (it was 92% white); "Sphere" keeps its own grey, set on it. */
 .header-logo-text {
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: #ffffff !important;
 }
 html.light .header-logo-text {
   color: hsl(38, 18%, 12%) !important;
@@ -238,23 +396,63 @@ html.light .fixed.inset-0:has(.modal-glass) {
   box-shadow: none !important;
 }
 
-/* Inner section tiles inside modals — a sheen, not a fill.
-   No brightness() here: these sit inside .modal-glass, whose own
-   backdrop-filter has already shifted the backdrop, and nested
-   backdrop-filters compound. */
+/* Inner section tiles, in modals and on the pages — a sheen, not a fill.
+
+   No backdrop-filter. These carried a blur of their own, and it drew
+   nothing: on a page a tile sits on the flat page colour, and blurring a
+   flat colour returns the same colour; inside .modal-glass the browser
+   lets a nested backdrop-filter see only the panel's own faint fill, not
+   the page behind it. With and without, the tiles are the same pixels -
+   but each blur was a separate pass for the graphics card, hundreds to a
+   page (every country card, every figure tile), and that many is what
+   makes a page flash as it scrolls or a card grows under the pointer. */
 .modal-tile {
   background: rgba(255, 255, 255, 0.06) !important;
-  backdrop-filter: blur(10px) saturate(130%);
-  -webkit-backdrop-filter: blur(10px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
 }
 html.light .modal-tile {
   background: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(10px) saturate(140%);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
   border: 1px solid rgba(120, 100, 70, 0.16) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+  box-shadow: inset 0 1px 0 rgba(15, 23, 42, 0.26) !important;
+}
+
+/* A full-screen scrim fades in where it is. The shared fade-in also slides
+   up 6px, which is right for a panel but on a scrim bared a strip along
+   the top of the screen for its first frames and then covered it - a
+   flicker at the header each time a window opened. */
+@keyframes cs-scrim-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.fixed.inset-0.animate-fade-in {
+  animation: cs-scrim-in 0.2s ease-out;
+}
+
+/* ── Loading (SiteLoading) ─────────────────────────────────
+   The site's globe breathing inside a ring, an arc of it going round, as
+   asked - in the foreground's own ink, so it suits both themes. Still for a
+   reader who asks for less motion: the arc stays where it is. */
+@keyframes cs-loading-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50%      { opacity: 1;    transform: scale(1); }
+}
+@keyframes cs-loading-spin {
+  to { transform: rotate(360deg); }
+}
+.site-loading-mark {
+  animation: cs-loading-breathe 1.8s ease-in-out infinite;
+}
+.site-loading-arc {
+  transform-origin: 50% 50%;
+  transform-box: view-box;
+  animation: cs-loading-spin 1.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-loading-mark,
+  .site-loading-arc {
+    animation: none;
+  }
 }
 
 /* ── Sidebar nav items: frosted glass ────────────────────
@@ -281,27 +479,31 @@ html.light .modal-tile {
     color 0.2s ease !important;
 }
 
+/* In the dark theme every page's name and icon is white, as asked - the open page, the others, About and the toggles - not
+   the muted grey they had; the light theme keeps its inks (below). */
 .nav-item-idle {
   background: transparent;
-  color: var(--color-muted-foreground);
+  color: #ffffff;
 }
+html.dark .sidebar-bar button.text-muted-foreground {
+  color: #ffffff;
+}
+/* The page open, and the one pointed at, in the calendar and notes buttons' colours (.notes-fab), as asked: their frosted
+   fill, edge and ink, and their soft shadow under them - not pressed in, so no inset sheen and no darkening of the bar
+   behind it, as there was. */
 .nav-item-idle:hover {
-  background: transparent;
-  backdrop-filter: blur(10px) saturate(140%) brightness(1.5);
-  -webkit-backdrop-filter: blur(10px) saturate(140%) brightness(1.5);
-  border-color: rgba(255, 255, 255, 0.13);
-  color: hsl(0, 0%, 96%);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .nav-item-active {
-  background: transparent;
-  backdrop-filter: blur(14px) saturate(170%) brightness(1.9);
-  -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(1.9);
-  border-color: rgba(255, 255, 255, 0.26);
-  color: hsl(0, 0%, 100%);
-  box-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
 }
 
 html.light .nav-item-idle {
@@ -309,21 +511,17 @@ html.light .nav-item-idle {
   color: var(--color-muted-foreground);
 }
 html.light .nav-item-idle:hover {
-  background: transparent;
-  backdrop-filter: blur(10px) saturate(140%) brightness(0.965);
-  -webkit-backdrop-filter: blur(10px) saturate(140%) brightness(0.965);
-  border-color: rgba(120, 100, 70, 0.15);
-  color: var(--color-foreground);
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(120, 100, 70, 0.14);
+  color: hsl(38, 18%, 12%);
 }
 html.light .nav-item-active {
-  background: transparent;
-  backdrop-filter: blur(14px) saturate(170%) brightness(0.925);
-  -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(0.925);
-  border-color: rgba(120, 100, 70, 0.26);
-  color: var(--color-foreground);
-  box-shadow:
-    0 2px 10px rgba(90, 75, 45, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-color: rgba(120, 100, 70, 0.18);
+  color: hsl(38, 18%, 12%);
+  box-shadow: 0 4px 16px rgba(90, 75, 45, 0.16) !important;
 }
 
 /* ── Notes launcher: frosted glass ───────────────────────
@@ -391,9 +589,9 @@ html.light .notes-fab:hover {
     [class^="bg-secondary/"],
     [class*=" bg-secondary/"]
   ):not([class*="rounded-full"]) {
+  /* The frosting is the fill, the edge and the shadow: a blur here could
+     only see the panel's own fill (see .modal-tile), so there is none. */
   background: rgba(255, 255, 255, 0.06) !important;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border-color: rgba(255, 255, 255, 0.1) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
@@ -413,38 +611,47 @@ html.light
     [class*=" bg-secondary/"]
   ):not([class*="rounded-full"]) {
   background: rgba(255, 255, 255, 0.60) !important;
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
   border-color: rgba(200, 180, 130, 0.22) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 2px 12px rgba(120, 100, 60, 0.07);
 }
 
-/* The blur is decorative; drop it when the viewer asks for less
-   transparency, and keep a readable solid fill instead. */
-@media (prefers-reduced-transparency: reduce) {
-  .modal-glass
-    :is(
-      .bg-card,
-      .bg-muted,
-      [class^="bg-muted/"],
-      [class*=" bg-muted/"],
-      [class^="bg-background/"],
-      [class*=" bg-background/"],
-      [class^="bg-secondary/"],
-      [class*=" bg-secondary/"]
-    ) {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+/* ── Luxury card polish ───────────────────────────── */
+/* Every container carries the top-edge shimmer, not just the two largest
+   radii — .bg-card is what reaches the rounded-lg stat tiles, which the
+   radius list alone missed.
+
+   .rounded-md is deliberately absent: it is 368 elements on this page, all
+   of them buttons and sidebar rows, and a highlight on each would be noise
+   rather than polish. The sidebar's nav items are excluded for the same
+   reason — they are transparent glass on purpose. */
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl,
+.bg-card:not(.modal-glass *):not(.dropdown-glass *),
+.rounded-lg:not(:has(img)):not(.modal-glass *):not(.dropdown-glass *) {
+  box-shadow: var(--card-glow);
 }
 
-/* ── Luxury card polish ───────────────────────────── */
-/* Cards with rounded-xl or rounded-2xl get a faint top-edge shimmer in dark mode */
-.rounded-xl,
-.rounded-2xl {
-  box-shadow: var(--card-glow);
+/* The rounded-lg tiles are reached by their radius because several set their
+   fill inline rather than through .bg-card. Image wrappers are held back:
+   the state flags are rounded-lg too, and a highlight there draws a line
+   across the flag rather than along a panel edge.
+
+   The sidebar is excluded whole. Its rows are transparent glass by design,
+   and not all of them carry the nav-item classes — the About row is a plain
+   rounded-lg button, so naming the classes alone missed it. */
+.nav-item-idle,
+.sidebar-bar .rounded-lg:not(.nav-item-active),
+.sidebar-bar .rounded-full:not(.nav-item-active) {
+  /* !important rather than a specificity race. Adding :not(.modal-glass *)
+     to the shimmer selector lifted it to (0,2,1), which quietly overtook
+     this exclusion and lit every sidebar row.
+
+     The active item is left out: it draws its own lift and sheen, and a
+     blanket reset erased those too. */
+  box-shadow: none !important;
 }
 
 /* Premium card hover state */
@@ -454,7 +661,7 @@ html.light
     rgba(255, 255, 255, 0.035) 0%,
     rgba(255, 255, 255, 0.015) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border);
   box-shadow: var(--card-glow), var(--premium-shadow);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -503,7 +710,7 @@ html.light
   background: rgba(8, 8, 16, 0.85);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border);
 }
 
 /* Gold accent underline for prominent headings */
@@ -547,9 +754,30 @@ html.light .header-bar {
   -webkit-backdrop-filter: none !important;
 }
 
+/* The dark header's fill and blur sit on .header-bar-bg (see HeaderNav);
+   light mode has a plain white bar, so that layer stands down. */
+html.light .header-bar-bg {
+  display: none;
+}
+
+/* The global search results in dark mode: frosted glass that blurs the page
+   beneath into an unreadable wash, so the results read cleanly over any page.
+   A 10% white tint with a blur that never took effect (see HeaderNav) left
+   page headings legible straight through the list. */
+html:not(.light) .search-dropdown-glass {
+  background: rgba(24, 24, 24, 0.62);
+  border-color: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
 html.light .sidebar-bar {
   background: #ffffff !important;
-  border-right-color: rgba(0, 0, 0, 0.08) !important;
+  /* No line between the side menu and the page, as asked - as the dark theme has none. */
+  border-right-color: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -581,7 +809,7 @@ html.light .leader-tab-active {
   color: rgba(30, 58, 95, 0.45);
 }
 .dark .newsletter-input::placeholder {
-  color: rgba(255, 255, 255, 0.35) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
 }
 
 /* ── Frosted glass scrollbar — adaptive dark/light ───────── */
@@ -611,6 +839,26 @@ html.light {
 *:focus-visible {
   outline: 2px solid rgba(240, 240, 240, 0.75);
   outline-offset: 2px;
+}
+
+/* The same ring in ink on the light theme: the pale one above was about 1.1:1 on white, so a keyboard user could not see
+   where they were (WCAG 2.4.7). This one is about 7:1. */
+html.light *:focus-visible {
+  outline-color: rgba(15, 23, 42, 0.75);
+}
+/* Except on a page drawn dark in both themes, where the pale ring is the one that shows. */
+html.light .always-dark *:focus-visible {
+  outline-color: rgba(240, 240, 240, 0.75);
+}
+
+/* A search or note field that draws no outline of its own (and no focus ring or border) shows its focus on the box
+   around it, in the same ring. */
+:is(div, label, span, form):has(> :is(input, textarea):is(.outline-none, .focus\:outline-none):not([class*="focus:ring"], [class*="focus:border"]):focus-visible) {
+  outline: 2px solid rgba(240, 240, 240, 0.75);
+  outline-offset: 2px;
+}
+html.light :is(div, label, span, form):has(> :is(input, textarea):is(.outline-none, .focus\:outline-none):not([class*="focus:ring"], [class*="focus:border"]):focus-visible) {
+  outline-color: rgba(15, 23, 42, 0.75);
 }
 
 ::-webkit-scrollbar {
@@ -687,6 +935,21 @@ html.light .search-sticky {
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+/* The chip rows in the sticky bars (components/ChipRow): no scrollbar, so the
+   row is the height of its chips; faded edges and arrows show there is more. */
+.cs-chip-row {
+  scrollbar-width: none;
+}
+.cs-chip-row::-webkit-scrollbar {
+  display: none;
+}
+/* What sits in the row keeps its own width and stays on one line: the row
+   scrolls, it does not squeeze its chips. */
+.cs-chip-row > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .search-sticky {
     backdrop-filter: none;
@@ -712,4 +975,833 @@ html.light .mineral-pill-has {
 }
 html.light .mineral-pill-surplus {
   color: hsl(28, 95%, 28%);
+}
+
+/* ── Recharts tooltips must not widen the page ────────────
+   Recharts keeps a tooltip mounted after it is dismissed, leaving it at
+   whatever transform it last had and only setting visibility:hidden.
+   visibility:hidden still occupies layout, so an invisible node parked
+   ~2,100px to the right stretched the document to 2,393px against a
+   1,296px viewport and gave the dashboard a horizontal scrollbar.
+
+   display:none removes it from layout entirely. It is already invisible,
+   so nothing is lost, and Recharts re-shows it by clearing the inline
+   visibility when the pointer returns to a chart. */
+.recharts-tooltip-wrapper[style*="visibility: hidden"] {
+  display: none !important;
+}
+
+/* ── Clickable containers ─────────────────────────────────
+   Cards that respond to a click sit above the page: a dark drop shadow in
+   light mode, and in dark mode a white one, since a dark shadow is invisible
+   against a near-black page.
+
+   Keyed on card-sized radii rather than on .cursor-pointer alone. That class
+   also lands on 40px icon buttons and the sidebar nav pills, which are
+   deliberately flat glass, and the cursor itself is inherited — on one page
+   2,111 elements compute to cursor:pointer while only ~100 are actually
+   containers, so matching the computed cursor would shadow every nested span.
+   Ranked-list rows are excluded for the same reason: they are flush with each
+   other and carry no radius, so shadows there only muddy the dividers.
+
+   !important is required because .modal-tile sets box-shadow that way; the
+   two overrides below re-state its inset sheen so those cards keep it. */
+html.light :is(.cursor-pointer, button, [role="button"]):is(.rounded-xl, .rounded-2xl),
+html.light article.cursor-pointer {
+  box-shadow:
+    var(--card-glow),
+    0 1px 3px rgba(15, 23, 42, 0.07),
+    0 6px 16px rgba(15, 23, 42, 0.07) !important;
+  transition: box-shadow 0.2s ease !important;
+}
+html.light :is(.cursor-pointer, button, [role="button"]):is(.rounded-xl, .rounded-2xl):hover,
+html.light article.cursor-pointer:hover {
+  box-shadow:
+    var(--card-glow),
+    0 2px 6px rgba(15, 23, 42, 0.1),
+    0 12px 28px rgba(15, 23, 42, 0.12) !important;
+}
+
+html.dark :is(.cursor-pointer, button, [role="button"]):is(.rounded-xl, .rounded-2xl),
+html.dark article.cursor-pointer {
+  box-shadow:
+    var(--card-glow),
+    0 1px 3px rgba(255, 255, 255, 0.05),
+    0 6px 18px rgba(255, 255, 255, 0.06) !important;
+  transition: box-shadow 0.2s ease !important;
+}
+html.dark :is(.cursor-pointer, button, [role="button"]):is(.rounded-xl, .rounded-2xl):hover,
+html.dark article.cursor-pointer:hover {
+  box-shadow:
+    var(--card-glow),
+    0 2px 6px rgba(255, 255, 255, 0.09),
+    0 12px 30px rgba(255, 255, 255, 0.11) !important;
+}
+
+/* .modal-tile cards keep the sheen along their top edge. */
+html.light .modal-tile.cursor-pointer {
+  box-shadow:
+    inset 0 1px 0 rgba(15, 23, 42, 0.26),
+    0 1px 3px rgba(15, 23, 42, 0.07),
+    0 6px 16px rgba(15, 23, 42, 0.07) !important;
+}
+html.light .modal-tile.cursor-pointer:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(15, 23, 42, 0.26),
+    0 2px 6px rgba(15, 23, 42, 0.1),
+    0 12px 28px rgba(15, 23, 42, 0.12) !important;
+}
+html.dark .modal-tile.cursor-pointer {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 3px rgba(255, 255, 255, 0.05),
+    0 6px 18px rgba(255, 255, 255, 0.06) !important;
+}
+html.dark .modal-tile.cursor-pointer:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 2px 6px rgba(255, 255, 255, 0.09),
+    0 12px 30px rgba(255, 255, 255, 0.11) !important;
+}
+
+/* ── Every card lights up when pointed at ────────────────
+   As the Dashboard's commodity rows light in theirs, as asked: a fine edge and
+   a soft halo in the card's own colour - a place's flag's (--glow, set on the
+   card: a country's, a state's, a division's, a city's, an economy's) - and in
+   the page's ink where a card has none. Every card the rules above count as a
+   card: one that is pressed, with a card's corners, or a .modal-tile.
+
+   Last of the card rules, and of their weight - the theme's class, two of the
+   card's and :hover - so that it is this halo that shows, not the plain shadow
+   above: the place cards' own rule, which came before those, was outweighed
+   by them, and only its edge ever lit. !important as theirs are.
+   A card that is not itself pressed but holds what is - the Policy page's
+   rows, a box round the button that opens them - lights up the same where it
+   is marked .cs-glow-card, as asked. A plain card (.cs-plain-card, below) so
+   marked - the Economies page's resources, as asked - stays flat at rest and
+   lights up in its own colour when pointed at. */
+html:is(.dark, .light) :is(.cursor-pointer, button, [role="button"]):is(.rounded-xl, .rounded-2xl):not(.cs-plain-card):hover,
+html:is(.dark, .light) article.cursor-pointer:not(.cs-plain-card):hover,
+html:is(.dark, .light) .modal-tile.cursor-pointer:not(.cs-plain-card):hover,
+html:is(.dark, .light) .cs-glow-card:not(.cs-plain-card):hover,
+html:is(.dark, .light) button.cs-plain-card.cs-glow-card:is(.rounded-xl, .rounded-2xl):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--glow, var(--color-foreground)) 70%, transparent) !important;
+  box-shadow:
+    var(--card-glow),
+    0 0 0 1px color-mix(in srgb, var(--glow, var(--color-foreground)) 55%, transparent),
+    0 0 32px -6px var(--glow, var(--color-foreground)),
+    0 12px 32px -14px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* ── Plain cards: no bezel, no halo ──────────────────────
+   A card marked .cs-plain-card - the Economies page's resources and the two
+   political compass bars, as asked (the World Leaders page's leaders and
+   monarchs were, and light up in their flags' colours now, as asked) -
+   has neither the inset sheen along its top nor the light-up above: flat at
+   rest, and pointed at, only its own hover (its utilities' shadow, tinted edge
+   and lift), as it was before the light-up. Of the card rules' weight and
+   more, so that it is this that holds. */
+html:is(.dark, .light) button.cs-plain-card:is(.rounded-xl, .rounded-2xl) {
+  box-shadow: none !important;
+}
+html:is(.dark, .light) button.cs-plain-card:is(.rounded-xl, .rounded-2xl):hover:not(:disabled) {
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1) !important;
+}
+/* A plain card with the thin bezel every other container has (.cs-bezel) - the
+   two political compass bars, as asked: the sheen along its top (--card-glow, as
+   the containers around it have) at rest, and kept under the drop shadow when
+   pointed at; still no light-up. */
+html:is(.dark, .light) button.cs-plain-card.cs-bezel:is(.rounded-xl, .rounded-2xl) {
+  box-shadow: var(--card-glow) !important;
+}
+html:is(.dark, .light) button.cs-plain-card.cs-bezel:is(.rounded-xl, .rounded-2xl):hover:not(:disabled) {
+  box-shadow:
+    var(--card-glow),
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1) !important;
+}
+
+/* ── Dropdown panels ──────────────────────────────────────
+   The same transparent glass as the modals (.modal-glass), as asked: a
+   faint fill that is only an edge sheen, with legibility coming from
+   backdrop-filter brightness(), which pushes whatever is behind the list
+   toward dark (dark mode) or light (light mode). The heavy blur keeps the
+   text underneath from reading through the options, so no opaque fill is
+   needed even though a dropdown has no scrim under it. */
+.dropdown-glass {
+  background: rgba(255, 255, 255, 0.05) !important;
+  backdrop-filter: blur(44px) saturate(190%) brightness(0.5) !important;
+  -webkit-backdrop-filter: blur(44px) saturate(190%) brightness(0.5) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 32px 100px rgba(0, 0, 0, 0.55),
+    0 8px 32px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+html.light .dropdown-glass {
+  background: rgba(255, 255, 255, 0.46) !important;
+  backdrop-filter: blur(44px) saturate(165%) brightness(1.18) !important;
+  -webkit-backdrop-filter: blur(44px) saturate(165%) brightness(1.18) !important;
+  border-color: rgba(120, 100, 70, 0.22) !important;
+  box-shadow:
+    0 32px 100px rgba(0, 0, 0, 0.16),
+    0 8px 32px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+
+/* ── Value bars ───────────────────────────────────────────
+   Bars now sit in a well tinted with their own colour, the way the crime
+   matrix does, rather than in a flat grey channel.
+
+   The colour is known only to the fill — set inline or by a utility class,
+   differently at every one of these — and CSS cannot read a child's colour
+   to style its parent. So the well is drawn by a pseudo-element on the fill
+   with background: inherit, which resolves to the fill's own colour. It is
+   inflated to cover the whole track and clipped by the track's existing
+   overflow-hidden, so it reads as the track's background.
+
+   isolation on the track matters: it makes the track a stacking context, so
+   the negative z-index lands above the track's own background but below the
+   fill, instead of disappearing behind the card.
+
+   Orientation is untouched. The fill keeps whatever width or height it was
+   given, so horizontal bars stay horizontal and vertical ones vertical. */
+div.rounded-full.overflow-hidden:has(> div.rounded-full) {
+  isolation: isolate;
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+html.light div.rounded-full.overflow-hidden:has(> div.rounded-full) {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+/* Only fills that are not already positioned. This selector outranks
+   Tailwind’s .absolute, and forcing relative here re-anchored the crime
+   matrix’s vertical fills to the top of their track, inverting the very
+   bars this styling was taken from. An absolute fill is already a
+   containing block for the pseudo-element, so it needs nothing. */
+div.rounded-full.overflow-hidden > div.rounded-full:not(.absolute) {
+  position: relative;
+}
+div.rounded-full.overflow-hidden > div.rounded-full::after {
+  content: "";
+  position: absolute;
+  inset: -999px;
+  background: inherit;
+  opacity: 0.12;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ── Tiles inside a modal keep their original sheen ───────
+   .modal-tile does double duty: the tiles inside a modal, and the policy
+   rows and state cards out on the page. Those page containers were meant to
+   take the bolder card edge; the tiles in a modal were not, and reading them
+   together made the modals louder than before.
+
+   Scoping to .modal-glass separates the two, since a modal's tiles are
+   always inside that panel while the page containers never are. */
+.modal-glass .modal-tile {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+html.light .modal-glass .modal-tile {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+
+/* ── The modal keeps its pre-shimmer edges ────────────────
+   The card shimmer was boldened for containers out on the page. A modal has
+   its own glass system for what sits inside it, and inheriting the louder
+   value made the panel read differently from before, so --card-glow is put
+   back to its earlier values for everything within one. */
+.modal-glass {
+  --card-glow:
+    inset 0 1px 0 rgba(200, 200, 200, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.035), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+html.light .modal-glass {
+  --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ── Glass avatar ─────────────────────────────────────────
+   An alternative to filling the avatar with a flat colour. It cannot be a
+   stored hex value the way the swatches are: glass depends on what is behind
+   it and on the theme, so the fill lives here instead and the stored value is
+   only a marker.
+
+   Carries the card shimmer along its top edge, so it reads as the same
+   material as the panels around it. */
+/* The material every avatar is made of, whatever fills it — the same top
+   shimmer the panels carry, over an edge and a small lift. The fill is left
+   alone here so a colour keeps its own and glass can set its own below. */
+.avatar-surface {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    var(--card-glow),
+    0 1px 3px rgba(0, 0, 0, 0.32);
+}
+html.light .avatar-surface {
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow:
+    var(--card-glow),
+    0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+/* Glass differs from the swatches only in the fill: translucent, and blurring
+   whatever sits behind it, where a colour is solid. */
+.avatar-glass {
+  background: rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  color: #f1f0ff !important;
+}
+html.light .avatar-glass {
+  background: rgba(255, 255, 255, 0.55) !important;
+  backdrop-filter: blur(12px) saturate(150%) brightness(0.97);
+  -webkit-backdrop-filter: blur(12px) saturate(150%) brightness(0.97);
+  color: hsl(38, 18%, 12%) !important;
+}
+
+/* Selected filter chips and view toggles.
+
+   These used `bg-secondary/20 text-secondary border-secondary/40`. The theme
+   colours are plain `var(--color-…)` values, and Tailwind cannot apply an
+   opacity modifier to those, so the fill and the border silently came out
+   transparent. In dark mode the near-white `text-secondary` still read as
+   selected; in light mode `--color-secondary` is a mid grey barely different
+   from the muted text on an unselected chip, so the two looked identical.
+
+   One filled treatment instead, taken from the foreground colour, so a
+   selected chip is unmistakable in both themes and carries its own contrast:
+   a near-white pill with dark text in the dark theme, a near-black pill with
+   light text in the light one. */
+.chip-selected {
+  background: var(--color-foreground);
+  color: var(--color-background);
+  border-color: var(--color-foreground);
+}
+/* Its writing stays the colour it is: a control that turns its text to the
+   page's ink when pointed at - the Maps page's country picker - would
+   otherwise write in the chip's own fill, and its label would vanish. */
+.chip-selected:hover {
+  opacity: 0.9;
+  color: var(--color-background);
+}
+
+/* Drifting flags in the dashboard welcome card.
+
+   Two keyframes rather than one: a flag that bobs on exactly the same path
+   as its neighbour reads as a marching row, so each one is given whichever
+   of the two suits it plus its own duration and delay. The movement is a
+   few pixels - enough to feel alive, not enough to pull the eye off the
+   text beside it. */
+@keyframes cs-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+  50%      { transform: translate3d(4px, -10px, 0) rotate(2deg); }
+}
+@keyframes cs-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(2deg); }
+  50%      { transform: translate3d(-5px, -7px, 0) rotate(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-drift { animation: none !important; }
+}
+
+/* The scrolling news banners: the headlines on every page, and the States
+   page's headlines and dates to watch (components/HeadlinesBanner's Ticker).
+
+   The track holds the items twice and moves left by half its width, so the
+   second copy lands exactly where the first began and the loop has no seam.
+   It stops while the pointer or keyboard focus is on it (so a headline can
+   be read and clicked) and when paused with its button; for anyone who asks
+   for reduced motion it does not move at all and scrolls by hand instead. */
+@keyframes cs-ticker {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+.cs-ticker-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.cs-ticker-track {
+  animation: cs-ticker var(--cs-ticker-duration, 120s) linear infinite;
+  will-change: transform;
+}
+.cs-ticker-viewport:hover .cs-ticker-track,
+.cs-ticker-viewport:focus-within .cs-ticker-track,
+.cs-ticker-viewport[data-paused="true"] .cs-ticker-track {
+  animation-play-state: paused;
+}
+/* A banner whose items fit its width stands still: looping them would leave
+   a gap sliding across it. */
+.cs-ticker-viewport[data-still="true"] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.cs-ticker-viewport[data-still="true"] .cs-ticker-track { animation: none; }
+.cs-ticker-viewport[data-still="true"] .cs-ticker-copy { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cs-ticker-track { animation: none; }
+  .cs-ticker-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .cs-ticker-copy { display: none; }
+}
+
+/* A panel carrying the blue hue (lib/blueHue.ts): the headline banners.
+   The wash is lighter than the page in dark mode and darker than it in
+   light, so the site's muted grey and its hairline border lose contrast on
+   it; inside such a panel both are set a step stronger. */
+.cs-on-hue {
+  --color-muted-foreground: rgba(255, 255, 255, 0.8);
+  --color-border: rgba(255, 255, 255, 0.2);
+}
+html.light .cs-on-hue {
+  --color-muted-foreground: hsl(38, 12%, 30%);
+  --color-border: hsl(214, 30%, 74%);
+}
+
+/* ── Chart hover cards ──
+   The box a chart shows under the pointer, on every page: recharts' own
+   (.recharts-default-tooltip) and the few the pages draw themselves
+   (.cs-chart-tip). It is see-through in both themes - a faint fill over a
+   lightly blurred backdrop, so the chart's lines still show through it and
+   the text on it can still be read; !important because each chart sets a
+   solid background inline.
+   Each line of text in it takes the colour of the series it is about, which
+   is recharts' default once no chart overrides it. */
+.recharts-default-tooltip,
+.cs-chart-tip {
+  background: rgba(18, 18, 18, 0.22) !important;
+  backdrop-filter: blur(5px) saturate(150%) brightness(0.62) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(0.62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 10px !important;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+html.light .recharts-default-tooltip,
+html.light .cs-chart-tip {
+  background: rgba(255, 255, 255, 0.24) !important;
+  backdrop-filter: blur(5px) saturate(150%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(1.08) !important;
+  border-color: rgba(120, 100, 70, 0.22) !important;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+/* Coloured text on glass wants weight; and on the dark theme's glass a line's
+   colour is lifted a step, still its own hue, so the deep blue and violet
+   of a series can be read. */
+.recharts-default-tooltip .recharts-tooltip-item {
+  font-weight: 700;
+}
+html:not(.light) .recharts-default-tooltip .recharts-tooltip-item,
+html:not(.light) .cs-chart-tip p[style*="color"] {
+  filter: brightness(1.45) saturate(1.05);
+}
+/* A bar chart whose bars are coloured one by one has no series colour, and
+   recharts draws its line black: in ink instead, which both themes can read. */
+.recharts-default-tooltip .recharts-tooltip-item[style*="color: rgb(0, 0, 0)"] {
+  color: var(--color-foreground) !important;
+}
+
+/* ── The explorers, sized to be read ─────────────────────────────────────
+   The list-and-detail explorers (DataExplorer, ResourceExplorer,
+   StatExplorer and the Crime page's) were drawn as a narrow card: 520px
+   tall, capped at 72rem, the detail one long column of 9 to 11px text - a
+   small box to scroll and small print to read.
+
+   From 768px, where the list and the detail stand side by side, their text
+   is two sizes larger and the panes are as tall as the window allows. From
+   1280px they take the page's width, the list keeps a column of its own
+   width and the detail sets its parts side by side - two columns, three
+   from 1536px. A part is a <section> (Block, in DataExplorer); anything
+   else in the detail runs the full width. */
+@media (min-width: 768px) {
+  .explorer .explorer-panes,
+  .explorer-panes {
+    height: min(76vh, 760px);
+  }
+  .explorer-panes > .explorer-list {
+    width: 40%;
+  }
+  .explorer-panes > .explorer-detail {
+    padding: 1.25rem;
+    gap: 1rem;
+  }
+  .explorer .text-\[8px\] {
+    font-size: 10px;
+  }
+  .explorer .text-\[9px\] {
+    font-size: 11px;
+  }
+  .explorer .text-\[10px\] {
+    font-size: 12px;
+  }
+  .explorer .text-\[11px\] {
+    font-size: 13px;
+  }
+  .explorer .text-\[12px\] {
+    font-size: 14px;
+  }
+  .explorer .text-\[13px\] {
+    font-size: 15px;
+  }
+  .explorer .text-xs {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .explorer .text-sm {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .explorer .recharts-cartesian-axis-tick-value {
+    font-size: 10px;
+  }
+  .explorer-panes .text-\[8px\] {
+    font-size: 10px;
+  }
+  .explorer-panes .text-\[9px\] {
+    font-size: 11px;
+  }
+  .explorer-panes .text-\[10px\] {
+    font-size: 12px;
+  }
+  .explorer-panes .text-\[11px\] {
+    font-size: 13px;
+  }
+  .explorer-panes .text-\[12px\] {
+    font-size: 14px;
+  }
+  .explorer-panes .text-\[13px\] {
+    font-size: 15px;
+  }
+  .explorer-panes .text-xs {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .explorer-panes .text-sm {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .explorer-panes .recharts-cartesian-axis-tick-value {
+    font-size: 10px;
+  }
+}
+@media (min-width: 1280px) {
+  .explorer {
+    max-width: none;
+  }
+  .explorer .explorer-panes,
+  .explorer-panes {
+    height: min(78vh, 900px);
+  }
+  .explorer-panes > .explorer-list {
+    width: 340px;
+    flex: none;
+  }
+  .explorer-panes > .explorer-detail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
+    align-items: start;
+    align-content: start;
+    padding: 1.25rem 1.5rem;
+  }
+  .explorer-detail > :not(section) {
+    grid-column: 1 / -1;
+  }
+  /* A detail whose parts differ much in height packs them into columns instead, each under the one before it: no part
+     leaves a gap beside a longer one. A part stays whole; anything that is not one spans every column. */
+  .explorer-flow {
+    display: block;
+    column-count: 2;
+    column-gap: 2rem;
+  }
+  .explorer-flow > section {
+    break-inside: avoid;
+    margin-bottom: 1.25rem;
+  }
+  .explorer-flow > :not(section) {
+    column-span: all;
+    margin-bottom: 1rem;
+  }
+}
+@media (min-width: 1536px) {
+  .explorer-panes > .explorer-list {
+    width: 380px;
+  }
+  .explorer-panes > .explorer-detail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The bar of a window's parts - Overview, History and the rest - stays at the
+   head of the window as the window is scrolled: sticky inside the window's
+   own scroller, on every window of the site. It is given a ground of its
+   own, since what scrolls under it would otherwise show through. */
+/* Where a window has a title bar (.window-title, below) the tabs stop under it:
+   the bar gives the window its height as --window-title-h. */
+.modal-tabs {
+  position: sticky;
+  top: calc(var(--window-title-h, 0px) + 0.5rem);
+  z-index: 20;
+}
+/* Its ground is frosted glass: a fill solid enough that what scrolls under
+   it does not read through, over a blur of it, with an edge and a shadow so
+   the bar stands off the window in both themes. The class is named four
+   times over because a window's own rule for its inner panels
+   (.modal-glass :is(.bg-muted/...) above) is marked important and outranked
+   a single class: that rule had been painting the bar with a panel's faint
+   6% fill, so the text under it showed straight through. A window's panel
+   is itself blurred, and a blur inside it sees what is painted in the
+   window - which is exactly what passes under this bar. */
+/* Black in the dark theme and white in the light one, as asked, and a little
+   see-through in both. */
+.modal-tabs.modal-tabs.modal-tabs.modal-tabs {
+  background: rgba(0, 0, 0, 0.82) !important;
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 28px rgba(0, 0, 0, 0.5) !important;
+}
+html.light .modal-tabs.modal-tabs.modal-tabs.modal-tabs {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1px solid rgba(120, 100, 70, 0.26) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 26px rgba(120, 100, 60, 0.22) !important;
+}
+
+/* The comparison table's row of flags and names (Rankings) stays at the head
+   of the table's own frame as its metrics are scrolled. It needs a ground
+   that hides what passes under it: the card's own, made solid - no grey band,
+   as asked, as the Dashboard's Compare table has none. In the dark theme the
+   card is the page with 3.2% white over it (--color-card); in the light, white. */
+.compare-head {
+  background: color-mix(in srgb, #ffffff 3.2%, var(--color-background));
+}
+html.light .compare-head {
+  background: var(--color-card);
+}
+
+/* ── A window's title bar ─────────────────────────────────
+   The place's name, where it is and the window's buttons (WindowTitle): one
+   bar across the top of the window, above the flag, that stays as the
+   window is scrolled. It reaches the window's edges - the margins undo the
+   window's own 1.5rem of padding - and has the tabs' ground, so the two
+   read as one head: black in the dark theme, white in the light one, a
+   little see-through over a blur of what passes under. */
+.window-title {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: -1.5rem -1.5rem 1rem;
+  padding: 0.75rem 1.5rem 0.6rem;
+  background: rgba(0, 0, 0, 0.82) !important;
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+html.light .window-title {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-bottom-color: rgba(120, 100, 70, 0.22);
+}
+/* In a window whose parts are spaced by a gap, the gap is the space under it. */
+.flex.flex-col > .window-title {
+  margin-bottom: 0;
+}
+
+/* The control that brings in the rest of a list - "Show more", "Show all" -
+   made plain to see on every page: a filled pill across the foot of its
+   list, in the tone a selected chip has, where it was a small outline or a
+   line of coloured text that was easy to pass over. The rule overrides each
+   control's own small look, so it is marked important. */
+.show-more {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch !important;
+  width: 100%;
+  margin-top: 0.75rem !important;
+  padding: 0.65rem 1rem !important;
+  border-radius: 9999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  cursor: pointer;
+  background: var(--color-foreground) !important;
+  color: var(--color-background) !important;
+  border: 1px solid var(--color-foreground) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.show-more:hover {
+  opacity: 0.88 !important;
+  transform: translateY(-1px);
+}
+.show-more:focus-visible {
+  outline: 2px solid var(--color-ring, currentColor);
+  outline-offset: 2px;
+}
+
+/* The flag behind a card - a country's, a state's, a division's, a town's, a
+   city's, an economy's - on every page. It was a faint wash; it is now plain
+   to see in both themes - nearly twice as strong as it was - and still under
+   the card's writing. It stops short of stronger: over a flag's white in the
+   dark theme, or its black in the light one, the card's smaller grey writing
+   would begin to be lost. One class, so that every card's flag is as strong
+   as every other's. */
+.card-flag {
+  opacity: 0.3;
+  filter: saturate(1.1);
+}
+/* In the light theme the flag is drawn stronger than it was, so it reads
+   clearly, and the card keeps the tile's white glass under it - its frost was
+   thinned once and put back, as asked. */
+html.light .card-flag {
+  opacity: 0.5;
+  filter: saturate(1.3);
+}
+/* The card's writing over the flag, legible without a halo round it, as asked: its grey writing is drawn in full ink over a
+   flag card in the light theme, and a weight heavier where it was regular, so that it reads over any flag - a canton of stars,
+   a dark stripe - as asked; its figures in full ink. Its labels stay smaller and lighter than its figures. */
+html.light .modal-tile:has(> .card-flag) .text-muted-foreground,
+html.light .modal-tile:has(> div > .card-flag) .text-muted-foreground {
+  color: #14100a;
+}
+html.light .modal-tile:has(> .card-flag) .text-muted-foreground:not(.font-medium, .font-semibold, .font-bold),
+html.light .modal-tile:has(> div > .card-flag) .text-muted-foreground:not(.font-medium, .font-semibold, .font-bold) {
+  font-weight: 500;
+}
+html.light .modal-tile:has(> .card-flag) .text-foreground,
+html.light .modal-tile:has(> div > .card-flag) .text-foreground {
+  color: #0b0906;
+}
+/* And its coloured writing - a figure's blue, a rise's green, a fall's red - in deeper inks of the same colours over a flag
+   card in the light theme, as asked, so that it reads over any flag; its see-through chips and small figure tiles are given
+   a white ground, so their writing does not sit on the flag. Chips with their own colour (a rating, a status) keep it. */
+html.light .modal-tile:has(> .card-flag) .text-secondary,
+html.light .modal-tile:has(> div > .card-flag) .text-secondary {
+  color: color-mix(in srgb, var(--color-secondary) 62%, black);
+}
+html.light .modal-tile:has(> .card-flag) .text-success,
+html.light .modal-tile:has(> div > .card-flag) .text-success {
+  color: color-mix(in srgb, var(--color-success) 62%, black);
+}
+html.light .modal-tile:has(> .card-flag) .text-destructive,
+html.light .modal-tile:has(> div > .card-flag) .text-destructive {
+  color: color-mix(in srgb, hsl(0, 70%, 50%) 72%, black);
+}
+html.light .modal-tile:has(> .card-flag) :is(span.rounded-full.border:not([class*="bg-"]), .bg-secondary\/10, .rounded-md.border),
+html.light .modal-tile:has(> div > .card-flag) :is(span.rounded-full.border:not([class*="bg-"]), .bg-secondary\/10, .rounded-md.border) {
+  background-color: rgba(255, 255, 255, 0.86);
+}
+
+/* A row of tiles that leaves no gap: each tile grows to fill its line, so a
+   line of one or two is as wide as a line of four and no cell stands empty
+   beside a lone tile. A tile with a long value asks for more of the line
+   (.tile-wide) or for the whole of it (.tile-full). The gap between tiles is
+   the row's own gap-* class. */
+.tile-fill {
+  display: flex;
+  flex-wrap: wrap;
+}
+.tile-fill > * {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.tile-fill > .tile-wide {
+  flex: 2 1 16rem;
+}
+.tile-fill > .tile-full {
+  flex-basis: 100%;
+}
+@media (min-width: 640px) {
+  .tile-fill > * {
+    flex-basis: 11rem;
+  }
+  .tile-fill > .tile-wide {
+    flex-basis: 20rem;
+  }
+  .tile-fill > .tile-full {
+    flex-basis: 100%;
+  }
+}
+
+/* The same for charts set side by side - two rings, a ring and a bar: each
+   takes half the line where there is room for two, and a lone one, or the
+   odd one out, takes the whole of it. */
+.chart-fill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.chart-fill > * {
+  flex: 1 1 17rem;
+  min-width: 0;
+}
+
+/* A group of related panels in a place's window (WindowGroup): where none of
+   its panels has anything to show, its heading goes with it. */
+.window-group:has(> .window-group-body:empty) {
+  display: none;
+}
+/* The panels of a group are spaced alike, whatever margin each was written
+   with for the place it once had: one gap between them, the gap its tiles
+   keep among themselves. */
+.window-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.window-group-body > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  min-width: 0;
+}
+
+/* Figures set out in rows parted by lines, not in boxes - the Data Explorer, as asked, as the Compare table is. On a grid of
+   figures (one, two or three across): the figures lose their ground, edge and corners, the grid its gaps, and a line runs
+   between the rows and between the columns - none around the outside. The first column sits flush with the text above it. */
+.cs-figlines {
+  gap: 0 !important;
+}
+/* A picker set out this way (a kind of event, of climate reading) keeps the tint of the one chosen. */
+.cs-figlines > :not([aria-pressed="true"]) {
+  background: transparent !important;
+}
+.cs-figlines > * {
+  border: 0 solid var(--figline) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0.75rem !important;
+  padding-right: 0.75rem !important;
+}
+.cs-figlines.grid-cols-1 > :nth-child(n + 2),
+.cs-figlines.grid-cols-2 > :nth-child(n + 3),
+.cs-figlines.grid-cols-3 > :nth-child(n + 4) {
+  border-top-width: 1px !important;
+}
+.cs-figlines.grid-cols-2 > :nth-child(2n),
+.cs-figlines.grid-cols-3 > :not(:nth-child(3n + 1)) {
+  border-left-width: 1px !important;
+}
+.cs-figlines.grid-cols-1 > *,
+.cs-figlines.grid-cols-2 > :nth-child(2n + 1),
+.cs-figlines.grid-cols-3 > :nth-child(3n + 1) {
+  padding-left: 0 !important;
 }

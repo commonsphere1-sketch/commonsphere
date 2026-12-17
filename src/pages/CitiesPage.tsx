@@ -1,2885 +1,438 @@
-import React, { useState, useEffect } from "react";
+/**
+ * The Cities page: each city as the United Nations measures it.
+ *
+ * Every figure here was typed in - populations, GDP, "indices" of cost of
+ * living, crime, safety and air quality, a tourism rank, five years of
+ * "trends", eighteen "urban statistics" a city - and credited to two rankings
+ * that publish none of them as given. A Laws tab showed every city the same
+ * six placeholder ordinances, because the laws written for eight cities were
+ * filed under ids no city on the page has.
+ *
+ * The page is built on data/cityFigures.ts instead: the UN's World
+ * Urbanization Prospects (2025 Revision), which draws every city on Earth by
+ * one rule and gives its population, land area and built-up area year by year
+ * from 1975, with its own projections to 2050. Beside it, where Wikidata has a
+ * referenced figure, the population inside the city's own boundary. What no
+ * body publishes for every city alike is not shown.
+ */
+import { PageHeader } from "../components/PageHeader";
+import { FilterSelect } from "../components/FilterSelect";
+import React, { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { CITY_PLACES } from "../data/cityPlaces";
+import { ECONOMY_OF } from "../data/placeIndex";
+import { ECONOMY_INDICATORS, ECONOMY_INDICATORS_SOURCE } from "../data/economyIndicators";
 import {
-  MagnifyingGlass,
-  MapPin,
-  X,
   ListBullets,
   MapTrifold,
+  ArrowsIn,
+  ArrowsOut,
+  ClockCounterClockwise,
   Scales,
-  ArrowLeft,
-  DownloadSimple,
-  House,
-  Train,
-  FirstAid,
-  GraduationCap,
-  WifiHigh,
-  ChartBar,
-  Rocket,
+  Star,
+  X,
 } from "@phosphor-icons/react";
 import {
-  AreaChart,
-  Area,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-} from "recharts";
+  ReferenceArea,
+  ReferenceLine,
+} from "@/lib/charts";
 import { citiesData, type City } from "../data/citiesData";
-import { getUpcoming } from "../data/upcomingToWatch";
+import { CITY_FIGURES, CITY_FIGURES_SOURCE, type CityFigures } from "../data/cityFigures";
+import { CITY_YEARS, cityYear, cityFirstYear, cityGrowth, type CityYear } from "../lib/cityFigures";
+import { ArticlePanel, preloadStory } from "../components/HistoryPanel";
+import { storyKey } from "../lib/wikiHistory";
+import { WindowTitle } from "../components/WindowTitle";
+import { LocalTime } from "../components/LocalTime";
+import { ACCENT, ChartNote } from "../components/ModalCharts";
+import { useTheme } from "../contexts/ThemeContext";
+import { HeadlinesBanner, namesTag, type Headline, type Shown } from "../components/HeadlinesBanner";
+import { nameMatcher } from "../lib/namesInText";
 import { SourceLink } from "../components/SourceLink";
+import { SeeAlso } from "../components/SeeAlso";
+import { useFollowedCities } from "../lib/followedCities";
+import { FilterBar } from "../components/FilterBar";
+import { TONE, CHIP_TEXT } from "@/lib/chipTone";
+import { SLIM_TRACK, slimFill } from "../components/SlimBars";
+import { figureText } from "../components/FigureText";
+import { GoogleMap } from "../components/GoogleMap";
+import { quiet } from "../lib/quiet";
 
-const SRC_CITIES = [
-  {
-    label: "Numbeo City Rankings",
-    url: "https://www.numbeo.com/city-rankings/",
-  },
-  {
-    label: "Global Power City Index",
-    url: "https://mori-m-foundation.or.jp/english/ius2/gpci2/",
-  },
-];
+/* Water, energy, transport, safety, business and the economy for the city's country. Loaded when a window opens:
+   the figures it reads are the Countries page's, and large. */
+/** The quality-of-life cards of a profiled city, the journey to work among them as a subject of its own. */
+const ProfileQuality = lazy(() => import("../components/ProfileQuality"));
+/** A country's people, income and poverty, given in a city's window as its country's. */
+const PeoplePanel = lazy(() => import("../components/PeoplePanel"));
+/** The law a city is under, its country's: fetched when its Laws tab is opened. */
+const PlaceLaws = lazy(() => import("../components/PlaceLaws"));
+const Universities = lazy(() => import("../components/Universities"));
+/** Every city the United Nations counts, under the profiled ones: loaded when the page reaches it, with its list of some twelve thousand. */
+const AllCities = lazy(() => import("../components/AllCities"));
+type CityOrder = import("../components/AllCities").CityOrder;
 
-// ─── Urban Statistics Data ─────────────────────────────────────────────────
-interface UrbanStats {
-  // Housing
-  avgRentUSD1BR: number; // avg monthly rent 1-bedroom city center (USD)
-  avgHomePriceUSDm2: number; // avg price per m² to buy apartment (USD)
-  rentToIncomeRatio: number; // rent as % of avg salary (0–100)
-  // Transport
-  transitScore: number; // public transit quality 0–100 (Numbeo-style)
-  avgCommuteMin: number; // avg one-way commute in minutes
-  bikeInfraScore: number; // cycling infrastructure 0–100
-  // Healthcare
-  healthcareIndex: number; // Numbeo healthcare index 0–100
-  hospitalBedsPerK: number; // hospital beds per 1,000 residents
-  // Education
-  literacyRate: number; // %
-  topUniversityRank: number | null; // QS world ranking of top uni in city (null if none in top 500)
-  // Digital & Environment
-  avgInternetMbps: number; // avg broadband speed Mbps
-  greenSpacePct: number; // % of city area that is parks/green
-  recyclingRatePct: number; // municipal recycling rate %
-  // Economy & Inequality
-  unemploymentRate: number; // %
-  giniCoefficient: number; // 0–100 (higher = more unequal)
-  avgSalaryUSD: number; // net monthly avg salary USD
-  // Startup Ecosystem
-  startupScore: number; // 0–100 composite
-  unicorns: number; // unicorn companies HQ'd here
-}
 
-const CITY_URBAN_STATS: Record<string, UrbanStats> = {
-  "new-york": {
-    avgRentUSD1BR: 3800,
-    avgHomePriceUSDm2: 17500,
-    rentToIncomeRatio: 62,
-    transitScore: 88,
-    avgCommuteMin: 47,
-    bikeInfraScore: 52,
-    healthcareIndex: 72,
-    hospitalBedsPerK: 3.1,
-    literacyRate: 99,
-    topUniversityRank: 12,
-    avgInternetMbps: 250,
-    greenSpacePct: 27,
-    recyclingRatePct: 21,
-    unemploymentRate: 5.2,
-    giniCoefficient: 50,
-    avgSalaryUSD: 5800,
-    startupScore: 92,
-    unicorns: 143,
-  },
-  "new-york-city": {
-    avgRentUSD1BR: 3800,
-    avgHomePriceUSDm2: 17500,
-    rentToIncomeRatio: 62,
-    transitScore: 88,
-    avgCommuteMin: 47,
-    bikeInfraScore: 52,
-    healthcareIndex: 72,
-    hospitalBedsPerK: 3.1,
-    literacyRate: 99,
-    topUniversityRank: 12,
-    avgInternetMbps: 250,
-    greenSpacePct: 27,
-    recyclingRatePct: 21,
-    unemploymentRate: 5.2,
-    giniCoefficient: 50,
-    avgSalaryUSD: 5800,
-    startupScore: 92,
-    unicorns: 143,
-  },
-  nyc26: {
-    avgRentUSD1BR: 3800,
-    avgHomePriceUSDm2: 17500,
-    rentToIncomeRatio: 62,
-    transitScore: 88,
-    avgCommuteMin: 47,
-    bikeInfraScore: 52,
-    healthcareIndex: 72,
-    hospitalBedsPerK: 3.1,
-    literacyRate: 99,
-    topUniversityRank: 12,
-    avgInternetMbps: 250,
-    greenSpacePct: 27,
-    recyclingRatePct: 21,
-    unemploymentRate: 5.2,
-    giniCoefficient: 50,
-    avgSalaryUSD: 5800,
-    startupScore: 92,
-    unicorns: 143,
-  },
-  tky26: {
-    avgRentUSD1BR: 1400,
-    avgHomePriceUSDm2: 10200,
-    rentToIncomeRatio: 28,
-    transitScore: 97,
-    avgCommuteMin: 48,
-    bikeInfraScore: 62,
-    healthcareIndex: 88,
-    hospitalBedsPerK: 13.1,
-    literacyRate: 99.9,
-    topUniversityRank: 23,
-    avgInternetMbps: 190,
-    greenSpacePct: 18,
-    recyclingRatePct: 77,
-    unemploymentRate: 2.4,
-    giniCoefficient: 33,
-    avgSalaryUSD: 3100,
-    startupScore: 71,
-    unicorns: 12,
-  },
-  tokyo: {
-    avgRentUSD1BR: 1400,
-    avgHomePriceUSDm2: 10200,
-    rentToIncomeRatio: 28,
-    transitScore: 97,
-    avgCommuteMin: 48,
-    bikeInfraScore: 62,
-    healthcareIndex: 88,
-    hospitalBedsPerK: 13.1,
-    literacyRate: 99.9,
-    topUniversityRank: 23,
-    avgInternetMbps: 190,
-    greenSpacePct: 18,
-    recyclingRatePct: 77,
-    unemploymentRate: 2.4,
-    giniCoefficient: 33,
-    avgSalaryUSD: 3100,
-    startupScore: 71,
-    unicorns: 12,
-  },
-  lon26: {
-    avgRentUSD1BR: 2900,
-    avgHomePriceUSDm2: 14800,
-    rentToIncomeRatio: 57,
-    transitScore: 83,
-    avgCommuteMin: 43,
-    bikeInfraScore: 65,
-    healthcareIndex: 74,
-    hospitalBedsPerK: 2.5,
-    literacyRate: 99.5,
-    topUniversityRank: 6,
-    avgInternetMbps: 165,
-    greenSpacePct: 47,
-    recyclingRatePct: 38,
-    unemploymentRate: 4.1,
-    giniCoefficient: 40,
-    avgSalaryUSD: 4300,
-    startupScore: 87,
-    unicorns: 68,
-  },
-  london: {
-    avgRentUSD1BR: 2900,
-    avgHomePriceUSDm2: 14800,
-    rentToIncomeRatio: 57,
-    transitScore: 83,
-    avgCommuteMin: 43,
-    bikeInfraScore: 65,
-    healthcareIndex: 74,
-    hospitalBedsPerK: 2.5,
-    literacyRate: 99.5,
-    topUniversityRank: 6,
-    avgInternetMbps: 165,
-    greenSpacePct: 47,
-    recyclingRatePct: 38,
-    unemploymentRate: 4.1,
-    giniCoefficient: 40,
-    avgSalaryUSD: 4300,
-    startupScore: 87,
-    unicorns: 68,
-  },
-  par26: {
-    avgRentUSD1BR: 2100,
-    avgHomePriceUSDm2: 13200,
-    rentToIncomeRatio: 51,
-    transitScore: 86,
-    avgCommuteMin: 40,
-    bikeInfraScore: 74,
-    healthcareIndex: 82,
-    hospitalBedsPerK: 6.0,
-    literacyRate: 99.8,
-    topUniversityRank: 33,
-    avgInternetMbps: 215,
-    greenSpacePct: 14,
-    recyclingRatePct: 43,
-    unemploymentRate: 8.5,
-    giniCoefficient: 42,
-    avgSalaryUSD: 3300,
-    startupScore: 79,
-    unicorns: 28,
-  },
-  paris: {
-    avgRentUSD1BR: 2100,
-    avgHomePriceUSDm2: 13200,
-    rentToIncomeRatio: 51,
-    transitScore: 86,
-    avgCommuteMin: 40,
-    bikeInfraScore: 74,
-    healthcareIndex: 82,
-    hospitalBedsPerK: 6.0,
-    literacyRate: 99.8,
-    topUniversityRank: 33,
-    avgInternetMbps: 215,
-    greenSpacePct: 14,
-    recyclingRatePct: 43,
-    unemploymentRate: 8.5,
-    giniCoefficient: 42,
-    avgSalaryUSD: 3300,
-    startupScore: 79,
-    unicorns: 28,
-  },
-  dxb26: {
-    avgRentUSD1BR: 2400,
-    avgHomePriceUSDm2: 5400,
-    rentToIncomeRatio: 36,
-    transitScore: 62,
-    avgCommuteMin: 39,
-    bikeInfraScore: 22,
-    healthcareIndex: 79,
-    hospitalBedsPerK: 1.9,
-    literacyRate: 96.3,
-    topUniversityRank: 301,
-    avgInternetMbps: 195,
-    greenSpacePct: 11,
-    recyclingRatePct: 19,
-    unemploymentRate: 2.6,
-    giniCoefficient: 38,
-    avgSalaryUSD: 4800,
-    startupScore: 72,
-    unicorns: 7,
-  },
-  dubai: {
-    avgRentUSD1BR: 2400,
-    avgHomePriceUSDm2: 5400,
-    rentToIncomeRatio: 36,
-    transitScore: 62,
-    avgCommuteMin: 39,
-    bikeInfraScore: 22,
-    healthcareIndex: 79,
-    hospitalBedsPerK: 1.9,
-    literacyRate: 96.3,
-    topUniversityRank: 301,
-    avgInternetMbps: 195,
-    greenSpacePct: 11,
-    recyclingRatePct: 19,
-    unemploymentRate: 2.6,
-    giniCoefficient: 38,
-    avgSalaryUSD: 4800,
-    startupScore: 72,
-    unicorns: 7,
-  },
-  sgp: {
-    avgRentUSD1BR: 3100,
-    avgHomePriceUSDm2: 17900,
-    rentToIncomeRatio: 43,
-    transitScore: 91,
-    avgCommuteMin: 45,
-    bikeInfraScore: 44,
-    healthcareIndex: 90,
-    hospitalBedsPerK: 2.4,
-    literacyRate: 97.5,
-    topUniversityRank: 8,
-    avgInternetMbps: 310,
-    greenSpacePct: 47,
-    recyclingRatePct: 61,
-    unemploymentRate: 2.1,
-    giniCoefficient: 46,
-    avgSalaryUSD: 5200,
-    startupScore: 85,
-    unicorns: 11,
-  },
-  singapore: {
-    avgRentUSD1BR: 3100,
-    avgHomePriceUSDm2: 17900,
-    rentToIncomeRatio: 43,
-    transitScore: 91,
-    avgCommuteMin: 45,
-    bikeInfraScore: 44,
-    healthcareIndex: 90,
-    hospitalBedsPerK: 2.4,
-    literacyRate: 97.5,
-    topUniversityRank: 8,
-    avgInternetMbps: 310,
-    greenSpacePct: 47,
-    recyclingRatePct: 61,
-    unemploymentRate: 2.1,
-    giniCoefficient: 46,
-    avgSalaryUSD: 5200,
-    startupScore: 85,
-    unicorns: 11,
-  },
-  syd26: {
-    avgRentUSD1BR: 2600,
-    avgHomePriceUSDm2: 12800,
-    rentToIncomeRatio: 49,
-    transitScore: 68,
-    avgCommuteMin: 41,
-    bikeInfraScore: 48,
-    healthcareIndex: 78,
-    hospitalBedsPerK: 3.8,
-    literacyRate: 99.9,
-    topUniversityRank: 19,
-    avgInternetMbps: 90,
-    greenSpacePct: 46,
-    recyclingRatePct: 62,
-    unemploymentRate: 3.4,
-    giniCoefficient: 35,
-    avgSalaryUSD: 4600,
-    startupScore: 69,
-    unicorns: 6,
-  },
-  sydney: {
-    avgRentUSD1BR: 2600,
-    avgHomePriceUSDm2: 12800,
-    rentToIncomeRatio: 49,
-    transitScore: 68,
-    avgCommuteMin: 41,
-    bikeInfraScore: 48,
-    healthcareIndex: 78,
-    hospitalBedsPerK: 3.8,
-    literacyRate: 99.9,
-    topUniversityRank: 19,
-    avgInternetMbps: 90,
-    greenSpacePct: 46,
-    recyclingRatePct: 62,
-    unemploymentRate: 3.4,
-    giniCoefficient: 35,
-    avgSalaryUSD: 4600,
-    startupScore: 69,
-    unicorns: 6,
-  },
-  ber26: {
-    avgRentUSD1BR: 1600,
-    avgHomePriceUSDm2: 7200,
-    rentToIncomeRatio: 38,
-    transitScore: 87,
-    avgCommuteMin: 38,
-    bikeInfraScore: 91,
-    healthcareIndex: 81,
-    hospitalBedsPerK: 8.2,
-    literacyRate: 99.7,
-    topUniversityRank: 130,
-    avgInternetMbps: 135,
-    greenSpacePct: 44,
-    recyclingRatePct: 67,
-    unemploymentRate: 7.8,
-    giniCoefficient: 39,
-    avgSalaryUSD: 3100,
-    startupScore: 76,
-    unicorns: 18,
-  },
-  berlin: {
-    avgRentUSD1BR: 1600,
-    avgHomePriceUSDm2: 7200,
-    rentToIncomeRatio: 38,
-    transitScore: 87,
-    avgCommuteMin: 38,
-    bikeInfraScore: 91,
-    healthcareIndex: 81,
-    hospitalBedsPerK: 8.2,
-    literacyRate: 99.7,
-    topUniversityRank: 130,
-    avgInternetMbps: 135,
-    greenSpacePct: 44,
-    recyclingRatePct: 67,
-    unemploymentRate: 7.8,
-    giniCoefficient: 39,
-    avgSalaryUSD: 3100,
-    startupScore: 76,
-    unicorns: 18,
-  },
-  sfo: {
-    avgRentUSD1BR: 3400,
-    avgHomePriceUSDm2: 14500,
-    rentToIncomeRatio: 44,
-    transitScore: 65,
-    avgCommuteMin: 42,
-    bikeInfraScore: 67,
-    healthcareIndex: 76,
-    hospitalBedsPerK: 1.8,
-    literacyRate: 99.2,
-    topUniversityRank: 1,
-    avgInternetMbps: 320,
-    greenSpacePct: 20,
-    recyclingRatePct: 80,
-    unemploymentRate: 3.9,
-    giniCoefficient: 52,
-    avgSalaryUSD: 9400,
-    startupScore: 99,
-    unicorns: 287,
-  },
-  sha26: {
-    avgRentUSD1BR: 1100,
-    avgHomePriceUSDm2: 8900,
-    rentToIncomeRatio: 53,
-    transitScore: 89,
-    avgCommuteMin: 52,
-    bikeInfraScore: 70,
-    healthcareIndex: 67,
-    hospitalBedsPerK: 5.8,
-    literacyRate: 99.3,
-    topUniversityRank: 47,
-    avgInternetMbps: 195,
-    greenSpacePct: 16,
-    recyclingRatePct: 37,
-    unemploymentRate: 3.5,
-    giniCoefficient: 48,
-    avgSalaryUSD: 2100,
-    startupScore: 74,
-    unicorns: 22,
-  },
-  bei26: {
-    avgRentUSD1BR: 950,
-    avgHomePriceUSDm2: 10600,
-    rentToIncomeRatio: 61,
-    transitScore: 90,
-    avgCommuteMin: 55,
-    bikeInfraScore: 78,
-    healthcareIndex: 65,
-    hospitalBedsPerK: 8.7,
-    literacyRate: 99.4,
-    topUniversityRank: 15,
-    avgInternetMbps: 145,
-    greenSpacePct: 12,
-    recyclingRatePct: 35,
-    unemploymentRate: 3.8,
-    giniCoefficient: 49,
-    avgSalaryUSD: 1800,
-    startupScore: 78,
-    unicorns: 30,
-  },
-  seo26: {
-    avgRentUSD1BR: 1600,
-    avgHomePriceUSDm2: 13700,
-    rentToIncomeRatio: 42,
-    transitScore: 94,
-    avgCommuteMin: 44,
-    bikeInfraScore: 55,
-    healthcareIndex: 87,
-    hospitalBedsPerK: 12.8,
-    literacyRate: 99.9,
-    topUniversityRank: 36,
-    avgInternetMbps: 290,
-    greenSpacePct: 41,
-    recyclingRatePct: 82,
-    unemploymentRate: 2.8,
-    giniCoefficient: 31,
-    avgSalaryUSD: 2900,
-    startupScore: 80,
-    unicorns: 15,
-  },
-  ams26: {
-    avgRentUSD1BR: 2200,
-    avgHomePriceUSDm2: 9100,
-    rentToIncomeRatio: 48,
-    transitScore: 79,
-    avgCommuteMin: 35,
-    bikeInfraScore: 97,
-    healthcareIndex: 84,
-    hospitalBedsPerK: 3.3,
-    literacyRate: 99.9,
-    topUniversityRank: 61,
-    avgInternetMbps: 310,
-    greenSpacePct: 16,
-    recyclingRatePct: 64,
-    unemploymentRate: 3.7,
-    giniCoefficient: 30,
-    avgSalaryUSD: 3900,
-    startupScore: 77,
-    unicorns: 10,
-  },
-  zur26: {
-    avgRentUSD1BR: 2800,
-    avgHomePriceUSDm2: 14400,
-    rentToIncomeRatio: 31,
-    transitScore: 91,
-    avgCommuteMin: 29,
-    bikeInfraScore: 82,
-    healthcareIndex: 90,
-    hospitalBedsPerK: 4.4,
-    literacyRate: 99.9,
-    topUniversityRank: 7,
-    avgInternetMbps: 265,
-    greenSpacePct: 42,
-    recyclingRatePct: 92,
-    unemploymentRate: 2.3,
-    giniCoefficient: 33,
-    avgSalaryUSD: 8200,
-    startupScore: 75,
-    unicorns: 5,
-  },
-  cph26: {
-    avgRentUSD1BR: 2100,
-    avgHomePriceUSDm2: 8600,
-    rentToIncomeRatio: 37,
-    transitScore: 84,
-    avgCommuteMin: 32,
-    bikeInfraScore: 95,
-    healthcareIndex: 87,
-    hospitalBedsPerK: 2.9,
-    literacyRate: 99.9,
-    topUniversityRank: 87,
-    avgInternetMbps: 260,
-    greenSpacePct: 38,
-    recyclingRatePct: 70,
-    unemploymentRate: 4.9,
-    giniCoefficient: 29,
-    avgSalaryUSD: 4900,
-    startupScore: 71,
-    unicorns: 9,
-  },
-  hel26: {
-    avgRentUSD1BR: 1450,
-    avgHomePriceUSDm2: 5600,
-    rentToIncomeRatio: 32,
-    transitScore: 80,
-    avgCommuteMin: 31,
-    bikeInfraScore: 88,
-    healthcareIndex: 89,
-    hospitalBedsPerK: 4.8,
-    literacyRate: 100,
-    topUniversityRank: 105,
-    avgInternetMbps: 240,
-    greenSpacePct: 67,
-    recyclingRatePct: 58,
-    unemploymentRate: 6.5,
-    giniCoefficient: 27,
-    avgSalaryUSD: 4000,
-    startupScore: 68,
-    unicorns: 4,
-  },
-  tal: {
-    avgRentUSD1BR: 780,
-    avgHomePriceUSDm2: 3100,
-    rentToIncomeRatio: 33,
-    transitScore: 71,
-    avgCommuteMin: 28,
-    bikeInfraScore: 60,
-    healthcareIndex: 75,
-    hospitalBedsPerK: 5.4,
-    literacyRate: 99.8,
-    topUniversityRank: 401,
-    avgInternetMbps: 230,
-    greenSpacePct: 28,
-    recyclingRatePct: 30,
-    unemploymentRate: 5.3,
-    giniCoefficient: 31,
-    avgSalaryUSD: 1800,
-    startupScore: 62,
-    unicorns: 2,
-  },
-  tor26: {
-    avgRentUSD1BR: 2100,
-    avgHomePriceUSDm2: 10400,
-    rentToIncomeRatio: 46,
-    transitScore: 74,
-    avgCommuteMin: 43,
-    bikeInfraScore: 57,
-    healthcareIndex: 80,
-    hospitalBedsPerK: 2.6,
-    literacyRate: 99.8,
-    topUniversityRank: 18,
-    avgInternetMbps: 145,
-    greenSpacePct: 18,
-    recyclingRatePct: 55,
-    unemploymentRate: 5.8,
-    giniCoefficient: 41,
-    avgSalaryUSD: 3600,
-    startupScore: 74,
-    unicorns: 14,
-  },
-  mum26: {
-    avgRentUSD1BR: 520,
-    avgHomePriceUSDm2: 4600,
-    rentToIncomeRatio: 55,
-    transitScore: 71,
-    avgCommuteMin: 58,
-    bikeInfraScore: 18,
-    healthcareIndex: 55,
-    hospitalBedsPerK: 1.6,
-    literacyRate: 89.7,
-    topUniversityRank: null,
-    avgInternetMbps: 35,
-    greenSpacePct: 13,
-    recyclingRatePct: 17,
-    unemploymentRate: 5.4,
-    giniCoefficient: 46,
-    avgSalaryUSD: 790,
-    startupScore: 63,
-    unicorns: 8,
-  },
-  sao26: {
-    avgRentUSD1BR: 620,
-    avgHomePriceUSDm2: 3200,
-    rentToIncomeRatio: 44,
-    transitScore: 58,
-    avgCommuteMin: 62,
-    bikeInfraScore: 32,
-    healthcareIndex: 52,
-    hospitalBedsPerK: 2.8,
-    literacyRate: 97.2,
-    topUniversityRank: 115,
-    avgInternetMbps: 110,
-    greenSpacePct: 16,
-    recyclingRatePct: 25,
-    unemploymentRate: 11.5,
-    giniCoefficient: 57,
-    avgSalaryUSD: 870,
-    startupScore: 58,
-    unicorns: 5,
-  },
-  ist26: {
-    avgRentUSD1BR: 680,
-    avgHomePriceUSDm2: 2800,
-    rentToIncomeRatio: 52,
-    transitScore: 70,
-    avgCommuteMin: 50,
-    bikeInfraScore: 14,
-    healthcareIndex: 63,
-    hospitalBedsPerK: 3.7,
-    literacyRate: 98.5,
-    topUniversityRank: null,
-    avgInternetMbps: 53,
-    greenSpacePct: 12,
-    recyclingRatePct: 22,
-    unemploymentRate: 9.7,
-    giniCoefficient: 44,
-    avgSalaryUSD: 890,
-    startupScore: 52,
-    unicorns: 3,
-  },
-  mos26: {
-    avgRentUSD1BR: 700,
-    avgHomePriceUSDm2: 4200,
-    rentToIncomeRatio: 35,
-    transitScore: 88,
-    avgCommuteMin: 52,
-    bikeInfraScore: 28,
-    healthcareIndex: 60,
-    hospitalBedsPerK: 8.6,
-    literacyRate: 99.8,
-    topUniversityRank: 87,
-    avgInternetMbps: 72,
-    greenSpacePct: 34,
-    recyclingRatePct: 11,
-    unemploymentRate: 3.1,
-    giniCoefficient: 44,
-    avgSalaryUSD: 1400,
-    startupScore: 45,
-    unicorns: 4,
-  },
-  mex26: {
-    avgRentUSD1BR: 680,
-    avgHomePriceUSDm2: 2100,
-    rentToIncomeRatio: 47,
-    transitScore: 63,
-    avgCommuteMin: 56,
-    bikeInfraScore: 36,
-    healthcareIndex: 53,
-    hospitalBedsPerK: 1.4,
-    literacyRate: 97.9,
-    topUniversityRank: 104,
-    avgInternetMbps: 38,
-    greenSpacePct: 14,
-    recyclingRatePct: 14,
-    unemploymentRate: 3.4,
-    giniCoefficient: 51,
-    avgSalaryUSD: 860,
-    startupScore: 50,
-    unicorns: 2,
-  },
-  bue26: {
-    avgRentUSD1BR: 430,
-    avgHomePriceUSDm2: 1800,
-    rentToIncomeRatio: 41,
-    transitScore: 67,
-    avgCommuteMin: 45,
-    bikeInfraScore: 48,
-    healthcareIndex: 61,
-    hospitalBedsPerK: 5.0,
-    literacyRate: 99.2,
-    topUniversityRank: null,
-    avgInternetMbps: 62,
-    greenSpacePct: 9,
-    recyclingRatePct: 12,
-    unemploymentRate: 7.7,
-    giniCoefficient: 49,
-    avgSalaryUSD: 550,
-    startupScore: 42,
-    unicorns: 2,
-  },
-  lag26: {
-    avgRentUSD1BR: 280,
-    avgHomePriceUSDm2: 890,
-    rentToIncomeRatio: 48,
-    transitScore: 32,
-    avgCommuteMin: 70,
-    bikeInfraScore: 4,
-    healthcareIndex: 30,
-    hospitalBedsPerK: 0.4,
-    literacyRate: 92.4,
-    topUniversityRank: null,
-    avgInternetMbps: 14,
-    greenSpacePct: 4,
-    recyclingRatePct: 6,
-    unemploymentRate: 21.0,
-    giniCoefficient: 55,
-    avgSalaryUSD: 320,
-    startupScore: 35,
-    unicorns: 1,
-  },
-  bar26: {
-    avgRentUSD1BR: 1400,
-    avgHomePriceUSDm2: 5800,
-    rentToIncomeRatio: 45,
-    transitScore: 83,
-    avgCommuteMin: 36,
-    bikeInfraScore: 78,
-    healthcareIndex: 80,
-    hospitalBedsPerK: 3.2,
-    literacyRate: 99.7,
-    topUniversityRank: 135,
-    avgInternetMbps: 185,
-    greenSpacePct: 6,
-    recyclingRatePct: 36,
-    unemploymentRate: 9.4,
-    giniCoefficient: 38,
-    avgSalaryUSD: 2200,
-    startupScore: 65,
-    unicorns: 3,
-  },
-  vie26: {
-    avgRentUSD1BR: 1450,
-    avgHomePriceUSDm2: 7400,
-    rentToIncomeRatio: 30,
-    transitScore: 89,
-    avgCommuteMin: 30,
-    bikeInfraScore: 80,
-    healthcareIndex: 87,
-    hospitalBedsPerK: 7.3,
-    literacyRate: 99.9,
-    topUniversityRank: 164,
-    avgInternetMbps: 130,
-    greenSpacePct: 50,
-    recyclingRatePct: 65,
-    unemploymentRate: 5.1,
-    giniCoefficient: 30,
-    avgSalaryUSD: 3100,
-    startupScore: 60,
-    unicorns: 2,
-  },
-  mel26: {
-    avgRentUSD1BR: 2300,
-    avgHomePriceUSDm2: 10900,
-    rentToIncomeRatio: 47,
-    transitScore: 66,
-    avgCommuteMin: 40,
-    bikeInfraScore: 45,
-    healthcareIndex: 79,
-    hospitalBedsPerK: 3.9,
-    literacyRate: 99.9,
-    topUniversityRank: 14,
-    avgInternetMbps: 85,
-    greenSpacePct: 50,
-    recyclingRatePct: 60,
-    unemploymentRate: 3.6,
-    giniCoefficient: 33,
-    avgSalaryUSD: 4400,
-    startupScore: 65,
-    unicorns: 3,
-  },
-  hk26: {
-    avgRentUSD1BR: 2700,
-    avgHomePriceUSDm2: 27000,
-    rentToIncomeRatio: 58,
-    transitScore: 93,
-    avgCommuteMin: 44,
-    bikeInfraScore: 20,
-    healthcareIndex: 85,
-    hospitalBedsPerK: 4.9,
-    literacyRate: 98.4,
-    topUniversityRank: 26,
-    avgInternetMbps: 265,
-    greenSpacePct: 40,
-    recyclingRatePct: 39,
-    unemploymentRate: 3.0,
-    giniCoefficient: 54,
-    avgSalaryUSD: 3800,
-    startupScore: 68,
-    unicorns: 7,
-  },
-  fra26: {
-    avgRentUSD1BR: 1600,
-    avgHomePriceUSDm2: 6900,
-    rentToIncomeRatio: 31,
-    transitScore: 82,
-    avgCommuteMin: 34,
-    bikeInfraScore: 72,
-    healthcareIndex: 82,
-    hospitalBedsPerK: 6.1,
-    literacyRate: 99.8,
-    topUniversityRank: 120,
-    avgInternetMbps: 155,
-    greenSpacePct: 22,
-    recyclingRatePct: 53,
-    unemploymentRate: 6.2,
-    giniCoefficient: 31,
-    avgSalaryUSD: 3400,
-    startupScore: 62,
-    unicorns: 4,
-  },
-  joh26: {
-    avgRentUSD1BR: 480,
-    avgHomePriceUSDm2: 1600,
-    rentToIncomeRatio: 40,
-    transitScore: 28,
-    avgCommuteMin: 55,
-    bikeInfraScore: 8,
-    healthcareIndex: 39,
-    hospitalBedsPerK: 1.8,
-    literacyRate: 95.4,
-    topUniversityRank: 240,
-    avgInternetMbps: 22,
-    greenSpacePct: 18,
-    recyclingRatePct: 9,
-    unemploymentRate: 27.0,
-    giniCoefficient: 63,
-    avgSalaryUSD: 840,
-    startupScore: 34,
-    unicorns: 0,
-  },
-  kar26: {
-    avgRentUSD1BR: 190,
-    avgHomePriceUSDm2: 700,
-    rentToIncomeRatio: 39,
-    transitScore: 35,
-    avgCommuteMin: 53,
-    bikeInfraScore: 5,
-    healthcareIndex: 33,
-    hospitalBedsPerK: 0.6,
-    literacyRate: 73.5,
-    topUniversityRank: null,
-    avgInternetMbps: 12,
-    greenSpacePct: 4,
-    recyclingRatePct: 5,
-    unemploymentRate: 8.8,
-    giniCoefficient: 41,
-    avgSalaryUSD: 270,
-    startupScore: 28,
-    unicorns: 0,
-  },
-  bkk26: {
-    avgRentUSD1BR: 680,
-    avgHomePriceUSDm2: 3400,
-    rentToIncomeRatio: 40,
-    transitScore: 61,
-    avgCommuteMin: 51,
-    bikeInfraScore: 16,
-    healthcareIndex: 72,
-    hospitalBedsPerK: 2.2,
-    literacyRate: 97.1,
-    topUniversityRank: 246,
-    avgInternetMbps: 115,
-    greenSpacePct: 7,
-    recyclingRatePct: 21,
-    unemploymentRate: 1.1,
-    giniCoefficient: 47,
-    avgSalaryUSD: 1100,
-    startupScore: 52,
-    unicorns: 2,
-  },
-  mco: {
-    avgRentUSD1BR: 6500,
-    avgHomePriceUSDm2: 65000,
-    rentToIncomeRatio: 28,
-    transitScore: 72,
-    avgCommuteMin: 14,
-    bikeInfraScore: 40,
-    healthcareIndex: 88,
-    hospitalBedsPerK: 13.8,
-    literacyRate: 99.9,
-    topUniversityRank: null,
-    avgInternetMbps: 500,
-    greenSpacePct: 6,
-    recyclingRatePct: 50,
-    unemploymentRate: 2.0,
-    giniCoefficient: 32,
-    avgSalaryUSD: 18000,
-    startupScore: 50,
-    unicorns: 0,
-  },
-};
+const SRC = CITY_FIGURES_SOURCE;
+/** The last year of the UN's estimates; the years after are its projections. */
+const BASE = SRC.baseYear;
+const LAST = SRC.lastYear;
+/** The year a city's recent growth is measured from. */
+const SINCE = 2000;
 
-const DEFAULT_URBAN_STATS: UrbanStats = {
-  avgRentUSD1BR: 1200,
-  avgHomePriceUSDm2: 5000,
-  rentToIncomeRatio: 40,
-  transitScore: 65,
-  avgCommuteMin: 42,
-  bikeInfraScore: 40,
-  healthcareIndex: 65,
-  hospitalBedsPerK: 3.0,
-  literacyRate: 95,
-  topUniversityRank: null,
-  avgInternetMbps: 80,
-  greenSpacePct: 20,
-  recyclingRatePct: 25,
-  unemploymentRate: 6.0,
-  giniCoefficient: 40,
-  avgSalaryUSD: 1500,
-  startupScore: 40,
-  unicorns: 0,
-};
-const SRC_CITY_LAWS = [
-  {
-    label: "City & Local Government Network",
-    url: "https://www.citiesalliance.org/",
-  },
-];
+const SRC_UN = [{ label: "United Nations, World Urbanization Prospects: The 2025 Revision", url: SRC.url }];
 
 const regionColors: Record<string, string> = {
-  "North America": "text-secondary border-secondary bg-secondary/10",
-  "Western Europe": "text-purple-400 border-purple-500/40 bg-purple-500/10",
-  "East Asia": "text-yellow-400 border-yellow-500/40 bg-yellow-500/10",
-  "Southeast Asia": "text-green-400 border-green-500/40 bg-green-500/10",
-  "Middle East": "text-orange-400 border-orange-500/40 bg-orange-500/10",
-  "Central Europe": "text-pink-400 border-pink-500/40 bg-pink-500/10",
-  Oceania: "text-cyan-400 border-cyan-500/40 bg-cyan-500/10",
-  "South Asia": "text-red-400 border-red-500/40 bg-red-500/10",
-  "South America": "text-lime-400 border-lime-500/40 bg-lime-500/10",
-  "Eastern Europe": "text-indigo-400 border-indigo-500/40 bg-indigo-500/10",
-  "Northern Europe": "text-teal-400 border-teal-500/40 bg-teal-500/10",
-  Africa: "text-amber-400 border-amber-500/40 bg-amber-500/10",
+  "North America": TONE.blue,
+  "Western Europe": TONE.purple,
+  "East Asia": TONE.yellow,
+  "Southeast Asia": TONE.green,
+  "Middle East": TONE.orange,
+  "Central Europe": TONE.pink,
+  Oceania: TONE.cyan,
+  "South Asia": TONE.red,
+  "South America": TONE.lime,
+  "Eastern Europe": TONE.indigo,
+  "Northern Europe": TONE.teal,
+  Africa: TONE.amber,
 };
 
-function IndexBar({
-  label,
-  value,
-  color,
-}: {
+/* People in whichever unit keeps the real number visible. Fixed at millions,
+   Monaco's 57,050 read "0.1M" - a city that is small, shown as one that is
+   barely there. */
+function fmtPeople(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  return Math.round(n).toLocaleString("en-US");
+}
+const whole = (v: number) => Math.round(v).toLocaleString("en-US");
+const km2 = (v: number) => `${v >= 100 ? whole(v) : v.toLocaleString("en-US", { maximumFractionDigits: 1 })} km²`;
+const perKm2 = (v: number) => `${whole(v)}/km²`;
+const m2 = (v: number) => `${v.toFixed(1)} m²`;
+const share = (v: number) => `${v >= 10 ? v.toFixed(1) : v.toFixed(2)}%`;
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v) >= 10 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(1)}%`;
+/** An axis's people: 33M, 2.5M, 440k. */
+const axisPeople = (v: number) => (v >= 1e6 ? `${Number((v / 1e6).toFixed(v >= 1e7 ? 0 : 1))}M` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : String(v));
+
+/** 1st, 2nd, 3rd, 4th … */
+function nth(n: number): string {
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return `${n.toLocaleString("en-US")}th`;
+  return `${n.toLocaleString("en-US")}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+}
+
+/** A city with the UN's figures for it: the base year's, and how its population moved before and is projected to after. */
+type Row = {
+  city: City;
+  f: CityFigures;
+  now: CityYear;
+  /** From SINCE to the base year; null where the UN has no figure that far back. */
+  since: ReturnType<typeof cityGrowth>;
+  /** From the base year to the last projected one. */
+  ahead: ReturnType<typeof cityGrowth>;
+};
+/** Every city on the page has figures: the build stops if the UN has none for one. */
+const ROWS: Row[] = citiesData.flatMap((city) => {
+  const f = CITY_FIGURES[city.id];
+  const now = cityYear(city.id);
+  return f && now ? [{ city, f, now, since: cityGrowth(city.id, SINCE, BASE), ahead: cityGrowth(city.id, BASE, LAST) }] : [];
+});
+const rowOf = (id: string) => ROWS.find((r) => r.city.id === id) ?? null;
+
+type MeasureKey = "population" | "density" | "builtPer" | "share" | "growth";
+type Measure = {
+  key: MeasureKey;
   label: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <div>
-      <div className="flex justify-between text-xs mb-1">
-        <span className="text-muted-foreground font-sans">{label}</span>
-        <span className={`font-mono ${color}`}>{value}</span>
-      </div>
-      <div className="h-1.5 bg-background rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-500 ${color.replace("text-", "bg-")}`}
-          style={{ width: `${Math.min(value, 100)}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-// ─── Per-city laws data ────────────────────────────────────────────────────
-interface CityLaw {
-  category: string;
-  title: string;
-  description: string;
-  enacted?: string;
-  status: "Active" | "Proposed" | "Repealed";
-  color: string;
-}
-
-const CITY_LAWS: Record<string, CityLaw[]> = {
-  "new-york": [
-    {
-      category: "Housing",
-      title: "Rent Stabilization Law",
-      description:
-        "Limits annual rent increases for eligible apartments and grants tenants right of renewal.",
-      enacted: "1969",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Environment",
-      title: "Local Law 97 — Climate Mobilization Act",
-      description:
-        "Requires large buildings to cut carbon emissions by 40% by 2030 and 80% by 2050.",
-      enacted: "2019",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Labor",
-      title: "Fair Work Week Law",
-      description:
-        "Requires fast-food employers to provide predictable schedules and premium pay for last-minute changes.",
-      enacted: "2017",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Public Safety",
-      title: "Bail Reform Act (local application)",
-      description:
-        "Limits cash bail for most misdemeanors and non-violent felonies to reduce pre-trial detention.",
-      enacted: "2020",
-      status: "Active",
-      color: "#f87171",
-    },
-    {
-      category: "Transport",
-      title: "Congestion Pricing Scheme",
-      description:
-        "Tolls vehicles entering Manhattan below 60th Street to reduce gridlock and fund public transit.",
-      enacted: "2024",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Business",
-      title: "Commercial Rent Stabilization Bill",
-      description:
-        "Proposed protections for small-business tenants against sudden lease non-renewals.",
-      enacted: "2024",
-      status: "Proposed",
-      color: "#fb923c",
-    },
-  ],
-  tokyo: [
-    {
-      category: "Environment",
-      title: "Tokyo Cap-and-Trade Program",
-      description:
-        "World's first urban emissions trading scheme requiring large facilities to cut CO₂.",
-      enacted: "2010",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Disaster",
-      title: "Disaster Prevention Ordinance",
-      description:
-        "Mandates earthquake-resistance retrofitting for buildings and regular evacuation drills.",
-      enacted: "2000",
-      status: "Active",
-      color: "#f87171",
-    },
-    {
-      category: "Labor",
-      title: "Overwork Prevention Regulation",
-      description:
-        "Caps overtime at 100 hours/month and requires employers to offer mental health support.",
-      enacted: "2019",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Housing",
-      title: "Urban Renaissance Special District Law",
-      description:
-        "Enables fast-track development in designated zones to increase housing stock.",
-      enacted: "2002",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Public Safety",
-      title: "Anti-Stalking Ordinance",
-      description:
-        "Strengthens restraining-order provisions and criminalises persistent unwanted contact.",
-      enacted: "2013",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Transport",
-      title: "Zero-Emission Vehicle By-Law",
-      description:
-        "Requires all new taxis and ride-share vehicles registered in Tokyo to be electric by 2030.",
-      enacted: "2022",
-      status: "Active",
-      color: "#22d3ee",
-    },
-  ],
-  london: [
-    {
-      category: "Environment",
-      title: "Ultra Low Emission Zone (ULEZ)",
-      description:
-        "Charges high-emission vehicles entering Greater London to improve air quality.",
-      enacted: "2021",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Transport",
-      title: "Congestion Charge Scheme",
-      description:
-        "Daily charge for vehicles driving within the Central London Congestion Charge Zone.",
-      enacted: "2003",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Housing",
-      title: "Mayor's London Plan",
-      description:
-        "Requires 35–50% affordable housing in new residential developments.",
-      enacted: "2021",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Business",
-      title: "London Living Wage Policy",
-      description:
-        "Voluntary certification scheme encouraging employers to pay above the national minimum wage.",
-      enacted: "2005",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Public Safety",
-      title: "Night Time Economy Strategy",
-      description:
-        "Licensing framework governing late-night venues to balance vibrancy with public safety.",
-      enacted: "2018",
-      status: "Active",
-      color: "#f87171",
-    },
-    {
-      category: "Climate",
-      title: "Net Zero London By 2030 Target",
-      description:
-        "Binding mayoral commitment to decarbonise city operations and cut borough-wide emissions.",
-      enacted: "2018",
-      status: "Active",
-      color: "#22d3ee",
-    },
-  ],
-  paris: [
-    {
-      category: "Environment",
-      title: "Paris Climate Action Plan",
-      description:
-        "Aims for carbon neutrality by 2050 with interim milestones including cycling infrastructure expansion.",
-      enacted: "2018",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Transport",
-      title: "Paris Car-Free Sundays",
-      description:
-        "Monthly closures of central boulevards to private vehicles, promoting walking and cycling.",
-      enacted: "2015",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Housing",
-      title: "Encadrement des Loyers (Rent Control)",
-      description:
-        "Caps rents at 20% above reference index in Paris arrondissements.",
-      enacted: "2019",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Urban Planning",
-      title: "Paris en Commun Street Reallocation",
-      description:
-        "Converts car lanes to protected cycle tracks and green corridors city-wide.",
-      enacted: "2020",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Business",
-      title: "Late-Night Noise Ordinance",
-      description:
-        "Restricts amplified music after midnight in residential zones with fines for non-compliance.",
-      enacted: "2017",
-      status: "Active",
-      color: "#f87171",
-    },
-    {
-      category: "Heritage",
-      title: "View Corridor Protection Rules",
-      description:
-        "Prohibits high-rise construction in 23 protected visual corridors around historic monuments.",
-      enacted: "1977",
-      status: "Active",
-      color: "#fb923c",
-    },
-  ],
-  dubai: [
-    {
-      category: "Business",
-      title: "Free Zone Corporate Law",
-      description:
-        "Allows 100% foreign ownership and zero corporate tax within designated free zones.",
-      enacted: "1985",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Public Safety",
-      title: "Dubai Dress Code Ordinance",
-      description:
-        "Requires modest dress in public spaces; fines apply for violations in malls and government buildings.",
-      enacted: "2012",
-      status: "Active",
-      color: "#f87171",
-    },
-    {
-      category: "Environment",
-      title: "Dubai Clean Energy Strategy 2050",
-      description:
-        "Mandates 75% of energy from clean sources by 2050 with interim solar and nuclear targets.",
-      enacted: "2015",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Labor",
-      title: "WPS (Wage Protection System)",
-      description:
-        "Requires employers to pay workers via regulated bank transfers to prevent wage theft.",
-      enacted: "2009",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Housing",
-      title: "Rental Dispute Settlement Ordinance",
-      description:
-        "Governs landlord-tenant disputes through the Rental Disputes Center; caps increases at RERA index.",
-      enacted: "2008",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Transport",
-      title: "Autonomous Vehicles Regulation 2021",
-      description:
-        "Framework permitting self-driving vehicle trials and sets liability rules for AV incidents.",
-      enacted: "2021",
-      status: "Active",
-      color: "#22d3ee",
-    },
-  ],
-  singapore: [
-    {
-      category: "Environment",
-      title: "Carbon Tax Act",
-      description:
-        "Uniform S$25/tonne carbon tax on large industrial emitters, rising to S$80 by 2030.",
-      enacted: "2019",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Housing",
-      title: "HDB (Housing Development Board) Scheme",
-      description:
-        "Government-subsidised public housing covering ~80% of the resident population.",
-      enacted: "1960",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Transport",
-      title: "Vehicle Quota System (COE)",
-      description:
-        "Limits total vehicle population via certificates of entitlement auctioned monthly.",
-      enacted: "1990",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Public Safety",
-      title: "Zero Tolerance Drug Policy",
-      description:
-        "Mandatory death penalty for trafficking above threshold quantities.",
-      enacted: "1973",
-      status: "Active",
-      color: "#f87171",
-    },
-    {
-      category: "Business",
-      title: "Personal Data Protection Act (PDPA)",
-      description:
-        "Governs collection, use, and disclosure of personal data by organisations.",
-      enacted: "2012",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Labor",
-      title: "Fair Consideration Framework",
-      description:
-        "Requires employers to consider Singaporeans fairly before hiring foreign professionals.",
-      enacted: "2014",
-      status: "Active",
-      color: "#fb923c",
-    },
-  ],
-  sydney: [
-    {
-      category: "Environment",
-      title: "Net Zero Emissions by 2035 Strategy",
-      description:
-        "City of Sydney's commitment to decarbonise council operations and support district renewable energy.",
-      enacted: "2021",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Housing",
-      title: "Affordable Housing Contributions Scheme",
-      description:
-        "Requires developers to contribute 3–5% of residential floor space as affordable units.",
-      enacted: "2019",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Transport",
-      title: "Cycling Infrastructure Policy",
-      description:
-        "Mandates separated cycleways on all major inner-city streets as part of the cycling action plan.",
-      enacted: "2018",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Liquor",
-      title: "Sydney Lock-out Laws",
-      description:
-        "Prohibits entry to licensed venues after 1:30am and last drinks at 3am in the CBD entertainment precinct.",
-      enacted: "2014",
-      status: "Active",
-      color: "#f87171",
-    },
-    {
-      category: "Heritage",
-      title: "Heritage Conservation Areas Policy",
-      description:
-        "Protects streetscapes and built fabric in 47 heritage conservation areas across the city.",
-      enacted: "1988",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Business",
-      title: "Night-Time Economy Strategy 2030",
-      description:
-        "Permits businesses to trade 24/7 in designated night-time economy precincts.",
-      enacted: "2020",
-      status: "Active",
-      color: "#fb923c",
-    },
-  ],
-  berlin: [
-    {
-      category: "Housing",
-      title: "Mietendeckel (Rent Cap — overturned)",
-      description:
-        "Capped rents at 2019 levels; struck down by Federal Constitutional Court in 2021.",
-      enacted: "2020",
-      status: "Repealed",
-      color: "#f87171",
-    },
-    {
-      category: "Environment",
-      title: "Berlin Energy Transition Law",
-      description:
-        "Sets target of 100% renewable electricity for Berlin by 2050 with 5-year milestones.",
-      enacted: "2021",
-      status: "Active",
-      color: "#34d399",
-    },
-    {
-      category: "Transport",
-      title: "Mobility Act (Mobilitätsgesetz)",
-      description:
-        "Germany's first state mobility law, prioritising cycling, pedestrians, and public transit.",
-      enacted: "2018",
-      status: "Active",
-      color: "#60a5fa",
-    },
-    {
-      category: "Public Safety",
-      title: "Berlin House Rules Ordinance",
-      description:
-        "Anti-discrimination provisions prohibiting denial of services based on ethnicity or religion.",
-      enacted: "2011",
-      status: "Active",
-      color: "#fbbf24",
-    },
-    {
-      category: "Housing",
-      title: "Zweckentfremdungsverbot (Misuse Prohibition)",
-      description:
-        "Restricts conversion of residential apartments to tourist accommodation without a permit.",
-      enacted: "2014",
-      status: "Active",
-      color: "#a78bfa",
-    },
-    {
-      category: "Business",
-      title: "Berlin Nightlife Protection Ordinance",
-      description:
-        "Classifies clubs as cultural institutions, shielding them from noise-complaint-based closures.",
-      enacted: "2021",
-      status: "Active",
-      color: "#fb923c",
-    },
-  ],
-};
-
-const DEFAULT_CITY_LAWS: CityLaw[] = [
-  {
-    category: "Zoning",
-    title: "Urban Zoning Ordinance",
-    description:
-      "Governs land use designations — residential, commercial, industrial — and development parameters.",
-    enacted: "2000",
-    status: "Active",
-    color: "#60a5fa",
-  },
-  {
-    category: "Environment",
-    title: "Clean Air Standards",
-    description:
-      "Sets emission limits for industry and vehicles operating within city limits.",
-    enacted: "2010",
-    status: "Active",
-    color: "#34d399",
-  },
-  {
-    category: "Housing",
-    title: "Tenant Protection Act",
-    description:
-      "Limits eviction grounds and requires 90-day notice for rent increases exceeding 10%.",
-    enacted: "2015",
-    status: "Active",
-    color: "#fbbf24",
-  },
-  {
-    category: "Public Safety",
-    title: "Public Order Ordinance",
-    description:
-      "Regulates gatherings, noise levels, and conduct in public spaces.",
-    enacted: "2005",
-    status: "Active",
-    color: "#f87171",
-  },
-  {
-    category: "Business",
-    title: "Business Licensing Framework",
-    description:
-      "Defines licensing requirements, trading hours, and compliance obligations for commercial operators.",
-    enacted: "2008",
-    status: "Active",
-    color: "#a78bfa",
-  },
-  {
-    category: "Transport",
-    title: "Road Safety Regulation",
-    description:
-      "Establishes speed limits, cycling infrastructure requirements, and pedestrian priority zones.",
-    enacted: "2018",
-    status: "Active",
-    color: "#fb923c",
-  },
-];
-
-const STATUS_COLORS: Record<string, string> = {
-  Active: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-  Proposed: "text-amber-400 bg-amber-500/10 border-amber-500/30",
-  Repealed: "text-red-400 bg-red-500/10 border-red-500/30",
-};
-
-// ─── City Legal Status Grid ───────────────────────────────────────────────
-type LegalStatus =
-  | "Legal"
-  | "Illegal"
-  | "Decriminalized"
-  | "Restricted"
-  | "Varies"
-  | "N/A";
-
-interface CityLegalTopic {
-  topic: string;
-  icon: string;
-  status: LegalStatus;
-  note: string;
-}
-
-const LEGAL_STATUS_BADGE: Record<LegalStatus, string> = {
-  Legal: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-  Illegal: "text-red-400 bg-red-500/10 border-red-500/30",
-  Decriminalized: "text-amber-400 bg-amber-500/10 border-amber-500/30",
-  Restricted: "text-orange-400 bg-orange-500/10 border-orange-500/30",
-  Varies: "text-blue-400 bg-blue-500/10 border-blue-500/30",
-  "N/A": "text-muted-foreground bg-muted border-border",
-};
-
-const CITY_LEGAL_STATUS: Record<string, CityLegalTopic[]> = {
-  "new-york": [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Legal",
-      note: "Legal for adults 21+ since 2021 (MRTA); licensed dispensaries operating.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Decriminalized",
-      note: "NYC decriminalized psilocybin possession in 2023; state-level ban still applies.",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Legal",
-      note: "Legal 21+; open container prohibited in public spaces.",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Restricted",
-      note: "Licensed casinos permitted; NYC awarding 3 downstate casino licenses.",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Restricted",
-      note: "Strict licensing required; concealed carry permit system under NYSRPA v. Bruen.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Illegal",
-      note: "Prostitution illegal; buying sex criminalized since 2021 Nordic-model push.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Legal",
-      note: "Legal statewide since 2011; federally guaranteed since Obergefell 2015.",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Legal",
-      note: "Legal up to fetal viability (~24 weeks); broader access enshrined in NY Constitution.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Illegal",
-      note: "Medical Aid in Dying bills have not passed the NY Legislature as of 2026.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Illegal",
-      note: "Banned in parks, beaches, pedestrian plazas, and all indoor public spaces.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Restricted",
-      note: "Strictly regulated; vendor permits are limited and highly competitive.",
-    },
-    {
-      topic: "Jaywalking",
-      icon: "🚶",
-      status: "Legal",
-      note: "Decriminalized in 2022; NYPD no longer tickets pedestrians for crossing mid-block.",
-    },
-  ],
-  tokyo: [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Illegal",
-      note: "Cannabis strictly prohibited under the Cannabis Control Act; penalties include imprisonment.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Illegal",
-      note: "Psilocybin and all psychedelics fully prohibited; zero-tolerance enforcement.",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Legal",
-      note: "Legal 20+; public drinking is culturally accepted in parks during cherry blossom season.",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Restricted",
-      note: "Pachinko legally a grey zone; integrated resort casino law passed 2018, first opening 2030.",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Illegal",
-      note: "Handguns completely banned for civilians; one of the world\'s strictest gun laws.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Restricted",
-      note: "Intercourse for payment illegal; non-penetrative acts in 'fashion health' clubs in grey zone.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Restricted",
-      note: "Tokyo issues partnership certificates; national constitutional ban remains; Supreme Court ruling pending.",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Restricted",
-      note: "Legal up to 22 weeks but requires spousal consent — widely criticised internationally.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Illegal",
-      note: "Euthanasia and assisted suicide are illegal; no legislative movement as of 2026.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Restricted",
-      note: "Banned in most outdoor public spaces; designated smoking areas mandated near stations.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Restricted",
-      note: "Requires permit; yatai (food stall) culture tightly regulated by ward offices.",
-    },
-    {
-      topic: "Jaywalking",
-      icon: "🚶",
-      status: "Illegal",
-      note: "Technically illegal; crossing against signals is enforced more strictly than in Western cities.",
-    },
-  ],
-  london: [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Illegal",
-      note: "Class B drug; possession carries up to 5 years imprisonment though enforcement varies.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Illegal",
-      note: "Psilocybin is Class A; mere possession can result in up to 7 years imprisonment.",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Legal",
-      note: "Legal 18+; alcohol banned only on the London Underground (since 2008).",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Legal",
-      note: "Legal and regulated by the UK Gambling Commission; online and land-based casinos permitted.",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Illegal",
-      note: "Handguns banned since 1997 Dunblane massacre; shotguns/rifles require license.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Restricted",
-      note: "Selling sex is legal; brothel-keeping, pimping, and kerb crawling are illegal.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Legal",
-      note: "Legal in England and Wales since 2014.",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Legal",
-      note: "Legal up to 24 weeks under the Abortion Act 1967; at-home medical abortion permitted.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Legal",
-      note: "Terminally Ill Adults (End of Life) Act 2025 passed; implementation in progress.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Restricted",
-      note: "Banned in enclosed public spaces and workplaces since 2007; legal outdoors.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Restricted",
-      note: "Licensed by local borough councils; street markets like Borough Market are tightly managed.",
-    },
-    {
-      topic: "Jaywalking",
-      icon: "🚶",
-      status: "Legal",
-      note: "Not a legal offence in the UK; pedestrians may cross anywhere.",
-    },
-  ],
-  paris: [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Illegal",
-      note: "Possession of any amount is technically illegal; enforcement often results in on-the-spot fines.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Illegal",
-      note: "All psychedelics prohibited as stupéfiants; enforcement focuses on trafficking.",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Legal",
-      note: "Legal 18+; public drinking is culturally normal but prohibited near schools and mosques.",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Restricted",
-      note: "Legal in licensed casinos (Casino de Paris); online gambling regulated by ANJ.",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Illegal",
-      note: "Civilian handgun ownership banned; rifles/shotguns require permit and proof of reason.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Restricted",
-      note: "Selling sex decriminalized; buying sex criminalized under 2016 Nordic-model law.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Legal",
-      note: "Legal nationwide since 2013 (Loi Taubira).",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Legal",
-      note: "Legal up to 14 weeks; enshrined in the French Constitution since March 2024.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Restricted",
-      note: "Deep sedation until death permitted for terminal cases (2016 Claeys-Leonetti law); active euthanasia bill debated 2024.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Restricted",
-      note: "Banned in enclosed public spaces; Paris expanded outdoor bans to parks and playgrounds.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Restricted",
-      note: "Unauthorized street vending is illegal; heavily policed around tourist sites.",
-    },
-    {
-      topic: "Jaywalking",
-      icon: "🚶",
-      status: "Illegal",
-      note: "Technically illegal (R412-34 Code de la Route); fines of €4 rarely enforced.",
-    },
-  ],
-  dubai: [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Illegal",
-      note: "Zero tolerance — any amount can result in 4+ years imprisonment and deportation.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Illegal",
-      note: "All psychedelics strictly banned; severe penalties including life imprisonment.",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Restricted",
-      note: "Legal for non-Muslims in licensed venues and with a personal licence; public intoxication illegal.",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Illegal",
-      note: "All forms of gambling prohibited under UAE law; Dubai plans a regulated casino resort (2027).",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Illegal",
-      note: "Civilian firearm ownership banned; military and police carry strictly controlled.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Illegal",
-      note: "Illegal under Islamic law; strict enforcement with imprisonment and deportation.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Illegal",
-      note: "Homosexual acts punishable under UAE Penal Code with up to 10 years imprisonment.",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Illegal",
-      note: "Illegal except to save the mother\'s life or in cases of severe fetal abnormality.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Illegal",
-      note: "Prohibited; no legislation exists permitting any form of assisted dying.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Restricted",
-      note: "Banned in government buildings, malls, public transport, and most indoor spaces.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Illegal",
-      note: "Unauthorized vending prohibited; violators face fines and deportation for expatriates.",
-    },
-    {
-      topic: "Jaywalking",
-      icon: "🚶",
-      status: "Illegal",
-      note: "Strictly enforced with fines up to AED 400; pedestrian bridges required where provided.",
-    },
-  ],
-  singapore: [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Illegal",
-      note: "Possession of >500g carries mandatory death penalty; small amounts up to 10 years.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Illegal",
-      note: "All psychedelics are Class A; trafficking carries the death penalty.",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Restricted",
-      note: "Legal 18+; prohibited in public between 10:30pm–7am under the Liquor Control Act.",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Restricted",
-      note: "Legal in licensed integrated resorts (Marina Bay Sands, Sentosa); online gambling banned.",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Illegal",
-      note: "All civilian gun ownership banned; even imitation firearms are illegal.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Restricted",
-      note: "Selling sex legal in licensed Geylang red-light district; soliciting and pimping illegal.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Illegal",
-      note: "Same-sex marriage prohibited; Section 377A repealed 2023 but marriage rights not extended.",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Legal",
-      note: "Legal on request up to 24 weeks of pregnancy under the Termination of Pregnancy Act.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Illegal",
-      note: "Euthanasia and assisted suicide are illegal; palliative care advanced-directives are legal.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Restricted",
-      note: "Banned in almost all public areas; violators face fines up to SGD 1,000.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Restricted",
-      note: "Only permitted in licensed hawker centres; unauthorized vending results in fines.",
-    },
-    {
-      topic: "Chewing Gum",
-      icon: "🍬",
-      status: "Restricted",
-      note: "Sale banned since 1992; medical/dental gum allowed with prescription.",
-    },
-  ],
-  sydney: [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Decriminalized",
-      note: "Personal use decriminalized in NSW (caution scheme); medical cannabis legal since 2016.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Restricted",
-      note: "TGA approved psilocybin for treatment-resistant depression from July 2023 (authorised prescribers only).",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Legal",
-      note: "Legal 18+; 'dry zones' in some parks and CBD areas restrict public drinking.",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Restricted",
-      note: "Legal in licensed venues; The Star Casino operates in Sydney; pokies (slots) widespread and controversial.",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Restricted",
-      note: "Strictly licensed; handguns for sport only; no self-defense justification post-1996 Port Arthur reforms.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Legal",
-      note: "NSW fully decriminalized sex work in 1995; one of the most progressive frameworks globally.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Legal",
-      note: "Legal nationally since December 2017 (Marriage Amendment Act).",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Legal",
-      note: "Legal on request up to 22 weeks in NSW; after 22 weeks with two-doctor approval.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Legal",
-      note: "Legal in NSW under the Voluntary Assisted Dying Act 2021; commenced November 2023.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Restricted",
-      note: "Banned within 4m of building entrances, outdoor dining, public transport stops, and sports venues.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Restricted",
-      note: "Requires council approval; regulated by City of Sydney\'s outdoor dining and trading policies.",
-    },
-    {
-      topic: "Jaywalking",
-      icon: "🚶",
-      status: "Illegal",
-      note: "Fines up to AUD 79 for crossing against signals; however enforcement is minimal in practice.",
-    },
-  ],
-  berlin: [
-    {
-      topic: "Recreational Cannabis",
-      icon: "🌿",
-      status: "Legal",
-      note: "Legal for adults 18+ since April 2024 (CanG); up to 25g in public, 50g at home.",
-    },
-    {
-      topic: "Psychedelics",
-      icon: "🍄",
-      status: "Illegal",
-      note: "Psilocybin remains illegal (BtMG); decriminalization debate active in Bundestag.",
-    },
-    {
-      topic: "Alcohol",
-      icon: "🍺",
-      status: "Legal",
-      note: "Legal 18+ (spirits); 16+ for beer and wine; public drinking is broadly legal.",
-    },
-    {
-      topic: "Gambling",
-      icon: "🎰",
-      status: "Restricted",
-      note: "Licensed casinos legal; online gambling regulated by new Interstate Gambling Treaty (GlüStV 2021).",
-    },
-    {
-      topic: "Firearms",
-      icon: "🔫",
-      status: "Restricted",
-      note: "Strict licensing under Waffengesetz; sport shooting and hunting permitted; handguns heavily restricted.",
-    },
-    {
-      topic: "Sex Work",
-      icon: "💼",
-      status: "Legal",
-      note: "Fully legal and regulated since the Prostitution Act 2002; sex workers can pay into social security.",
-    },
-    {
-      topic: "Same-Sex Marriage",
-      icon: "🏳️‍🌈",
-      status: "Legal",
-      note: "Legal nationally since October 2017 (Ehe für alle).",
-    },
-    {
-      topic: "Abortion",
-      icon: "⚕️",
-      status: "Restricted",
-      note: "Legal up to 12 weeks after mandatory counselling (§218 StGB); technically still 'illegal but not punishable'.",
-    },
-    {
-      topic: "Assisted Dying",
-      icon: "🕊️",
-      status: "Legal",
-      note: "Federal Court struck down ban in 2020; assisted suicide organisations now operate legally.",
-    },
-    {
-      topic: "Public Smoking",
-      icon: "🚬",
-      status: "Restricted",
-      note: "Banned in restaurants, bars (unless designated), and public transport; outdoor smoking legal.",
-    },
-    {
-      topic: "Street Vending",
-      icon: "🛒",
-      status: "Restricted",
-      note: "Requires Gewerbeerlaubnis (trade permit); markets like Mauerpark flea market operate under permits.",
-    },
-    {
-      topic: "Jaywalking",
-      icon: "🚶",
-      status: "Illegal",
-      note: "Fines of €5–10 for crossing red lights as pedestrian; enforcement is relaxed but real.",
-    },
-  ],
-};
-
-const DEFAULT_CITY_LEGAL: CityLegalTopic[] = [
-  {
-    topic: "Recreational Cannabis",
-    icon: "🌿",
-    status: "Varies",
-    note: "Legal status varies by national and municipal law.",
-  },
-  {
-    topic: "Alcohol",
-    icon: "🍺",
-    status: "Restricted",
-    note: "Subject to local licensing laws and minimum age requirements.",
-  },
-  {
-    topic: "Gambling",
-    icon: "🎰",
-    status: "Restricted",
-    note: "Regulated by national gambling authority.",
-  },
-  {
-    topic: "Firearms",
-    icon: "🔫",
-    status: "Restricted",
-    note: "Subject to national firearms licensing laws.",
-  },
-  {
-    topic: "Sex Work",
-    icon: "💼",
-    status: "Varies",
-    note: "Legal status determined by national law.",
-  },
-  {
-    topic: "Same-Sex Marriage",
-    icon: "🏳️‍🌈",
-    status: "Varies",
-    note: "Legal status determined by national law.",
-  },
-  {
-    topic: "Abortion",
-    icon: "⚕️",
-    status: "Varies",
-    note: "Regulated by national health law.",
-  },
-  {
-    topic: "Public Smoking",
-    icon: "🚬",
-    status: "Restricted",
-    note: "Typically banned in enclosed public spaces.",
-  },
-];
-
-function CityLegalStatusGrid({ city }: { city: City }) {
-  const topics = CITY_LEGAL_STATUS[city.id] ?? DEFAULT_CITY_LEGAL;
-  return (
-    <div className="modal-tile rounded-xl border border-border/60 p-4 mb-4">
-      <div className="flex items-center gap-2 mb-3">
-        <h3 className="text-sm font-bold font-sans text-foreground">
-          What&#39;s Legal &amp; Illegal in {city.name}
-        </h3>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {topics.map((t) => (
-          <div
-            key={t.topic}
-            className="flex items-start gap-2.5 p-2.5 rounded-lg bg-background/40 border border-border/40 hover:border-border/70 transition-colors"
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-                <span className="text-xs font-semibold font-sans text-foreground leading-tight">
-                  {t.topic}
-                </span>
-                <span
-                  className={`text-[10px] font-sans font-medium px-1.5 py-0.5 rounded-full border shrink-0 ${LEGAL_STATUS_BADGE[t.status]}`}
-                >
-                  {t.status}
-                </span>
-              </div>
-              <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                {t.note}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function CityLawsTab({ city }: { city: City }) {
-  const laws = CITY_LAWS[city.id] ?? DEFAULT_CITY_LAWS;
-  const categories = Array.from(new Set(laws.map((l) => l.category)));
-
-  return (
-    <div className="space-y-4">
-      {/* Legal Status Grid */}
-      <CityLegalStatusGrid city={city} />
-
-      {/* Header strip */}
-      <div className="flex items-center gap-3 p-4 modal-tile rounded-xl border border-border/60">
-        <div className="p-2 rounded-lg bg-secondary/10 border border-secondary/20">
-          <Scales size={16} weight="fill" className="text-secondary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold font-sans text-foreground">
-            {city.name} · Local Laws &amp; Ordinances
-          </p>
-          <p className="text-xs text-muted-foreground font-sans mt-0.5">
-            {city.country} · {laws.length} laws across {categories.length}{" "}
-            categories
-          </p>
-        </div>
-        <span className="shrink-0 text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-          {laws.filter((l) => l.status === "Active").length} active
-        </span>
-      </div>
-
-      <SourceLink sources={SRC_CITY_LAWS} className="-mt-1 mb-1" />
-
-      {/* Law cards */}
-      <div className="space-y-2">
-        {laws.map((law, i) => (
-          <div
-            key={i}
-            className="p-4 modal-tile rounded-xl border border-border/60 hover:border-secondary/30 transition-colors"
-          >
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border"
-                  style={{
-                    color: law.color,
-                    borderColor: law.color + "44",
-                    backgroundColor: law.color + "18",
-                  }}
-                >
-                  {law.category}
-                </span>
-                <span
-                  className={`text-[10px] font-sans px-2 py-0.5 rounded-full border ${STATUS_COLORS[law.status]}`}
-                >
-                  {law.status}
-                </span>
-                {law.enacted && (
-                  <span className="text-[10px] font-mono text-muted-foreground">
-                    Est. {law.enacted}
-                  </span>
-                )}
-              </div>
-            </div>
-            <p className="text-xs font-semibold font-sans text-foreground mb-1">
-              {law.title}
-            </p>
-            <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-              {law.description}
-            </p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const CITY_PHOTOS: Record<string, string[]> = {
-  "new-york": [
-    "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=600&q=80",
-    "https://images.unsplash.com/photo-1518235506717-e1ed3306a89b?w=600&q=80",
-    "https://images.unsplash.com/photo-1534430480872-3498386e7856?w=600&q=80",
-    "https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?w=600&q=80",
-    "https://images.unsplash.com/photo-1522083165195-3424ed129620?w=600&q=80",
-    "https://images.unsplash.com/photo-1543716091-a840c05249ec?w=600&q=80",
-  ],
-  tokyo: [
-    "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600&q=80",
-    "https://images.unsplash.com/photo-1570521462033-3015e76e7432?w=600&q=80",
-    "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?w=600&q=80",
-    "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?w=600&q=80",
-    "https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=600&q=80",
-    "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=600&q=80",
-  ],
-  london: [
-    "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=600&q=80",
-    "https://images.unsplash.com/photo-1486325212027-8081e485255e?w=600&q=80",
-    "https://images.unsplash.com/photo-1529655683826-aba9b3e77383?w=600&q=80",
-    "https://images.unsplash.com/photo-1520986606214-8b456906c813?w=600&q=80",
-    "https://images.unsplash.com/photo-1426684700239-c7b548f2cd99?w=600&q=80",
-    "https://images.unsplash.com/photo-1543536448-1e76fc2795bf?w=600&q=80",
-  ],
-  paris: [
-    "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=600&q=80",
-    "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=600&q=80",
-    "https://images.unsplash.com/photo-1550340499-a6c60fc8287c?w=600&q=80",
-    "https://images.unsplash.com/photo-1522093007474-d86e9bf7ba6f?w=600&q=80",
-    "https://images.unsplash.com/photo-1515266591878-f93e32bc5937?w=600&q=80",
-    "https://images.unsplash.com/photo-1508050919630-b135583b29ab?w=600&q=80",
-  ],
-  dubai: [
-    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&q=80",
-    "https://images.unsplash.com/photo-1518684079-3c830dcef090?w=600&q=80",
-    "https://images.unsplash.com/photo-1547451742-56f0c1c63b33?w=600&q=80",
-    "https://images.unsplash.com/photo-1580674285054-bed31e145f59?w=600&q=80",
-    "https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=600&q=80",
-    "https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=600&q=80",
-  ],
-  singapore: [
-    "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?w=600&q=80",
-    "https://images.unsplash.com/photo-1565967511849-76a60a516170?w=600&q=80",
-    "https://images.unsplash.com/photo-1508964942454-1a56651d54ac?w=600&q=80",
-    "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?w=600&q=80",
-    "https://images.unsplash.com/photo-1542640244-7e672d6cef4e?w=600&q=80",
-    "https://images.unsplash.com/photo-1555217851-6141535bd771?w=600&q=80",
-  ],
-  sydney: [
-    "https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?w=600&q=80",
-    "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?w=600&q=80",
-    "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80",
-    "https://images.unsplash.com/photo-1524293568345-75d62c3664f7?w=600&q=80",
-    "https://images.unsplash.com/photo-1546268060-2592ff93ee24?w=600&q=80",
-    "https://images.unsplash.com/photo-1589330694653-ded6df03f754?w=600&q=80",
-  ],
-  berlin: [
-    "https://images.unsplash.com/photo-1560969184-10fe8719e047?w=600&q=80",
-    "https://images.unsplash.com/photo-1582719202047-76d3432ee323?w=600&q=80",
-    "https://images.unsplash.com/photo-1587330979470-3595ac045ab0?w=600&q=80",
-    "https://images.unsplash.com/photo-1566404791232-af9fe3ae2188?w=600&q=80",
-    "https://images.unsplash.com/photo-1528728329032-2972f65dfb3f?w=600&q=80",
-    "https://images.unsplash.com/photo-1549893072-4bc678117f45?w=600&q=80",
-  ],
-};
-
-const REGION_CITY_PHOTOS: Record<string, string[]> = {
-  "North America": [
-    "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=600&q=80",
-    "https://images.unsplash.com/photo-1534430480872-3498386e7856?w=600&q=80",
-    "https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?w=600&q=80",
-    "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80",
-    "https://images.unsplash.com/photo-1444723121867-7a241cacace9?w=600&q=80",
-    "https://images.unsplash.com/photo-1518235506717-e1ed3306a89b?w=600&q=80",
-  ],
-  "Western Europe": [
-    "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=600&q=80",
-    "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=600&q=80",
-    "https://images.unsplash.com/photo-1539037116277-4db20889f2d4?w=600&q=80",
-    "https://images.unsplash.com/photo-1467269204594-9661b134dd2b?w=600&q=80",
-    "https://images.unsplash.com/photo-1516550893923-42d28e5677af?w=600&q=80",
-    "https://images.unsplash.com/photo-1555992457-b8fefdd09069?w=600&q=80",
-  ],
-  "East Asia": [
-    "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600&q=80",
-    "https://images.unsplash.com/photo-1570521462033-3015e76e7432?w=600&q=80",
-    "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?w=600&q=80",
-    "https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2?w=600&q=80",
-    "https://images.unsplash.com/photo-1549092979-765a26b0ac7a?w=600&q=80",
-    "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=600&q=80",
-  ],
-  "Southeast Asia": [
-    "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?w=600&q=80",
-    "https://images.unsplash.com/photo-1508964942454-1a56651d54ac?w=600&q=80",
-    "https://images.unsplash.com/photo-1555217851-6141535bd771?w=600&q=80",
-    "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=600&q=80",
-    "https://images.unsplash.com/photo-1531761535209-180857e963b9?w=600&q=80",
-    "https://images.unsplash.com/photo-1519625150589-7d6aaafe33a0?w=600&q=80",
-  ],
-  "Middle East": [
-    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&q=80",
-    "https://images.unsplash.com/photo-1518684079-3c830dcef090?w=600&q=80",
-    "https://images.unsplash.com/photo-1547451742-56f0c1c63b33?w=600&q=80",
-    "https://images.unsplash.com/photo-1580674285054-bed31e145f59?w=600&q=80",
-    "https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=600&q=80",
-    "https://images.unsplash.com/photo-1538766017398-415434a31a5b?w=600&q=80",
-  ],
-  Oceania: [
-    "https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?w=600&q=80",
-    "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?w=600&q=80",
-    "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80",
-    "https://images.unsplash.com/photo-1524293568345-75d62c3664f7?w=600&q=80",
-    "https://images.unsplash.com/photo-1546268060-2592ff93ee24?w=600&q=80",
-    "https://images.unsplash.com/photo-1589330979470-3595ac045ab0?w=600&q=80",
-  ],
-};
-
-function getCityPhotos(city: City): string[] {
-  return (
-    CITY_PHOTOS[city.id] ??
-    REGION_CITY_PHOTOS[city.region] ??
-    REGION_CITY_PHOTOS["North America"]
-  );
-}
-
-function CityPhotosGrid({ city }: { city: City }) {
-  const photos = getCityPhotos(city);
-  const [lightbox, setLightbox] = useState<number | null>(null);
-
-  return (
-    <div>
-      {/* Flag header strip */}
-      <div className="relative rounded-xl overflow-hidden mb-4 h-20 flex items-center px-5 gap-4">
-        <img
-          src={`https://flagcdn.com/w320/${city.countryCode?.toLowerCase() ?? "un"}.png`}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover opacity-30 scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-card/80 via-card/60 to-card/40" />
-        <img
-          src={`https://flagcdn.com/w80/${city.countryCode?.toLowerCase() ?? "un"}.png`}
-          alt={`${city.country} flag`}
-          className="relative w-12 h-8 object-cover rounded shadow-md border border-white/20 shrink-0"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
-        />
-        <div className="relative">
-          <p className="font-bold text-foreground font-sans text-sm leading-tight">
-            {city.name}
-          </p>
-          <p className="text-xs text-muted-foreground font-sans">
-            {city.country} · {city.region}
-          </p>
-        </div>
-      </div>
-
-      {/* Photo grid */}
-      <div className="grid grid-cols-3 gap-2">
-        {photos.map((src, i) => (
-          <button
-            key={i}
-            onClick={() => setLightbox(i)}
-            className="aspect-square rounded-lg overflow-hidden bg-muted hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-secondary"
-          >
-            <img
-              src={src}
-              alt={`${city.name} photo ${i + 1}`}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
-          </button>
-        ))}
-      </div>
-
-      {/* Lightbox */}
-      {lightbox !== null && (
-        <div
-          className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
-          onClick={() => setLightbox(null)}
-        >
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightbox((lightbox - 1 + photos.length) % photos.length);
-            }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full modal-glass border text-foreground hover:text-white transition-colors z-10"
-          >
-            <ArrowLeft size={20} weight="bold" />
-          </button>
-          <div
-            className="relative modal-glass border rounded-2xl overflow-hidden shadow-2xl animate-fade-in max-w-[90vw] max-h-[90vh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={photos[lightbox]}
-              alt={`${city.name} photo ${lightbox + 1}`}
-              className="max-w-[85vw] max-h-[80vh] object-contain"
-            />
-            <div className="flex items-center justify-between px-4 py-2.5 modal-tile border-t border-border/40 shrink-0">
-              <span className="text-xs text-muted-foreground font-sans">
-                {city.name}
-              </span>
-              <span className="text-xs font-mono text-muted-foreground">
-                {lightbox + 1} / {photos.length}
-              </span>
-              <button
-                onClick={() => setLightbox(null)}
-                className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <X size={16} weight="bold" />
-              </button>
-            </div>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightbox((lightbox + 1) % photos.length);
-            }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full modal-glass border text-foreground hover:text-white transition-colors z-10"
-          >
-            <ArrowLeft size={20} weight="bold" className="rotate-180" />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Urban Stats Panel ─────────────────────────────────────────────────────
-function ScoreBar({
-  value,
-  max = 100,
-  color,
-}: {
-  value: number;
+  /** Its unit and year. */
+  what: string;
+  value: (r: Row) => number | null;
+  fmt: (v: number) => string;
+  /** What the city ranked 1st is. */
+  first: string;
+  /** Whether it is drawn as a bar: a change that can be negative is a figure, not a length. */
+  bar: boolean;
+  /** The end of the bar's scale where it has a natural one: 100 for a share. Otherwise the largest city's figure. */
   max?: number;
+  /** The colour of its bar: one to a measure, so the tiles can be told apart at a glance. */
   color: string;
-}) {
-  const pct = Math.min((value / max) * 100, 100);
-  return (
-    <div className="h-1.5 bg-background rounded-full overflow-hidden mt-1">
-      <div
-        className={`h-full rounded-full ${color}`}
-        style={{ width: `${pct}%`, transition: "width 0.6s ease" }}
-      />
-    </div>
-  );
+};
+/** The measures the cities are sorted, ranked and set side by side on. */
+const MEASURES: Measure[] = [
+  { key: "population", label: "Population", what: `people, ${BASE}`, value: (r) => r.now.population, fmt: fmtPeople, first: "largest", bar: true, color: "#6366f1" },
+  { key: "density", label: "Density", what: `people per km² of land, ${BASE}`, value: (r) => r.now.density, fmt: perKm2, first: "densest", bar: true, color: "#f97316" },
+  { key: "builtPer", label: "Built-up area per person", what: `m², ${BASE}`, value: (r) => r.now.builtPer, fmt: m2, first: "most built-up area a person", bar: true, color: "#64748b" },
+  { key: "share", label: "Share of its country's city population", what: `per cent, ${BASE}`, value: (r) => r.now.share, fmt: share, first: "largest share", bar: true, max: 100, color: "#14b8a6" },
+  { key: "growth", label: `Population change since ${SINCE}`, what: `per cent, ${SINCE} to ${BASE}`, value: (r) => r.since?.pct ?? null, fmt: signed, first: "fastest growing", bar: false, color: "#22c55e" },
+];
+const measureOf = (key: MeasureKey) => MEASURES.find((m) => m.key === key)!;
+
+/** Where a city stands among the cities the page holds, on one measure: its rank, and the list's low, middle and high. */
+function standingOf(row: Row, m: Measure) {
+  const v = m.value(row);
+  const all = ROWS.map(m.value).filter((x): x is number => x != null).sort((a, b) => a - b);
+  if (v == null || !all.length) return null;
+  const mid = all.length >> 1;
+  return {
+    v,
+    rank: all.filter((x) => x > v).length + 1,
+    of: all.length,
+    min: all[0],
+    max: all[all.length - 1],
+    median: all.length % 2 ? all[mid] : (all[mid - 1] + all[mid]) / 2,
+  };
 }
 
-function UrbanStatSection({
-  icon,
-  title,
-  color,
-  children,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  color: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="modal-tile rounded-xl border border-border/60 p-4">
-      <div
-        className={`flex items-center gap-2 mb-3 pb-2 border-b border-border/40`}
-      >
-        <span className={color}>{icon}</span>
-        <h4 className="text-xs font-bold font-sans text-foreground uppercase tracking-wide">
-          {title}
-        </h4>
-      </div>
-      <div className="space-y-2.5">{children}</div>
-    </div>
-  );
+// ── Charts ─────────────────────────────────────────────────────────────────
+
+/** The chart's quiet colours, by theme: axis text, grid, and the wash over the projected years. */
+function useChartInk() {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+  return {
+    muted: isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)",
+    grid: isLight ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.12)",
+    ahead: isLight ? "rgba(99,102,241,0.07)" : "rgba(129,140,248,0.10)",
+  };
 }
 
-function StatRow({
+type SeriesLine = { key: string; label: string; color: string; values: (number | null)[] };
+
+function SeriesTip({
+  active,
+  payload,
   label,
-  value,
-  bar,
-  barColor = "bg-secondary",
-  barMax = 100,
-  sub,
+  lines,
+  fmt,
 }: {
-  label: string;
-  value: string;
-  bar?: number;
-  barColor?: string;
-  barMax?: number;
-  sub?: string;
+  active?: boolean;
+  payload?: { dataKey?: string | number; value?: number | null }[];
+  label?: string;
+  lines: SeriesLine[];
+  fmt: (v: number) => string;
 }) {
+  if (!active || !payload?.length) return null;
+  const seen = new Set<string>();
+  const rows = payload.flatMap((p) => {
+    const key = String(p.dataKey).slice(0, -1);
+    const line = lines.find((l) => l.key === key);
+    if (!line || p.value == null || seen.has(key)) return [];
+    seen.add(key);
+    return [{ line, v: p.value }];
+  });
+  if (!rows.length) return null;
+  return (
+    <div className="cs-chart-tip rounded-md p-2 text-[11px] font-mono font-bold">
+      <p className="mb-1" style={{ opacity: 0.75 }}>
+        {label}
+        {Number(label) > BASE ? " · projected" : " · estimated"}
+      </p>
+      {rows.map(({ line, v }) => (
+        <p key={line.key}>
+          <span className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: line.color }} aria-hidden />
+          {line.label}: {fmt(v)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A city's series, year by year, on an axis from zero: solid to the UN's last
+ * estimate, dashed over the years it projects, which are washed. A year the
+ * UN gives no figure for is a gap in the line.
+ */
+function SeriesChart({ lines, fmt, tick, label, height = 200 }: { lines: SeriesLine[]; fmt: (v: number) => string; tick: (v: number) => string; label: string; height?: number }) {
+  const ink = useChartInk();
+  const data = CITY_YEARS.map((y, i) => {
+    const row: Record<string, string | number | null> = { year: String(y) };
+    for (const l of lines) {
+      const v = l.values[i] ?? null;
+      row[`${l.key}A`] = y <= BASE ? v : null;
+      row[`${l.key}P`] = y >= BASE ? v : null;
+    }
+    return row;
+  });
+  const axis = { tick: { fontSize: 9, fill: ink.muted, fontFamily: "monospace" }, axisLine: false, tickLine: false };
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[11px] text-muted-foreground font-sans">
-          {label}
-        </span>
-        <div className="text-right">
-          <span className="text-xs font-bold font-mono text-foreground">
-            {value}
-          </span>
-          {sub && (
-            <span className="text-[10px] text-muted-foreground font-sans ml-1">
-              {sub}
-            </span>
-          )}
-        </div>
-      </div>
-      {bar !== undefined && (
-        <ScoreBar value={bar} max={barMax} color={barColor} />
-      )}
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart aria-label={label} figures={fmt} data={data} margin={{ top: 14, right: 12, left: 0, bottom: 0 }}>
+          <CartesianGrid stroke={ink.grid} vertical={false} />
+          <XAxis dataKey="year" {...axis} ticks={[String(SRC.firstYear), "2000", String(BASE), String(LAST)]} interval={0} />
+          <YAxis {...axis} width={46} tickFormatter={tick} domain={[0, "auto"]} />
+          <ReferenceArea x1={String(BASE + 1)} x2={String(LAST)} fill={ink.ahead} fillOpacity={1} ifOverflow="visible" />
+          <ReferenceLine
+            x={String(BASE + 1)}
+            stroke={ink.muted}
+            strokeDasharray="2 3"
+            label={{ value: "projected", position: "insideTopLeft", fontSize: 9, fill: ink.muted, fontFamily: "monospace" }}
+          />
+          <Tooltip content={<SeriesTip lines={lines} fmt={fmt} />} />
+          {lines.flatMap((l) => [
+            <Line key={`${l.key}A`} type="monotone" dataKey={`${l.key}A`} name={l.label} stroke={l.color} strokeWidth={2} dot={false} isAnimationActive={false} />,
+            <Line key={`${l.key}P`} type="monotone" dataKey={`${l.key}P`} name={`${l.label}, projected`} stroke={l.color} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />,
+          ])}
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   );
 }
 
-function CityUrbanStatsPanel({ city }: { city: City }) {
-  const s = CITY_URBAN_STATS[city.id] ?? DEFAULT_URBAN_STATS;
-
-  const rentStressColor =
-    s.rentToIncomeRatio > 55
-      ? "bg-destructive"
-      : s.rentToIncomeRatio > 40
-        ? "bg-warning"
-        : "bg-success";
-  const giniColor =
-    s.giniCoefficient > 50
-      ? "bg-destructive"
-      : s.giniCoefficient > 38
-        ? "bg-warning"
-        : "bg-success";
-  const unempColor =
-    s.unemploymentRate > 10
-      ? "bg-destructive"
-      : s.unemploymentRate > 6
-        ? "bg-warning"
-        : "bg-success";
-  const aqiColor =
-    city.airQualityIndex < 30
-      ? "bg-success"
-      : city.airQualityIndex < 60
-        ? "bg-warning"
-        : "bg-destructive";
-
+/** The lines of a chart, named, each with its latest figure in ink. */
+function Legend({ items }: { items: { color: string; label: string; value: string }[] }) {
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 mb-1">
-        <ChartBar size={15} weight="fill" className="text-secondary" />
-        <h3 className="text-sm font-bold font-sans text-foreground">
-          Urban Statistics
-        </h3>
-        <span className="ml-auto text-[10px] text-muted-foreground font-sans bg-muted px-2 py-0.5 rounded-full">
-          Most inquired
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-1.5">
+      {items.map((l) => (
+        <span key={l.label} className="flex items-center gap-1.5">
+          <span className="w-3 h-0.5 rounded-full" style={{ background: l.color }} aria-hidden />
+          <span className="text-[10px] font-sans text-muted-foreground">{l.label}</span>
+          <span className="text-[10px] font-mono font-bold text-foreground">{figureText(l.value)}</span>
         </span>
-      </div>
-
-      {/* Housing */}
-      <UrbanStatSection
-        icon={<House size={14} weight="fill" />}
-        title="Housing & Affordability"
-        color="text-blue-400"
-      >
-        <StatRow
-          label="Avg Rent · 1BR City Center"
-          value={`$${s.avgRentUSD1BR.toLocaleString()}/mo`}
-        />
-        <StatRow
-          label="Avg Buy Price / m²"
-          value={`$${s.avgHomePriceUSDm2.toLocaleString()}`}
-        />
-        <StatRow
-          label="Rent-to-Income Ratio"
-          value={`${s.rentToIncomeRatio}%`}
-          sub={
-            s.rentToIncomeRatio > 55
-              ? "Severely unaffordable"
-              : s.rentToIncomeRatio > 40
-                ? "Unaffordable"
-                : "Manageable"
-          }
-          bar={s.rentToIncomeRatio}
-          barMax={80}
-          barColor={rentStressColor}
-        />
-        <StatRow
-          label="Avg Monthly Net Salary"
-          value={`$${s.avgSalaryUSD.toLocaleString()}`}
-        />
-      </UrbanStatSection>
-
-      {/* Transport */}
-      <UrbanStatSection
-        icon={<Train size={14} weight="fill" />}
-        title="Transport & Mobility"
-        color="text-purple-400"
-      >
-        <StatRow
-          label="Public Transit Quality"
-          value={`${s.transitScore}/100`}
-          bar={s.transitScore}
-          barColor="bg-purple-500"
-        />
-        <StatRow
-          label="Cycling Infrastructure"
-          value={`${s.bikeInfraScore}/100`}
-          bar={s.bikeInfraScore}
-          barColor="bg-purple-400"
-        />
-        <StatRow
-          label="Avg Daily Commute"
-          value={`${s.avgCommuteMin} min`}
-          sub="one-way"
-        />
-      </UrbanStatSection>
-
-      {/* Healthcare */}
-      <UrbanStatSection
-        icon={<FirstAid size={14} weight="fill" />}
-        title="Healthcare"
-        color="text-emerald-400"
-      >
-        <StatRow
-          label="Healthcare Quality Index"
-          value={`${s.healthcareIndex}/100`}
-          bar={s.healthcareIndex}
-          barColor="bg-emerald-500"
-        />
-        <StatRow
-          label="Hospital Beds per 1,000"
-          value={s.hospitalBedsPerK.toFixed(1)}
-          bar={s.hospitalBedsPerK}
-          barMax={15}
-          barColor="bg-emerald-400"
-        />
-      </UrbanStatSection>
-
-      {/* Education */}
-      <UrbanStatSection
-        icon={<GraduationCap size={14} weight="fill" />}
-        title="Education"
-        color="text-yellow-400"
-      >
-        <StatRow
-          label="Literacy Rate"
-          value={`${s.literacyRate}%`}
-          bar={s.literacyRate}
-          barMax={100}
-          barColor="bg-yellow-500"
-        />
-        <StatRow
-          label="Top University (QS Rank)"
-          value={
-            s.topUniversityRank ? `#${s.topUniversityRank}` : "Not in top 500"
-          }
-          sub={
-            s.topUniversityRank && s.topUniversityRank <= 50
-              ? "World-class"
-              : s.topUniversityRank && s.topUniversityRank <= 200
-                ? "Strong"
-                : ""
-          }
-        />
-        <StatRow label="Universities in City" value={`${city.universities}`} />
-      </UrbanStatSection>
-
-      {/* Digital & Environment */}
-      <UrbanStatSection
-        icon={<WifiHigh size={14} weight="fill" />}
-        title="Digital & Environment"
-        color="text-cyan-400"
-      >
-        <StatRow
-          label="Avg Broadband Speed"
-          value={`${s.avgInternetMbps} Mbps`}
-          bar={s.avgInternetMbps}
-          barMax={400}
-          barColor="bg-cyan-500"
-        />
-        <StatRow
-          label="Green Space Coverage"
-          value={`${s.greenSpacePct}%`}
-          bar={s.greenSpacePct}
-          barMax={70}
-          barColor="bg-green-500"
-        />
-        <StatRow
-          label="Municipal Recycling Rate"
-          value={`${s.recyclingRatePct}%`}
-          bar={s.recyclingRatePct}
-          barMax={100}
-          barColor="bg-teal-500"
-        />
-        <StatRow
-          label="Air Quality Index (AQI)"
-          value={`${city.airQualityIndex}`}
-          sub={
-            city.airQualityIndex < 30
-              ? "Good"
-              : city.airQualityIndex < 60
-                ? "Moderate"
-                : "Poor"
-          }
-          bar={city.airQualityIndex}
-          barMax={100}
-          barColor={aqiColor}
-        />
-      </UrbanStatSection>
-
-      {/* Economy & Inequality */}
-      <UrbanStatSection
-        icon={<ChartBar size={14} weight="fill" />}
-        title="Economy & Inequality"
-        color="text-orange-400"
-      >
-        <StatRow
-          label="Unemployment Rate"
-          value={`${s.unemploymentRate}%`}
-          bar={s.unemploymentRate}
-          barMax={30}
-          barColor={unempColor}
-        />
-        <StatRow
-          label="Gini Coefficient"
-          value={`${s.giniCoefficient}`}
-          sub={
-            s.giniCoefficient > 50
-              ? "Very unequal"
-              : s.giniCoefficient > 38
-                ? "Moderate"
-                : "Relatively equal"
-          }
-          bar={s.giniCoefficient}
-          barMax={70}
-          barColor={giniColor}
-        />
-        <StatRow
-          label="GDP Per Capita"
-          value={`$${city.gdpPerCapita.toLocaleString()}`}
-        />
-        <StatRow label="Fortune 500 HQs" value={`${city.fortuneHQs}`} />
-      </UrbanStatSection>
-
-      {/* Startup Ecosystem */}
-      <UrbanStatSection
-        icon={<Rocket size={14} weight="fill" />}
-        title="Startup Ecosystem"
-        color="text-pink-400"
-      >
-        <StatRow
-          label="Ecosystem Score"
-          value={`${s.startupScore}/100`}
-          bar={s.startupScore}
-          barColor="bg-pink-500"
-        />
-        <StatRow
-          label="Unicorn Companies"
-          value={`${s.unicorns}`}
-          sub="HQ'd in city"
-        />
-        <StatRow label="Tech Hubs / Incubators" value={`${city.techHubs}`} />
-      </UrbanStatSection>
+      ))}
     </div>
+  );
+}
+
+
+// ── The city window's pieces ───────────────────────────────────────────────
+
+/** A section's heading inside the window, drawn as the country window draws its own. */
+function WindowSection({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{quiet(title)}</span>
+        <div className="flex-1 h-px bg-border/60" />
+      </div>
+      {note && <p className="text-[11px] font-sans text-muted-foreground leading-snug mb-2">{note}</p>}
+      {children}
+    </div>
+  );
+}
+
+/** A figure in a tile, with a line under it saying whose it is and for when. */
+function CityTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="modal-tile rounded-lg p-3 min-w-0">
+      <p className="text-xs text-muted-foreground font-sans">{label}</p>
+      <p className="text-base font-bold font-mono text-foreground">{figureText(value)}</p>
+      {sub && <p className="text-[10px] text-muted-foreground font-sans mt-0.5 leading-snug">{sub}</p>}
+    </div>
+  );
+}
+
+/** How the city's population moved over each stretch of the series: the change, and the average rate a year it comes to. */
+function GrowthRows({ row }: { row: Row }) {
+  const first = cityFirstYear(row.city.id) ?? SRC.firstYear;
+  const marks = [...new Set([first, SINCE, BASE, LAST])].filter((y) => y >= first).sort((a, b) => a - b);
+  const spans = marks.slice(1).flatMap((to, i) => {
+    const g = cityGrowth(row.city.id, marks[i], to);
+    return g ? [g] : [];
+  });
+  if (!spans.length) return null;
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+      {spans.map((g) => (
+        <div key={g.from} className="rounded-lg border border-border bg-background/40 px-3 py-2">
+          <p className="text-[10px] font-mono text-muted-foreground">
+            {g.from} to {g.to}
+            {g.to > BASE ? " · projected" : ""}
+          </p>
+          <p className="text-sm font-bold font-mono text-foreground">{signed(g.pct)}</p>
+          <p className="text-[10px] font-sans text-muted-foreground">{signed(g.perYear)} a year on average</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Where the city stands among the cities on the page, a tile to a measure:
+ * the figure, its rank, the middle of the list, and a bar on the measure's
+ * own scale - from zero to the largest city's figure, or to 100 for a share -
+ * with a notch at the middle. A change that can be negative is given as a
+ * figure with no bar.
+ */
+/** The measures the window sets the city's standing on: its size and its density. The other three were removed from it as asked; the page still sorts by them. */
+const STANDING_KEYS: MeasureKey[] = ["population", "density"];
+
+function CityStandings({ row }: { row: Row }) {
+  return (
+    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {MEASURES.filter((m) => STANDING_KEYS.includes(m.key)).map((m) => {
+        const s = standingOf(row, m);
+        if (!s) {
+          return (
+            <li key={m.key} className="modal-tile rounded-lg p-3 min-w-0">
+              <p className="text-xs text-muted-foreground font-sans">{m.label}</p>
+              <p className="text-sm font-mono text-muted-foreground mt-1">Not published</p>
+              <p className="text-[11px] font-sans text-muted-foreground">The UN's series for {row.city.name} starts after {SINCE}.</p>
+            </li>
+          );
+        }
+        const top = m.max ?? s.max;
+        const at = (v: number) => `${top > 0 ? Math.min(100, Math.max(0, (100 * v) / top)) : 0}%`;
+        return (
+          <li key={m.key} className="modal-tile rounded-lg p-3 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-muted-foreground font-sans">{m.label}</p>
+              <span className="text-[10px] font-mono font-bold text-foreground px-2 py-0.5 rounded-full border border-border whitespace-nowrap">
+                {nth(s.rank)} of {s.of}
+              </span>
+            </div>
+            <p className="text-lg font-bold font-mono text-foreground leading-tight mt-0.5">{figureText(m.fmt(s.v))}</p>
+            <p className="text-[11px] font-sans text-muted-foreground">
+              {m.what} · the middle of the {s.of} is {m.fmt(s.median)}
+            </p>
+            {m.bar && (
+              <>
+                <div
+                  className="relative mt-2.5 h-1.5 rounded-full"
+                  style={{ background: SLIM_TRACK }}
+                  role="img"
+                  aria-label={`${row.city.name}: ${m.fmt(s.v)}, ${nth(s.rank)} of ${s.of} cities for ${m.label.toLowerCase()}, on a scale from zero to ${m.fmt(top)}.`}
+                >
+                  <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: at(s.v), minWidth: 2, background: slimFill(m.color) }} />
+                  <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -ml-px rounded-full bg-foreground" style={{ left: at(s.median) }} title={`The middle of the ${s.of}: ${m.fmt(s.median)}`} />
+                </div>
+                <div className="flex justify-between text-[10px] font-mono text-muted-foreground mt-1">
+                  <span>0</span>
+                  <span>{m.max ? "100%" : `${m.fmt(top)} · the ${m.first}`}</span>
+                </div>
+              </>
+            )}
+            <p className="text-[11px] font-sans text-muted-foreground mt-2 pt-2 border-t border-border/50">
+              The {s.of} cities run from <span className="font-mono text-foreground">{figureText(m.fmt(s.min))}</span> to <span className="font-mono text-foreground">{figureText(m.fmt(s.max))}</span>.
+            </p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
-  const [activeTab, setActiveTab] = useState<"overview" | "map" | "laws">(
-    "overview",
-  );
+  const [activeTab, setActiveTab] = useState<"overview" | "laws" | "map" | "history">("overview");
+  /* The city's article and where it is. */
+  const place = CITY_PLACES[city.id];
+  // Its history, saved on the site, read as the window opens: the History tab has it when pressed.
+  useEffect(() => {
+    if (place?.wiki) preloadStory(storyKey.article(place.wiki, "history"));
+  }, [place?.wiki]);
+  const row = rowOf(city.id);
+  const follow = useFollowedCities();
+  const followed = follow.isFollowed(city.id);
   const [isExpanded, setIsExpanded] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", handler);
     document.body.style.overflow = "hidden";
@@ -2889,32 +442,15 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
     };
   }, [onClose]);
 
-  const regionColor =
-    regionColors[city.region] ?? "text-muted-foreground border-border bg-muted";
-  const regionBg =
-    regionColor.split(" ").find((c) => c.startsWith("bg-")) ?? "bg-muted";
-  const regionText =
-    regionColor.split(" ").find((c) => c.startsWith("text-")) ??
-    "text-muted-foreground";
+  /* The region's tone, whole: its fill, border and text for the light theme and for the dark. The Map tab's banner took
+     only the light fill out of it and set the page's text on top, so in the dark theme it was pale text on pale yellow. */
+  const regionColor = regionColors[city.region] ?? "text-muted-foreground border-border bg-muted";
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload?.length) {
-      return (
-        <div className="bg-card border border-border rounded-md p-3 text-xs font-mono shadow-lg">
-          <p className="font-semibold mb-1">{label}</p>
-          {payload.map((e: any) => (
-            <p key={e.name} style={{ color: e.color }}>
-              {e.name}:{" "}
-              {typeof e.value === "number" && e.value > 100000
-                ? `${(e.value / 1e6).toFixed(2)}M`
-                : e.value}
-            </p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
+  const first = cityFirstYear(city.id) ?? SRC.firstYear;
+  const then = cityYear(city.id, first);
+  /** The economy of the country the city is in: what stands in for a city's own, which nobody publishes. */
+  const eco = ECONOMY_OF[city.countryCode] ? ECONOMY_INDICATORS[ECONOMY_OF[city.countryCode]] : undefined;
+  const end = cityYear(city.id, LAST);
 
   return (
     <div
@@ -2928,68 +464,85 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
       >
         <div className="p-6">
           {/* Header */}
+          {/* Its name, where it is and the window's buttons: one bar above the flag, in sight as the window is scrolled - the same in every place's window. */}
+          <WindowTitle title={city.name} where={city.country} time={<LocalTime of={{ kind: "city", cc: city.countryCode, id: city.id }} />}>
+            {/* Follow, as in a country's and a state's window: the city is kept at the top of the page. */}
+            <button
+              onClick={() => follow.toggle(city.id, { name: city.name })}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-pressed={followed}
+              aria-label={followed ? `Unfollow ${city.name}` : `Follow ${city.name}`}
+              title={followed ? "Stop following" : "Keep this city at the top of the page · saved in this browser"}
+            >
+              <Star size={18} weight={followed ? "fill" : "regular"} className={followed ? "text-amber-500" : undefined} />
+            </button>
+            {/* As in a country's and a state's window: to the maps page, with this city marked on both maps. */}
+            {place && (
+              <button
+                onClick={() => navigate(`/dashboard/maps?city=${city.id}`)}
+                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                aria-label={`Show ${city.name} on the map`}
+                title="Show on map"
+              >
+                <MapTrifold size={18} />
+              </button>
+            )}
+            <button
+              onClick={() => setIsExpanded((v) => !v)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label={isExpanded ? "Collapse modal" : "Expand modal to full screen"}
+              title={isExpanded ? "Collapse" : "Expand to full screen"}
+            >
+              {isExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          </WindowTitle>
+
           <div className="flex items-start justify-between mb-4">
-            <div>
-              <h2 className="text-2xl font-bold font-sans text-foreground">
-                {city.name}
-              </h2>
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span className="flex items-center gap-1 text-xs text-muted-foreground font-sans">
-                  <MapPin size={12} /> {city.country}
-                </span>
-                <span
-                  className={`text-xs border px-2 py-0.5 rounded-full font-sans ${regionColors[city.region] ?? "text-muted-foreground border-border bg-muted"}`}
-                >
-                  {city.region}
-                </span>
-                <span className="text-xs text-muted-foreground font-sans">
-                  Tourism #{city.tourismRankGlobal} globally
-                </span>
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-16 h-11 rounded-xl overflow-hidden shrink-0 border border-border shadow-md bg-muted">
+                <img src={`https://flagcdn.com/w160/${city.countryCode.toLowerCase()}.png`} alt={`${city.country} flag`} className="w-full h-full object-cover" />
               </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={() => setIsExpanded((v) => !v)}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                aria-label={
-                  isExpanded ? "Collapse modal" : "Expand modal to full screen"
-                }
-                title={isExpanded ? "Collapse" : "Expand to full screen"}
-              >
-                <span className="text-xs font-sans font-medium">
-                  {isExpanded ? "Collapse" : "Expand"}
-                </span>
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                aria-label="Close"
-              >
-                <span className="text-xs font-sans font-medium">Close</span>
-              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                  <span className={`text-xs border px-2 py-0.5 rounded-full font-sans ${regionColor}`}>{city.region}</span>
+                  {row?.f.capital && <span className={CHIP_TEXT}>Capital</span>}
+                  {row && (
+                    <span className={CHIP_TEXT} title={`By population in ${BASE}, among the ${SRC.cities.toLocaleString("en-US")} cities the United Nations counts`}>
+                      {nth(row.f.rank)} largest city in the world
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
+          {/* Through to the same place on the other pages: its country, the country's economy and leaders, the other
+              cities profiled in it, and the city's place on the map. */}
+          <SeeAlso code={city.countryCode} name={city.country} cityId={city.id} mapTo={place ? `/dashboard/maps?city=${city.id}` : undefined} />
+
           {/* Tab Bar */}
-          <div className="flex gap-1 p-1 bg-muted/40 rounded-xl border border-border/50 mb-5">
+          <div className="flex gap-1 p-1 bg-muted/40 rounded-xl border border-border/50 mb-5 modal-tabs">
             {(
               [
-                {
-                  key: "overview",
-                  label: "Overview",
-                  icon: <ListBullets size={14} />,
-                },
-                { key: "map", label: "Map", icon: <MapTrifold size={14} /> },
+                { key: "overview", label: "Overview", icon: <ListBullets size={14} /> },
                 { key: "laws", label: "Laws", icon: <Scales size={14} /> },
+                { key: "history", label: "History", icon: <ClockCounterClockwise size={14} /> },
+                { key: "map", label: "Map", icon: <MapTrifold size={14} /> },
               ] as const
             ).map((tab) => (
               <button
+                aria-pressed={activeTab === tab.key}
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium font-sans transition-all duration-200 ${
-                  activeTab === tab.key
-                    ? "bg-card text-foreground shadow-sm border border-border/60"
-                    : "text-muted-foreground hover:text-foreground"
+                  activeTab === tab.key ? "bg-card text-foreground shadow-sm border border-border/60" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {tab.icon}
@@ -3001,92 +554,86 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
           {/* Overview Tab */}
           {activeTab === "overview" && (
             <div className="space-y-4">
-              {/* Key Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {[
-                  {
-                    label: "City Population",
-                    value: `${(city.population / 1e6).toFixed(1)}M`,
-                  },
-                  {
-                    label: "Metro Area",
-                    value: `${(city.metroPopulation / 1e6).toFixed(1)}M`,
-                  },
-                  { label: "GDP", value: `$${city.gdpBillions}B` },
-                  {
-                    label: "GDP Per Capita",
-                    value: `$${city.gdpPerCapita.toLocaleString()}`,
-                  },
-                  {
-                    label: "Area",
-                    value: `${city.areaKm2.toLocaleString()} km²`,
-                  },
-                  {
-                    label: "Density",
-                    value: `${city.populationDensity.toLocaleString()}/km²`,
-                  },
-                  { label: "Avg Temp", value: `${city.avgTemperatureC}°C` },
-                  { label: "Fortune HQs", value: `${city.fortuneHQs}` },
-                  { label: "Universities", value: `${city.universities}` },
-                ].map((s) => (
-                  <div key={s.label} className="modal-tile rounded-lg p-3">
-                    <p className="text-xs text-muted-foreground font-sans">
-                      {s.label}
-                    </p>
-                    <p className="text-base font-bold font-mono text-foreground">
-                      {s.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              {row && (
+                <>
+                  <WindowSection
+                    title="👥 People & place"
+                    note={`A city, to the UN, is contiguous 1 km² cells of at least 1,500 people each, holding 50,000 people or more - one rule for every city, whatever its boundary. That is why its figure and the city's own differ.`}
+                  >
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <CityTile label="Population" value={whole(row.now.population)} sub={`UN estimate, ${BASE}`} />
+                      <CityTile label="Country" value={city.country} sub={city.region} />
+                      {city.languages?.length ? <CityTile label="Languages" value={city.languages.slice(0, 2).join(", ")} sub="the site's own note" /> : null}
+                    </div>
+                  </WindowSection>
 
-              <SourceLink sources={SRC_CITIES} className="mb-1" />
+                  {/* Economy & institutions, as the window had it. The figures it showed for the city were typed in; no body
+                      publishes a city's economy on one footing, so these are its country's, and say so. */}
+                  {eco && (
+                    <WindowSection title="💰 Economy & institutions" note={`These are ${city.country}'s figures, not ${city.name}'s: no body publishes them city by city. The universities and colleges are below.`}>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {eco.gdpPerCapita && <CityTile label="GDP per person" value={`$${eco.gdpPerCapita.v.toLocaleString("en-US")}`} sub={`${city.country}, current US$, ${eco.gdpPerCapita.y}`} />}
+                        {eco.gdpGrowthRate && <CityTile label="Real GDP growth" value={`${eco.gdpGrowthRate.v > 0 ? "+" : ""}${eco.gdpGrowthRate.v}%`} sub={`${city.country}, ${eco.gdpGrowthRate.y}`} />}
+                        {eco.unemploymentRate && <CityTile label="Unemployment" value={`${eco.unemploymentRate.v}%`} sub={`${city.country}, of the labour force, ${eco.unemploymentRate.y}`} />}
+                        {eco.inflationRate && <CityTile label="Inflation" value={`${eco.inflationRate.v}%`} sub={`${city.country}, consumer prices, ${eco.inflationRate.y}`} />}
+                        {eco.debtToGDPRatio && <CityTile label="Government debt" value={`${eco.debtToGDPRatio.v}%`} sub={`${city.country}, of GDP, ${eco.debtToGDPRatio.y}`} />}
+                        {eco.gdpTrillions && <CityTile label="GDP" value={`$${eco.gdpTrillions.v >= 1 ? `${eco.gdpTrillions.v}T` : `${Math.round(eco.gdpTrillions.v * 1000)}B`}`} sub={`${city.country}, current US$, ${eco.gdpTrillions.y}`} />}
+                      </div>
+                      <SourceLink sources={[ECONOMY_INDICATORS_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.imf]} className="mt-2" />
+                    </WindowSection>
+                  )}
 
-              {/* City Indices */}
-              <div className="modal-tile rounded-lg p-4 space-y-3">
-                <h3 className="text-sm font-semibold font-sans text-foreground mb-2">
-                  City Indices
-                </h3>
-                <IndexBar
-                  label="Cost of Living Index"
-                  value={city.costOfLivingIndex}
-                  color="text-warning"
-                />
-                <IndexBar
-                  label="Crime Index"
-                  value={city.crimeIndex}
-                  color="text-destructive"
-                />
-                <IndexBar
-                  label="Safety Index"
-                  value={city.safetyIndex}
-                  color="text-success"
-                />
-                <IndexBar
-                  label="Air Quality Index (AQI)"
-                  value={city.airQualityIndex}
-                  color="text-secondary"
-                />
-              </div>
+                  <WindowSection
+                    title="📊 Where it stands"
+                    note={`${city.name} among the ${ROWS.length} cities on this page. Each bar runs from zero to the largest city's figure; the notch is the middle of them.`}
+                  >
+                    <CityStandings row={row} />
+                  </WindowSection>
 
-              <SourceLink sources={SRC_CITIES} className="mb-1" />
+                  <WindowSection
+                    title={`📈 Population, ${first} to ${LAST}`}
+                    note={`The UN's estimates to ${BASE} and its projections after, a figure a year, on an axis from zero.`}
+                  >
+                    <div className="modal-tile rounded-lg p-4">
+                      <Legend
+                        items={[
+                          ...(then ? [{ color: ACCENT, label: String(first), value: fmtPeople(then.population) }] : []),
+                          { color: ACCENT, label: String(BASE), value: fmtPeople(row.now.population) },
+                          ...(end ? [{ color: ACCENT, label: `${LAST}, projected`, value: fmtPeople(end.population) }] : []),
+                        ]}
+                      />
+                      <SeriesChart
+                        lines={[{ key: "pop", label: "Population", color: ACCENT, values: row.f.pop }]}
+                        fmt={whole}
+                        tick={axisPeople}
+                        label={`Population of ${city.name}, ${first} to ${LAST}: ${then ? fmtPeople(then.population) : ""} to ${end ? fmtPeople(end.population) : ""}, projected from ${BASE + 1}.`}
+                      />
+                      <GrowthRows row={row} />
+                    </div>
+                  </WindowSection>
+
+                  <SourceLink sources={SRC_UN} className="mb-1" />
+                </>
+              )}
+
+              {/* The headings the windows once had - water, energy, transport, safety, business, the economy - with the
+                  country's published figures under them, and said to be the country's. */}
+              <Suspense fallback={null}>
+                <PeoplePanel code={city.countryCode} country={city.country} place={city.name} className="mb-4" />
+                <ProfileQuality code={city.countryCode} country={city.country} place={city.name} city={city.id} />
+                {/* The city's universities and colleges, each opening to what it is about and known for. */}
+                <Universities city={city.id} place={city.name} />
+              </Suspense>
 
               {/* Languages, Landmarks, Religions */}
-              {(city.languages?.length ||
-                city.landmarks?.length ||
-                city.religions?.length) && (
+              {(city.languages?.length || city.landmarks?.length || city.religions?.length) && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {city.languages?.length ? (
                     <div className="modal-tile rounded-lg p-4">
-                      <p className="text-xs text-muted-foreground font-sans mb-2 font-semibold uppercase tracking-wide">
-                        Languages Spoken
-                      </p>
+                      <p className="text-xs text-muted-foreground font-sans mb-2 font-semibold uppercase tracking-wide">Languages Spoken</p>
                       <div className="flex flex-wrap gap-1.5">
                         {city.languages.map((l) => (
-                          <span
-                            key={l}
-                            className="text-xs bg-secondary/15 text-secondary border border-secondary/30 px-2 py-0.5 rounded-full font-sans"
-                          >
+                          <span key={l} className="text-xs bg-secondary/15 text-secondary border border-secondary/30 px-2 py-0.5 rounded-full font-sans">
                             {l}
                           </span>
                         ))}
@@ -3095,15 +642,10 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
                   ) : null}
                   {city.landmarks?.length ? (
                     <div className="modal-tile rounded-lg p-4">
-                      <p className="text-xs text-muted-foreground font-sans mb-2 font-semibold uppercase tracking-wide">
-                        Top Landmarks
-                      </p>
+                      <p className="text-xs text-muted-foreground font-sans mb-2 font-semibold uppercase tracking-wide">Top Landmarks</p>
                       <ul className="space-y-1">
                         {city.landmarks.map((lm) => (
-                          <li
-                            key={lm}
-                            className="text-xs text-foreground font-sans flex items-start gap-1.5"
-                          >
+                          <li key={lm} className="text-xs text-foreground font-sans flex items-start gap-1.5">
                             <span className="text-secondary mt-0.5">•</span>
                             {lm}
                           </li>
@@ -3113,15 +655,10 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
                   ) : null}
                   {city.religions?.length ? (
                     <div className="modal-tile rounded-lg p-4">
-                      <p className="text-xs text-muted-foreground font-sans mb-2 font-semibold uppercase tracking-wide">
-                        Religions
-                      </p>
+                      <p className="text-xs text-muted-foreground font-sans mb-2 font-semibold uppercase tracking-wide">Religions</p>
                       <div className="flex flex-wrap gap-1.5">
                         {city.religions.map((r) => (
-                          <span
-                            key={r}
-                            className="text-xs bg-warning/15 text-warning border border-warning/30 px-2 py-0.5 rounded-full font-sans"
-                          >
+                          <span key={r} className="text-xs bg-warning/15 text-warning border border-warning/30 px-2 py-0.5 rounded-full font-sans">
                             {r}
                           </span>
                         ))}
@@ -3131,217 +668,129 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
                 </div>
               )}
 
-              {/* Urban Statistics */}
-              <CityUrbanStatsPanel city={city} />
-
-              {/* Population Trend */}
-              <div className="modal-tile rounded-lg p-4">
-                <h3 className="text-sm font-semibold font-sans text-foreground mb-3">
-                  Population Trend
-                </h3>
-                <div className="h-40">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart
-                      data={city.trends}
-                      margin={{ top: 5, right: 10, left: 0, bottom: 5 }}
-                    >
-                      <defs>
-                        <linearGradient
-                          id={`cityModalGrad-${city.id}`}
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
-                        >
-                          <stop
-                            offset="5%"
-                            stopColor="hsl(200,85%,50%)"
-                            stopOpacity={0.3}
-                          />
-                          <stop
-                            offset="95%"
-                            stopColor="hsl(200,85%,50%)"
-                            stopOpacity={0}
-                          />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="hsl(222,30%,25%)"
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey="year"
-                        tick={{
-                          fill: "hsl(0,0%,60%)",
-                          fontSize: 10,
-                          fontFamily: "IBM Plex Mono",
-                        }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{
-                          fill: "hsl(0,0%,60%)",
-                          fontSize: 10,
-                          fontFamily: "IBM Plex Mono",
-                        }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={52}
-                        tickFormatter={(v) => `${(v / 1e6).toFixed(1)}M`}
-                      />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Area
-                        type="monotone"
-                        dataKey="population"
-                        name="Population"
-                        stroke="hsl(200,85%,50%)"
-                        strokeWidth={2}
-                        fill={`url(#cityModalGrad-${city.id})`}
-                        dot={false}
-                        isAnimationActive
-                        animationDuration={600}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
+              <p className="text-[10px] font-sans text-muted-foreground leading-snug pt-1">
+                Every figure in this window is the United Nations' (World Urbanization Prospects: The 2025 Revision, read {SRC.retrieved}). The lists of
+                languages, landmarks and religions are the site's own notes, not a published count. The history is Wikipedia's, fetched as the window
+                opens.
+              </p>
             </div>
           )}
 
           {/* Map Tab */}
           {activeTab === "map" && (
             <div className="space-y-4">
-              {/* Region color info strip */}
-              <div
-                className={`rounded-xl p-4 flex items-center gap-4 border ${regionBg} border-current/20`}
-              >
+              {/* Region banner: every line in the tone's own text colour, which is dark on the pale fill and pale on the deep one. */}
+              <div className={`rounded-xl p-4 flex items-center gap-4 ${regionColor}`}>
                 <div>
-                  <p
-                    className={`text-xs font-semibold font-sans uppercase tracking-wide ${regionText}`}
-                  >
-                    {city.region}
-                  </p>
-                  <p className="text-foreground font-bold font-sans text-lg leading-tight">
-                    {city.name}
-                  </p>
-                  <p className="text-muted-foreground text-xs font-sans">
-                    {city.country}
-                  </p>
+                  <p className="text-xs font-semibold font-sans uppercase tracking-wide opacity-80">{city.region}</p>
+                  <p className="font-bold font-sans text-lg leading-tight">{city.name}</p>
+                  <p className="text-xs font-sans opacity-80">{city.country}</p>
                 </div>
-                <div className="ml-auto text-right">
-                  <p className="text-xs text-muted-foreground font-sans">
-                    Population
-                  </p>
-                  <p className={`font-mono font-bold text-sm ${regionText}`}>
-                    {(city.population / 1e6).toFixed(1)}M city
-                  </p>
-                  <p className={`font-mono text-xs ${regionText} opacity-80`}>
-                    {(city.metroPopulation / 1e6).toFixed(1)}M metro
-                  </p>
-                </div>
+                {row && (
+                  <div className="ml-auto text-right">
+                    <p className="text-xs font-sans opacity-80">Population</p>
+                    <p className="font-mono font-bold text-sm">{figureText(fmtPeople(row.now.population))}</p>
+                    <p className="font-mono text-xs opacity-80">UN estimate, {BASE}</p>
+                  </div>
+                )}
               </div>
 
               {/* Google Maps embed */}
-              <div
-                className="rounded-xl overflow-hidden border border-border"
-                style={{ height: 320 }}
-              >
-                <iframe
+              <div className="rounded-xl overflow-hidden border border-border" style={{ height: 320 }}>
+                <GoogleMap
                   title={`Map of ${city.name}`}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
                   src={`https://maps.google.com/maps?q=${encodeURIComponent(city.name + ", " + city.country)}&z=11&output=embed`}
                 />
               </div>
 
               {/* Location facts grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                  {
-                    label: "Area",
-                    value: `${city.areaKm2.toLocaleString()} km²`,
-                  },
-                  {
-                    label: "Pop. Density",
-                    value: `${city.populationDensity.toLocaleString()}/km²`,
-                  },
-                  { label: "Avg Temp", value: `${city.avgTemperatureC}°C` },
-                  {
-                    label: "Tourism Rank",
-                    value: `#${city.tourismRankGlobal} global`,
-                  },
-                ].map((f) => (
-                  <div
-                    key={f.label}
-                    className="modal-tile rounded-lg p-3 text-center"
-                  >
-                    <p className="text-xs text-muted-foreground font-sans">
-                      {f.label}
-                    </p>
-                    <p className="text-sm font-bold font-mono text-foreground mt-0.5">
-                      {f.value}
-                    </p>
+              {row && (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {[
+                      { label: "Land area", value: km2(row.now.area) },
+                      { label: "Density", value: perKm2(row.now.density) },
+                      { label: "Built-up area", value: km2(row.now.built) },
+                      { label: "A capital", value: row.f.capital ? "Yes" : "No" },
+                    ].map((f) => (
+                      <div key={f.label} className="modal-tile rounded-lg p-3 text-center">
+                        <p className="text-xs text-muted-foreground font-sans">{f.label}</p>
+                        <p className="text-sm font-bold font-mono text-foreground mt-0.5">{figureText(f.value)}</p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                  <ChartNote>
+                    The city as the United Nations draws it, {BASE}; whether it is a capital is as its country designates. The map is Google's and shows
+                    the place by name, not the UN's outline.
+                  </ChartNote>
+                  <SourceLink sources={SRC_UN} />
+                </>
+              )}
             </div>
           )}
 
-          {/* Laws Tab */}
-          {activeTab === "laws" && <CityLawsTab city={city} />}
+          {/* History Tab: the city's story from its Wikipedia article. */}
+          {/* Laws: the law the place is under - its country's, said to be so - with what is illegal and legal there first. */}
+          {activeTab === "laws" && (
+            <Suspense fallback={<p className="text-xs font-sans text-muted-foreground py-6 text-center">Fetching the law of {city.country}…</p>}>
+              <PlaceLaws code={city.countryCode} country={city.country} place={city.name} />
+            </Suspense>
+          )}
+
+          {activeTab === "history" &&
+            (place ? (
+              <ArticlePanel title={place.wiki} name={city.name} mode="history" />
+            ) : (
+              <p className="text-xs font-sans text-muted-foreground py-6 text-center">No article is recorded for {city.name}.</p>
+            ))}
         </div>
       </div>
     </div>
   );
 }
 
-function exportCitiesToCSV(cities: City[]) {
+/** The cities shown, as a file: every figure the page holds for each, with whose it is and for when in the column's name. */
+/** The profiled cities as a CSV file. Its button was taken off the page as asked; the export is kept, and nothing calls it. */
+export function exportCitiesToCSV(rows: Row[]) {
   const headers = [
     "Name",
     "Country",
     "Region",
-    "Population",
-    "Metro Population",
-    "GDP (B USD)",
-    "GDP Per Capita",
-    "Area km2",
-    "Density /km2",
-    "Cost of Living Index",
-    "Crime Index",
-    "Safety Index",
-    "Air Quality Index",
-    "Tourism Rank",
-    "Fortune HQs",
-    "Universities",
-    "Avg Temp C",
+    "UN city name",
+    "Capital",
+    `Population ${BASE} (UN estimate)`,
+    `Land area km2 ${BASE} (UN)`,
+    `Built-up area km2 ${BASE} (UN)`,
+    `People per km2 ${BASE} (UN)`,
+    `Built-up m2 per person ${BASE} (UN)`,
+    `Share of country's city population % ${BASE} (UN)`,
+    `World rank by population ${BASE} (of ${SRC.cities} UN cities)`,
+    "UN plausibility of population figure",
+    `Population ${SINCE} (UN estimate)`,
+    `Population ${LAST} (UN projection)`,
+    "Population within own boundary (Wikidata)",
+    "Year of boundary population",
   ];
-  const rows = cities.map((c) => [
-    c.name,
-    c.country,
-    c.region,
-    c.population,
-    c.metroPopulation,
-    c.gdpBillions,
-    c.gdpPerCapita,
-    c.areaKm2,
-    c.populationDensity,
-    c.costOfLivingIndex,
-    c.crimeIndex,
-    c.safetyIndex,
-    c.airQualityIndex,
-    c.tourismRankGlobal,
-    c.fortuneHQs,
-    c.universities,
-    c.avgTemperatureC,
+  const lines = rows.map((r) => [
+    r.city.name,
+    r.city.country,
+    r.city.region,
+    r.f.un,
+    r.f.capital ? "yes" : "no",
+    r.now.population,
+    r.now.area,
+    r.now.built,
+    r.now.density,
+    r.now.builtPer,
+    r.now.share,
+    r.f.rank,
+    r.f.plausibility,
+    cityYear(r.city.id, SINCE)?.population ?? "",
+    cityYear(r.city.id, LAST)?.population ?? "",
+    r.f.admin?.population ?? "",
+    r.f.admin?.year ?? "",
   ]);
-  const csv = [headers, ...rows]
-    .map((r) => r.map((v) => `"${v}"`).join(","))
-    .join("\n");
+  const csv = [headers, ...lines].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -3351,281 +800,187 @@ function exportCitiesToCSV(cities: City[]) {
   URL.revokeObjectURL(url);
 }
 
+// ── Cities in the news ─────────────────────────────────────────────────────
+
+/** How headlines name a city, where it is not the city's own name on the page. */
+const HEADLINE_NAMES: Record<string, string[]> = {
+  "San Francisco Bay Area": ["San Francisco", "Bay Area"],
+  "New York City": ["New York City", "New York", "NYC", "Manhattan", "Brooklyn"],
+  Johannesburg: ["Johannesburg", "Joburg"],
+};
+
+/**
+ * Phrases that name a city without being news about it - a treaty, a
+ * newspaper, a team, a person, the state of New York - read first and set
+ * aside.
+ */
+const NOT_CITIES = [
+  "Paris Agreement", "Paris climate", "Paris accord", "Paris Accord", "Paris Hilton", "Paris Saint-Germain", "Paris St-Germain",
+  "New York Times", "New York Post", "New York Magazine", "New York state", "New York State", "New York governor",
+  "New York Governor", "New York Gov", "New York lawmakers", "New York legislature", "New York Legislature",
+  "New York attorney general", "New York Attorney General", "New York Rangers", "New York Knicks", "New York Yankees",
+  "New York Mets", "New York Giants", "New York Jets", "New York Liberty", "New York Islanders",
+  "Shanghai Cooperation Organisation", "Shanghai Cooperation Organization", "Istanbul Convention", "Vienna Convention",
+  "Zurich Insurance", "London, Ontario", "Jack London", "Sydney Sweeney", "Sydney McLaughlin", "Mumbai Indians",
+  "FC Barcelona", "Toronto Raptors", "Toronto Maple Leafs", "Toronto Blue Jays", "Monaco Grand Prix", "Tokyo Electric",
+];
+
+const citiesIn = nameMatcher(
+  citiesData.map((c): [City, string[]] => [c, HEADLINE_NAMES[c.name] ?? [c.name]]),
+  NOT_CITIES,
+);
+
+/**
+ * The newest headlines naming a profiled city, at most three a city so the
+ * most-covered do not crowd out the rest. The chip is the city; cyan when
+ * a story names more than one. Asked for all, every headline naming one.
+ */
+export const pickCities = (rows: Headline[], all = false): Shown[] => {
+  const n = new Map<string, number>();
+  const out: Shown[] = [];
+  for (const h of rows) {
+    const named = citiesIn(h.title);
+    if (!named.length || (!all && named.every((c) => (n.get(c.id) ?? 0) >= 3))) continue;
+    for (const c of named) n.set(c.id, (n.get(c.id) ?? 0) + 1);
+    out.push({ h, tag: namesTag(named.map((c) => c.name)) });
+    if (!all && out.length === 30) break;
+  }
+  return out;
+};
+
+/** The city with the highest figure on a measure, among the page's. */
+const topOf = (key: MeasureKey) => {
+  const m = measureOf(key);
+  return ROWS.reduce<{ row: Row; v: number } | null>((best, row) => {
+    const v = m.value(row);
+    return v != null && (!best || v > best.v) ? { row, v } : best;
+  }, null);
+};
+
 export function CitiesPage() {
   const [search, setSearch] = useState("");
-  const [regionFilter, setRegionFilter] = useState("All");
-  const [sortBy, setSortBy] = useState<
-    "gdpBillions" | "population" | "safetyIndex" | "costOfLivingIndex"
-  >("gdpBillions");
+  /** The continent whose countries are listed below ("" for every one), and the order they are in: the bar's, for the full list. */
+  const [continent, setContinent] = useState("");
+  const [order, setOrder] = useState<CityOrder>("populous");
   const [modalCity, setModalCity] = useState<City | null>(null);
+  /** One of the cities in the full list below, where a link names it ("un-<country>-<code>"). */
+  const [unOpen, setUnOpen] = useState<string | null>(null);
+  const clearUn = React.useCallback(() => setUnOpen(null), []);
 
-  // Deep-link: open entity from search bar via ?open=<id>
+  /* Deep link: ?open=<city id> opens that city's window - from the search bar, another page's window, or one city's
+     window to another's. It is read from the router so a link made while the page is open works too, and the address
+     is tidied through the router so the same link works a second time. The value is only ever matched against the list. */
+  const location = useLocation();
+  const navigate = useNavigate();
   React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const openId = params.get("open");
-    if (openId) {
-      const found = citiesData.find((c) => c.id === openId);
-      if (found) setModalCity(found);
-      const url = new URL(window.location.href);
-      url.searchParams.delete("open");
-      window.history.replaceState({}, "", url.toString());
-    }
+    const openId = new URLSearchParams(location.search).get("open");
+    if (!openId) return;
+    // "un-…" is one of the cities the UN counts, in the full list below: its window opens there.
+    if (openId.startsWith("un-")) setUnOpen(openId);
+    const found = citiesData.find((c) => c.id === openId);
+    if (found) setModalCity(found);
+    navigate(location.pathname, { replace: true });
+  }, [location.search, location.pathname, navigate]);
+
+  /* The profiled cities' cards, and the list that matched and ordered them, stood here and were taken off as asked. */
+
+  /* The headline figures, read off the cities: they were typed in - "Tokyo 37M", "Safest City: Dubai (83)". */
+  const summary = useMemo(() => {
+    const largest = topOf("population");
+    const densest = topOf("density");
+    const fastest = topOf("growth");
+    const tiles: { label: string; name?: string; value: string; sub: string }[] = [
+      { label: "Cities profiled", value: String(ROWS.length), sub: `of the ${SRC.cities.toLocaleString("en-US")} the UN counts` },
+      ...(largest ? [{ label: "Largest", name: largest.row.city.name, value: fmtPeople(largest.v), sub: `people, ${BASE}` }] : []),
+      ...(densest ? [{ label: "Densest", name: densest.row.city.name, value: perKm2(densest.v), sub: `people per km² of land, ${BASE}` }] : []),
+      ...(fastest ? [{ label: `Grown most since ${SINCE}`, name: fastest.row.city.name, value: signed(fastest.v), sub: `population, ${SINCE} to ${BASE}` }] : []),
+    ];
+    return tiles;
   }, []);
-
-  const allRegions = [
-    "All",
-    ...Array.from(new Set(citiesData.map((c) => c.region))).sort(),
-  ];
-
-  const filtered = citiesData
-    .filter((c) => {
-      const matchSearch =
-        c.name.toLowerCase().includes(search.toLowerCase()) ||
-        c.country.toLowerCase().includes(search.toLowerCase());
-      const matchRegion = regionFilter === "All" || c.region === regionFilter;
-      return matchSearch && matchRegion;
-    })
-    .sort((a, b) => b[sortBy] - a[sortBy]);
 
   return (
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
       <div className="px-6 py-8 max-w-screen-2xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold font-sans text-foreground">
-              Global Cities
-            </h1>
-            <p className="text-muted-foreground text-sm font-sans">
-              {citiesData.length} world cities — urban demographics, cost of
-              living, safety &amp; economic data
-            </p>
-          </div>
-        </div>
-
-        {/* CSV Export */}
-        <div className="flex justify-end mb-4">
-          <button
-            onClick={() => exportCitiesToCSV(filtered)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-[11px] font-sans cursor-pointer"
-            title="Export visible cities to CSV"
-          >
-            <DownloadSimple size={13} weight="bold" />
-            Export CSV
-          </button>
-        </div>
+        {/* The page's name and a line under it (PageHeader). The Export CSV button and the "How to read this page" box stood
+            here and were taken off as asked: what the UN counts as a city is in the line, and its source beside it. */}
+        <PageHeader title="Cities" className="mb-6" aside={<SourceLink sources={SRC_UN} />}>
+          Every city the United Nations counts, country by country — people, land and built-up area, {SRC.firstYear} to {LAST}, as it measures them: built-up
+          land holding 50,000 people or more, not the administrative city. Figures to {BASE} are estimates and later ones its projections; {ROWS.length} cities
+          are profiled in full
+        </PageHeader>
 
         {/* Summary Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-          {[
-            {
-              label: "Cities Tracked",
-              value: `${citiesData.length} Cities`,
-              color: "text-secondary",
-            },
-            {
-              label: "Largest Metro",
-              value: "Tokyo 37M",
-              color: "text-warning",
-            },
-            {
-              label: "Safest City",
-              value: "Dubai (83)",
-              color: "text-success",
-            },
-            {
-              label: "Highest GDP",
-              value: "NYC $1.77T",
-              color: "text-secondary",
-            },
-          ].map((s) => (
-            <div
-              key={s.label}
-              className="bg-card border border-border rounded-lg p-4"
-            >
-              <p className="text-xs text-muted-foreground font-sans">
-                {s.label}
+          {summary.map((s) => (
+            <div key={s.label} className="bg-card border border-border rounded-lg p-4">
+              <p className="text-xs text-muted-foreground font-sans">{s.label}</p>
+              {/* A city's name in the site's reading face, its figure in the figures' face, as the Economies page's tiles are, as
+                  asked: the name was set in the figures' face with its number, and the line under it too. */}
+              <p className="text-base font-bold leading-snug text-foreground">
+                {s.name && <span className="font-sans">{s.name} </span>}
+                <span className="font-mono">{figureText(s.value)}</span>
               </p>
-              <p className={`text-base font-bold font-mono ${s.color}`}>
-                {s.value}
-              </p>
+              <p className="text-xs text-muted-foreground font-sans mt-0.5">{s.sub}</p>
             </div>
           ))}
         </div>
 
         {/* Unified Search + Filter Bar */}
-        <div className="search-sticky sticky top-16 z-30 flex flex-col border border-border/60 rounded-2xl px-4 py-2.5 mb-5 w-full">
-          {/* Row 1: Search */}
-          <div className="flex items-center gap-2">
-            <MagnifyingGlass
-              size={16}
-              className="text-muted-foreground shrink-0"
-            />
-            <input
-              type="text"
-              placeholder="Search cities or countries…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 bg-transparent text-sm font-sans text-foreground placeholder:text-muted-foreground focus:outline-none min-w-0"
-            />
-          </div>
-          {/* Row 2: Filters */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 mt-1 border-t border-border/60">
-            {allRegions.map((r) => (
-              <button
-                key={r}
-                onClick={() => setRegionFilter(r)}
-                className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                  regionFilter === r
-                    ? "bg-secondary/20 text-secondary border-secondary/40"
-                    : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                }`}
-              >
-                {r}
-              </button>
-            ))}
-            <div className="w-px h-4 bg-border shrink-0" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-transparent text-[11px] font-medium text-muted-foreground font-sans focus:outline-none cursor-pointer shrink-0"
+        <FilterBar
+          label="City filters"
+          className="mb-5"
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: "Search a country, or any city…",
+          }}
+        >
+          {/* The bar is the full list's: the cards of the profiled cities stood under it and were taken off as asked. */}
+          {["", "Africa", "Asia", "Europe", "North America", "Oceania", "South America"].map((x) => (
+            <button
+              key={x || "all"}
+              onClick={() => setContinent(x)}
+              aria-pressed={continent === x}
+              className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                continent === x ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`}
             >
-              <option value="gdpBillions">Sort: GDP</option>
-              <option value="population">Sort: Population</option>
-              <option value="safetyIndex">Sort: Safety</option>
-              <option value="costOfLivingIndex">Sort: Cost of Living</option>
-            </select>
-          </div>
-        </div>
-
-        {/* ── Upcoming to Watch ── */}
-        <div className="mb-6 bg-card border border-border rounded-2xl p-5">
-          <div>
-            <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-2">
-              🔥 Upcoming to Watch
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {getUpcoming("cities").map((e) => (
-                <span
-                  key={e.id}
-                  className={`text-[10px] font-sans px-2.5 py-1 rounded-full border ${e.className}`}
-                >
-                  {e.label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {modalCity && (
-          <CityModal city={modalCity} onClose={() => setModalCity(null)} />
-        )}
-
-        {/* City Cards — 3 per row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 auto-rows-fr">
-          {filtered.map((city) => (
-            <article
-              key={city.id}
-              onClick={() => setModalCity(city)}
-              className="modal-tile rounded-xl p-5 cursor-pointer transition-all duration-200 hover:scale-[1.01] hover:shadow-lg hover:border-secondary/40 flex flex-col h-full"
-            >
-              {/* Card header with country flag background */}
-              <div className="relative flex items-start justify-between mb-3 -mx-5 -mt-5 px-5 pt-5 pb-4 rounded-t-xl overflow-hidden">
-                {/* Flag background */}
-                <img
-                  src={`https://flagcdn.com/w320/${city.countryCode?.toLowerCase() ?? "un"}.png`}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-cover opacity-20 scale-105 select-none pointer-events-none"
-                />
-                {/* Gradient overlay */}
-                {/* Content */}
-                <div className="relative flex items-center gap-3">
-                  <div className="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 border border-white/20 shadow-md">
-                    <img
-                      src={`https://flagcdn.com/w80/${city.countryCode?.toLowerCase() ?? "un"}.png`}
-                      alt={`${city.country} flag`}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        const t = e.currentTarget;
-                        t.onerror = null;
-                        t.style.display = "none";
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold font-sans text-foreground text-sm">
-                      {city.name}
-                    </h3>
-                    <p className="text-xs text-muted-foreground font-sans flex items-center gap-1 mt-0.5">
-                      <MapPin size={11} /> {city.country}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 mb-3 flex-1">
-                <div>
-                  <p className="text-xs text-muted-foreground font-sans">
-                    City Pop.
-                  </p>
-                  <p className="text-sm font-bold font-mono text-foreground">
-                    {(city.population / 1e6).toFixed(1)}M
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground font-sans">GDP</p>
-                  <p className="text-sm font-bold font-mono text-foreground">
-                    ${city.gdpBillions}B
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground font-sans">
-                    Cost of Living
-                  </p>
-                  <p className="text-sm font-bold font-mono text-foreground">
-                    {city.costOfLivingIndex}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground font-sans">
-                    Safety Index
-                  </p>
-                  <p
-                    className={`text-sm font-bold font-mono ${city.safetyIndex >= 60 ? "text-success" : city.safetyIndex >= 40 ? "text-warning" : "text-destructive"}`}
-                  >
-                    {city.safetyIndex}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-muted-foreground font-sans">
-                    Safety Score
-                  </span>
-                  <span className="font-mono text-foreground">
-                    {city.safetyIndex}/100
-                  </span>
-                </div>
-                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${city.safetyIndex >= 60 ? "bg-success" : city.safetyIndex >= 40 ? "bg-warning" : "bg-destructive"}`}
-                    style={{ width: `${city.safetyIndex}%` }}
-                  />
-                </div>
-              </div>
-            </article>
+              {x || "All"}
+            </button>
           ))}
+          <div className="w-px h-4 bg-border shrink-0" />
+          <FilterSelect label="The order of the countries" value={order} onChange={(v) => setOrder(v as CityOrder)} options={[{ value: "populous", label: "Sort: Most populated countries" }, { value: "largest", label: "Sort: Largest city" }, { value: "people", label: "Sort: People in their cities" }, { value: "rich", label: "Sort: Richest countries" }, { value: "cities", label: "Sort: Number of cities" }, { value: "name", label: "Sort: Name" }]} />
+        </FilterBar>
 
-          {filtered.length === 0 && (
-            <div className="col-span-3 bg-card border border-border rounded-xl p-12 text-center">
-              <p className="text-muted-foreground font-sans text-sm">
-                No cities match your filters.
-              </p>
-            </div>
+        {/* ── City headlines: news naming a city profiled here ── */}
+        <HeadlinesBanner
+          label="City headlines"
+          topics={["world", "economy", "policy", "us"]}
+          days={2}
+          read={400}
+          untagged
+          pick={pickCities}
+          className="mb-6"
+          note={(outlets) => (
+            <>
+              The last two days' headlines naming a city profiled here, from {outlets}, refreshed every half hour - three at most a
+              city, so the most-covered do not crowd out the rest. The tag is the city, cyan when a story names more than one. Each
+              links to the outlet.
+            </>
           )}
-        </div>
+        />
+
+        {modalCity && <CityModal city={modalCity} onClose={() => setModalCity(null)} />}
+
+
+        {/* The cards of the profiled cities stood here and were taken off as asked. Their windows are kept: a link to one
+            still opens it, and the same city's window in the list below links to it as "its full profile". */}
+
+        {/* ── Every city the United Nations counts: a card for each country, opening on its cities ── */}
+        <Suspense fallback={<p className="text-xs font-sans text-muted-foreground mt-10">Loading every city the United Nations counts…</p>}>
+          <AllCities openId={unOpen} onOpened={clearUn} query={search} continent={continent} order={order} />
+        </Suspense>
+
       </div>
     </div>
   );

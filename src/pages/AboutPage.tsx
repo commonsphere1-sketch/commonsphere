@@ -1,198 +1,12 @@
+import { decodeEntities } from "../lib/security";
 import {
   Globe,
-  Lightning,
-  Newspaper,
-  Scales,
   ArrowRight,
-  Database,
-  Bank,
-  ChartBar,
-  Buildings,
-  Flag,
-  BookOpen,
-  ShieldCheck,
   ArrowSquareOut,
-  Sword,
-  Leaf,
-  MapPin,
-  Briefcase,
-  Users,
-  Gavel,
-  Ranking,
-  Article,
 } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
-
-const STATS = [
-  { val: "195+", lbl: "Countries Indexed" },
-  { val: "50", lbl: "US States Tracked" },
-  { val: "300+", lbl: "Global Cities" },
-  { val: "100K+", lbl: "Data Points" },
-];
-
-const VALUES = [
-  {
-    icon: <Globe size={24} weight="fill" />,
-    title: "Global Coverage",
-    desc: "We track every sovereign nation, major territory, all 50 US states, hundreds of global cities, and major economies — giving you one unified view of the world's political landscape.",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/10",
-  },
-  {
-    icon: <Lightning size={24} weight="fill" />,
-    title: "Kept Current",
-    desc: "Country and state indicators are pulled from the World Bank and refreshed while you have the app open. Written entries — policy notes, conflict and leadership records — are curated and carry their own dates.",
-    color: "text-secondary",
-    bg: "bg-secondary/10",
-  },
-  {
-    icon: <Scales size={24} weight="fill" />,
-    title: "Non-partisan Integrity",
-    desc: "We present facts, not opinions. Every data point is sourced from verified government records, official statistics, and reputable institutions — from Freedom House to the UN.",
-    color: "text-blue-400",
-    bg: "bg-blue-500/10",
-  },
-  {
-    icon: <Newspaper size={24} weight="fill" />,
-    title: "Research-first",
-    desc: "Built for analysts, journalists, policy researchers, and the simply curious. Every feature — from the Research Notes hub to Comparisons — is designed to accelerate deep, rigorous research.",
-    color: "text-purple-400",
-    bg: "bg-purple-500/10",
-  },
-];
-
-const DATA_SOURCES = [
-  {
-    icon: <Bank size={22} weight="fill" />,
-    name: "World Bank Open Data",
-    category: "Economics & Development",
-    desc: "GDP, poverty rates, debt-to-GDP ratios, trade balances, and 1,400+ development indicators across 217 economies.",
-    url: "https://data.worldbank.org",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/10",
-    badge: "bg-emerald-500/10 text-emerald-400",
-  },
-  {
-    icon: <Globe size={22} weight="fill" />,
-    name: "UN Statistics Division",
-    category: "Demographics & Social",
-    desc: "Population, migration flows, gender equality indices, education metrics, and sustainable development goals data.",
-    url: "https://unstats.un.org",
-    color: "text-blue-400",
-    bg: "bg-blue-500/10",
-    badge: "bg-blue-500/10 text-blue-400",
-  },
-  {
-    icon: <ChartBar size={22} weight="fill" />,
-    name: "IMF Data Warehouse",
-    category: "Fiscal & Monetary",
-    desc: "Government finance statistics, currency reserves, inflation indices, balance of payments, and fiscal monitor reports.",
-    url: "https://data.imf.org",
-    color: "text-purple-400",
-    bg: "bg-purple-500/10",
-    badge: "bg-purple-500/10 text-purple-400",
-  },
-  {
-    icon: <Flag size={22} weight="fill" />,
-    name: "Freedom House",
-    category: "Political Rights & Civil Liberties",
-    desc: "Annual Freedom in the World and Freedom on the Net scores, tracking political rights and civil liberties globally.",
-    url: "https://freedomhouse.org",
-    color: "text-orange-400",
-    bg: "bg-orange-500/10",
-    badge: "bg-orange-500/10 text-orange-400",
-  },
-  {
-    icon: <Buildings size={22} weight="fill" />,
-    name: "US Census Bureau",
-    category: "US States & Demographics",
-    desc: "State-level population estimates, economic census, American Community Survey, and Congressional apportionment data.",
-    url: "https://data.census.gov",
-    color: "text-cyan-400",
-    bg: "bg-cyan-500/10",
-    badge: "bg-cyan-500/10 text-cyan-400",
-  },
-  {
-    icon: <Newspaper size={22} weight="fill" />,
-    name: "Varieties of Democracy (V-Dem)",
-    category: "Governance & Democracy",
-    desc: "Disaggregated democracy indices covering electoral, liberal, participatory, deliberative, and egalitarian dimensions.",
-    url: "https://v-dem.net",
-    color: "text-rose-400",
-    bg: "bg-rose-500/10",
-    badge: "bg-rose-500/10 text-rose-400",
-  },
-  {
-    icon: <ShieldCheck size={22} weight="fill" />,
-    name: "SIPRI Military Expenditure",
-    category: "Defense & Security",
-    desc: "Consistent time-series data on military spending, arms transfers, peacekeeping operations, and conflict casualties.",
-    url: "https://sipri.org",
-    color: "text-amber-400",
-    bg: "bg-amber-500/10",
-    badge: "bg-amber-500/10 text-amber-400",
-  },
-  {
-    icon: <Database size={22} weight="fill" />,
-    name: "US Bureau of Labor Statistics",
-    category: "Employment & Labor",
-    desc: "State and national unemployment figures, consumer price indices, productivity data, and labor force participation rates.",
-    url: "https://bls.gov",
-    color: "text-indigo-400",
-    bg: "bg-indigo-500/10",
-    badge: "bg-indigo-500/10 text-indigo-400",
-  },
-  {
-    icon: <Sword size={22} weight="fill" />,
-    name: "ACLED Conflict Data",
-    category: "Conflicts & Security",
-    desc: "Disaggregated data on political violence and protest events worldwide, covering fatalities, actors, and event types.",
-    url: "https://acleddata.com",
-    color: "text-rose-400",
-    bg: "bg-rose-500/10",
-    badge: "bg-rose-500/10 text-rose-400",
-  },
-  {
-    icon: <Leaf size={22} weight="fill" />,
-    name: "NASA Earth Observations",
-    category: "Planetary & Environment",
-    desc: "Environmental boundary data including CO₂ levels, ocean acidification, land use change, and biodiversity loss indicators.",
-    url: "https://earthdata.nasa.gov",
-    color: "text-green-400",
-    bg: "bg-green-500/10",
-    badge: "bg-green-500/10 text-green-400",
-  },
-  {
-    icon: <MapPin size={22} weight="fill" />,
-    name: "UN Habitat Urban Data",
-    category: "Cities & Urban",
-    desc: "City-level data on population density, urban inequality, housing affordability, municipal governance, and infrastructure.",
-    url: "https://unhabitat.org",
-    color: "text-cyan-400",
-    bg: "bg-cyan-500/10",
-    badge: "bg-cyan-500/10 text-cyan-400",
-  },
-  {
-    icon: <Briefcase size={22} weight="fill" />,
-    name: "ILO Forced Labour Data",
-    category: "Humanitarian & Crime",
-    desc: "Global estimates of forced labour, modern slavery prevalence, child labour, and human trafficking by region and sector.",
-    url: "https://ilo.org",
-    color: "text-orange-400",
-    bg: "bg-orange-500/10",
-    badge: "bg-orange-500/10 text-orange-400",
-  },
-  {
-    icon: <Gavel size={22} weight="fill" />,
-    name: "UNODC Crime & Justice",
-    category: "Crime & Justice",
-    desc: "Homicide rates, prison populations, drug seizures, corruption indices, and justice system metrics across 200+ countries.",
-    url: "https://unodc.org",
-    color: "text-amber-400",
-    bg: "bg-amber-500/10",
-    badge: "bg-amber-500/10 text-amber-400",
-  },
-];
+import { SITE_DESCRIPTION, SITE_PAGES, SITE_PRINCIPLES, SITE_SOURCES, SITE_STATS } from "../lib/siteAbout";
+import { figureText } from "../components/FigureText";
 
 export function AboutPage() {
   const navigate = useNavigate();
@@ -219,11 +33,7 @@ export function AboutPage() {
               <span className="text-secondary">political data legible</span>
             </h1>
             <p className="text-base text-muted-foreground font-sans leading-relaxed max-w-xl">
-              CommonSphere is a political intelligence platform built for
-              researchers, analysts, journalists, and citizens who want to
-              understand how the world is governed — covering countries, US
-              states, global cities, economies, conflicts, humanitarian crises,
-              crime statistics, planetary boundaries, and more.
+              {SITE_DESCRIPTION}
             </p>
             <button
               onClick={() => navigate("/dashboard")}
@@ -237,13 +47,13 @@ export function AboutPage() {
         <div className="space-y-16 pb-16">
           {/* ── STATS ─────────────────────────────────────────────── */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {STATS.map((s) => (
+            {SITE_STATS.map((s) => (
               <div
                 key={s.lbl}
                 className="bg-card border border-border rounded-2xl p-6 text-center"
               >
                 <p className="text-4xl font-bold font-mono text-secondary mb-2">
-                  {s.val}
+                  {figureText(s.val)}
                 </p>
                 <p className="text-sm text-muted-foreground font-sans">
                   {s.lbl}
@@ -275,10 +85,9 @@ export function AboutPage() {
               <p className="text-sm text-muted-foreground font-sans leading-relaxed">
                 Our goal is a single, authoritative, always-current window into
                 how every country, state, city, and economy on Earth is governed
-                — economically, politically, and socially — alongside deep
-                tracking of conflicts, humanitarian emergencies, crime
-                statistics, planetary boundaries, political ideologies, and
-                global wealth.
+                — economically, politically, and socially — alongside the
+                news and each country's history of it, crime statistics and
+                the climate.
               </p>
             </div>
           </section>
@@ -294,7 +103,7 @@ export function AboutPage() {
               </h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {VALUES.map((v) => (
+              {SITE_PRINCIPLES.map((v) => (
                 <div
                   key={v.title}
                   className="bg-card border border-border rounded-2xl p-6 flex gap-5"
@@ -309,9 +118,7 @@ export function AboutPage() {
                       {v.title}
                     </h3>
                     <p
-                      className="text-sm text-muted-foreground font-sans leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: v.desc }}
-                    />
+                      className="text-sm text-muted-foreground font-sans leading-relaxed">{decodeEntities(v.desc)}</p>
                   </div>
                 </div>
               ))}
@@ -328,13 +135,13 @@ export function AboutPage() {
                 Data sources
               </h2>
               <p className="text-sm text-muted-foreground font-sans mt-2 max-w-2xl">
-                Every data point on CommonSphere is sourced from authoritative,
-                publicly accessible institutions. We cross-reference multiple
-                sources to ensure accuracy and consistency.
+                The publishers the site's figures are drawn from. Each figure names
+                its own beside it, with its year and a link; the Terms &amp; Policies
+                page says under what licence each is used.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {DATA_SOURCES.map((src) => (
+              {SITE_SOURCES.map((src) => (
                 <div
                   key={src.name}
                   className="bg-card border border-border rounded-xl p-5 flex gap-4 hover:border-secondary/30 transition-colors group"
@@ -382,90 +189,12 @@ export function AboutPage() {
                 Everything in one place
               </h2>
               <p className="text-sm text-muted-foreground font-sans mt-2 max-w-2xl">
-                CommonSphere spans a growing set of intelligence domains — each
-                with dedicated analysis tools, charts, and searchable data.
+                The pages of the site, as the sidebar names them. Each opens on
+                its own figures, and every place on it has a window of its own.
               </p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  icon: <Globe size={18} weight="fill" />,
-                  label: "Countries",
-                  desc: "195+ sovereign nations",
-                  color: "text-emerald-400",
-                  bg: "bg-emerald-500/10",
-                },
-                {
-                  icon: <Buildings size={18} weight="fill" />,
-                  label: "US States",
-                  desc: "All 50 states tracked",
-                  color: "text-blue-400",
-                  bg: "bg-blue-500/10",
-                },
-                {
-                  icon: <MapPin size={18} weight="fill" />,
-                  label: "Global Cities",
-                  desc: "Major urban centres",
-                  color: "text-cyan-400",
-                  bg: "bg-cyan-500/10",
-                },
-                {
-                  icon: <Sword size={18} weight="fill" />,
-                  label: "Conflicts",
-                  desc: "Active & historical wars",
-                  color: "text-rose-400",
-                  bg: "bg-rose-500/10",
-                },
-                {
-                  icon: <Users size={18} weight="fill" />,
-                  label: "Humanitarian",
-                  desc: "Displacement, food & health",
-                  color: "text-orange-400",
-                  bg: "bg-orange-500/10",
-                },
-                {
-                  icon: <Gavel size={18} weight="fill" />,
-                  label: "Crime & Justice",
-                  desc: "Global crime statistics",
-                  color: "text-amber-400",
-                  bg: "bg-amber-500/10",
-                },
-                {
-                  icon: <Leaf size={18} weight="fill" />,
-                  label: "Planetary Boundaries",
-                  desc: "Environmental limits",
-                  color: "text-green-400",
-                  bg: "bg-green-500/10",
-                },
-                {
-                  icon: <Flag size={18} weight="fill" />,
-                  label: "Political Ideologies",
-                  desc: "Party & movement tracking",
-                  color: "text-indigo-400",
-                  bg: "bg-indigo-500/10",
-                },
-                {
-                  icon: <Ranking size={18} weight="fill" />,
-                  label: "Global Rankings",
-                  desc: "Cross-country indices",
-                  color: "text-secondary",
-                  bg: "bg-secondary/10",
-                },
-                {
-                  icon: <Article size={18} weight="fill" />,
-                  label: "Public Policy Hub",
-                  desc: "Policy positions & analysis",
-                  color: "text-violet-400",
-                  bg: "bg-violet-500/10",
-                },
-                {
-                  icon: <BookOpen size={18} weight="fill" />,
-                  label: "Research Notes",
-                  desc: "Save & organise insights",
-                  color: "text-teal-400",
-                  bg: "bg-teal-500/10",
-                },
-              ].map((item) => (
+              {SITE_PAGES.map((item) => (
                 <div
                   key={item.label}
                   className="bg-card border border-border rounded-xl p-4 flex flex-col gap-3 hover:border-secondary/30 transition-colors"
@@ -514,7 +243,7 @@ export function AboutPage() {
                 Go to Dashboard
               </button>
               <button
-                onClick={() => navigate("/membership")}
+                onClick={() => navigate("/dashboard/membership")}
                 className="flex items-center gap-2 px-6 py-3 border border-border rounded-full font-semibold text-sm font-sans text-foreground hover:bg-muted transition-colors"
               >
                 View Memberships

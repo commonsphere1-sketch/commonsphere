@@ -27,6 +27,7 @@ import {
   ArrowUp,
   X,
 } from "@phosphor-icons/react";
+import { figureText } from "../components/FigureText";
 
 /* ─── Static Data ───────────────────────────────────────────────────────── */
 
@@ -244,35 +245,6 @@ const TRENDING_TOPICS = [
 
 /* ─── Sub-components ────────────────────────────────────────────────────── */
 
-function Avatar({
-  analyst,
-  size = 8,
-}: {
-  analyst: (typeof ANALYSTS)[0];
-  size?: number;
-}) {
-  return (
-    <div className="relative shrink-0">
-      <div
-        className={`w-${size} h-${size} rounded-full flex items-center justify-center text-white font-bold`}
-        style={{
-          background: analyst.color,
-          fontSize: size <= 7 ? "10px" : size <= 9 ? "11px" : "12px",
-          width: `${size * 4}px`,
-          height: `${size * 4}px`,
-        }}
-      >
-        {analyst.initials}
-      </div>
-      {analyst.online && (
-        <span
-          className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-current"
-          style={{ background: "#10b981", borderColor: "inherit" }}
-        />
-      )}
-    </div>
-  );
-}
 
 /* ─── Main Page ─────────────────────────────────────────────────────────── */
 
@@ -293,16 +265,18 @@ export function AnalystPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   /* theme tokens */
-  const bg = isLight ? "#f8fafc" : "#0b0b14";
+  const bg = isLight ? "#ffffff" : "#0b0b14";
   const cardBg = isLight ? "#ffffff" : "rgba(255,255,255,0.04)";
   const cardBorder = isLight
     ? "1px solid rgba(0,0,0,0.09)"
-    : "1px solid rgba(255,255,255,0.08)";
-  const cardShadow = isLight ? "0 1px 10px rgba(0,0,0,0.07)" : "none";
+    : "1px solid rgba(255,255,255,0.14)";
+  const cardShadow = isLight
+    ? "var(--card-glow), 0 1px 10px rgba(0,0,0,0.07)"
+    : "var(--card-glow)";
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const bodyText = isLight ? "#1e293b" : "#e2e8f0";
-  const mutedText = isLight ? "rgba(30,41,59,0.48)" : "rgba(255,255,255,0.38)";
-  const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.06)";
+  const mutedText = isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
+  const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
   const sidebarBg = isLight ? "#f1f5f9" : "rgba(255,255,255,0.025)";
   const inputBg = isLight ? "#f8fafc" : "rgba(255,255,255,0.06)";
 
@@ -892,7 +866,7 @@ export function AnalystPage() {
                                       : "rgba(255,255,255,0.03)",
                                     border: isLight
                                       ? "1px solid rgba(0,0,0,0.06)"
-                                      : "1px solid rgba(255,255,255,0.06)",
+                                      : "1px solid rgba(255,255,255,0.14)",
                                   }}
                                 >
                                   <div className="flex items-center gap-1.5 mb-1">
@@ -1034,7 +1008,7 @@ export function AnalystPage() {
                     className="text-base font-bold font-mono"
                     style={{ color: headText }}
                   >
-                    {s.value}
+                    {figureText(s.value)}
                   </p>
                   <p
                     className="text-[9px] font-sans"

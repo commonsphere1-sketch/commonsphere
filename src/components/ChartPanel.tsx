@@ -10,7 +10,7 @@ import {
   Legend,
   Area,
   AreaChart,
-} from "recharts";
+} from "@/lib/charts";
 import { ChartLine, ChartBar,} from "@phosphor-icons/react";
 
 const generateData = (_metric: string, timeRange: string) => {
@@ -47,7 +47,7 @@ export function ChartPanel({ entityType, timeRange, metric }: ChartPanelProps) {
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-card border border-border rounded-md p-3 text-sm font-mono">
+        <div className="cs-chart-tip rounded-md p-3 text-sm font-mono font-bold">
           <p className="text-foreground font-semibold mb-1">{label}</p>
           {payload.map((entry: any) => (
             <p
@@ -157,7 +157,7 @@ export function ChartPanel({ entityType, timeRange, metric }: ChartPanelProps) {
                 tick={{
                   fill: "hsl(0, 0%, 60%)",
                   fontSize: 11,
-                  fontFamily: "IBM Plex Mono",
+                  fontFamily: "Figures, IBM Plex Mono",
                 }}
                 axisLine={false}
                 tickLine={false}
@@ -166,7 +166,7 @@ export function ChartPanel({ entityType, timeRange, metric }: ChartPanelProps) {
                 tick={{
                   fill: "hsl(0, 0%, 60%)",
                   fontSize: 11,
-                  fontFamily: "IBM Plex Mono",
+                  fontFamily: "Figures, IBM Plex Mono",
                 }}
                 axisLine={false}
                 tickLine={false}
@@ -177,7 +177,7 @@ export function ChartPanel({ entityType, timeRange, metric }: ChartPanelProps) {
                 wrapperStyle={{
                   fontSize: "12px",
                   color: "hsl(0, 0%, 70%)",
-                  fontFamily: "IBM Plex Mono",
+                  fontFamily: "Figures, IBM Plex Mono",
                 }}
               />
               <Area
@@ -220,7 +220,7 @@ export function ChartPanel({ entityType, timeRange, metric }: ChartPanelProps) {
                 tick={{
                   fill: "hsl(0, 0%, 60%)",
                   fontSize: 11,
-                  fontFamily: "IBM Plex Mono",
+                  fontFamily: "Figures, IBM Plex Mono",
                 }}
                 axisLine={false}
                 tickLine={false}
@@ -229,7 +229,7 @@ export function ChartPanel({ entityType, timeRange, metric }: ChartPanelProps) {
                 tick={{
                   fill: "hsl(0, 0%, 60%)",
                   fontSize: 11,
-                  fontFamily: "IBM Plex Mono",
+                  fontFamily: "Figures, IBM Plex Mono",
                 }}
                 axisLine={false}
                 tickLine={false}
@@ -240,7 +240,7 @@ export function ChartPanel({ entityType, timeRange, metric }: ChartPanelProps) {
                 wrapperStyle={{
                   fontSize: "12px",
                   color: "hsl(0, 0%, 70%)",
-                  fontFamily: "IBM Plex Mono",
+                  fontFamily: "Figures, IBM Plex Mono",
                 }}
               />
               <Bar

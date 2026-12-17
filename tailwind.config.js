@@ -5,11 +5,18 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"DM Sans"', "sans-serif"],
-        mono: ['"IBM Plex Mono"', "monospace"],
+        // Spectral is the site's typeface, words and numbers alike: sans and
+        // display both lead with it, so body text, labels and headings share
+        // the face the figures are set in. "Figures" still leads each stack —
+        // Spectral restricted to U+0030-0039 (see index.css) — which is what
+        // keeps digits in Spectral inside font-mono too, where the letters
+        // stay IBM Plex Mono. DM Sans and Playfair remain only as fallbacks.
+        sans: ['"Figures"', '"Spectral"', '"DM Sans"', "Georgia", "serif"],
+        mono: ['"Figures"', '"IBM Plex Mono"', "monospace"],
         display: [
+          '"Figures"',
+          '"Spectral"',
           '"Playfair Display"',
-          '"Cormorant Garant"',
           "Georgia",
           "serif",
         ],

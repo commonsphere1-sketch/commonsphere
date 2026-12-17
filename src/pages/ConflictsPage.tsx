@@ -1,3 +1,4 @@
+import { decodeEntities } from "../lib/security";
 import React, { useState } from "react";
 import {
   Warning,
@@ -18,6 +19,9 @@ import {
   Money,
   XCircle,
   CheckCircle,
+  ArrowsIn,
+  ArrowsOut,
+  X,
 } from "@phosphor-icons/react";
 import {
   conflictsData,
@@ -28,6 +32,8 @@ import {
   type ConflictType,
   type IntensityLevel,
 } from "../data/conflictsData";
+import { TONE, CHIP_TEXT } from "@/lib/chipTone";
+import { figureText } from "../components/FigureText";
 
 // ── Summary strip ─────────────────────────────────────────────────────────────
 function SummaryStrip() {
@@ -72,7 +78,7 @@ function SummaryStrip() {
           className="bg-card border border-border rounded-lg p-4"
         >
           <p className="text-xs text-muted-foreground font-sans">{s.label}</p>
-          <p className={`text-xl font-bold font-mono ${s.color}`}>{s.value}</p>
+          <p className={`text-xl font-bold font-mono ${s.color}`}>{figureText(s.value)}</p>
           <p className="text-xs text-muted-foreground font-sans mt-0.5">
             {s.sub}
           </p>
@@ -111,7 +117,7 @@ function ConflictModal({
 
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", handler);
     document.body.style.overflow = "hidden";
@@ -177,7 +183,7 @@ function ConflictModal({
                   {conflict.trend}
                 </span>
                 {!conflict.active && (
-                  <span className="text-xs border border-border px-2 py-0.5 rounded-full font-sans text-muted-foreground">
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-sans ${TONE.slate}`}>
                     Resolved / Inactive
                   </span>
                 )}
@@ -186,30 +192,28 @@ function ConflictModal({
                 {conflict.name}
               </h2>
               <div className="flex items-center gap-2 mt-1.5">
-                <MapPin size={13} className="text-muted-foreground shrink-0" />
-                <span className="text-xs text-muted-foreground font-sans">
+                <MapPin size={13} weight="fill" className="text-foreground/70 shrink-0" />
+                <span className={CHIP_TEXT}>
                   {conflict.region}
                 </span>
               </div>
             </div>
             <button
               onClick={() => setIsExpanded((v) => !v)}
-              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer shrink-0"
               aria-label={
                 isExpanded ? "Collapse modal" : "Expand modal to full screen"
               }
               title={isExpanded ? "Collapse" : "Expand to full screen"}
             >
-              <span className="text-xs font-sans font-medium">
-                  {isExpanded ? "Collapse" : "Expand"}
-                </span>
+              {isExpanded ? <ArrowsIn size={18} /> : <ArrowsOut size={18} />}
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer shrink-0"
               aria-label="Close"
             >
-              <span className="text-xs font-sans font-medium">Close</span>
+              <X size={18} />
             </button>
           </div>
 
@@ -220,7 +224,7 @@ function ConflictModal({
                 Started
               </p>
               <p className="text-sm font-bold font-mono text-foreground">
-                {conflict.startYear}
+                {figureText(conflict.startYear)}
               </p>
             </div>
             <div className="px-3 py-2.5 modal-tile text-center">
@@ -228,11 +232,11 @@ function ConflictModal({
                 Casualties
               </p>
               <p className="text-sm font-bold font-mono text-red-400">
-                {conflict.casualties != null
+                {figureText(conflict.casualties != null
                   ? conflict.casualties >= 1000
                     ? `${(conflict.casualties / 1000).toFixed(0)}K+`
                     : conflict.casualties.toLocaleString()
-                  : "—"}
+                  : "—")}
               </p>
             </div>
             <div className="px-3 py-2.5 modal-tile text-center">
@@ -240,18 +244,19 @@ function ConflictModal({
                 Displaced
               </p>
               <p className="text-sm font-bold font-mono text-orange-400">
-                {conflict.displaced != null && conflict.displaced > 0
+                {figureText(conflict.displaced != null && conflict.displaced > 0
                   ? `${conflict.displaced.toFixed(1)}M`
-                  : "—"}
+                  : "—")}
               </p>
             </div>
           </div>
 
           {/* Scrollable tab bar */}
-          <div className="flex overflow-x-auto border-b border-border/40 -mx-5 px-5 gap-0 no-scrollbar">
+          <div className="flex overflow-x-auto border-b border-border/40 -mx-5 px-5 gap-0 no-scrollbar modal-tabs">
             {tabs.map((t) => (
               <button
                 key={t.id}
+                aria-pressed={tab === t.id}
                 onClick={() => setTab(t.id)}
                 className={`flex items-center gap-1.5 px-4 py-3 text-xs font-medium font-sans whitespace-nowrap transition-colors border-b-2 shrink-0 ${
                   tab === t.id
@@ -307,9 +312,7 @@ function ConflictModal({
                   {conflict.tags.map((t) => (
                     <span
                       key={t}
-                      className="text-xs bg-muted text-muted-foreground border border-border px-2 py-0.5 rounded-full font-sans"
-                      dangerouslySetInnerHTML={{ __html: t }}
-                    />
+                      className="text-xs bg-muted text-muted-foreground border border-border px-2 py-0.5 rounded-full font-sans">{decodeEntities(t)}</span>
                   ))}
                 </div>
               </div>
@@ -440,9 +443,7 @@ function ConflictModal({
                               {t.year}
                             </span>
                             <span
-                              className="text-xs text-foreground"
-                              dangerouslySetInnerHTML={{ __html: t.event }}
-                            />
+                              className="text-xs text-foreground">{decodeEntities(t.event)}</span>
                           </div>
                         ))}
                       </div>
@@ -579,7 +580,7 @@ function ConflictModal({
                                         : "text-yellow-400"
                                   }`}
                                 >
-                                  {impact.value}
+                                  {figureText(impact.value)}
                                 </span>
                               </div>
                               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
@@ -785,6 +786,7 @@ export function ConflictsPage() {
               return (
                 <button
                   key={type}
+                  aria-pressed={typeFilter === type}
                   onClick={() =>
                     setTypeFilter(typeFilter === type ? "All" : type)
                   }
@@ -846,11 +848,12 @@ export function ConflictsPage() {
             </span>
             {(["All", "Active", "Inactive"] as const).map((s) => (
               <button
+                aria-pressed={statusFilter === s}
                 key={s}
                 onClick={() => setStatusFilter(s)}
                 className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
                   statusFilter === s
-                    ? "bg-secondary/20 text-secondary border-secondary/40"
+                    ? "chip-selected"
                     : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 }`}
               >
@@ -865,11 +868,12 @@ export function ConflictsPage() {
               (i) => (
                 <button
                   key={i}
+                  aria-pressed={intensityFilter === i}
                   onClick={() => setIntensityFilter(i)}
                   className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
                     intensityFilter === i
                       ? i === "All"
-                        ? "bg-secondary/20 text-secondary border-secondary/40"
+                        ? "chip-selected"
                         : intensityColors[i as IntensityLevel]
                       : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
                   }`}
@@ -913,7 +917,7 @@ export function ConflictsPage() {
                         {conflict.intensity}
                       </span>
                       {!conflict.active && (
-                        <span className="text-xs border border-border px-2 py-0.5 rounded-full font-sans text-muted-foreground">
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-sans ${TONE.slate}`}>
                           Inactive
                         </span>
                       )}
@@ -999,9 +1003,7 @@ export function ConflictsPage() {
                   {conflict.tags.slice(0, 2).map((t) => (
                     <span
                       key={t}
-                      className="text-xs bg-muted text-muted-foreground border border-border px-2 py-0.5 rounded-full font-sans"
-                      dangerouslySetInnerHTML={{ __html: t }}
-                    />
+                      className="text-xs bg-muted text-muted-foreground border border-border px-2 py-0.5 rounded-full font-sans">{decodeEntities(t)}</span>
                   ))}
                 </div>
               </article>
