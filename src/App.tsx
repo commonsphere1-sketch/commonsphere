@@ -130,8 +130,9 @@ export default function App() {
               {/* Banners booked by candidates, nonprofits and outreach initiatives, as asked: a tab of the Membership page, beside Edu / Students. */}
               <Route path="advertise" element={<Navigate to="/dashboard/membership?tab=advertise" replace />} />
               <Route path="maps" element={<WorldMapsPage />} />
-              {/* The Climate and Crime pages were taken off the site, as asked (pages/PlanetaryBoundariesPage and pages/CrimeStatsPage,
-                  kept unmounted): a link to either lands on the Dashboard. News and My Notes took their places in the side menu. */}
+              {/* The Climate and Crime pages were taken off the site, as asked (pages/PlanetaryBoundariesPage is kept unmounted; the
+                  Crime page's file was deleted, as asked): a link to either lands on the Dashboard. News and My Notes took their places
+                  in the side menu. */}
               <Route path="planetary-boundaries" element={<Navigate to="/dashboard" replace />} />
               <Route path="worldview" element={<WorldviewPage />} />
               {/* The Developments page was taken off, as asked (pages/TrendsPage, kept unmounted): a link to it lands on the Dashboard. */}
