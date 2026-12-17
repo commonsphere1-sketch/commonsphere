@@ -45,9 +45,9 @@ function PollCard({ poll, country, countries, nameOf }: { poll: Poll; country: s
         <span className={LABEL}>{topic}</span>
         <span className="ml-auto text-[10px] font-mono text-muted-foreground">Example · not yet live</span>
       </div>
-      <h3 id={`poll-${poll.id}`} className="text-base font-bold font-sans text-foreground leading-snug">
+      <h2 id={`poll-${poll.id}`} className="text-base font-bold font-sans text-foreground leading-snug">
         {poll.question}
-      </h3>
+      </h2>
       <p className="text-[11px] font-sans text-muted-foreground leading-snug">{poll.context}</p>
       {/* The reader's answer, as asked: on the left of the answers, below what the question rests on. */}
       {answer !== null && (

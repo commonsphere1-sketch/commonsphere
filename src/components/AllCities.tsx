@@ -529,7 +529,7 @@ function CountryCard({ row, matching, onOpen }: { row: Row; /** How many of its 
             <img src={flag(row.cc, 80)} alt={`${row.name} flag`} className="w-full h-full object-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
           </div>
           <div className="min-w-0">
-            <h3 className="font-semibold font-sans text-foreground text-sm">
+            <h2 className="font-semibold font-sans text-foreground text-sm">
               <button
                 type="button"
                 onClick={(e) => {
@@ -544,7 +544,7 @@ function CountryCard({ row, matching, onOpen }: { row: Row; /** How many of its 
               <span id={`cities-of-${row.cc}`} className="sr-only">
                 Opens its {row.cities.length} cities
               </span>
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground font-sans flex items-center gap-1">
               <MapPin size={10} />
               {[COUNTRY.get(row.cc)?.capital, row.continent].filter((x) => x && x !== "None").join(" · ")}

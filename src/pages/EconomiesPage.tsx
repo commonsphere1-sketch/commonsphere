@@ -2583,12 +2583,12 @@ export function EconomiesPage() {
                     <div className="flex items-start justify-between mb-1">
                       <div>
                         <div className="flex items-center gap-1.5 mb-0.5">
-                          <h3 className="text-base font-semibold font-sans text-foreground leading-tight">
+                          <h2 className="text-base font-semibold font-sans text-foreground leading-tight">
                             {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name. */}
                             <button type="button" onClick={(e) => { e.stopPropagation(); setModalEconomy(economy); }} className="text-left cursor-pointer focus-visible:outline-none">
                               {economy.name}
                             </button>
-                          </h3>
+                          </h2>
                           {economy.creditRating && (
                             <span
                               className={`text-xs border px-1.5 py-px rounded-full font-mono font-semibold ${ratingColor(economy.creditRating)}`}

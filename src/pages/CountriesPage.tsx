@@ -9204,12 +9204,12 @@ export function CountriesPage() {
                       </div>
                     </div>
                     <div>
-                      <h3 className="font-semibold font-sans text-foreground text-sm">
+                      <h2 className="font-semibold font-sans text-foreground text-sm">
                         {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name. */}
                         <button type="button" onClick={(e) => { e.stopPropagation(); setModalCountry(country); }} className="text-left cursor-pointer focus-visible:outline-none">
                           {country.name}
                         </button>
-                      </h3>
+                      </h2>
                       <p className="text-xs text-muted-foreground font-sans flex items-center gap-1">
                         <MapPin size={10} />
                         {capitalLabel(country)} · {country.continent}
