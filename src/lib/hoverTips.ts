@@ -20,8 +20,12 @@
  * A screen reader loses nothing meanwhile: an element named by its `title` alone is given the same words as its
  * aria-label, and any other is said to be described by the box.
  *
+ * A figure the reader has written a note on (lib/figureNotes.ts) shows that note the same way, in the same box, headed
+ * "Your note", with the figure's own description, if it has one, under it.
+ *
  * Imported once, before the app is drawn (index.tsx).
  */
+import { notesOn, type FigureNote } from "./figureNotes";
 
 const ID = "cs-tip";
 /** How long the pointer rests before the box comes; and for how long after one has gone the next comes at once. */
@@ -32,7 +36,16 @@ const CROSS = 140;
 const GAP = 8;
 const EDGE = 8;
 
-type Found = { el: Element; text: string; words?: [Text, string][] };
+type Found = {
+  el: Element;
+  /** Its own description: its title, or an SVG shape's <title>; empty for a figure that has only a note. */
+  text: string;
+  words?: [Text, string][];
+  /** Whether it has a title of its own, to keep the browser from drawing and to put back. */
+  titled: boolean;
+  /** The reader's notes on it, if it is a figure they wrote one on. */
+  notes: FigureNote[];
+};
 type Held = Found & {
   /** Reached with Tab, rather than by the pointer. */
   keyed: boolean;
@@ -66,13 +79,41 @@ function svgWords(el: Element): [Text, string][] | null {
 }
 
 function read(el: Element): Found | null {
+  const notes = notesOn(el);
   const t = el.getAttribute("title");
-  if (t?.trim()) return { el, text: t.trim() };
+  if (t?.trim()) return { el, text: t.trim(), titled: true, notes };
   if (el instanceof SVGElement) {
     const words = svgWords(el);
-    if (words) return { el, text: words.map(([, w]) => w).join("").trim(), words };
+    if (words) return { el, text: words.map(([, w]) => w).join("").trim(), words, titled: true, notes };
   }
-  return null;
+  // Untitled, only the figure itself shows its note: the hover box is not drawn again for each part of it.
+  return notes.length && el.hasAttribute("data-cs-note") ? { el, text: "", titled: false, notes } : null;
+}
+
+/** The box's words: a description alone; or the reader's notes, each its name and words, and the description under them. */
+function fill(f: Found) {
+  const b = box();
+  if (!f.notes.length) {
+    delete b.dataset.kind;
+    b.textContent = f.text;
+    return;
+  }
+  b.dataset.kind = "note";
+  const line = (cls: string, words: string) => {
+    const p = document.createElement("p");
+    p.className = cls;
+    // As text, never as markup: a note's words are the reader's own.
+    p.textContent = words;
+    return p;
+  };
+  const parts = [line("cs-tip-kicker", f.notes.length > 1 ? `Your notes · ${f.notes.length}` : "Your note")];
+  for (const n of f.notes) {
+    if (n.title) parts.push(line("cs-tip-title", n.title));
+    if (n.content) parts.push(line("cs-tip-text", n.content));
+    if (!n.title && !n.content) parts.push(line("cs-tip-text", "(an empty note)"));
+  }
+  if (f.text) parts.push(line("cs-tip-desc", f.text));
+  b.replaceChildren(...parts);
 }
 
 /** The nearest thing with a description, from what the pointer is on outwards - as the browser looks for it. */
@@ -160,6 +201,7 @@ function putOff() {
 
 /** Keeps the browser from drawing its own. */
 function quiet(f: Found) {
+  if (!f.titled) return;
   if (f.words) for (const [n] of f.words) n.data = "";
   else f.el.setAttribute("title", "");
 }
@@ -174,27 +216,30 @@ function release() {
   for (const a of h.lent) h.el.removeAttribute(a);
   if (h.words) {
     for (const [n, w] of h.words) if (n.data === "") n.data = w;
-  } else if (h.el.getAttribute("title") === "") h.el.setAttribute("title", h.text);
+  } else if (h.titled && h.el.getAttribute("title") === "") h.el.setAttribute("title", h.text);
 }
 
 const plain = (s: string | null) => (s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 
 function lend(f: Found): string[] {
   const { el, text } = f;
+  const lent: string[] = [];
   const name = el.getAttribute("aria-label") ?? "";
   const says = plain(name) || plain(el.textContent) || plain(el.getAttribute("alt"));
-  if (!says && !el.hasAttribute("aria-labelledby")) {
+  if (f.titled && !says && !el.hasAttribute("aria-labelledby")) {
     el.setAttribute("aria-label", text);
-    return ["aria-label"];
-  }
-  if (says === plain(text) || el.hasAttribute("aria-describedby")) return [];
+    lent.push("aria-label");
+    if (!f.notes.length) return lent;
+  } else if (!f.notes.length && says === plain(text)) return lent;
+  // The box describes it: its description, where that says more than its name, and a note on it, after the figure.
+  if (el.hasAttribute("aria-describedby")) return lent;
   el.setAttribute("aria-describedby", ID);
-  return ["aria-describedby"];
+  return [...lent, "aria-describedby"];
 }
 
 function hold(f: Found, keyed: boolean) {
   release();
-  box().textContent = f.text;
+  fill(f);
   quiet(f);
   const lent = lend(f);
   // The page may change the words while they are held: "Follow" pressed becomes "Following".
@@ -209,7 +254,7 @@ function hold(f: Found, keyed: boolean) {
     h.words = next.words;
     quiet(next);
     if (h.lent.includes("aria-label")) h.el.setAttribute("aria-label", next.text);
-    box().textContent = next.text;
+    fill(next);
     if (shownAt) place();
   });
   if (f.words) watch.observe(f.el, { childList: true, characterData: true, subtree: true });
@@ -223,8 +268,11 @@ const onBox = () => {
   return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 };
 
+const picking = () => document.documentElement.classList.contains("cs-picking");
+
 function onOver(e: PointerEvent) {
   if (e.pointerType === "touch") return;
+  if (picking()) return release();
   x = e.clientX;
   y = e.clientY;
   const f = find(e.target);

@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { HeaderNav } from "./HeaderNav";
 import { SidebarNav } from "./SidebarNav";
 import { NotesPopup } from "./NotesPopup";
+import { FigureNotes } from "./FigureNotes";
 import { CalendarPopup } from "./CalendarPopup";
 import { ElectionBroadcast } from "./ElectionBroadcast";
 import { SavedBar } from "./FollowedPlaces";
@@ -185,6 +186,8 @@ export function DashboardLayout() {
         {said}
       </div>
       <NotesPopup />
+      {/* The reader's notes on figures: each figure marked, and its note shown under the pointer, as asked. */}
+      <FigureNotes />
       {/* The calendar and the quarter tracker: a button at the top right of every page, as the notes are at the bottom right. */}
       <CalendarPopup />
       {/* Everything followed - countries, states, cities, municipalities, leaders, economies - on a bar at the foot of every

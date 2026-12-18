@@ -1219,6 +1219,118 @@ html.light .cs-tip {
     transition: none;
   }
 }
+/* A note the reader wrote on a figure (lib/figureNotes.ts), in the same box: a little wider, headed "Your note", its
+   name, its words (up to ten lines; the rest is in My Notes), and the figure's own description under a hairline. */
+.cs-tip[data-kind="note"] {
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 8px 11px 9px;
+}
+.cs-tip-kicker {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+  margin-bottom: 3px;
+}
+.cs-tip-title {
+  font-weight: 700;
+  margin-top: 4px;
+}
+.cs-tip-kicker + .cs-tip-title {
+  margin-top: 0;
+}
+.cs-tip-text {
+  font-weight: 400;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
+  overflow: hidden;
+}
+.cs-tip-desc {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted-foreground);
+  font-weight: 400;
+}
+/* A figure with a note on it: a fine dashed edge inside it, so it is found again at a glance and nothing round it
+   moves; the note shows under the pointer. */
+[data-cs-note] {
+  outline: 1px dashed color-mix(in srgb, var(--color-secondary) 75%, transparent);
+  outline-offset: -2px;
+}
+/* Picking a figure for a note: the figure under the pointer outlined, and a bar at the top saying what to do. */
+html.cs-picking,
+html.cs-picking * {
+  cursor: crosshair !important;
+}
+.cs-pick-frame {
+  position: fixed;
+  z-index: 410;
+  pointer-events: none;
+  border: 2px solid var(--color-foreground);
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-foreground) 18%, transparent);
+  display: none;
+}
+.cs-pick-frame[data-on] {
+  display: block;
+}
+.cs-pick-bar {
+  position: fixed;
+  z-index: 420;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 7px 8px 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(24px) saturate(190%) brightness(0.45);
+  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(0.45);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+}
+html.light .cs-pick-bar {
+  border-color: rgba(120, 100, 70, 0.22);
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(24px) saturate(165%) brightness(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(165%) brightness(1.2);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.cs-pick-bar button {
+  cursor: pointer !important;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+.cs-pick-bar button:hover {
+  background: color-mix(in srgb, var(--color-foreground) 10%, transparent);
+}
+@media print {
+  [data-cs-note] {
+    outline: none;
+  }
+  .cs-pick-frame,
+  .cs-pick-bar {
+    display: none !important;
+  }
+}
 @media (forced-colors: active) {
   .cs-tip {
     border-color: CanvasText;

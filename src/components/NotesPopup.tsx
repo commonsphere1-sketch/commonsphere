@@ -14,6 +14,7 @@ import { usStatesData } from "../data/statesData";
 import { followedNow } from "../lib/followedCities";
 import { NOTE_KINDS, followedKind, sectionOf, type NoteKind } from "../lib/noteKinds";
 import { useFloatingButton } from "../lib/floatingButtons";
+import { FIGURE_KIND, figureLink, figureName, isFigureLink, pickFigure } from "../lib/figureNotes";
 import { usePanelFocus } from "../lib/panelFocus";
 import { StyledSelect } from "./StyledSelect";
 import {
@@ -31,6 +32,7 @@ import {
   Play,
   Pause,
   ImageSquare,
+  Crosshair,
 } from "@phosphor-icons/react";
 
 export function NotesPopup() {
@@ -94,6 +96,22 @@ export function NotesPopup() {
   };
   const [linkInput, setLinkInput] = useState("");
   const [links, setLinks] = useState<string[]>([]);
+  /* The figure the note is on, as asked: picked by pointing at it (lib/figureNotes), kept as a link of its own that the
+     links list does not show; the figure then shows the note under the pointer. */
+  const [figureAt, setFigureAt] = useState("");
+  const [picking, setPicking] = useState(false);
+  const pick = async () => {
+    setPicking(true);
+    const a = await pickFigure();
+    setPicking(false);
+    if (a) {
+      setFigureAt(figureLink(a));
+      setEntityName(figureName(a));
+      setEntityType(FIGURE_KIND);
+    }
+    setMinimized(false);
+    requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+  };
   /* The note being edited, as asked: opened from its card on My Notes, its fields filled in; saved where it lives. */
   const [editing, setEditing] = useState<Pick<Note, "id" | "source" | "voicePath"> | null>(null);
   /* Its images, as asked: added here, kept in this browser (lib/noteImages), shown small with a way to take one off. */
@@ -157,7 +175,9 @@ export function NotesPopup() {
         setContent(n.content);
         setEntityName(n.entityName ?? "");
         setEntityType(n.entityType ?? "");
-        setLinks(n.links.map((u) => sanitizeUrl(String(u))).filter((u): u is string => u !== null).slice(0, LIMITS.NOTE_MAX_LINKS));
+        const all = n.links.map((u) => sanitizeUrl(String(u))).filter((u): u is string => u !== null);
+        setLinks(all.filter((u) => !isFigureLink(u)).slice(0, LIMITS.NOTE_MAX_LINKS));
+        setFigureAt(all.find(isFigureLink) ?? "");
         setLinkInput("");
         setInputError("");
         setImages([]);
@@ -167,6 +187,7 @@ export function NotesPopup() {
         return;
       }
       setEditing(null);
+      setFigureAt("");
       setEntityName(detail.entityName ?? "");
       setEntityType(detail.entityType ?? "");
       // Links it is opened with - a comparison's link back to itself - checked as a link typed in is.
@@ -182,8 +203,10 @@ export function NotesPopup() {
   }, []);
 
   const addLink = () => {
-    if (links.length >= LIMITS.NOTE_MAX_LINKS) {
-      setInputError(`Maximum ${LIMITS.NOTE_MAX_LINKS} links allowed.`);
+    // The figure a note is on is kept as one of its links, so it takes one of the ten.
+    const room = LIMITS.NOTE_MAX_LINKS - (entityType === FIGURE_KIND && figureAt ? 1 : 0);
+    if (links.length >= room) {
+      setInputError(room < LIMITS.NOTE_MAX_LINKS ? `A note on a figure keeps up to ${room} other links.` : `Maximum ${LIMITS.NOTE_MAX_LINKS} links allowed.`);
       return;
     }
     const sanitized = sanitizeUrl(linkInput.trim());
@@ -266,10 +289,12 @@ export function NotesPopup() {
     const cleanTitle = sanitizeText(title);
     const cleanContent = sanitizeText(content);
 
+    // The figure's link first, so a note with ten links already keeps its figure; any link past the ten is said, below.
+    const allLinks = [...(entityType === FIGURE_KIND && figureAt ? [figureAt] : []), ...links];
     const validation = validateNotePayload({
       title: cleanTitle,
       content: cleanContent,
-      links,
+      links: allLinks,
     });
 
     if (!validation.ok) {
@@ -283,7 +308,7 @@ export function NotesPopup() {
       const fields = {
         title: cleanTitle,
         content: cleanContent,
-        links,
+        links: allLinks,
         entityName: entityName || undefined,
         entityType: entityType || undefined,
       };
@@ -309,6 +334,7 @@ export function NotesPopup() {
       setLinkInput("");
       setEntityName("");
       setEntityType("");
+      setFigureAt("");
       clearRecording();
       setSavedMsg(true);
       setTimeout(() => setSavedMsg(false), 2000);
@@ -337,6 +363,7 @@ export function NotesPopup() {
       setLinkInput("");
       setEntityName("");
       setEntityType("");
+      setFigureAt("");
       setImages([]);
       setInputError("");
     }
@@ -344,6 +371,7 @@ export function NotesPopup() {
 
   // The button, unless the reader has taken it off in Settings, as asked - there alone, not on the button itself. Off, the
   // popup still opens where a note is asked for - a place's window, a comparison, My Notes.
+  if (picking) return null;
   if (!open) {
     return buttonShown ? (
       <button
@@ -413,17 +441,27 @@ export function NotesPopup() {
       {/* Body */}
       {!minimized && (
         <div className="flex flex-col flex-1 p-3 gap-2 overflow-y-auto">
-          {/* The page it is taken on, offered with a press. */}
-          {!entityName && here && (
+          {/* The page it is taken on, offered with a press; or one figure on it, picked by pointing at it, as asked. */}
+          {!entityName && (
             <div className="flex flex-wrap items-center gap-1">
+              {here && (
+                <button
+                  onClick={() => {
+                    setEntityName(here.label);
+                    setEntityType("Page");
+                  }}
+                  className="px-2 py-0.5 rounded-full border border-border/60 text-[10px] font-sans text-muted-foreground hover:text-foreground hover:border-secondary/40 transition-colors"
+                >
+                  About this page · {here.label}
+                </button>
+              )}
               <button
-                onClick={() => {
-                  setEntityName(here.label);
-                  setEntityType("Page");
-                }}
-                className="px-2 py-0.5 rounded-full border border-border/60 text-[10px] font-sans text-muted-foreground hover:text-foreground hover:border-secondary/40 transition-colors"
+                onClick={() => void pick()}
+                title="Point at a figure on the page and press it: the note will show when the pointer is on that figure"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-border/60 text-[10px] font-sans text-muted-foreground hover:text-foreground hover:border-secondary/40 transition-colors"
               >
-                About this page · {here.label}
+                <Crosshair size={10} weight="bold" />
+                On a figure here
               </button>
             </div>
           )}
@@ -465,6 +503,7 @@ export function NotesPopup() {
                     onClick={() => {
                       setEntityName("");
                       setEntityType("");
+                      setFigureAt("");
                     }}
                     className="ml-auto text-secondary opacity-60 hover:opacity-100"
                     aria-label="Clear the place this note is about"
@@ -478,7 +517,7 @@ export function NotesPopup() {
                   <StyledSelect
                     value={aboutKind}
                     onValueChange={(v) => setAboutKind(v as NoteKind)}
-                    options={NOTE_KINDS.map((k) => ({ value: k, label: k }))}
+                    options={NOTE_KINDS.filter((k) => k !== FIGURE_KIND).map((k) => ({ value: k, label: k }))}
                     ariaLabel="What kind of thing the note is about"
                     triggerClassName="!text-[10px]"
                   />

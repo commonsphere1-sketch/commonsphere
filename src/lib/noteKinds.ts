@@ -15,7 +15,9 @@
  * keeps a link that opens the same comparison again (comparisonNote).
  */
 /* "Alliance": an alliance, bloc or international agency, followed from the World Leaders page, as asked. */
-export const NOTE_KINDS = ["Country", "State", "Municipality", "City", "Economy", "Leader", "Alliance", "Policy", "Comparison", "Page"] as const;
+/* "Figure": one figure on a page or in a window, picked by pointing at it, as asked; the figure is marked and shows the
+   note under the pointer (lib/figureNotes.ts). It is picked, never typed, so the popup's list of kinds leaves it out. */
+export const NOTE_KINDS = ["Country", "State", "Municipality", "City", "Economy", "Leader", "Alliance", "Policy", "Comparison", "Page", "Figure"] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
 
 /** A note's name holds at most this many characters, as the notes table allows. */

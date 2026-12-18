@@ -23,6 +23,7 @@ import { FilterBar } from "@/components/FilterBar";
 import { useNotes } from "@/contexts/NotesContext";
 import { useFollowedCities } from "@/lib/followedCities";
 import { COMPARISON_JOIN, NOTE_KINDS, SITE_SECTIONS, followedFallback, followedKind, followedLink, sectionOf, sitePath } from "@/lib/noteKinds";
+import { isFigureLink } from "@/lib/figureNotes";
 
 export function NotesPage() {
   const [search, setSearch] = useState("");
@@ -480,7 +481,7 @@ function NoteCard({ note, formatDate, onDelete, isMutating }: {
               onClick={() => navigate(l.path)}
               className="inline-flex items-center gap-1 px-2.5 h-7 rounded-full border border-border text-[11px] font-sans text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
             >
-              {sectionOf(new URL(l.url).pathname)?.label ?? "This site"} <ArrowRight size={10} weight="bold" aria-hidden />
+              {isFigureLink(l.url) ? "Where the figure is" : (sectionOf(new URL(l.url).pathname)?.label ?? "This site")} <ArrowRight size={10} weight="bold" aria-hidden />
             </button>
           ))}
         </div>
