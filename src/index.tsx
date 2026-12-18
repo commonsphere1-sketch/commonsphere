@@ -2,6 +2,8 @@
 import "@/lib/imageCookies";
 // Every window behaves as a dialog for the keyboard: focus in, kept in, Escape, focus back (see lib/windowKeys.ts).
 import "@/lib/windowKeys";
+// Every hover description - a `title` - in the site's own glass rather than the browser's grey box (see lib/hoverTips.ts).
+import "@/lib/hoverTips";
 // First of the data, so the last refresh this browser saw is applied before
 // any page reads it (see lib/liveFigures.ts).
 import "@/lib/liveFigures";

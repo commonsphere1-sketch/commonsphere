@@ -508,6 +508,8 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         collapsed ? "w-9 h-9 mx-auto justify-center px-0" : "gap-2 px-2.5 py-2 w-full"
       }`}
       aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      // Closed, the arrow is an icon alone among the menu's icons, and says what it does as they do; open, its word does.
+      title={collapsed ? "Expand the menu" : undefined}
     >
       {collapsed ? (
         <CaretRight size={14} weight="bold" />

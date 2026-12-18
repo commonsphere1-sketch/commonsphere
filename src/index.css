@@ -1152,6 +1152,86 @@ html.light .dropdown-glass {
     inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
 }
 
+/* ── Hover descriptions ──────────────────────────────────
+   What a button, link, icon or map shape says of itself under the pointer
+   (lib/hoverTips.ts), in place of the browser's grey box: the menus' glass
+   above, a size smaller - see-through, blurred and darkened (lightened in
+   light mode) behind, the same hairline edge and sheen, rounded like the
+   chart hover cards, in the site's type. It never takes the pointer, so a
+   click always lands on what is under it. Like the menus and windows, it
+   keeps its glass when the system asks for less transparency (Windows'
+   transparency effects off), so it looks as the rest of the site does. */
+.cs-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 400;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(24px) saturate(190%) brightness(0.45);
+  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(0.45);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out,
+    visibility 0s linear 120ms;
+}
+.cs-tip[data-on] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
+}
+html.light .cs-tip {
+  border-color: rgba(120, 100, 70, 0.22);
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(24px) saturate(165%) brightness(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(165%) brightness(1.2);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-tip,
+  .cs-tip[data-on] {
+    transform: none;
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .cs-tip {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+@media print {
+  .cs-tip {
+    display: none;
+  }
+}
+
 /* ── Value bars ───────────────────────────────────────────
    Bars now sit in a well tinted with their own colour, the way the crime
    matrix does, rather than in a flat grey channel.
