@@ -23,7 +23,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   AT: [{"id":"nehammer","name":"Karl Nehammer","title":"Former Chancellor"},{"id":"kickl","name":"Herbert Kickl","title":"Leader of the Freedom Party (FPÖ); former Interior Minister"},{"id":"stocker","name":"Christian Stocker","title":"Chancellor"}],
   AU: [{"id":"albanese","name":"Anthony Albanese","title":"Prime Minister"}],
   AZ: [{"id":"aliyev","name":"Ilham Aliyev","title":"President"}],
-  BA: [{"id":"becirovic","name":"Denis Bećirović","title":"Chairman, Presidency of Bosnia and Herzegovina"},{"id":"dodik","name":"Milorad Dodik","title":"Former President, Republika Srpska"},{"id":"karan","name":"Siniša Karan","title":"President, Republika Srpska"}],
+  BA: [{"id":"becirovic","name":"Denis Bećirović","title":"Bosniak Member, Presidency of Bosnia and Herzegovina"},{"id":"dodik","name":"Milorad Dodik","title":"Former President, Republika Srpska"},{"id":"karan","name":"Siniša Karan","title":"Former President, Republika Srpska"},{"id":"minic","name":"Savo Minić","title":"President, Republika Srpska"}],
   BD: [{"id":"yunus","name":"Muhammad Yunus","title":"Former Chief Adviser (Interim Government)"},{"id":"tariquerahman","name":"Tarique Rahman","title":"Prime Minister"}],
   BE: [{"id":"decroo","name":"Alexander De Croo","title":"Former Prime Minister"},{"id":"dewever","name":"Bart De Wever","title":"Prime Minister"}],
   BF: [{"id":"traore","name":"Ibrahim Traoré","title":"President (Transitional)"}],
@@ -132,7 +132,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   PT: [{"id":"montenegro-lu","name":"Luis Montenegro","title":"Prime Minister"}],
   QA: [{"id":"tamim","name":"Tamim bin Hamad Al Thani","title":"Emir"}],
   RO: [{"id":"ciolacu","name":"Marcel Ciolacu","title":"Former Prime Minister"},{"id":"bolojan","name":"Ilie Bolojan","title":"Former Prime Minister"},{"id":"niculescu","name":"Luca Niculescu","title":"Prime Minister"}],
-  RS: [{"id":"vucic","name":"Aleksandar Vučić","title":"Former President"},{"id":"brnabic","name":"Ana Brnabić","title":"Acting President"}],
+  RS: [{"id":"vucic","name":"Aleksandar Vučić","title":"Former President"},{"id":"brnabic","name":"Ana Brnabić","title":"Former Acting President"},{"id":"cupic","name":"Aleksandar Čupić","title":"Acting President"}],
   RU: [{"id":"putin","name":"Vladimir Putin","title":"President"}],
   RW: [{"id":"kagame","name":"Paul Kagame","title":"President"},{"id":"ngirente","name":"Édouard Ngirente","title":"Former Prime Minister"},{"id":"nsengiyumva","name":"Justin Nsengiyumva","title":"Prime Minister"}],
   SA: [{"id":"mbs","name":"Mohammed bin Salman","title":"Crown Prince & Prime Minister"}],
@@ -175,4 +175,4 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   ZW: [{"id":"mnangagwa","name":"Emmerson Mnangagwa","title":"President"}],
 };
 
-export const LEADER_COUNT = 229;
+export const LEADER_COUNT = 231;
