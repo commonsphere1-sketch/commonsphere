@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useAuth } from "../contexts/AuthContext";
+import { ACCOUNT_LEFT, useAuth } from "../contexts/AuthContext";
 import { useNoteActions, type Note } from "../lib/notesStore";
 import { NOTE_IMAGES_MAX, prepareImage, readImages, writeImages, type NoteImage } from "../lib/noteImages";
 import { VOICE_MAX_BYTES } from "../lib/supabaseData";
@@ -148,8 +148,10 @@ export function NotesPopup() {
   const audioBlobRef = useRef<Blob | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  /* The recording being made: its recorder, its hold on the microphone, and whether it is wanted once it ends. */
+  const takeRef = useRef<{ mr: MediaRecorder; stream: MediaStream; keep: boolean } | null>(null);
+  /** Counts the presses of record, so that a permission given after the reader has moved on starts nothing. */
+  const askedRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -223,46 +225,111 @@ export function NotesPopup() {
     setLinks((prev) => prev.filter((_, i) => i !== idx));
 
   const startRecording = async () => {
+    const asked = ++askedRef.current;
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      chunksRef.current = [];
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mic = stream;
+      // Allowed only after the notes were closed, or put away: the microphone is let go of, and nothing is recorded.
+      if (askedRef.current !== asked) {
+        mic.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      const mr = new MediaRecorder(mic);
+      const take = { mr, stream: mic, keep: true };
+      const chunks: Blob[] = [];
       mr.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data.size > 0) chunks.push(e.data);
       };
+      // However it ends - the square, the notes closed, the permission taken back - the microphone is off after it.
       mr.onstop = () => {
+        mic.getTracks().forEach((t) => t.stop());
+        if (takeRef.current === take) {
+          takeRef.current = null;
+          setIsRecording(false);
+          if (timerRef.current) clearInterval(timerRef.current);
+        }
+        if (!take.keep) return;
         /* The type the browser actually recorded in: WebM in Chrome, Ogg in
            Firefox, MP4 in Safari. Labelling them all WebM made Safari's
            unplayable elsewhere. */
-        const blob = new Blob(chunksRef.current, { type: mr.mimeType || "audio/webm" });
+        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
         if (blob.size > VOICE_MAX_BYTES) {
           setInputError("That recording is over 10 MB. Record a shorter one.");
-          stream.getTracks().forEach((t) => t.stop());
           return;
         }
         audioBlobRef.current = blob;
-        const url = URL.createObjectURL(blob);
-        setAudioUrl(url);
-        stream.getTracks().forEach((t) => t.stop());
+        setAudioUrl(URL.createObjectURL(blob));
       };
       mr.start();
-      mediaRecorderRef.current = mr;
+      takeRef.current = take;
       setIsRecording(true);
       setRecordingSeconds(0);
+      if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = setInterval(
         () => setRecordingSeconds((s) => s + 1),
         1000,
       );
     } catch {
-      alert("Microphone access denied or not available.");
+      stream?.getTracks().forEach((t) => t.stop());
+      if (askedRef.current === asked) alert("Microphone access denied or not available.");
     }
   };
 
-  const stopRecording = () => {
-    mediaRecorderRef.current?.stop();
+  /** Ends a recording, and any wait for the microphone: what was said is kept with the note, or let go of. */
+  const stopRecording = (keep = true) => {
+    askedRef.current++;
+    const take = takeRef.current;
+    takeRef.current = null;
+    if (take) {
+      take.keep = keep;
+      if (take.mr.state !== "inactive") take.mr.stop();
+      take.stream.getTracks().forEach((t) => t.stop());
+    }
     setIsRecording(false);
     if (timerRef.current) clearInterval(timerRef.current);
   };
+
+  /* The microphone is on only while the notes are open to show it: closed, minimized, put aside to pick a figure, or
+     turned to another note to edit, the recording ends, and is kept with the note it was made for. */
+  const outOfSight = !open || minimized || picking || !!editing;
+  useEffect(() => {
+    if (outOfSight) stopRecording();
+  }, [outOfSight]);
+
+  /* Signed out, or the account deleted: a note begun and not saved is not left for whoever uses this browser next. A
+     session that ends by itself keeps the words, but not the recording, which only an account can keep. */
+  const dropRecording = () => {
+    stopRecording(false);
+    audioBlobRef.current = null;
+    setAudioUrl((url) => {
+      if (url) URL.revokeObjectURL(url);
+      return null;
+    });
+    setIsPlaying(false);
+  };
+  useEffect(() => {
+    if (!canRecord) dropRecording();
+  }, [canRecord]);
+  useEffect(() => {
+    const onLeft = () => {
+      dropRecording();
+      setEditing(null);
+      setTitle("");
+      setContent("");
+      setLinks([]);
+      setLinkInput("");
+      setEntityName("");
+      setEntityType("");
+      setFigureAt("");
+      setImages([]);
+      setInputError("");
+      setOpen(false);
+      setMinimized(false);
+    };
+    window.addEventListener(ACCOUNT_LEFT, onLeft);
+    return () => window.removeEventListener(ACCOUNT_LEFT, onLeft);
+  }, []);
 
   const togglePlay = () => {
     if (!audioRef.current || !audioUrl) return;
@@ -345,11 +412,8 @@ export function NotesPopup() {
     }
   };
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, []);
+  // The popup gone from the page, the microphone goes with it.
+  useEffect(() => () => stopRecording(false), []);
 
   // Closed by its X or by Escape inside it: a note being edited is let go of; a new one's words are kept for next time.
   const close = () => {
@@ -700,7 +764,7 @@ export function NotesPopup() {
               {editing ? (
                 editing.voicePath ? "its recording is kept as it is; an edit does not change it." : "added to a new note, not to one being edited."
               ) : canRecord ? (
-                "one recording, up to 10 MB, kept with your account."
+                "one recording, up to 10 MB, kept with your account. Record only yourself, or people who have agreed."
               ) : isConfigured ? (
                 <>
                   <button onClick={() => openAuth("signin")} className="text-secondary font-semibold hover:underline">
@@ -734,7 +798,8 @@ export function NotesPopup() {
             )}
             <button
               onClick={handleSave}
-              disabled={!content.trim() || saving}
+              disabled={!content.trim() || saving || isRecording}
+              title={isRecording ? "Stop the recording first, to save it with the note" : undefined}
               className="flex items-center gap-1.5 bg-secondary text-secondary-foreground px-3 py-1.5 rounded text-xs font-sans font-normal hover:bg-secondary/80 disabled:opacity-50 transition-colors duration-150"
             >
               {saving ? (

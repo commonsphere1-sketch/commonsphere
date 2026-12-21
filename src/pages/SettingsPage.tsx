@@ -1081,7 +1081,9 @@ function SecurityPanel() {
         <p className="text-sm font-sans text-destructive font-semibold">Delete account</p>
         <p className="text-xs text-muted-foreground font-sans leading-snug">
           Permanently deletes your account, profile, photo, notes, links, voice
-          recordings, pins and watch list. This cannot be undone. Type DELETE to confirm.
+          recordings, pins and watch list, and the images this browser keeps for those notes. Images
+          kept in another browser stay there until you clear the site's data in it. This cannot be
+          undone. Type DELETE to confirm.
         </p>
         <Input
           value={confirmDelete}

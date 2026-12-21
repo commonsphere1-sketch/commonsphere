@@ -95,6 +95,20 @@ export async function writeImages(noteId: string, images: NoteImage[]): Promise<
 
 export const deleteImages = (noteId: string) => writeImages(noteId, []);
 
+/** The ids of the notes this browser holds images for; none where it keeps none. */
+export async function notesWithImages(): Promise<string[]> {
+  const keys = await run<IDBValidKey[]>("readonly", (s) => s.getAllKeys());
+  return (keys ?? []).filter((k): k is string => typeof k === "string");
+}
+
+/** Removes the images of these notes, and looks again: whether none of them is left. */
+export async function clearImagesOf(noteIds: string[]): Promise<boolean> {
+  for (const id of noteIds) await deleteImages(id);
+  const gone = new Set(noteIds);
+  const left = await run<IDBValidKey[]>("readonly", (s) => s.getAllKeys());
+  return left !== null && !left.some((k) => typeof k === "string" && gone.has(k));
+}
+
 /** A note's images moved to another id: a note in the browser moved into the account takes a new one. */
 export async function moveImages(from: string, to: string): Promise<void> {
   const images = await readImages(from);

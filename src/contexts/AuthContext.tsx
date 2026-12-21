@@ -14,10 +14,12 @@ import {
   siteUrl,
   type OAuthProvider,
 } from "@/lib/supabase";
-import { deleteOwnAccount } from "@/lib/supabaseData";
+import { accountImagesHere, deleteOwnAccount } from "@/lib/supabaseData";
+import { clearImagesOf } from "@/lib/noteImages";
 import { syncPinsFor } from "@/lib/pins";
 import { AuthModal, type AuthMode, type AuthPrefill } from "@/components/AuthModal";
 import { TwoStepGate } from "@/components/TwoStepGate";
+import { LeavingImages, type Leaving } from "@/components/LeavingImages";
 import { codeStillNeeded } from "@/lib/twoStep";
 
 /**
@@ -40,6 +42,10 @@ export type AppUser = {
   pendingEmail?: string;
 };
 
+/** Fired when a reader signs out or deletes their account here: what they had begun and not saved is let go of. */
+export const ACCOUNT_LEFT = "cs-account-left";
+const left = () => window.dispatchEvent(new Event(ACCOUNT_LEFT));
+
 export type AuthResult =
   | { ok: true; message?: string }
   | { ok: false; message: string; code?: string };
@@ -53,7 +59,8 @@ type AuthContextType = {
   recovery: boolean;
   login: () => Promise<void>;
   openAuth: (mode?: AuthMode, prefill?: AuthPrefill) => void;
-  logout: () => Promise<void>;
+  /** Signs out of this browser. False if the reader chose to stay, or it could not be done. */
+  logout: () => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signUp: (
     email: string,
@@ -85,7 +92,7 @@ const AuthContext = createContext<AuthContextType>({
   recovery: false,
   login: async () => {},
   openAuth: () => {},
-  logout: async () => {},
+  logout: async () => false,
   signIn: unavailable,
   signUp: unavailable,
   resendConfirmation: unavailable,
@@ -201,6 +208,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDialog({ mode, prefill });
   }, []);
 
+  /* Before signing out: images of the account's notes are kept in this browser alone, so whether they stay is asked.
+     True to go on. */
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const askAboutImages = useCallback(async (who: string): Promise<boolean> => {
+    const notes = await accountImagesHere(who).catch(() => null);
+    if (notes && !notes.length) return true;
+    return new Promise((resolve) => {
+      setLeaving({
+        kind: "ask",
+        notes,
+        done: (go) => {
+          setLeaving(null);
+          resolve(go);
+        },
+      });
+    });
+  }, []);
+
   const value = useMemo<AuthContextType>(() => {
     // Signed in once the code is given where one is owed; nobody while it is owed; not yet known while it is checked.
     const user = !loaded || !settled ? undefined : fullyIn ? toUser(session) : null;
@@ -213,7 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         recovery: false,
         login: async () => openAuth("signin"),
         openAuth,
-        logout: async () => {},
+        logout: async () => false,
         signIn: unavailable,
         signUp: unavailable,
         resendConfirmation: unavailable,
@@ -239,7 +264,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       openAuth,
       logout: async () => {
         // This device only. "Sign out everywhere" is in Settings.
-        await sb.auth.signOut({ scope: "local" });
+        if (user && !(await askAboutImages(user.id))) return false;
+        const { error } = await sb.auth.signOut({ scope: "local" });
+        if (error) return false;
+        left();
+        return true;
       },
       signIn: async (email, password) => {
         const { error } = await sb.auth.signInWithPassword({ email, password });
@@ -322,19 +351,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             };
       },
       signOutEverywhere: async () => {
+        if (user && !(await askAboutImages(user.id))) return { ok: false, message: "You are still signed in." };
         const { error } = await sb.auth.signOut({ scope: "global" });
-        return error ? explain(error) : { ok: true };
+        if (error) return explain(error);
+        left();
+        return { ok: true };
       },
       deleteAccount: async () => {
+        // Which of the images in this browser are the account's: known only while it exists, so asked first.
+        const images = user ? await accountImagesHere(user.id).catch(() => null) : [];
+        if (!images) return { ok: false, message: "Your notes could not be checked, so nothing was deleted. Try again." };
         const result = await deleteOwnAccount();
         if (!result.ok) return result;
+        if (images.length && !(await clearImagesOf(images))) setLeaving({ kind: "stuck", done: () => setLeaving(null) });
+        left();
         // The access token outlives the account until it expires, so it is
         // dropped from this browser now rather than left to lapse.
         await sb.auth.signOut({ scope: "local" });
         return { ok: true, message: "Your account and everything in it have been deleted." };
       },
     };
-  }, [session, loaded, recovery, openAuth, settled, fullyIn]);
+  }, [session, loaded, recovery, openAuth, settled, fullyIn, askAboutImages]);
 
   return (
     <AuthContext.Provider value={value}>
@@ -347,6 +384,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }}
         />
       )}
+      {leaving && <LeavingImages leaving={leaving} />}
       {dialog && (
         <AuthModal
           key={dialog.mode + (dialog.prefill?.email ?? "")}

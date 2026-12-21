@@ -366,7 +366,7 @@ export function LegalPage() {
 
             <H>Security</H>
             <P>
-              Connections are encrypted, passwords are stored only as a hash that nobody at CommonSphere can read, two-step sign-in with an authenticator app can be turned on in Settings, and recordings are private files that only their owner can open. If a breach affects your personal data, you are told of it as the law requires.
+              Connections are encrypted, passwords are stored only as a hash that nobody at CommonSphere can read, two-step sign-in with an authenticator app can be turned on in Settings, and recordings are private files that no other user can open; the site's operator can reach them only to run the service or where the law requires. If a breach affects your personal data, you are told of it as the law requires.
             </P>
 
             <H>Do Not Track and Global Privacy Control</H>
@@ -381,7 +381,7 @@ export function LegalPage() {
 
             <H>Changing or deleting your data</H>
             <P>
-              Settings shows and edits everything in your profile, downloads your profile, notes, links, pins and watch list as a file, and deletes the account, which removes your profile, photo, notes, links, recordings, pins, watch list and two-step sign-in at once. What is kept in your browser you erase by clearing the site's data. For a copy of a photo or a recording, or for anything else, write to <Mail />.
+              Settings shows and edits everything in your profile, downloads your profile, notes, links, pins and watch list as a file, and deletes the account, which removes your profile, photo, notes, links, recordings, pins, watch list and two-step sign-in at once, along with the images the browser you delete it from keeps for your notes. When you sign out of a browser that keeps such images, you are asked whether to remove them. Anything else kept in a browser, and images kept in another one, you erase by clearing the site's data there. For a copy of a photo or a recording, or for anything else, write to <Mail />.
             </P>
 
             <H>Changes to this policy</H>

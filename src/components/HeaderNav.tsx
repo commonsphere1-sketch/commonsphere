@@ -663,8 +663,8 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
                 <DropdownMenuItem
                   className="cursor-pointer hover:bg-muted text-destructive"
                   onClick={() => {
-                    void logout().catch(() => {});
-                    navigate("/dashboard");
+                    // Stays put if the reader chose to stay signed in, or it could not be done.
+                    void logout().then((out) => out && navigate("/dashboard")).catch(() => {});
                   }}
                 >
                   Sign Out

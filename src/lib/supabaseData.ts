@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeText, sanitizeUrl, LIMITS } from "./security";
+import { notesWithImages } from "./noteImages";
 import type { Database, Json } from "./database.types";
 
 /**
@@ -442,6 +443,25 @@ export async function exportAccountData(uid: string, email: string): Promise<str
     null,
     2,
   );
+}
+
+/**
+ * The account's notes that this browser holds images for (lib/noteImages): asked for by id, as the browser may also hold
+ * images of notes kept in it, or of another account's. Null where the account could not be asked.
+ */
+export async function accountImagesHere(uid: string): Promise<string[] | null> {
+  const held = await notesWithImages();
+  if (!held.length) return [];
+  if (!supabase) return null;
+  // An account's note has a UUID for its id; anything else in the browser's store is not one, and would fail the query.
+  const ids = held.filter((id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id));
+  const mine: string[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase.from("notes").select("id").eq("user_id", uid).in("id", ids.slice(i, i + 100));
+    if (error) return null;
+    mine.push(...(data ?? []).map((n) => n.id as string));
+  }
+  return mine;
 }
 
 /**
