@@ -178,7 +178,7 @@ function MonthCalendar({ wide = false }: { wide?: boolean } = {}) {
               onClick={() => setPicked(on ? null : k)}
               className={`relative rounded-lg ${wide ? "h-16 lg:h-20" : "h-9"} flex flex-col items-center justify-start pt-1 cursor-pointer transition-colors hover:bg-muted/50`}
               style={{
-                opacity: here ? 1 : 0.35,
+                opacity: here ? 1 : 0.6,
                 background: on ? (t.isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)") : "transparent",
                 border: isToday ? `1px solid ${t.headText}` : `1px solid transparent`,
               }}

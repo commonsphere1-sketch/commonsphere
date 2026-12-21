@@ -111,7 +111,7 @@ export function DatePick({
                   }}
                   className={`h-8 rounded-lg text-[12px] font-sans border transition-colors ${
                     on ? "chip-selected font-semibold" : `${isToday ? "border-foreground font-bold" : "border-transparent"} text-foreground ${closed ? "" : "hover:bg-muted/50"}`
-                  } ${closed ? "opacity-25 cursor-not-allowed" : here ? "cursor-pointer" : "opacity-40 cursor-pointer"}`}
+                  } ${closed ? "opacity-25 cursor-not-allowed" : here ? "cursor-pointer" : "opacity-60 cursor-pointer"}`}
                 >
                   {d.getUTCDate()}
                 </button>
