@@ -39,6 +39,7 @@ import { figureText } from "../components/FigureText";
 
 /** Energy to 2050, the panel kept of the Trends & Projections desk, with the projections it draws on: loaded after the page. */
 const EnergyOutlook = lazy(() => import("../components/EnergyOutlook"));
+const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 import { cardAccent } from "../lib/cardTokens";
 
 /** The accent of a card's furniture: the headings' ink, black and white, as asked (lib/cardTokens). */
@@ -2489,6 +2490,18 @@ export function DashboardPage() {
           bodyText={bodyText}
           onNav={navigate}
         />
+
+        {/* ── THE YEAR'S EVENTS, under Compare, as asked: the UN's days, the national days, and the holidays and festivals
+            most widely kept, on a calendar. ── */}
+        <Suspense
+          fallback={
+            <div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>
+              Loading the year's events…
+            </div>
+          }
+        >
+          <YearlyEvents />
+        </Suspense>
 
         {/* ── MAIN GRID: the states, the world's conflicts, and the site's own data.
             Four cards stood in the first column that nothing published backs - "up-and-coming industries" with a
