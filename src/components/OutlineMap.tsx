@@ -182,6 +182,9 @@ export function OutlineMap({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; cx: number; cy: number } | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  /** Where a place inside was last pressed. The page can then scroll to what the press drew, carrying the map along under a
+   *  pointer that has not moved: another place arriving there is not pointed at, and does not take the pressed one's place. */
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
   /** Where one finger or the mouse went down, for a swipe to another part. */
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const spread = () => {
@@ -418,12 +421,24 @@ export function OutlineMap({
                 fill={fill ?? color}
                 fillOpacity={partFillOf ? (fill ? (litPart === p.i ? 1 : 0.88) : 0) : litPart === p.i ? 0.45 : 0}
                 className={onPart || onPartPick ? "cursor-pointer" : undefined}
-                onMouseEnter={() => {
+                onMouseEnter={(e) => {
                   setLitPart(p.i);
+                  const at = pressedAt.current;
+                  if (at && at.x === e.clientX && at.y === e.clientY) return;
+                  pressedAt.current = null;
                   onPartPoint?.(p.i);
                 }}
                 onMouseLeave={() => setLitPart((x) => (x === p.i ? null : x))}
-                onClick={onPartPick ? () => onPartPick(p.i) : onPart ? () => onPart(p.i) : undefined}
+                onClick={
+                  onPartPick
+                    ? (e) => {
+                        pressedAt.current = { x: e.clientX, y: e.clientY };
+                        onPartPick(p.i);
+                      }
+                    : onPart
+                      ? () => onPart(p.i)
+                      : undefined
+                }
               />
             );
           })}
