@@ -324,7 +324,8 @@ function Calendar({ data, head }: { data: Yearly; head: ReactNode }) {
     const row = open ? box?.querySelector<HTMLElement>("button[aria-controls^='yearly-'][aria-expanded='true']") : null;
     if (!box || !row) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top - 6, behavior: still ? "auto" : "smooth" });
+    // By the row's own margin, so that the line above it does not double the header's.
+    box.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top - 4, behavior: still ? "auto" : "smooth" });
   }, [open]);
   useEffect(() => {
     if (!wanted.current) return;
