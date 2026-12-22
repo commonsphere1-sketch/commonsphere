@@ -1,7 +1,8 @@
 /**
  * The year's events, on the Dashboard under Compare, as asked: a calendar of the days the world marks - the United
  * Nations' international days, each country's own national day, and the holidays and festivals most widely kept - with
- * what each is and where it is kept.
+ * what each is and where it is kept. The events are the card's main block, with a small calendar to pick the day by in its
+ * top right corner, as asked; a day's events are followed by those that come after it.
  *
  * The entries are static/events/yearly.json, built by build-yearly-events.cjs from the UN's list, the World Factbook's
  * national days, records of public holidays and Pew Research Center's count of them; each names its own sources. It is
@@ -9,9 +10,9 @@
  * the card goes no further than those; a festival whose date is set year by year is given only where a date has been
  * published, and the card names those it leaves out.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CalendarStar, CaretDown, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CalendarStar, CaretDown, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { COUNTRY_OF } from "../data/placeIndex";
 import { useTokens } from "../lib/cardTokens";
@@ -153,13 +154,13 @@ function EventRow({ turn, open, onToggle, read, country }: { turn: Turn; open: b
   const label = "text-[9px] font-mono uppercase tracking-widest";
   return (
     <li style={{ borderBottom: `1px solid ${t.gridLine}` }}>
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="w-full flex items-start gap-2.5 py-2.5 text-left cursor-pointer transition-opacity hover:opacity-80">
-        <span className="w-1.5 h-1.5 rounded-full mt-[7px] shrink-0" style={{ background: t.ink(kind.color) }} aria-hidden />
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="w-full flex items-start gap-2.5 py-3 text-left cursor-pointer transition-opacity hover:opacity-80">
+        <span className="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style={{ background: t.ink(kind.color) }} aria-hidden />
         <span className="flex-1 min-w-0">
-          <span className="block text-[13px] font-sans font-semibold leading-snug" style={{ color: t.headText }}>
+          <span className="block text-[15px] font-sans font-semibold leading-snug" style={{ color: t.headText }}>
             {e.n}
           </span>
-          <span className="block text-[10.5px] font-sans leading-snug mt-0.5" style={{ color: t.mutedText }}>
+          <span className="block text-[11px] font-sans leading-snug mt-0.5" style={{ color: t.mutedText }}>
             {[span(turn), kind.one, places.length === 0 ? "" : places.length <= 2 ? places.map(nameOf).join(" and ") : `${places.length} countries and territories named`].filter(Boolean).join(" · ")}
           </span>
         </span>
@@ -174,7 +175,7 @@ function EventRow({ turn, open, onToggle, read, country }: { turn: Turn; open: b
       </button>
       {open && (
         <div id={id} className="pl-4 pb-4 flex flex-col gap-3">
-          <div className="flex flex-col gap-2 text-[12px] font-sans leading-relaxed" style={{ color: t.bodyText }}>
+          <div className="flex flex-col gap-2 text-[13px] font-sans leading-relaxed" style={{ color: t.bodyText }}>
             {e.t && <p>{e.t}</p>}
             {e.x && (
               <div>
@@ -202,7 +203,7 @@ function EventRow({ turn, open, onToggle, read, country }: { turn: Turn; open: b
             <h4 className={label} style={{ color: t.mutedText }}>
               When
             </h4>
-            <p className="text-[12px] font-sans leading-relaxed mt-0.5" style={{ color: t.bodyText }}>
+            <p className="text-[13px] font-sans leading-relaxed mt-0.5" style={{ color: t.bodyText }}>
               {whenOf(turn)}
               {e.note === "moon" && " This is the date expected by the Umm al-Qura calendar, worked out here; each country goes by its own sighting of the moon, so it can be a day either side."}
               {e.note === "eve" && " It begins at sunset the evening before."}
@@ -212,7 +213,7 @@ function EventRow({ turn, open, onToggle, read, country }: { turn: Turn; open: b
             <h4 className={label} style={{ color: t.mutedText }}>
               Where
             </h4>
-            <p className="text-[12px] font-sans leading-relaxed mt-0.5" style={{ color: t.bodyText }}>
+            <p className="text-[13px] font-sans leading-relaxed mt-0.5" style={{ color: t.bodyText }}>
               {e.w}
             </p>
             <Places e={e} first={country} />
@@ -224,7 +225,8 @@ function EventRow({ turn, open, onToggle, read, country }: { turn: Turn; open: b
   );
 }
 
-function Calendar({ data }: { data: Yearly }) {
+/** The card's two columns: the events, its main block, and a small calendar in its top right corner, as asked. */
+function Calendar({ data, head }: { data: Yearly; head: ReactNode }) {
   const t = useTokens();
   const today = useMemo(() => new Date(), []);
   const clamp = (d: Date) => (d.getFullYear() < data.from ? new Date(data.from, 0, 1) : d.getFullYear() > data.to ? new Date(data.to, 11, 1) : d);
@@ -284,11 +286,16 @@ function Calendar({ data }: { data: Yearly }) {
   const list = picked ? (byDay.get(picked) ?? []) : inMonth;
   const idOf = (turn: Turn) => `${turn.e.id} ${keyOf(turn.start)}`;
   const opened = open ?? (picked && list.length ? idOf(list[0]) : "");
-  /** With nothing on the day picked: the next one that something falls on. */
-  const next = useMemo(() => {
-    if (!picked || byDay.has(picked)) return null;
-    return [...byDay.keys()].filter((k) => k > picked).sort()[0] ?? null;
-  }, [picked, byDay]);
+  /** What comes after the day picked, listed under it. */
+  const later = useMemo(() => {
+    if (!picked) return [];
+    const y = Number(picked.slice(0, 4));
+    return kept
+      .flatMap((e) => [y, y + 1].flatMap((v) => (v > data.to ? [] : turns(e, v))))
+      .filter((turn) => keyOf(turn.start) > picked)
+      .sort((a, b) => a.start.getTime() - b.start.getTime() || ORDER[a.e.k] - ORDER[b.e.k] || a.e.n.localeCompare(b.e.n))
+      .slice(0, 10);
+  }, [picked, kept, data]);
 
   // A new day, month or filter: the list starts at its top, with its first event open.
   useEffect(() => {
@@ -338,152 +345,162 @@ function Calendar({ data }: { data: Yearly }) {
   const selectBtn = "!text-sm !font-bold !text-foreground";
   const small = "text-[11px] font-sans px-2.5 py-1 rounded-full border border-border cursor-pointer transition-colors hover:bg-muted/60 shrink-0";
 
+  const row = (turn: Turn) => {
+    const id = idOf(turn);
+    return <EventRow key={id} turn={turn} open={opened === id} onToggle={() => setOpen(opened === id ? "" : id)} read={data.read} country={country} />;
+  };
+  /** What the events are and are not: under the calendar, and on a phone at the foot of the card. */
+  const about = (
+    <>
+      The United Nations' international days, the national day of each country and territory that has one, and the holidays and festivals most widely kept: not every public holiday of every country. Read on{" "}
+      {FULL.format(new Date(`${data.read}T12:00:00`))}. Dates that move are worked out here from each one's rule, for {data.from} to {data.to}.
+      {country !== EVERYWHERE && kind !== "un" && " The UN's days are for all of its member states, and are under “UN days”."}
+      {undated.length > 0 && ` Not shown in ${year}, as the site has no date for that year: ${undated.join("; ")}.`}
+    </>
+  );
+
   return (
-    <div className="px-5 pb-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
-        <StyledSelect value={country} onValueChange={setCountry} options={countryOptions} ariaLabel="The country whose events are shown" triggerClassName="px-3 py-1 rounded-full border border-border !text-[11px] text-foreground" />
-        <ChipRow label="Which events are shown" className="basis-full sm:basis-0 flex-1 min-w-0">
-          <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")} className={chip(kind === "all")}>
-            {country === EVERYWHERE ? "All" : "All its own"}
-          </button>
-          {KINDS.map((k) => (
-            <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)} className={`${chip(kind === k.id)} inline-flex items-center gap-1.5`}>
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: t.ink(k.color) }} aria-hidden />
-              {k.label}
+    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_15.5rem] lg:grid-cols-[minmax(0,1fr)_16.5rem] md:grid-rows-[auto_minmax(0,1fr)] gap-x-7 gap-y-4 px-5 pt-3.5 pb-5">
+      <div className="min-w-0">
+        {head}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3.5">
+          <StyledSelect value={country} onValueChange={setCountry} options={countryOptions} ariaLabel="The country whose events are shown" triggerClassName="px-3 py-1 rounded-full border border-border !text-[11px] text-foreground" />
+          <ChipRow label="Which events are shown" className="basis-full sm:basis-0 flex-1 min-w-0">
+            <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")} className={chip(kind === "all")}>
+              {country === EVERYWHERE ? "All" : "All its own"}
             </button>
-          ))}
-        </ChipRow>
+            {KINDS.map((k) => (
+              <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)} className={`${chip(kind === k.id)} inline-flex items-center gap-1.5`}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: t.ink(k.color) }} aria-hidden />
+                {k.label}
+              </button>
+            ))}
+          </ChipRow>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-8 gap-y-5">
-        <div>
-          <div className="flex items-center gap-2 mb-3">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <StyledSelect
-                value={String(month.getMonth())}
-                onValueChange={(v) => show(new Date(year, Number(v), 1), false)}
-                options={MONTHS.map((label, i) => ({ value: String(i), label }))}
-                ariaLabel="Month"
-                triggerClassName={selectBtn}
-              />
-              <StyledSelect
-                value={String(year)}
-                onValueChange={(v) => show(new Date(Number(v), month.getMonth(), 1), false)}
-                options={Array.from({ length: data.to - data.from + 1 }, (_, i) => ({ value: String(data.from + i), label: String(data.from + i) }))}
-                ariaLabel="Year"
-                triggerClassName={selectBtn}
-              />
-            </div>
-            <button type="button" onClick={() => step(-1)} disabled={!inRange(new Date(year, month.getMonth() - 1, 1))} className={navBtn} style={{ color: t.headText }} aria-label="The month before">
-              <CaretLeft size={13} weight="bold" />
-            </button>
-            <button type="button" onClick={() => show(today, true)} className={small} style={{ color: t.headText }}>
-              Today
-            </button>
-            <button type="button" onClick={() => step(1)} disabled={!inRange(new Date(year, month.getMonth() + 1, 1))} className={navBtn} style={{ color: t.headText }} aria-label="The month after">
-              <CaretRight size={13} weight="bold" />
-            </button>
+      <div className="md:col-start-2 md:row-start-1 md:row-span-2">
+        <div className="flex items-center gap-1 mb-2">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+            <StyledSelect
+              value={String(month.getMonth())}
+              onValueChange={(v) => show(new Date(year, Number(v), 1), false)}
+              options={MONTHS.map((label, i) => ({ value: String(i), label }))}
+              ariaLabel="Month"
+              triggerClassName={selectBtn}
+            />
+            <StyledSelect
+              value={String(year)}
+              onValueChange={(v) => show(new Date(Number(v), month.getMonth(), 1), false)}
+              options={Array.from({ length: data.to - data.from + 1 }, (_, i) => ({ value: String(data.from + i), label: String(data.from + i) }))}
+              ariaLabel="Year"
+              triggerClassName={selectBtn}
+            />
           </div>
-          <div ref={grid} role="grid" aria-label={`${MONTHS[month.getMonth()]} ${year}`}>
-            <div role="row" className="grid grid-cols-7 gap-1 text-center">
-              {WEEKDAYS.map((d) => (
-                <div key={d} className="text-[9px] font-mono uppercase tracking-wider pb-1" style={{ color: t.mutedText }} role="columnheader">
-                  {d}
-                </div>
-              ))}
-            </div>
-            {weeks.map((week) => (
-              <div key={keyOf(week[0])} role="row" className="grid grid-cols-7 gap-1 mb-1 text-center">
-                {week.map((d) => {
-                  const k = keyOf(d);
-                  const on = picked === k;
-                  const isToday = k === keyOf(today);
-                  const events = byDay.get(k) ?? [];
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      role="gridcell"
-                      data-day={k}
-                      aria-selected={on}
-                      aria-current={isToday ? "date" : undefined}
-                      aria-label={`${DAY.format(d)}: ${events.length === 0 ? "no events" : `${events.length} ${events.length === 1 ? "event" : "events"}`}`}
-                      tabIndex={k === stop ? 0 : -1}
-                      disabled={!inRange(d)}
-                      onClick={() => (on ? setPicked(null) : show(d, true))}
-                      onKeyDown={(ev) => onKey(ev, d)}
-                      className="relative rounded-lg h-11 sm:h-12 flex flex-col items-center justify-start pt-1.5 transition-colors enabled:cursor-pointer enabled:hover:bg-muted/50"
-                      style={{
-                        opacity: d.getMonth() === month.getMonth() ? 1 : 0.6,
-                        background: on ? (t.isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)") : "transparent",
-                        border: `1px solid ${isToday ? t.headText : "transparent"}`,
-                      }}
-                    >
-                      <span className={`text-[12px] font-sans tabular-nums ${isToday ? "font-bold" : ""}`} style={{ color: t.headText }}>
-                        {d.getDate()}
-                      </span>
-                      {events.length > 0 && (
-                        <span className="flex gap-0.5 mt-1" aria-hidden>
-                          {KINDS.filter((x) => events.some((turn) => turn.e.k === x.id)).map((x) => (
-                            <span key={x.id} className="w-1.5 h-1.5 rounded-full" style={{ background: t.ink(x.color) }} />
-                          ))}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+          <button type="button" onClick={() => step(-1)} disabled={!inRange(new Date(year, month.getMonth() - 1, 1))} className={navBtn} style={{ color: t.headText }} aria-label="The month before">
+            <CaretLeft size={13} weight="bold" />
+          </button>
+          <button type="button" onClick={() => step(1)} disabled={!inRange(new Date(year, month.getMonth() + 1, 1))} className={navBtn} style={{ color: t.headText }} aria-label="The month after">
+            <CaretRight size={13} weight="bold" />
+          </button>
+        </div>
+        <div ref={grid} role="grid" aria-label={`${MONTHS[month.getMonth()]} ${year}`}>
+          <div role="row" className="grid grid-cols-7 gap-0.5 text-center">
+            {WEEKDAYS.map((d) => (
+              <div key={d} className="text-[8.5px] font-mono uppercase pb-1" style={{ color: t.mutedText }} role="columnheader">
+                {d}
               </div>
             ))}
           </div>
-        </div>
-
-        <div className="min-w-0 flex flex-col">
-          <div className="flex items-center gap-2 pb-2" style={{ borderBottom: `1px solid ${t.gridLine}` }}>
-            <h3 className="flex-1 min-w-0 text-sm font-bold font-sans" style={{ color: t.headText }} aria-live="polite">
-              {picked ? DAY.format(new Date(`${picked}T12:00:00`)) : `${MONTHS[month.getMonth()]} ${year}`}
-              {" "}
-              <span className="font-normal text-[11px] ml-1 whitespace-nowrap" style={{ color: t.mutedText }}>
-                {list.length} {list.length === 1 ? "event" : "events"}
-              </span>
-            </h3>
-            {picked && (
-              <button type="button" onClick={() => setPicked(null)} className={small} style={{ color: t.headText }}>
-                Whole month
-              </button>
-            )}
-          </div>
-          <div ref={pane} className="lg:h-[21rem] max-h-[30rem] overflow-y-auto pr-1" tabIndex={-1}>
-            {list.length === 0 ? (
-              <div className="py-4 text-[12px] font-sans leading-relaxed" style={{ color: t.mutedText }}>
-                <p>
-                  The site has no event for {picked ? "that day" : "this month"}
-                  {country === EVERYWHERE ? "" : ` in ${nameOf(country)}`}.
-                </p>
-                {next && (
-                  <button type="button" onClick={() => show(new Date(`${next}T12:00:00`), true)} className={`${small} mt-3 inline-flex items-center gap-1.5`} style={{ color: t.headText }}>
-                    Next: {byDay.get(next)?.[0].e.n}, {SHORT.format(new Date(`${next}T12:00:00`))}
-                    <ArrowRight size={10} weight="bold" aria-hidden />
+          {weeks.map((week) => (
+            <div key={keyOf(week[0])} role="row" className="grid grid-cols-7 gap-0.5 mb-0.5 text-center">
+              {week.map((d) => {
+                const k = keyOf(d);
+                const on = picked === k;
+                const isToday = k === keyOf(today);
+                const events = byDay.get(k) ?? [];
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    role="gridcell"
+                    data-day={k}
+                    aria-selected={on}
+                    aria-current={isToday ? "date" : undefined}
+                    aria-label={`${DAY.format(d)}: ${events.length === 0 ? "no events" : `${events.length} ${events.length === 1 ? "event" : "events"}`}`}
+                    tabIndex={k === stop ? 0 : -1}
+                    disabled={!inRange(d)}
+                    onClick={() => (on ? setPicked(null) : show(d, true))}
+                    onKeyDown={(ev) => onKey(ev, d)}
+                    className="relative rounded-lg h-10 md:h-8 flex flex-col items-center justify-start pt-1.5 md:pt-1 transition-colors enabled:cursor-pointer enabled:hover:bg-muted/50"
+                    style={{
+                      opacity: d.getMonth() === month.getMonth() ? 1 : 0.6,
+                      background: on ? (t.isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)") : "transparent",
+                      border: `1px solid ${isToday ? t.headText : "transparent"}`,
+                    }}
+                  >
+                    <span className={`text-[11px] leading-[14px] font-sans tabular-nums ${isToday ? "font-bold" : ""}`} style={{ color: t.headText }}>
+                      {d.getDate()}
+                    </span>
+                    {events.length > 0 && (
+                      <span className="flex gap-0.5 mt-1 md:mt-[3px]" aria-hidden>
+                        {KINDS.filter((x) => events.some((turn) => turn.e.k === x.id)).map((x) => (
+                          <span key={x.id} className="w-1 h-1 rounded-full" style={{ background: t.ink(x.color) }} />
+                        ))}
+                      </span>
+                    )}
                   </button>
-                )}
-              </div>
-            ) : (
-              <ul>
-                {list.map((turn) => {
-                  const id = idOf(turn);
-                  return <EventRow key={id} turn={turn} open={opened === id} onToggle={() => setOpen(opened === id ? "" : id)} read={data.read} country={country} />;
-                })}
-              </ul>
-            )}
-          </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
+        <p className="hidden md:block text-[10px] font-sans mt-3 leading-snug" style={{ color: t.mutedText }}>
+          {about}
+        </p>
       </div>
 
-      <p className="text-[10px] font-sans mt-4 leading-snug" style={{ color: t.mutedText }}>
-        The United Nations' international days, the national day of each country and territory that has one, and the holidays and festivals most widely kept: not every public holiday of every country. Read on{" "}
-        {FULL.format(new Date(`${data.read}T12:00:00`))}. Dates that move are worked out here from each one's rule, for {data.from} to {data.to}.
-        {country !== EVERYWHERE && kind !== "un" && " The UN's days are for all of its member states, and are under “UN days”."}
-        {undated.length > 0 && ` Not shown in ${year}, as the site has no date for that year: ${undated.join("; ")}.`}
-      </p>
+      <div className="min-w-0 flex flex-col">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 pb-2.5" style={{ borderBottom: `1px solid ${t.gridLine}` }}>
+          <h3 className="flex-1 min-w-0 text-base font-bold font-sans leading-snug" style={{ color: t.headText }} aria-live="polite">
+            {picked ? DAY.format(new Date(`${picked}T12:00:00`)) : `${MONTHS[month.getMonth()]} ${year}`}{" "}
+            <span className="font-normal text-[11px] ml-1 whitespace-nowrap" style={{ color: t.mutedText }}>
+              {list.length} {list.length === 1 ? "event" : "events"}
+            </span>
+          </h3>
+          {picked !== keyOf(today) && (
+            <button type="button" onClick={() => show(today, true)} className={small} style={{ color: t.headText }}>
+              Today
+            </button>
+          )}
+          {picked && (
+            <button type="button" onClick={() => setPicked(null)} className={small} style={{ color: t.headText }}>
+              Whole month
+            </button>
+          )}
+        </div>
+        <div ref={pane} className="max-h-[34rem] md:max-h-none md:h-[27rem] overflow-y-auto pr-1" tabIndex={-1}>
+          {list.length === 0 ? (
+            <p className="py-3.5 text-[12px] font-sans" style={{ color: t.mutedText }}>
+              The site has no event for {picked === keyOf(today) ? "today" : picked ? "that day" : "this month"}
+              {country === EVERYWHERE ? "" : ` in ${nameOf(country)}`}.
+            </p>
+          ) : (
+            <ul>{list.map(row)}</ul>
+          )}
+          {later.length > 0 && (
+            <>
+              <h4 className="text-[10px] font-mono uppercase tracking-widest pt-4 pb-1" style={{ color: t.mutedText }}>
+                {picked === keyOf(today) ? "Coming up" : "The days after"}
+              </h4>
+              <ul>{later.map(row)}</ul>
+            </>
+          )}
+        </div>
+        <p className="md:hidden text-[10px] font-sans mt-4 leading-snug" style={{ color: t.mutedText }}>
+          {about}
+        </p>
+      </div>
     </div>
   );
 }
@@ -513,21 +530,24 @@ export default function YearlyEvents() {
       gone = true;
     };
   }, [near, data, failed]);
+  const head = (
+    <div className="flex items-center gap-2.5">
+      <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-muted/60 text-foreground">
+        <CalendarStar size={13} weight="fill" aria-hidden />
+      </div>
+      <h2 id="yearly-events-title" className="text-sm font-bold font-sans" style={{ color: t.headText }}>
+        Annual Events
+      </h2>
+      {data && <span className="text-[10px] font-mono px-2 py-0.5 rounded-full tabular-nums border border-border text-muted-foreground">{data.events.length} events</span>}
+    </div>
+  );
   return (
     <section ref={box} aria-labelledby="yearly-events-title" className="rounded-2xl overflow-hidden" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
-      <div className="flex items-center gap-2.5 px-5 py-3.5">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-muted/60 text-foreground">
-          <CalendarStar size={13} weight="fill" aria-hidden />
-        </div>
-        <h2 id="yearly-events-title" className="text-sm font-bold font-sans" style={{ color: t.headText }}>
-          Annual Events
-        </h2>
-        {data && <span className="text-[10px] font-mono px-2 py-0.5 rounded-full tabular-nums border border-border text-muted-foreground">{data.events.length} events</span>}
-      </div>
       {data ? (
-        <Calendar data={data} />
+        <Calendar data={data} head={head} />
       ) : (
-        <div className="px-5 pb-5 min-h-[26rem] text-[11px] font-sans" style={{ color: t.mutedText }}>
+        <div className="px-5 pt-3.5 pb-5 min-h-[34rem] text-[11px] font-sans" style={{ color: t.mutedText }}>
+          <div className="mb-3.5">{head}</div>
           {failed ? (
             <>
               <p>The events could not be loaded.</p>
