@@ -10,12 +10,13 @@
  * the card goes no further than those; a festival whose date is set year by year is given only where a date has been
  * published, and the card names those it leaves out.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarStar, CaretDown, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { COUNTRY_OF } from "../data/placeIndex";
 import { useTokens } from "../lib/cardTokens";
+import { ROW_GLOW } from "../lib/rowGlow";
 import { ChipRow } from "./ChipRow";
 import { SourceLink } from "./SourceLink";
 import { StyledSelect } from "./StyledSelect";
@@ -154,8 +155,23 @@ function EventRow({ turn, open, onToggle, read, country }: { turn: Turn; open: b
   const label = "text-[9px] font-mono uppercase tracking-widest";
   return (
     <li style={{ borderBottom: `1px solid ${t.gridLine}` }}>
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="w-full flex items-start gap-2.5 py-3 text-left cursor-pointer transition-opacity hover:opacity-80">
-        <span className="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style={{ background: t.ink(kind.color) }} aria-hidden />
+      {/* Lit in its kind's colour when pointed at, as asked, by the site's row highlight (ROW_GLOW) with the Commodities card's
+          glowing dot; and kept lit while it is open, as that card's rows are. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={id}
+        className={`group w-[calc(100%+1rem)] -mx-2 px-2 my-1 py-2 rounded-[0.5rem] flex items-start gap-2.5 text-left cursor-pointer ${ROW_GLOW} ${
+          open ? "bg-[color-mix(in_srgb,var(--row)_10%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--row)_35%,transparent)]" : ""
+        }`}
+        style={{ "--row": t.ink(kind.color) } as CSSProperties}
+      >
+        <span
+          className={`w-1.5 h-1.5 rounded-full mt-2 shrink-0 transition-shadow duration-200 group-hover:shadow-[0_0_6px_1px_var(--row)] ${open ? "shadow-[0_0_6px_1px_var(--row)]" : ""}`}
+          style={{ background: "var(--row)" }}
+          aria-hidden
+        />
         <span className="flex-1 min-w-0">
           <span className="block text-[15px] font-sans font-semibold leading-snug" style={{ color: t.headText }}>
             {e.n}
@@ -302,6 +318,14 @@ function Calendar({ data, head }: { data: Yearly; head: ReactNode }) {
     setOpen(null);
     pane.current?.scrollTo({ top: 0 });
   }, [picked, month, kind, country]);
+  // An event the reader opens is brought to the top of the list, so that what it says is in view and not below its foot.
+  useEffect(() => {
+    const box = pane.current;
+    const row = open ? box?.querySelector<HTMLElement>("button[aria-controls^='yearly-'][aria-expanded='true']") : null;
+    if (!box || !row) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top - 6, behavior: still ? "auto" : "smooth" });
+  }, [open]);
   useEffect(() => {
     if (!wanted.current) return;
     grid.current?.querySelector<HTMLElement>(`[data-day="${wanted.current}"]`)?.focus();
@@ -460,7 +484,9 @@ function Calendar({ data, head }: { data: Yearly; head: ReactNode }) {
         </p>
       </div>
 
-      <div className="min-w-0 flex flex-col">
+      {/* Beside the calendar, the list adds no height of its own and fills what the calendar and its note leave it, so that
+          its foot is level with the note's, as asked. */}
+      <div className="min-w-0 flex flex-col md:h-0 md:min-h-full">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2 pb-2.5" style={{ borderBottom: `1px solid ${t.gridLine}` }}>
           <h3 className="flex-1 min-w-0 text-base font-bold font-sans leading-snug" style={{ color: t.headText }} aria-live="polite">
             {picked ? DAY.format(new Date(`${picked}T12:00:00`)) : `${MONTHS[month.getMonth()]} ${year}`}{" "}
@@ -479,7 +505,8 @@ function Calendar({ data, head }: { data: Yearly; head: ReactNode }) {
             </button>
           )}
         </div>
-        <div ref={pane} className="max-h-[34rem] md:max-h-none md:h-[27rem] overflow-y-auto pr-1" tabIndex={-1}>
+        {/* Wider than the column by the rows' own reach and their glow, which a scrolling box would cut off at its edge. */}
+        <div ref={pane} className="-mx-3.5 px-3.5 max-h-[34rem] md:max-h-none md:flex-1 md:min-h-0 overflow-y-auto" tabIndex={-1}>
           {list.length === 0 ? (
             <p className="py-3.5 text-[12px] font-sans" style={{ color: t.mutedText }}>
               The site has no event for {picked === keyOf(today) ? "today" : picked ? "that day" : "this month"}
@@ -546,7 +573,7 @@ export default function YearlyEvents() {
       {data ? (
         <Calendar data={data} head={head} />
       ) : (
-        <div className="px-5 pt-3.5 pb-5 min-h-[34rem] text-[11px] font-sans" style={{ color: t.mutedText }}>
+        <div className="px-5 pt-3.5 pb-5 min-h-[34rem] md:min-h-[27rem] text-[11px] font-sans" style={{ color: t.mutedText }}>
           <div className="mb-3.5">{head}</div>
           {failed ? (
             <>
