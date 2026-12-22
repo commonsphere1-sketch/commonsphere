@@ -51,6 +51,22 @@ const Kicker = ({ t, children }: { t: Tokens; children: string }) => (
   </p>
 );
 
+/** Titles, each with its line or two, parted by the cards' grid line, as asked. */
+function Titled({ t, rows }: { t: Tokens; rows: { title: string; text: string }[] }) {
+  return (
+    <ul>
+      {rows.map((r, i) => (
+        <li key={r.title} className="py-1.5 text-[10px] font-sans leading-snug" style={{ color: t.mutedText, borderTop: i > 0 ? `1px solid ${t.gridLine}` : undefined }}>
+          <span className="font-semibold" style={{ color: t.headText }}>
+            {r.title}
+          </span>{" "}
+          · {r.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function CommodityBackground({ name, t, color }: { name: string; t: Tokens; color: string }) {
   const detail = RESOURCE_DETAILS[name];
   const facts = producerFacts(name);
@@ -65,31 +81,13 @@ export default function CommodityBackground({ name, t, color }: { name: string; 
           <p className="text-[10px] font-sans leading-snug" style={{ color: t.bodyText }}>
             {detail.summary}
           </p>
-          <ul className="flex flex-col gap-0.5 mt-1">
-            {detail.uses.slice(0, 4).map((u) => (
-              <li key={u.label} className="text-[10px] font-sans leading-snug" style={{ color: t.mutedText }}>
-                <span className="font-semibold" style={{ color: t.headText }}>
-                  {u.label}
-                </span>{" "}
-                · {u.detail}
-              </li>
-            ))}
-          </ul>
+          <Titled t={t} rows={detail.uses.slice(0, 4).map((u) => ({ title: u.label, text: u.detail }))} />
         </div>
       )}
       {detail && detail.deposits.length > 0 && (
         <div>
           <Kicker t={t}>Where it is found</Kicker>
-          <ul className="flex flex-col gap-0.5">
-            {detail.deposits.slice(0, 3).map((d) => (
-              <li key={d.place} className="text-[10px] font-sans leading-snug" style={{ color: t.mutedText }}>
-                <span className="font-semibold" style={{ color: t.headText }}>
-                  {d.place}
-                </span>{" "}
-                · {d.detail}
-              </li>
-            ))}
-          </ul>
+          <Titled t={t} rows={detail.deposits.slice(0, 3).map((d) => ({ title: d.place, text: d.detail }))} />
         </div>
       )}
       {facts && producers.length > 0 && (
