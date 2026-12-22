@@ -341,7 +341,7 @@ const DAY_NAMES = { "FR 7-14": "Bastille Day (Fête nationale)", "MN 7-11": "Naa
 /** What was read, beside the Factbook, for the site's own words on a day. */
 const READ_FOR = { "AW 3-18": ["Flag of Aruba"], "CF 12-1": ["Central African Republic"], "CZ 10-28": ["Czechoslovakia"], "DZ 11-1": ["Algerian War"], "EC 8-10": ["Public holidays in Ecuador"], "GW 9-24": ["Guinea-Bissau"], "GY 2-23": ["Guyana"], "KW 2-25": ["Abdullah Al-Salim Al-Sabah"], "SK 9-1": ["Constitution of Slovakia"], "VG 7-1": ["Public holidays in the British Virgin Islands"], "SM 9-3": ["San Marino"] };
 /** Days on which the Factbook's sentence for the year is about something else. */
-const NO_HISTORY = ["AF 8-15", "TZ 4-26", "UA 8-24", "MN 11-26"];
+const NO_HISTORY = ["AF 8-15", "TZ 4-26", "UA 8-24", "MN 11-26", "KZ 12-16", "BS 7-10", "UZ 9-1"];
 const TEXTS = {
   "FR 7-14": "France's national holiday, which recalls the Fête de la Fédération of 14 July 1790, held a year to the day after the storming of the Bastille. Overseas, it is kept in {others}.",
   "CR 9-15": "The national holiday of five countries, Costa Rica, El Salvador, Guatemala, Honduras and Nicaragua, which became independent from Spain together, on 15 September 1821.",
