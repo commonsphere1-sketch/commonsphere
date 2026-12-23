@@ -197,6 +197,8 @@ export function EditBar({
   onUndo,
   onStandard,
   onDone,
+  visitor,
+  onSignIn,
 }: {
   blocks: Block[];
   notes: Note[];
@@ -213,6 +215,10 @@ export function EditBar({
   onUndo: () => void;
   onStandard: () => void;
   onDone: () => void;
+  /** No account: what is arranged lasts for the visit. */
+  visitor: boolean;
+  /** Opens the sign-in window, where there is one to open. */
+  onSignIn?: () => void;
 }) {
   const open = (v: "country" | "note") => onAdding(adding ? null : v);
   return (
@@ -237,8 +243,22 @@ export function EditBar({
             <button type="button" disabled={standard} onClick={onStandard} title="Every card back as the site sets it out; what you placed is taken off" className={`${CHIP} ${QUIET} disabled:opacity-40 disabled:cursor-default`}>
               Standard layout
             </button>
-            <p className={`text-[10px] font-sans leading-snug ml-auto ${kept ? "hidden md:block text-muted-foreground" : "text-destructive"}`}>
-              {kept ? "Drag a card by its name. Each change is saved in this browser, for your account." : "This browser would not save the change: it lasts until you leave the page."}
+            {/* How long it lasts is said to a visitor on a phone too, on a line of its own. */}
+            <p className={`text-[10px] font-sans leading-snug ml-auto ${!kept ? "text-destructive" : visitor ? "text-muted-foreground max-md:order-last max-md:w-full max-md:ml-0" : "hidden md:block text-muted-foreground"}`}>
+              {!kept ? (
+                "This browser would not save the change: it lasts until you leave the page."
+              ) : !visitor ? (
+                "Drag a card by its name. Each change is saved in this browser, for your account."
+              ) : (
+                <>
+                  Drag a card by its name. It lasts until you close this tab.{" "}
+                  {onSignIn && (
+                    <button type="button" onClick={onSignIn} className="font-semibold text-foreground underline underline-offset-2 cursor-pointer">
+                      Sign in to keep it
+                    </button>
+                  )}
+                </>
+              )}
             </p>
             <button type="button" onClick={onDone} className={`${CHIP} chip-selected max-md:ml-auto`}>
               <Check size={12} weight="bold" aria-hidden /> Done
@@ -397,7 +417,7 @@ function AddList({
 
 /** A note written here is saved with the reader's others, and its card placed. */
 function NewNote({ full, onAdd }: { full: boolean; onAdd: (b: Block, name: string) => void }) {
-  const { create } = useNoteActions();
+  const { create, mode } = useNoteActions();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
@@ -430,7 +450,7 @@ function NewNote({ full, onAdd }: { full: boolean; onAdd: (b: Block, name: strin
           {saving ? "Saving…" : "Save and place"}
         </button>
         <p role="status" className={`text-[10px] font-sans leading-snug ${said && !said.ok ? "text-destructive" : "text-muted-foreground"}`}>
-          {said?.text ?? "Links, images and a recording are added with the pencil on its card."}
+          {said?.text ?? (mode === "account" ? "Links, images and a recording are added with the pencil on its card." : "Kept in this browser. Links and images are added with the pencil on its card.")}
         </p>
       </div>
     </form>

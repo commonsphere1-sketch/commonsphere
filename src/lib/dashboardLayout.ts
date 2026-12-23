@@ -2,11 +2,13 @@
  * A reader's own Dashboard, as asked: which of its cards are on it, in what order, how wide and how tall each is, and the
  * countries, states, economies, maps and notes they have placed among them.
  *
- * Only for a reader with an account, and only what they chose is kept - a list of names and sizes. A note is kept here by its
- * id alone; its words stay in the reader's notes. A layout is kept in this browser under the account's own id, so that another
- * account on the same browser has its own, and it goes when the account is deleted.
+ * Anyone can arrange it, with an account or without. Only what they chose is kept - a list of names and sizes; a note by its
+ * id alone, its words staying in the reader's notes.
+ *   An account's   in this browser under the account's own id, so that another account on the same browser has its own; it
+ *                  comes back at each sign-in, and goes when the account is deleted.
+ *   A visitor's    for the visit: until the tab is closed. Signing in takes it into an account that has none of its own.
  *
- * Nobody else is touched by any of it: a visitor, and a reader who has changed nothing, get the standard page.
+ * The standard page is the default, and signing out sets the page back to it.
  */
 import { useCallback, useEffect, useState } from "react";
 
@@ -117,13 +119,16 @@ export const keptLayout = (blocks: Block[]): Saved => ({ v: 1, known: SECTIONS.m
 export const isStandard = (blocks: Block[]) =>
   blocks.length === STANDARD.length && blocks.every((b, i) => b.id === STANDARD[i].id && b.w === STANDARD[i].w && b.h === undefined);
 
-/* ── Kept in this browser, under the account's id ── */
-const key = (uid: string) => `cs_dashboard:${uid}`;
+/* ── Kept in this browser: an account's under its id, a visitor's in the tab ── */
+const key = (uid: string | null) => (uid ? `cs_dashboard:${uid}` : "cs_dashboard");
+/** Asked for only where a refusal is caught: a browser can bar a page from its storage altogether. */
+const keep = (uid: string | null) => (uid ? localStorage : sessionStorage);
 const CHANGED = "cs-dashboard-changed";
+const changed = () => window.dispatchEvent(new Event(CHANGED));
 
-function load(uid: string): Block[] | null {
+function load(uid: string | null): Block[] | null {
   try {
-    const raw = localStorage.getItem(key(uid));
+    const raw = keep(uid).getItem(key(uid));
     return raw ? readLayout(JSON.parse(raw)) : null;
   } catch {
     return null;
@@ -131,37 +136,62 @@ function load(uid: string): Block[] | null {
 }
 
 /** Kept, or forgotten where it is the standard page again. False where the browser would not keep it. */
-function store(uid: string, blocks: Block[]): boolean {
+function store(uid: string | null, blocks: Block[]): boolean {
   try {
-    if (isStandard(blocks)) localStorage.removeItem(key(uid));
-    else localStorage.setItem(key(uid), JSON.stringify(keptLayout(blocks)));
+    if (isStandard(blocks)) keep(uid).removeItem(key(uid));
+    else keep(uid).setItem(key(uid), JSON.stringify(keptLayout(blocks)));
     return true;
   } catch {
     return false;
   }
 }
 
-/** With the account, when it is deleted. */
-export function forgetDashboard(uid: string) {
+function forget(uid: string | null) {
   try {
-    localStorage.removeItem(key(uid));
+    keep(uid).removeItem(key(uid));
   } catch {
     /* nothing kept */
   }
-  window.dispatchEvent(new Event(CHANGED));
+  changed();
 }
 
-/** The reader's layout - null for the standard page - and how to change it: it is kept at each change. */
+/** With the account, when it is deleted. */
+export const forgetDashboard = (uid: string) => forget(uid);
+/** At sign-out: whoever is at the browser next starts from the standard page. */
+export const forgetVisit = () => forget(null);
+
+/** At sign-in: what was arranged as a visitor is the account's, unless it has an arrangement of its own. */
+export function takeVisit(uid: string) {
+  const visit = load(null);
+  if (!visit) return;
+  // Left with the visit where the browser will not keep it for the account.
+  if (load(uid) || store(uid, visit)) forget(null);
+}
+
+/** A note moved from this browser into the account has a new id there: its card follows it. */
+export function noteMoved(uid: string, from: string, to: string) {
+  const blocks = load(uid);
+  if (!blocks?.some((b) => b.kind === "note" && b.ref === from)) return;
+  store(
+    uid,
+    blocks.map((b) => (b.kind === "note" && b.ref === from ? { ...b, id: blockId("note", to), ref: to } : b)),
+  );
+  changed();
+}
+
+/** What an account sees: its own, or what was arranged a moment ago as a visitor and is about to be its own (takeVisit). */
+const read = (uid: string | null) => load(uid) ?? (uid ? load(null) : null);
+
+/** The reader's layout - null for the standard page - and how to change it: it is kept at each change. A visitor has no `uid`. */
 export function useDashboardLayout(uid: string | null) {
-  const [held, setHeld] = useState<{ uid: string | null; blocks: Block[] | null }>(() => ({ uid, blocks: uid ? load(uid) : null }));
+  const [held, setHeld] = useState<{ uid: string | null; blocks: Block[] | null }>(() => ({ uid, blocks: read(uid) }));
   const [kept, setKept] = useState(true);
   // Another account, or none: its own layout at once, never a frame of the last one's.
-  if (held.uid !== uid) setHeld({ uid, blocks: uid ? load(uid) : null });
+  if (held.uid !== uid) setHeld({ uid, blocks: uid ? read(uid) : null });
   useEffect(() => {
-    if (!uid) return;
     const again = (e: Event) => {
-      if (e instanceof StorageEvent && e.key !== null && e.key !== key(uid)) return;
-      setHeld({ uid, blocks: load(uid) });
+      if (e instanceof StorageEvent && (!uid || (e.key !== null && e.key !== key(uid)))) return;
+      setHeld({ uid, blocks: read(uid) });
     };
     window.addEventListener("storage", again);
     window.addEventListener(CHANGED, again);
@@ -172,7 +202,6 @@ export function useDashboardLayout(uid: string | null) {
   }, [uid]);
   const save = useCallback(
     (blocks: Block[]) => {
-      if (!uid) return;
       setHeld({ uid, blocks: isStandard(blocks) ? null : blocks });
       setKept(store(uid, blocks));
     },

@@ -5,6 +5,7 @@
  * Loaded when there is one to show. A card whose place or note is no longer there is left out of the page, and said to be gone
  * where the page is being arranged, so that it can be taken off.
  */
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, MapTrifold } from "@phosphor-icons/react";
 import { useLiveCountries, useLiveStates } from "../contexts/LiveDataContext";
@@ -12,7 +13,7 @@ import { economiesData } from "../data/economiesData";
 import { useTokens } from "../lib/cardTokens";
 import type { Block } from "../lib/dashboardLayout";
 import { useLiveStatus } from "../lib/liveFigures";
-import type { Note } from "../lib/notesStore";
+import { isDeviceNote, type Note } from "../lib/notesStore";
 import { useAdmin1 } from "../lib/outlines";
 import { CountryFaceCard } from "./CountryFaceCard";
 import { mapPlace } from "./dashboardEditing";
@@ -24,7 +25,7 @@ import { StateFaceCard } from "./StateFaceCard";
 const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const dayOf = (d: string) => DAY.format(new Date(d));
 
-function Gone({ children }: { children: string }) {
+function Gone({ children }: { children: ReactNode }) {
   return <p className="rounded-xl border border-dashed border-border p-5 text-xs font-sans text-muted-foreground">{children}</p>;
 }
 
@@ -111,6 +112,17 @@ export default function Placed({
   if (b.kind === "economy") return <EconomyPlaced id={b.ref} editing={editing} />;
   if (b.kind === "map") return <MapPlaced of={b.ref} editing={editing} />;
   if (note) return <NoteCard note={note} formatDate={dayOf} />;
+  // Written and placed as a visitor, who has signed in since.
+  if (notesKnown && isDeviceNote(b.ref))
+    return (
+      <Gone>
+        This note is still in this browser, not in your account. Move it from{" "}
+        <Link to="/dashboard/notes" className="text-foreground underline underline-offset-2">
+          My Notes
+        </Link>{" "}
+        and it shows here.
+      </Gone>
+    );
   if (notesKnown) return editing ? <Gone>This note was deleted. Take its card off, or leave it: it is not shown on your page.</Gone> : null;
   return <Gone>{notesFailed ? "Your notes could not be read. Try again in a moment." : "Your note is on its way…"}</Gone>;
 }

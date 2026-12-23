@@ -1,8 +1,9 @@
 /**
- * The Dashboard's cards, and a reader's own arrangement of them, as asked: signed in, they can move any card, make it wider or
- * taller, take it off, and place countries, states, economies, maps and their notes among them (lib/dashboardLayout).
+ * The Dashboard's cards, and a reader's own arrangement of them, as asked: with an account or without, they can move any card,
+ * make it wider or taller, take it off, and place countries, states, economies, maps and their notes among them. What is kept
+ * of it, and for how long, is lib/dashboardLayout's.
  *
- * A visitor, and a reader who has changed nothing, get the page as it always was: a plain grid, two of its cards side by side
+ * A reader who has changed nothing gets the page as it always was, the default: a plain grid, two of its cards side by side
  * on a wide screen and the rest the page's width, with nothing measured. An arrangement of the reader's own is set out by
  * hand on a wide screen (setOut), so that small cards stack beside a tall one; on a narrower one it runs in its order.
  *
@@ -144,7 +145,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
   const grid = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
 
-  // Signed out: nothing left open of the arranging.
+  // Signed in or out: nothing left open of the arranging.
   const [who, setWho] = useState(uid);
   if (who !== uid) {
     setWho(uid);
@@ -168,7 +169,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     [packed, across, shown, heights, bar],
   );
 
-  const notes = useNotesStore(!!uid && (editing || blocks.some((b) => b.kind === "note")));
+  const notes = useNotesStore(editing || blocks.some((b) => b.kind === "note"));
   const names = useMemo(() => new Map(notes.notes.map((n) => [n.id, n.title || n.content.slice(0, 40) || "Note"])), [notes.notes]);
   const nameOf = useCallback((b: Block) => (b.kind === "note" ? `Note: ${names.get(b.ref) ?? "no longer kept"}` : blockName(b)), [names]);
 
@@ -262,14 +263,10 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     setEditing(false);
     setAdding(null);
     setPast([]);
-    setSaid(kept ? "Your Dashboard is saved" : "This browser would not save your Dashboard: it lasts until you leave the page");
+    setSaid(!kept ? "This browser would not save your Dashboard: it lasts until you leave the page" : uid ? "Your Dashboard is saved" : "Your Dashboard is arranged. It lasts until you close this tab");
     requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
   };
   const begin = () => {
-    if (!uid) {
-      openAuth("signin");
-      return;
-    }
     lastAdded.current = null;
     void load().then(() => setEditing(true));
   };
@@ -407,12 +404,13 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
   return (
     <>
       <div className="relative">
-        {isConfigured && !editing && (
+        {/* Once it is known who is reading: signing in closes the arranging. */}
+        {user !== undefined && !editing && (
           <button
             ref={opener}
             type="button"
             onClick={begin}
-            title={uid ? "Move and resize the cards, and place countries, states, economies, maps and notes" : "Sign in to arrange this page your own way"}
+            title="Move and resize the cards, and place countries, states, economies, maps and notes"
             className="absolute left-0 top-0 z-10 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-medium font-sans text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
           >
             <SlidersHorizontal size={13} weight="bold" aria-hidden />
@@ -443,6 +441,8 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
               change(STANDARD, "The standard Dashboard is back");
             }}
             standard={own === null}
+            visitor={!uid}
+            onSignIn={!uid && isConfigured ? () => openAuth("signin") : undefined}
             onDone={done}
           />
         </Suspense>

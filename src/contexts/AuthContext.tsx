@@ -17,7 +17,7 @@ import {
 import { accountImagesHere, deleteOwnAccount } from "@/lib/supabaseData";
 import { clearImagesOf } from "@/lib/noteImages";
 import { syncPinsFor } from "@/lib/pins";
-import { forgetDashboard } from "@/lib/dashboardLayout";
+import { forgetDashboard, forgetVisit, takeVisit } from "@/lib/dashboardLayout";
 import { AuthModal, type AuthMode, type AuthPrefill } from "@/components/AuthModal";
 import { TwoStepGate } from "@/components/TwoStepGate";
 import { LeavingImages, type Leaving } from "@/components/LeavingImages";
@@ -163,6 +163,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoaded(true);
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
       if (event === "SIGNED_IN" || event === "USER_UPDATED") setDialog(null);
+      // The Dashboard goes back to the standard page, as asked.
+      if (event === "SIGNED_OUT") forgetVisit();
     });
     return () => {
       live = false;
@@ -204,6 +206,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!loaded || !settled || codeNeeded) return;
     void syncPinsFor(uid);
   }, [uid, loaded, settled, codeNeeded]);
+
+  // A Dashboard arranged before signing in is kept with the account.
+  useEffect(() => {
+    if (uid) takeVisit(uid);
+  }, [uid]);
 
   const openAuth = useCallback((mode: AuthMode = "signin", prefill?: AuthPrefill) => {
     setDialog({ mode, prefill });

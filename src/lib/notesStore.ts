@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { createNote, deleteNote, fetchNotes, updateNote, type AccountNote } from "./supabaseData";
+import { noteMoved } from "./dashboardLayout";
 import { deleteImages, moveImages } from "./noteImages";
 import { sanitizeText, sanitizeUrl, LIMITS } from "./security";
 
@@ -82,6 +83,9 @@ function writeDevice(notes: Note[]): boolean {
 }
 
 const changed = () => window.dispatchEvent(new Event(NOTES_CHANGED));
+
+/** A note written while signed out, and still in this browser. */
+export const isDeviceNote = (id: string) => readDevice().some((n) => n.id === id);
 
 async function saveNote(uid: string | null, input: NoteInput): Promise<{ ok: boolean; message?: string; id?: string }> {
   if (uid) {
@@ -227,7 +231,10 @@ export function useNotesStore(wanted = true) {
       // in the account either way, and importing it again would duplicate it.
       if (r.ok || r.id) {
         moved++;
-        if (r.id) await moveImages(n.id, r.id);
+        if (r.id) {
+          await moveImages(n.id, r.id);
+          noteMoved(uid, n.id, r.id);
+        }
         writeDevice(readDevice().filter((d) => d.id !== n.id));
       } else {
         failed++;
