@@ -269,5 +269,7 @@ console.log(`wrote ${path.relative(__dirname, OUT)}: ${events} events at ${out.l
 console.log(`  biggest: ${out.slice(0, 6).map((r) => `${r[5]} ${r[4]}`).join("; ")}`);
 console.log(`  between states: ${[...new Set(dyads.filter((c) => c[3] === 0).map((c) => c[0]))].join("; ")}`);
 console.log(`  ${unsplit} events whose deaths UCDP's split does not add up to, shown unsplit`);
+// The month's totals by country, kept beside the months before for the Current status of a place (conflict-months.cjs).
+require("./conflict-months.cjs").addMonth();
 // The counties and provinces the layer shades red, from the places just written (conflict-areas.cjs).
 require("./conflict-areas.cjs").buildConflictAreas();
