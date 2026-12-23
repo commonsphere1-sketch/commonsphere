@@ -644,7 +644,15 @@ function indicator(id, o) {
   add("govDebt", { label: "Government debt", unit: "% of world GDP", format: "pct", dp: 1, upIsGood: false, series: pts(await imfWorldDebt(), 1), source: SRC.imf, note: "General government gross debt. The latest year may be an IMF estimate; later years are projections and are not shown." });
   add("extDebt", { label: "External debt of developing countries", unit: "% of their GNI", format: "pct", dp: 1, upIsGood: false, series: pts(await wbSeries("DT.DOD.DECT.GN.ZS", "LMY"), 1), source: WB("DT.DOD.DECT.GN.ZS", "XO"), note: "Low- and middle-income countries' debt owed abroad, public and private." });
   add("extDebtUsd", { label: "External debt of developing countries", unit: "US$", format: "usd", dp: 0, upIsGood: false, series: pts(await wbSeries("DT.DOD.DECT.CD", "LMY"), 0), source: WB("DT.DOD.DECT.CD", "XO") });
-  add("trade", { label: "Trade", unit: "% of world GDP", format: "pct", dp: 1, upIsGood: null, series: pts(await wbSeries("NE.TRD.GNFS.ZS"), 1), source: WB("NE.TRD.GNFS.ZS") });
+  {
+    // Nine in ten economies can have reported and the largest not: 2025's share came without the United States and Japan, 11
+    // points above the Bank's own exports and imports for that year. So the newest year also waits until the two agree.
+    const share = await wbSeries("NE.TRD.GNFS.ZS");
+    const [sold, bought] = [await wbSeries("NE.EXP.GNFS.ZS"), await wbSeries("NE.IMP.GNFS.ZS")].map((x) => new Map(x));
+    const [ly, v] = share[share.length - 1];
+    if (!(Math.abs(v - sold.get(ly) - bought.get(ly)) <= 3)) share.pop();
+    add("trade", { label: "Trade", unit: "% of world GDP", format: "pct", dp: 1, upIsGood: null, series: pts(share, 1), source: WB("NE.TRD.GNFS.ZS"), note: "Exports and imports of goods and services. The newest year waits where the World Bank's figure is more than three points from its own exports and imports added together, as 2025's is while the United States and Japan have not reported it." });
+  }
 
   // Climate (the atmosphere itself is in climateIndicators.ts).
   add("co2", { label: "CO₂ emissions", unit: "Mt CO₂ a year", format: "num", dp: 0, upIsGood: false, series: pts(await wbSeries("EN.GHG.CO2.MT.CE.AR5"), 0), source: WB("EN.GHG.CO2.MT.CE.AR5"), note: "Excluding land use, land-use change and forestry." });
@@ -979,7 +987,13 @@ function indicator(id, o) {
       // below stops the build if a region ever slips in.
       const has = (r) => r[kk] !== "";
       const year = Math.max(...rows.filter(has).map((r) => Number(r.year)));
-      const at = (y) => new Map(rows.filter((r) => has(r) && Number(r.year) === y).map((r) => [r.entity, Number(r[kk])]));
+      // The column holds a group's number, or since December 2026 its name.
+      const group = (v) => {
+        const i = labels.includes(v) ? labels.indexOf(v) : Number(v);
+        if (!labels[i]) throw new Error(`${slug}: "${v}" is no group the site knows`);
+        return i;
+      };
+      const at = (y) => new Map(rows.filter((r) => has(r) && Number(r.year) === y).map((r) => [r.entity, group(r[kk])]));
       const now = at(year);
       const before = at(year - 1);
       const byName = (a, b) => a.localeCompare(b, "en");
