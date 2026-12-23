@@ -21,33 +21,11 @@ import { useTheme } from "../contexts/ThemeContext";
 import { ChartNote, ChartTitle, FigureRow } from "./ModalCharts";
 import { SiteLoading } from "./SiteLoading";
 import { SourceLink } from "./SourceLink";
+import { ecb, ECB_SOURCE, type EcbPoint as Point } from "../lib/ecb";
 
-const ECB = "https://data-api.ecb.europa.eu/service/data/EXR";
-const ECB_SOURCE = { label: "European Central Bank — euro foreign exchange reference rates", url: "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" };
 const ECB_TERMS = { label: "European Central Bank — copyright and reuse of its statistics", url: "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html" };
 const WB_SOURCE = { label: "World Bank — official exchange rate, local currency units per US$, period average (PA.NUS.FCRF)", url: "https://data.worldbank.org/indicator/PA.NUS.FCRF" };
 const COLOR = "#0ea5e9";
-
-type Point = [date: string, value: number];
-
-/** The ECB's CSV, figures only: each currency's observations, oldest first. */
-async function ecb(query: string): Promise<Map<string, Point[]>> {
-  const r = await fetch(`${ECB}/${query}${query.includes("?") ? "&" : "?"}format=csvdata&detail=dataonly`);
-  if (!r.ok) throw new Error(`ECB ${r.status}`);
-  const [head, ...rows] = (await r.text()).trim().split(/\r?\n/);
-  const cols = head.split(",");
-  const [iCur, iDate, iVal] = [cols.indexOf("CURRENCY"), cols.indexOf("TIME_PERIOD"), cols.indexOf("OBS_VALUE")];
-  const out = new Map<string, Point[]>();
-  for (const row of rows) {
-    const f = row.split(",");
-    const v = Number(f[iVal]);
-    if (!f[iCur] || !f[iDate] || !Number.isFinite(v) || v <= 0) continue;
-    if (!out.has(f[iCur])) out.set(f[iCur], []);
-    out.get(f[iCur])!.push([f[iDate], v]);
-  }
-  for (const p of out.values()) p.sort((a, b) => a[0].localeCompare(b[0]));
-  return out;
-}
 
 type Today = { date: string; perEuro: Map<string, number> };
 let TODAY: Promise<Today> | null = null;

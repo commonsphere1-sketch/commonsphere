@@ -35,6 +35,7 @@
  * opens on the United States.
  */
 import { WorldCard, WorldColumn, WorldFigures } from "./WorldCard";
+import { inSentence } from "../lib/inSentence";
 import { type ReactNode, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SiteLoading } from "./SiteLoading";
 import { ArrowCounterClockwise, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
@@ -175,6 +176,8 @@ const SHAPES = WORLD.features.flatMap((f) => {
   return [{ name: c?.name ?? f.properties.name, code: c?.code ?? null, d, b: PATH.bounds(f as never), a: anchorOf(PATH, f), area: PATH.area(f as never) }];
 });
 type Shape = (typeof SHAPES)[number];
+/** What is happening now in the place picked, or the world: under the map, as asked. */
+const CurrentStatus = lazy(() => import("./CurrentStatus"));
 /** The Policy page's policy areas, as asked, for the country picked: fetched with that page's code when first shown. */
 const CountryPolicyAreas = lazy(() => import("../pages/countiresPolicyPage").then((m) => ({ default: m.CountryPolicyAreas })));
 
@@ -1682,6 +1685,12 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     )}
     {/* The world as one place, as asked: the Dashboard's World card - the same card and the same window - under the map, while
         the whole world is shown only, as asked; a country picked has its own figures there instead. */}
+    {/* First what is happening now, as asked: the world's status, until a country is picked - which has its own there. */}
+    {!picked && (
+      <Suspense fallback={<div className="rounded-2xl h-[5rem] modal-tile" aria-hidden />}>
+        <CurrentStatus card of={{ kind: "world" }} name="the world" />
+      </Suspense>
+    )}
     {!picked && <WorldCard overviewFoot={worldFoot} />}
     {/* While no country is picked - as the page opens, as asked - the world's own figures, every one the site holds, by subject:
         the World window's body, set out here. A country picked fills the panels under the map with its own instead. */}
@@ -1715,6 +1724,23 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         <>
           {/* A miniature map of what is picked, as asked, above its figures: the country, or the state, county or city pressed in it. */}
           <AreaMiniMap t={t} code={picked} country={pickedName} place={place} city={cityAt ? { name: cityAt.name, lon: cityAt.lon, lat: cityAt.lat } : undefined} />
+          {/* Its current status, as asked: the state's where one of the United States is picked or pressed in; elsewhere the
+              country's, which says that it is, since the site gathers none for the parts of other countries. */}
+          {(() => {
+            const inState = picked === "US" && place ? usStatesData.find((s) => s.name === (place.kind === "region" ? place.name : place.kind === "county" ? place.parent : place.region)) : undefined;
+            const within = !place || (inState && place.kind === "region") ? undefined : place.name;
+            return (
+              <Suspense fallback={<div className="rounded-2xl h-[5rem] modal-tile" aria-hidden />}>
+                <CurrentStatus
+                  card
+                  key={inState?.id ?? picked}
+                  of={inState ? { kind: "state", state: inState } : { kind: "country", code: picked, name: pickedName }}
+                  name={inState?.name ?? inSentence(pickedName)}
+                  within={within}
+                />
+              </Suspense>
+            );
+          })()}
           {place && <PlaceFigures key={`${place.kind}-${place.name}`} place={place} country={pickedName} />}
         </>
       );

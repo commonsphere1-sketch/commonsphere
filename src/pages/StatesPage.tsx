@@ -6078,6 +6078,7 @@ type ModalTab = "overview" | "pay" | "map" | "laws" | "politics" | "history";
 type Holder = { kind: "governor" | "senator" | "representative"; name: string; district?: string };
 
 /** The country's religions, in a state's window: no survey of religion by state is held, and the panel says whose they are. */
+const CurrentStatus = lazy(() => import("../components/CurrentStatus"));
 const PeoplePanel = lazy(() => import("../components/PeoplePanel"));
 /** What each job pays in the state, by BLS: the Jobs & pay tab. */
 const PayByJob = lazy(() => import("../components/PayByJob"));
@@ -6320,6 +6321,11 @@ function StateModal({
               <>
                 {/* The state as the site's maps draw it, with the places listed inside it: the map every window of a place opens on. */}
                 <StateOutline name={state.name} />
+
+                {/* ── CURRENT STATUS: what a reader who picks the state should know of it now: a drop-down below the map, as asked. ── */}
+                <Suspense fallback={<div className="modal-tile rounded-lg mb-4 h-[4.25rem]" aria-hidden />}>
+                  <CurrentStatus key={state.id} of={{ kind: "state", state }} name={state.name} className="mb-4" />
+                </Suspense>
 
                 {/* Key Stats — organized by category */}
 

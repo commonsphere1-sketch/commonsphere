@@ -40,6 +40,7 @@
  * are the Countries page's, and large.
  */
 import { BookOpen, Bus, CurrencyDollar, Drop, FirstAid, Lightning, ShieldCheck, Storefront, Train } from "@phosphor-icons/react";
+import { inSentence } from "../lib/inSentence";
 import { useEffect, useState, type ReactNode } from "react";
 import { COUNTRY_OF, ECONOMY_OF } from "../data/placeIndex";
 import { COUNTRY_PANELS, panelSource, type PanelFigure } from "../data/countryPanels";
@@ -73,8 +74,7 @@ const n = (v: number, dp = 0) => v.toLocaleString("en-US", { minimumFractionDigi
 const twh = (v: number) => `${v >= 100 ? n(v) : n(v, 1)} TWh`;
 const pct = (v: number) => `${v}%`;
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
-/** A country's name as it reads in a sentence: "the United States", "the Netherlands", "France". */
-export const inSentence = (name: string) => (/^(United |Netherlands$|Philippines$|Bahamas$|Maldives$|Czech Republic$|Dominican Republic$|Central African Republic$)/.test(name) ? `the ${name}` : name);
+export { inSentence };
 
 /** The bar for a figure on its scale, with the world's tick where there is one; none where the scale has nothing to say. */
 function barOf(v: number, w: number | null, scale: Scale | undefined): Bar | undefined {

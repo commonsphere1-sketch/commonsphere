@@ -1,4 +1,5 @@
 import { na, has, orZero, sortKey } from "../lib/na";
+import { inSentence } from "../lib/inSentence";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
 import { FilterSelect } from "../components/FilterSelect";
 import { SiteMark } from "../components/SiteMark";
@@ -19,6 +20,7 @@ import { PlaceEvents } from "../components/PlaceEvents";
 import { figureText } from "../components/FigureText";
 
 /* Every country's parties and chambers: loaded when a Politics tab opens, not with the page. */
+const CurrentStatus = lazy(() => import("../components/CurrentStatus"));
 const PoliticalParties = lazy(() => import("../components/PoliticalParties"));
 /** What public bodies are warning of in the country now: travel advisories, outbreaks, disasters, and the last counts of conflict. */
 /** How the country is governed as the World Bank scores it, and the year there day by day, each line with its report. */
@@ -967,6 +969,11 @@ function CountryModal({
 
                 {/* The country as the site's maps draw it, with its largest listed places: the map every window of a place opens on. */}
                 <CountryOutline code={country.code} name={country.name} />
+
+                {/* ── CURRENT STATUS: what a reader who picks the country should know of it now: a drop-down below the map, as asked. ── */}
+                <Suspense fallback={<div className="modal-tile rounded-lg mb-4 h-[4.25rem]" aria-hidden />}>
+                  <CurrentStatus key={country.code} of={{ kind: "country", code: country.code, name: country.name }} name={inSentence(country.name)} className="mb-4" />
+                </Suspense>
 
                 {/* ── IDENTITY: its capital, its government and its languages. The geography tiles - area, currency, ISO code - were removed as asked. ── */}
                 <div className="mb-1">

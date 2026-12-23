@@ -1,4 +1,5 @@
 import { WindowTitle } from "../components/WindowTitle";
+import { inSentence } from "../lib/inSentence";
 import { FollowStar } from "../components/FollowStar";
 import { useLocation } from "react-router-dom";
 import { FilterSelect } from "../components/FilterSelect";
@@ -950,6 +951,7 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
 }
 
 /** Inflation, deficits and tariffs: three sections with their own series, loaded when a window opens. */
+const CurrentStatus = React.lazy(() => import("../components/CurrentStatus"));
 const EconomyDetails = React.lazy(() => import("../components/EconomyDetails"));
 // The Tax tab: the rates an economy sets, what it takes in tax, and each over the years. Loaded when the tab is opened.
 const EconomyTax = React.lazy(() => import("../components/EconomyTax"));
@@ -1165,6 +1167,12 @@ function EconomyModal({
           {/* ── ALL SECTIONS ── */}
           {tab === "overview" && (
           <div className="mt-4 space-y-4 animate-fade-in">
+            {/* ── CURRENT STATUS: how the economy stands now, before its standing figures, as asked. ── */}
+            {!economy.noFiguresReason && (
+              <React.Suspense fallback={<div className="modal-tile rounded-lg h-[4.25rem]" aria-hidden />}>
+                <CurrentStatus key={economy.id} of={{ kind: "economy", economy }} name={inSentence(economy.name)} />
+              </React.Suspense>
+            )}
             {/* ════════════════════════════════════════
                 SECTION: OVERVIEW
             ════════════════════════════════════════ */}
@@ -2283,6 +2291,11 @@ export function EconomiesPage() {
             </div>
           ))}
         </div>
+
+        {/* How the world's economy stands now, as asked: the same section every economy's window opens on. */}
+        <React.Suspense fallback={<div className="rounded-2xl h-[5rem] mb-6 modal-tile" aria-hidden />}>
+          <CurrentStatus card of={{ kind: "world-economy" }} name="the world economy" className="mb-6" />
+        </React.Suspense>
 
         <CurrencyConverter />
 

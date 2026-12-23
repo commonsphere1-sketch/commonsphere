@@ -182,14 +182,17 @@ export const RACES_2026: Record<"senate" | "governor", string[]> = {
    For the windows that say, beside each office-holder, who the 2026 elections chose for the seat: the calls alone, as
    news organisations made them and Wikipedia records them, kept only where its two records agree (build-election-calls.cjs). */
 let CALLS: Promise<Calls | null> | null = null;
-/** The race calls, fetched once and kept: undefined while fetched, null where they are not held. */
+/** The race calls, fetched once and kept: null where they are not held. */
+export const readCalls = () =>
+  (CALLS ??= fetch("/elections/2026-calls.json")
+    .then((r) => (r.ok ? (r.json() as Promise<Calls>) : null))
+    .catch(() => null));
+/** The same for a component: undefined while fetched. */
 export function useCalls(): Calls | null | undefined {
   const [c, setC] = useState<Calls | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    (CALLS ??= fetch("/elections/2026-calls.json")
-      .then((r) => (r.ok ? (r.json() as Promise<Calls>) : null))
-      .catch(() => null)).then((x) => live && setC(x));
+    void readCalls().then((x) => live && setC(x));
     return () => {
       live = false;
     };
