@@ -155,7 +155,8 @@ export function useNoteActions() {
   return { create, update, mode: uid ? ("account" as const) : ("device" as const) };
 }
 
-export function useNotesStore() {
+/** `wanted`: false where nothing on the page shows a note, so that none are read. */
+export function useNotesStore(wanted = true) {
   const { user, isConfigured, isPending: authPending } = useAuth();
   const uid = isConfigured && user ? user.id : null;
   const { create } = useNoteActions();
@@ -185,13 +186,13 @@ export function useNotesStore() {
   }, [uid]);
 
   useEffect(() => {
-    if (authPending) return;
+    if (authPending || !wanted) return;
     setIsPending(true);
     void load();
     const onChange = () => void load();
     window.addEventListener(NOTES_CHANGED, onChange);
     return () => window.removeEventListener(NOTES_CHANGED, onChange);
-  }, [load, authPending]);
+  }, [load, authPending, wanted]);
 
   const remove = useCallback(async (note: Note): Promise<{ ok: boolean; message?: string }> => {
     if (note.source === "account") {

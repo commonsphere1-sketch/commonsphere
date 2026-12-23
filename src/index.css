@@ -1482,6 +1482,12 @@ html.light .avatar-glass {
   color: var(--color-background);
 }
 
+/* The Dashboard's board (DashboardBoard): a card with nothing to show - a note since deleted - takes no place in the plain grid.
+   Set out by hand, it is given none. */
+[data-board="plain"] > [data-tile]:has(> [data-tile-scroll] > [data-tile-body]:empty) {
+  display: none;
+}
+
 /* Drifting flags in the dashboard welcome card.
 
    Two keyframes rather than one: a flag that bobs on exactly the same path

@@ -2,7 +2,7 @@ import { readPins, writePins } from "../lib/pins";
 import { na, has, sortKey } from "../lib/na";
 import { legible } from "../lib/legible";
 import { usdFromBillions } from "../lib/money";
-import React, { lazy, Suspense, useMemo, useState, useEffect, useRef } from "react";
+import React, { lazy, Suspense, useMemo, useState, useEffect, useRef, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import {
@@ -26,6 +26,8 @@ import { useLiveCountries } from "../contexts/LiveDataContext";
 import { usStatesData } from "../data/statesData";
 import { STATE_INDICATORS as STATE_FIGURES } from "../data/stateIndicators";
 import { SourceLink } from "../components/SourceLink";
+import { DashboardBoard } from "../components/DashboardBoard";
+import type { SectionRef } from "../lib/dashboardLayout";
 import { DataExplorer } from "../components/DataExplorer";
 import { DashboardDrops } from "../components/DashboardDrops";
 import { hdiHex } from "../lib/hdiTier";
@@ -2428,6 +2430,77 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
+  const sections: Record<SectionRef, ReactNode> = {
+    // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
+    focus: (
+      <div className="w-full flex justify-center">
+        <FocusCarousel mutedText={mutedText} headText={headText} isLight={isLight} onOpen={(p) => navigate(p)} />
+      </div>
+    ),
+    // Its headlines follow the tab that is open, as asked (ExplorerHeadlines).
+    explorer: <DataExplorer />,
+    // The four drop-down cards, each the full width of the page, under the Data Explorer, as asked. They open on published series.
+    industries: <DashboardDrops only={["industries"]} />,
+    funding: <DashboardDrops only={["funding"]} />,
+    alliances: <DashboardDrops only={["alliances"]} />,
+    research: <DashboardDrops only={["research"]} />,
+    // The countries or states set side by side, above the year's events and the sectors, as asked.
+    compare: (
+      <PinnedSection
+        isLight={isLight}
+        cardBg={cardBg}
+        cardBorder={cardBorder}
+        cardShadow={cardShadow}
+        gridLine={gridLine}
+        headText={headText}
+        mutedText={mutedText}
+        bodyText={bodyText}
+        onNav={navigate}
+      />
+    ),
+    // Under Compare, as asked: the UN's days, the national days, and the holidays and festivals most widely kept, on a calendar.
+    events: (
+      <Suspense
+        fallback={
+          <div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>
+            Loading the year's events…
+          </div>
+        }
+      >
+        <YearlyEvents />
+      </Suspense>
+    ),
+    // Each sector's published series and the published commodity prices, two to a row, each as tall as the other.
+    sectors: <SectorOutlook />,
+    commodities: <CommodityMovers />,
+    // The countries set against each other, the climate, and how the world lives.
+    leaders: <CountryLeaders />,
+    // Directly above the Climate card, as asked.
+    countries: (
+      <div className="min-w-0">
+        <CountryCarousel isLight={isLight} cardBg={cardBg} cardBorder={cardBorder} headText={headText} mutedText={mutedText} gridLine={gridLine} onNav={navigate} />
+      </div>
+    ),
+    climate: <PlanetNow />,
+    living: <WorldLiving />,
+    // The panel kept of the Trends & Projections desk: the U.S. EIA's projection of the world's electricity by type.
+    energy: (
+      <Suspense
+        fallback={
+          <div className="rounded-2xl p-5 text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>
+            Loading the energy projections…
+          </div>
+        }
+      >
+        <EnergyOutlook />
+      </Suspense>
+    ),
+    states: <StatesCarousel isLight={isLight} cardBg={cardBg} cardBorder={cardBorder} headText={headText} mutedText={mutedText} gridLine={gridLine} onNav={navigate} />,
+    // The world's figures, how its people are governed, and its blocs side by side - each published.
+    analytics: <GlobalAnalytics />,
+    // One card the width of the page, the International Flag of Planet Earth on its face, opening a window of every world figure the site holds - at the foot of the page, as asked.
+    world: <WorldCard />,
+  };
 
   return (
     <div
@@ -2435,143 +2508,20 @@ export function DashboardPage() {
       style={{ background: "var(--color-background)", color: bodyText }}
     >
       <div className="w-full px-4 sm:px-5 py-4 flex flex-col gap-4">
-        {/* ── HERO ──────────────────────────────────────────────────────── */}
-        {/* The site's logo, centred, where a welcome heading stood. The flags that circle the site's globe are kept
-            under it, centred on a wide screen as on a narrow one, as asked: they open the pages they stand for. */}
-        <div className="flex flex-col gap-5">
-          {/* The logo, centred, where the welcome heading and its line stood, as asked: the header's globe alone, larger, in the theme's own version - without the name. */}
-          <h1 className="flex items-center justify-center pt-2" aria-label="CommonSphere">
-            <span className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 relative overflow-hidden" aria-hidden>
-              <LogoImages />
-            </span>
-          </h1>
-          <div className="w-full flex justify-center">
-            <FocusCarousel mutedText={mutedText} headText={headText} isLight={isLight} onOpen={(p) => navigate(p)} />
-          </div>
-        </div>
-
-
-        {/* The Quarter Tracker stood here. It is the calendar button at the top right of every page now, as asked, with a full
-            calendar beside it (CalendarPopup). */}
-
-        {/* The Countries carousel stood here; it is above the Climate card now, as asked. */}
-
-        {/* The latest headlines stood here, a banner of their own; they are in the Data Explorer under its tabs now, as asked,
-            following the tab that is open (ExplorerHeadlines). */}
-
-        {/* The Find a place card (PlaceAtlas) stood here and was taken off, as asked; its bar - what a press selects, and the
-            search of every place - is on the Worldview page's map. */}
-
-        {/* ── INTERACTIVE DATA PANEL (standalone full-width) ─────────────── */}
-        <DataExplorer />
-
-        {/* The headline counts - countries and territories, armed conflicts, world figures followed - stood here and were
-            taken off, as asked: the four drop-down cards stand in their place. */}
-        {/* The four drop-down cards - industries, funding, alliances, research - each the full width of the page, under the
-            Data Explorer, as asked. They open on published series; what they held was typed in. */}
-        <div className="flex flex-col gap-4">
-          <DashboardDrops />
-        </div>
-
-        {/* The Trends & Projections desk stood here and was removed as asked; its energy panel is kept, lower on the
-            page under the sectors and commodities. */}
-
-        {/* The political compass card stood here, above the Compare card, and was taken off the Dashboard, as asked (CompassLedger.tsx is kept). */}
-
-        {/* ── COMPARE: the countries or states set side by side - directly above the sector outlook, as asked. ── */}
-        <PinnedSection
-          isLight={isLight}
-          cardBg={cardBg}
-          cardBorder={cardBorder}
-          cardShadow={cardShadow}
-          gridLine={gridLine}
-          headText={headText}
-          mutedText={mutedText}
-          bodyText={bodyText}
-          onNav={navigate}
-        />
-
-        {/* ── THE YEAR'S EVENTS, under Compare, as asked: the UN's days, the national days, and the holidays and festivals
-            most widely kept, on a calendar. ── */}
-        <Suspense
-          fallback={
-            <div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>
-              Loading the year's events…
-            </div>
+        {/* The cards, each by its name: the standard page has them in the order and at the widths lib/dashboardLayout lists, and
+            a reader with an account can arrange them as they wish, and place cards, maps and notes of their own among them, as
+            asked (DashboardBoard). */}
+        <DashboardBoard
+          head={
+            /* The logo, centred, where the welcome heading and its line stood, as asked: the header's globe alone, larger, in the theme's own version - without the name. */
+            <h1 className="flex items-center justify-center pt-2 mb-1" aria-label="CommonSphere">
+              <span className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 relative overflow-hidden" aria-hidden>
+                <LogoImages />
+              </span>
+            </h1>
           }
-        >
-          <YearlyEvents />
-        </Suspense>
-
-        {/* ── MAIN GRID: the states, the world's conflicts, and the site's own data.
-            Four cards stood in the first column that nothing published backs - "up-and-coming industries" with a
-            growth rate each, "funding raised", alliances and "R&D breakthroughs" - and a Cities chart of GDP per
-            head credited to a source that publishes no such figure. They are gone.
-
-            The cards stand two to a row, each as tall as the one beside it. A card with a long list opens one of
-            its rows at a time, so no card runs pages past its neighbour as the Cities and Commodity cards did. ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* The places - the largest state economies and the largest cities - stood here and were taken off, as asked;
-              their cards are kept (StatesContainer, CitiesContainer) and not drawn. */}
-
-          {/* Markets: each sector's published series, back where it stood, and the published commodity prices. */}
-          <SectorOutlook />
-          <CommodityMovers />
-
-          {/* The parts of the site the Dashboard did not show: the countries set against each other, the climate, and
-              how the world lives. The card for the Human Rights page went with that page. */}
-          <CountryLeaders />
-          {/* ── COUNTRIES CAROUSEL: directly above the Climate card, as asked - across both columns, so it is as wide as it was. ── */}
-          <div className="lg:col-span-2 min-w-0">
-            <CountryCarousel
-              isLight={isLight}
-              cardBg={cardBg}
-              cardBorder={cardBorder}
-              headText={headText}
-              mutedText={mutedText}
-              gridLine={gridLine}
-              onNav={navigate}
-            />
-          </div>
-          <PlanetNow />
-          {/* The planetary boundaries wheel and the note on the framework stood here, across the row; taken off, as asked
-              (PlanetaryBoundariesWheel.tsx is kept). */}
-          <WorldLiving />
-        </div>
-
-
-        {/* ── ENERGY TO 2050: the panel kept of the Trends & Projections desk, under the sectors and the commodity
-            prices it belongs with. The U.S. EIA's projection of the world's electricity by type. ── */}
-        <Suspense
-          fallback={
-            <div className="rounded-2xl p-5 text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>
-              Loading the energy projections…
-            </div>
-          }
-        >
-          <EnergyOutlook />
-        </Suspense>
-
-        {/* The four drop-down cards stood here; they are under the Data Explorer now, where the headline counts stood, as asked. */}
-
-        {/* ── US STATES CAROUSEL ────────────────────────────────────────── */}
-        <StatesCarousel
-          isLight={isLight}
-          cardBg={cardBg}
-          cardBorder={cardBorder}
-          headText={headText}
-          mutedText={mutedText}
-          gridLine={gridLine}
-          onNav={navigate}
+          sections={sections}
         />
-
-        {/* ── GLOBAL & GEOPOLITICAL ANALYTICS: where the National and International cards stood, replaced as asked.
-            The world's figures, how its people are governed, and its blocs side by side - each published. ── */}
-        <GlobalAnalytics />
-
-        {/* ── THE WORLD: one card the width of the page, the International Flag of Planet Earth on its face, opening a window
-            of every world figure the site holds, as a country's card opens its own - at the foot of the page, as asked. ── */}
-        <WorldCard />
 
         {/* ── FOOTER ────────────────────────────────────────────────────── */}
         <div className="text-center py-3 flex flex-col items-center gap-1">

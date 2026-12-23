@@ -1,0 +1,257 @@
+/**
+ * A reader's own Dashboard, as asked: which of its cards are on it, in what order, how wide and how tall each is, and the
+ * countries, states, economies, maps and notes they have placed among them.
+ *
+ * Only for a reader with an account, and only what they chose is kept - a list of names and sizes. A note is kept here by its
+ * id alone; its words stay in the reader's notes. A layout is kept in this browser under the account's own id, so that another
+ * account on the same browser has its own, and it goes when the account is deleted.
+ *
+ * Nobody else is touched by any of it: a visitor, and a reader who has changed nothing, get the standard page.
+ */
+import { useCallback, useEffect, useState } from "react";
+
+/** The widths a card can have, in twelfths of the page: a quarter, a third, a half, two thirds, the whole. */
+export const WIDTHS = [3, 4, 6, 8, 12] as const;
+export type Width = (typeof WIDTHS)[number];
+export const WIDTH_NAMES: Record<Width, string> = { 3: "Quarter", 4: "Third", 6: "Half", 8: "Two thirds", 12: "Full" };
+
+export type BlockKind = "section" | "country" | "state" | "economy" | "map" | "note";
+/** One card of the Dashboard. `h` is its height in pixels where the reader set one; without it, it is as tall as what it holds. */
+export type Block = { id: string; kind: BlockKind; ref: string; w: Width; h?: number };
+
+/** The Dashboard's own cards, in the order of the standard page. `min` is the narrowest each reads well at, in pixels - measured. */
+export const SECTIONS = [
+  { ref: "focus", name: "Pick a place", w: 12, min: 340 },
+  { ref: "explorer", name: "Data Explorer", w: 12, min: 860 },
+  { ref: "industries", name: "Up-and-coming Industries", w: 12, min: 330 },
+  { ref: "funding", name: "Funding Raised", w: 12, min: 330 },
+  { ref: "alliances", name: "Alliances", w: 12, min: 330 },
+  { ref: "research", name: "R&D Breakthroughs", w: 12, min: 330 },
+  { ref: "compare", name: "Compare", w: 12, min: 580 },
+  { ref: "events", name: "Annual Events", w: 12, min: 580 },
+  { ref: "sectors", name: "Sector Outlook", w: 6, min: 340 },
+  { ref: "commodities", name: "Commodity prices", w: 6, min: 340 },
+  { ref: "leaders", name: "Countries ranked", w: 12, min: 680 },
+  { ref: "countries", name: "Countries carousel", w: 12, min: 330 },
+  { ref: "climate", name: "Climate", w: 12, min: 780 },
+  { ref: "living", name: "How the world lives", w: 12, min: 780 },
+  { ref: "energy", name: "Energy to 2050", w: 12, min: 580 },
+  { ref: "states", name: "US States carousel", w: 12, min: 330 },
+  { ref: "analytics", name: "Global & Geopolitical Analytics", w: 12, min: 580 },
+  { ref: "world", name: "The World", w: 12, min: 580 },
+] as const satisfies readonly { ref: string; name: string; w: Width; min: number }[];
+export type SectionRef = (typeof SECTIONS)[number]["ref"];
+const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
+export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;
+
+/** What a placed card starts at, and the narrowest it reads well at. */
+const PLACED: Record<Exclude<BlockKind, "section">, { w: Width; min: number }> = {
+  country: { w: 4, min: 250 },
+  state: { w: 4, min: 250 },
+  economy: { w: 6, min: 440 },
+  map: { w: 6, min: 320 },
+  note: { w: 4, min: 200 },
+};
+export const minPx = (b: Pick<Block, "kind" | "ref">) => (b.kind === "section" ? (SECTION.get(b.ref)?.min ?? 330) : PLACED[b.kind].min);
+
+/** The heights offered by name, and the shortest and tallest one drawn by hand can be. */
+export const HEIGHTS = [
+  { name: "Short", h: 240 },
+  { name: "Medium", h: 400 },
+  { name: "Tall", h: 640 },
+] as const;
+export const H_MIN = 120;
+export const H_MAX = 1600;
+export const H_STEP = 20;
+
+/** The most cards of a reader's own. */
+export const MOST_PLACED = 60;
+
+export const blockId = (kind: BlockKind, ref: string) => `${kind}:${ref}`;
+export const placedBlock = (kind: Exclude<BlockKind, "section">, ref: string): Block => ({ id: blockId(kind, ref), kind, ref, w: PLACED[kind].w });
+export const sectionBlock = (ref: SectionRef): Block => ({ id: blockId("section", ref), kind: "section", ref, w: SECTION.get(ref)!.w });
+export const STANDARD: Block[] = SECTIONS.map((s) => sectionBlock(s.ref));
+
+/** What is kept: the cards, and which of the Dashboard's own existed when it was saved, so that one added to the site since can be told from one the reader took off. */
+type Saved = { v: 1; known: string[]; blocks: Block[] };
+
+const KINDS: BlockKind[] = ["section", "country", "state", "economy", "map", "note"];
+
+/** A kept layout made good: storage is the reader's to write to, so every field is checked, and anything not understood is dropped. Null where there is none. */
+export function readLayout(raw: unknown): Block[] | null {
+  const s = raw as Partial<Saved> | null;
+  if (!s || typeof s !== "object" || s.v !== 1 || !Array.isArray(s.blocks)) return null;
+  const seen = new Set<string>();
+  const out: Block[] = [];
+  let placed = 0;
+  for (const b of s.blocks as Partial<Block>[]) {
+    if (!b || typeof b !== "object" || typeof b.ref !== "string" || b.ref.length > 80 || !KINDS.includes(b.kind as BlockKind)) continue;
+    const kind = b.kind as BlockKind;
+    const id = blockId(kind, b.ref);
+    if (seen.has(id) || (kind === "section" && !SECTION.has(b.ref))) continue;
+    if (kind !== "section" && ++placed > MOST_PLACED) continue;
+    seen.add(id);
+    const w = WIDTHS.includes(b.w as Width) ? (b.w as Width) : kind === "section" ? SECTION.get(b.ref)!.w : PLACED[kind].w;
+    const h = typeof b.h === "number" && Number.isFinite(b.h) ? Math.round(Math.min(H_MAX, Math.max(H_MIN, b.h))) : undefined;
+    out.push(h ? { id, kind, ref: b.ref, w, h } : { id, kind, ref: b.ref, w });
+  }
+  // A card the site has gained since is put where the standard page has it: after the nearest of those before it that is still here.
+  const known = new Set(Array.isArray(s.known) ? s.known : []);
+  SECTIONS.forEach((sec, i) => {
+    if (known.has(sec.ref) || seen.has(blockId("section", sec.ref))) return;
+    let at = 0;
+    for (let k = i - 1; k >= 0; k--) {
+      const j = out.findIndex((b) => b.kind === "section" && b.ref === SECTIONS[k].ref);
+      if (j >= 0) {
+        at = j + 1;
+        break;
+      }
+    }
+    out.splice(at, 0, sectionBlock(sec.ref));
+  });
+  return out;
+}
+
+export const keptLayout = (blocks: Block[]): Saved => ({ v: 1, known: SECTIONS.map((s) => s.ref), blocks });
+
+export const isStandard = (blocks: Block[]) =>
+  blocks.length === STANDARD.length && blocks.every((b, i) => b.id === STANDARD[i].id && b.w === STANDARD[i].w && b.h === undefined);
+
+/* ── Kept in this browser, under the account's id ── */
+const key = (uid: string) => `cs_dashboard:${uid}`;
+const CHANGED = "cs-dashboard-changed";
+
+function load(uid: string): Block[] | null {
+  try {
+    const raw = localStorage.getItem(key(uid));
+    return raw ? readLayout(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Kept, or forgotten where it is the standard page again. False where the browser would not keep it. */
+function store(uid: string, blocks: Block[]): boolean {
+  try {
+    if (isStandard(blocks)) localStorage.removeItem(key(uid));
+    else localStorage.setItem(key(uid), JSON.stringify(keptLayout(blocks)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** With the account, when it is deleted. */
+export function forgetDashboard(uid: string) {
+  try {
+    localStorage.removeItem(key(uid));
+  } catch {
+    /* nothing kept */
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+/** The reader's layout - null for the standard page - and how to change it: it is kept at each change. */
+export function useDashboardLayout(uid: string | null) {
+  const [held, setHeld] = useState<{ uid: string | null; blocks: Block[] | null }>(() => ({ uid, blocks: uid ? load(uid) : null }));
+  const [kept, setKept] = useState(true);
+  // Another account, or none: its own layout at once, never a frame of the last one's.
+  if (held.uid !== uid) setHeld({ uid, blocks: uid ? load(uid) : null });
+  useEffect(() => {
+    if (!uid) return;
+    const again = (e: Event) => {
+      if (e instanceof StorageEvent && e.key !== null && e.key !== key(uid)) return;
+      setHeld({ uid, blocks: load(uid) });
+    };
+    window.addEventListener("storage", again);
+    window.addEventListener(CHANGED, again);
+    return () => {
+      window.removeEventListener("storage", again);
+      window.removeEventListener(CHANGED, again);
+    };
+  }, [uid]);
+  const save = useCallback(
+    (blocks: Block[]) => {
+      if (!uid) return;
+      setHeld({ uid, blocks: isStandard(blocks) ? null : blocks });
+      setKept(store(uid, blocks));
+    },
+    [uid],
+  );
+  return { blocks: held.uid === uid ? held.blocks : null, save, kept };
+}
+
+/* ── Where each card goes ── */
+export const COLS = 12;
+export const GAP = 16;
+
+/** The width a card is drawn at: the one chosen, or the next that is wide enough for it to be read on this page. */
+export function drawnWidth(b: Block, page: number): Width {
+  const px = (w: number) => ((page + GAP) * w) / COLS - GAP;
+  return WIDTHS.find((w) => w >= b.w && px(w) >= minPx(b)) ?? 12;
+}
+
+export type Put = { x: number; w: Width; y: number; h: number };
+
+/**
+ * The cards set out, in their order: side by side while they fit across the page, then in a new row. A card that no longer
+ * fits beside the others goes under a shorter one of the same row, where most of it has room there - so small cards stack
+ * beside a tall one and leave no hole. A card is then drawn down to the one under it, or to the foot of its row, as the cards
+ * of a row always were, where that is not far: further, it would be mostly empty. One with a height set never is.
+ *
+ * `of` gives a card's own height; one with nothing to show has none, and takes no room.
+ */
+export function setOut(blocks: Block[], page: number, of: (b: Block) => number): { put: Map<string, Put>; height: number } {
+  type Row = { b: Block; x: number; w: Width; y: number; h: number; row: number };
+  const rows: Row[] = [];
+  const floor: number[] = new Array(COLS).fill(0);
+  const feet: number[] = [];
+  let top = 0;
+  let foot = 0;
+  let x = 0;
+  let last = 0;
+  const lay = (b: Block, w: Width, h: number, at: number, y: number) => {
+    rows.push({ b, x: at, w, y, h, row: feet.length });
+    for (let i = at; i < at + w; i++) floor[i] = y + h + GAP;
+    foot = Math.max(foot, y + h + GAP);
+    last = y;
+  };
+  for (const b of blocks) {
+    const h = of(b);
+    if (h <= 0) continue;
+    const w = drawnWidth(b, page);
+    if (x + w <= COLS) {
+      lay(b, w, h, x, top);
+      x += w;
+      continue;
+    }
+    let best: { at: number; y: number } | null = null;
+    for (let at = 0; at + w <= COLS; at++) {
+      const y = Math.max(last, ...floor.slice(at, at + w));
+      if (foot - GAP - y >= h * 0.6 && (!best || y < best.y - 1)) best = { at, y };
+    }
+    if (best) {
+      lay(b, w, h, best.at, best.y);
+      x = COLS;
+      continue;
+    }
+    feet.push(foot);
+    top = last = foot;
+    floor.fill(top);
+    x = 0;
+    lay(b, w, h, 0, top);
+    x = w;
+  }
+  feet.push(foot);
+  const put = new Map<string, Put>();
+  for (const r of rows) {
+    let h = r.h;
+    if (r.b.h === undefined) {
+      const under = rows.filter((o) => o.row === r.row && o.y > r.y && o.x < r.x + r.w && r.x < o.x + o.w).map((o) => o.y);
+      const room = Math.min(feet[r.row], ...under) - GAP - r.y;
+      if (room > h && room - h <= Math.max(48, h * (r.b.kind === "section" ? 0.5 : 0.3))) h = room;
+    }
+    put.set(r.b.id, { x: r.x, w: r.w, y: r.y, h });
+  }
+  return { put, height: Math.max(0, foot - GAP) };
+}
