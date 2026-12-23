@@ -324,6 +324,17 @@ function writeCache(c: Cached) {
 }
 
 /** Keeps only well-formed rows: storage and responses are both untrusted. */
+/**
+ * Rows the World Bank no longer gives. The refresh writes over what it reads and leaves the rest, so a figure the Bank has
+ * withdrawn stays in the table, dated by the last day it was read (Nepal's inflation, withdrawn on 16 December 2026). One
+ * read more than three days before the newest is left out, and the figure the site was built with stands.
+ */
+function stillGiven(rows: unknown[]): unknown[] {
+  const at = (r: unknown) => ((r as LiveRow | null)?.source === "wb" ? Date.parse(String((r as { fetched_at?: unknown }).fetched_at)) : NaN);
+  const newest = Math.max(...rows.map(at).filter(Number.isFinite), 0);
+  return rows.filter((r) => !(newest - at(r) > 3 * 864e5));
+}
+
 function cleanRows(rows: unknown[]): LiveRow[] {
   return rows.filter(
     (r): r is LiveRow =>
@@ -381,7 +392,7 @@ export function refreshLive(force = false): Promise<void> {
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await sb
           .from("live_figures")
-          .select("source, series, area, period, value, text_value, detail")
+          .select("source, series, area, period, value, text_value, detail, fetched_at")
           .order("source")
           .order("series")
           .order("area")
@@ -405,7 +416,7 @@ export function refreshLive(force = false): Promise<void> {
         .order("finished_at", { ascending: false })
         .limit(1);
 
-      const clean = cleanRows(rows);
+      const clean = cleanRows(stillGiven(rows));
       const events = cleanEvents(ev ?? []);
       const checked = runs?.[0]?.finished_at ?? null;
       const patched = applyRows(clean);
