@@ -773,6 +773,8 @@ function worldFact(id: string, says: (v: string) => string, f: (v: number) => st
   const w = WORLD[id];
   const s = ofPoints(w?.series as Point[]);
   if (!w || !s) return null;
+  // A share is told to the places it is held in: rounded again, 2.949 held as 2.95 would be told as 3.0.
+  if (f === pct) f = (v) => pct(v, w.dp);
   return { fact: { id, text: says(f(s.v)), when: String(s.y), by: w.source.label.split(" — ")[0], url: w.source.url, trend: s.was ? trendOf(s.v, s.was.v, f, String(s.was.y), up === undefined ? w.upIsGood : up) : undefined, old: isOld(s.y, now) }, from: w.source };
 }
 const outOf = (id: SubjectId, c: Collector, x: { fact: Fact; from: Cite } | null) => x && c.add(id, x.fact, x.from);
