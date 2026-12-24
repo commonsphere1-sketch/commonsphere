@@ -3,7 +3,7 @@ import type { PointerEvent } from "react";
 import { countriesData } from "../data/countriesData";
 import { economiesData } from "../data/economiesData";
 import { usStatesData } from "../data/statesData";
-import { sectionName, type Block, type Width } from "../lib/dashboardLayout";
+import { sectionName, type Block, type Resize } from "../lib/dashboardLayout";
 
 /** The height of the bar each card has over it while the page is being arranged, in pixels. */
 export const EDIT_BAR = 40;
@@ -11,13 +11,12 @@ export const EDIT_BAR = 40;
 /** What the board lets a card's bar do. */
 export type Edit = {
   blocks: Block[];
-  /** Wide enough for the cards to be sized. */
-  wide: boolean;
   /** The room across, in pixels. */
   across: number;
+  /** The height of what a card holds, in pixels. */
+  natural: (id: string) => number;
   moveTo: (id: string, to: number) => void;
-  /** A height of null is "as tall as what it holds". */
-  size: (id: string, to: { w?: Width; h?: number | null }) => void;
+  size: (id: string, to: Resize) => void;
   remove: (id: string) => void;
   startDrag: (e: PointerEvent<HTMLElement>, id: string) => void;
 };

@@ -214,10 +214,40 @@ export function useDashboardLayout(uid: string | null) {
 export const COLS = 12;
 export const GAP = 16;
 
-/** The width a card is drawn at: the one chosen, or the next that is wide enough for it to be read on this page. */
+/** A page narrower than this, in pixels, has one card to a row: a phone's. */
+export const THIN = 480;
+/** A width in pixels, on a page this wide. */
+export const pxOf = (w: number, page: number) => ((page + GAP) * w) / COLS - GAP;
+/** The widths a card can be drawn at on this page and still be read. The whole page always is one. */
+export const widthsFor = (b: Block, page: number): Width[] => (page < THIN ? [12] : WIDTHS.filter((w) => w === 12 || pxOf(w, page) >= minPx(b)));
+
+/** The width a card is drawn at: the one chosen, or the next up that it reads well at - but not two thirds, which would leave a third of the row bare. */
 export function drawnWidth(b: Block, page: number): Width {
-  const px = (w: number) => ((page + GAP) * w) / COLS - GAP;
-  return WIDTHS.find((w) => w >= b.w && px(w) >= minPx(b)) ?? 12;
+  const fits = widthsFor(b, page);
+  return fits.includes(b.w) ? b.w : (fits.find((w) => w > b.w && w !== 8) ?? 12);
+}
+
+/** What changes of a card's size: a height of null is "as tall as what it holds". */
+export type Resize = { w?: Width; h?: number | null };
+
+/** A card one step smaller: the next width down it reads well at, and past the narrowest, shorter. Null at its smallest. `natural` is the height of what it holds. */
+export function smaller(b: Block, page: number, natural: number): Resize | null {
+  if (b.h !== undefined && b.h > natural) return { h: null };
+  const at = drawnWidth(b, page);
+  const w = widthsFor(b, page)
+    .filter((x) => x < at)
+    .pop();
+  if (w) return { w };
+  const to = [...HEIGHTS].reverse().find((x) => x.h < (b.h ?? natural) - H_STEP);
+  return to ? { h: to.h } : null;
+}
+
+/** And one step larger, the same way back: taller until all it holds shows, then wider. Null at its largest. */
+export function larger(b: Block, page: number, natural: number): Resize | null {
+  if (b.h !== undefined && b.h < natural) return { h: HEIGHTS.find((x) => x.h > b.h! && x.h < natural - H_STEP)?.h ?? null };
+  const at = drawnWidth(b, page);
+  const w = widthsFor(b, page).find((x) => x > at);
+  return w ? { w } : null;
 }
 
 export type Put = { x: number; w: Width; y: number; h: number };

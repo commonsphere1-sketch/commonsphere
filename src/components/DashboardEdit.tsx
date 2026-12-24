@@ -8,6 +8,7 @@ import { useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode }
 import * as Popover from "@radix-ui/react-popover";
 import {
   ArrowCounterClockwise,
+  ArrowsInSimple,
   ArrowsOutSimple,
   CaretLeft,
   CaretRight,
@@ -17,25 +18,29 @@ import {
   MapTrifold,
   NotePencil,
   Plus,
+  SlidersHorizontal,
   X,
 } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { economiesData } from "../data/economiesData";
 import { usStatesData } from "../data/statesData";
 import {
-  COLS,
-  GAP,
   HEIGHTS,
   MOST_PLACED,
   SECTIONS,
+  THIN,
   WIDTHS,
   WIDTH_NAMES,
   blockId,
   drawnWidth,
-  minPx,
+  larger,
   placedBlock,
+  pxOf,
   sectionBlock,
+  smaller,
+  widthsFor,
   type Block,
+  type Resize,
 } from "../lib/dashboardLayout";
 import { capitalLabel } from "../lib/countryFace";
 import { economyFlag } from "../lib/economyFace";
@@ -60,8 +65,18 @@ const fold = (s: string) =>
 export function TileBar({ b, name, edit }: { b: Block; name: string; edit: Edit }) {
   const at = edit.blocks.findIndex((x) => x.id === b.id);
   const n = edit.blocks.length;
-  const px = (w: number) => ((edit.across + GAP) * w) / COLS - GAP;
   const drawn = drawnWidth(b, edit.across);
+  const fits = widthsFor(b, edit.across);
+  const less = smaller(b, edit.across, edit.natural(b.id));
+  const more = larger(b, edit.across, edit.natural(b.id));
+  // Room for the two that move it by one place; on a narrower card they are in its menu alone.
+  const roomy = pxOf(drawn, edit.across) >= 380;
+  const step = (act: string, label: string, tip: string, to: Resize | null, icon: ReactNode) => (
+    // Kept in the reach of the keyboard at its last step.
+    <button type="button" data-act={`${act}:${b.id}`} aria-disabled={!to} onClick={() => to && edit.size(b.id, to)} aria-label={`${label} ${name}`} title={tip} className={`${ICON} aria-disabled:opacity-30 aria-disabled:cursor-default aria-disabled:hover:bg-transparent`}>
+      {icon}
+    </button>
+  );
   const onKey = (e: KeyboardEvent) => {
     const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: n - 1 }[e.key];
     if (to === undefined) return;
@@ -82,56 +97,70 @@ export function TileBar({ b, name, edit }: { b: Block; name: string; edit: Edit 
         <DotsSixVertical size={16} weight="bold" className="shrink-0 text-muted-foreground" aria-hidden />
         <span className="truncate text-[11px] font-semibold font-sans">{name}</span>
       </button>
-      <button type="button" data-act={`before:${b.id}`} disabled={at <= 0} onClick={() => edit.moveTo(b.id, at - 1)} aria-label={`Move ${name} one place earlier`} title="One place earlier" className={ICON}>
-        <CaretLeft size={13} weight="bold" aria-hidden />
-      </button>
-      <button type="button" data-act={`after:${b.id}`} disabled={at >= n - 1} onClick={() => edit.moveTo(b.id, at + 1)} aria-label={`Move ${name} one place later`} title="One place later" className={ICON}>
-        <CaretRight size={13} weight="bold" aria-hidden />
-      </button>
+      {roomy && (
+        <>
+          <button type="button" data-act={`before:${b.id}`} disabled={at <= 0} onClick={() => edit.moveTo(b.id, at - 1)} aria-label={`Move ${name} one place earlier`} title="One place earlier" className={ICON}>
+            <CaretLeft size={13} weight="bold" aria-hidden />
+          </button>
+          <button type="button" data-act={`after:${b.id}`} disabled={at >= n - 1} onClick={() => edit.moveTo(b.id, at + 1)} aria-label={`Move ${name} one place later`} title="One place later" className={ICON}>
+            <CaretRight size={13} weight="bold" aria-hidden />
+          </button>
+        </>
+      )}
+      {step("less", "Shrink", less ? "Shrink" : "As small as it goes", less, <ArrowsInSimple size={14} weight="bold" aria-hidden />)}
+      {step("more", "Expand", more ? "Expand" : "As large as it goes", more, <ArrowsOutSimple size={14} weight="bold" aria-hidden />)}
       <Popover.Root>
         <Popover.Trigger asChild>
           <button type="button" data-act={`size:${b.id}`} aria-label={`Size and place of ${name}`} title="Size and place" className={ICON}>
-            <ArrowsOutSimple size={13} weight="bold" aria-hidden />
+            <SlidersHorizontal size={13} weight="bold" aria-hidden />
           </button>
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content side="bottom" align="end" sideOffset={6} collisionPadding={12} aria-label={`Size and place of ${name}`} className={`${PANEL} w-[17rem]`}>
-            {edit.wide ? (
-              <>
-                <Choice label="Width">
-                  {WIDTHS.map((w) => {
-                    const narrow = w !== 12 && px(w) < minPx(b);
-                    return (
-                      <button
-                        key={w}
-                        type="button"
-                        disabled={narrow}
-                        aria-pressed={drawn === w}
-                        onClick={() => edit.size(b.id, { w })}
-                        title={narrow ? "Too narrow for this card on this screen" : undefined}
-                        className={`${CHIP} disabled:opacity-35 disabled:cursor-default ${drawn === w ? "chip-selected" : QUIET}`}
-                      >
-                        {WIDTH_NAMES[w]}
-                      </button>
-                    );
-                  })}
-                </Choice>
-                <Choice label="Height">
-                  <button type="button" aria-pressed={b.h === undefined} onClick={() => edit.size(b.id, { h: null })} className={`${CHIP} ${b.h === undefined ? "chip-selected" : QUIET}`}>
-                    Fits what it holds
-                  </button>
-                  {HEIGHTS.map((x) => (
-                    <button key={x.h} type="button" aria-pressed={b.h === x.h} onClick={() => edit.size(b.id, { h: x.h })} className={`${CHIP} ${b.h === x.h ? "chip-selected" : QUIET}`}>
-                      {x.name}
+            {edit.across >= THIN ? (
+              <Choice label="Width">
+                {WIDTHS.map((w) => {
+                  const narrow = !fits.includes(w);
+                  return (
+                    <button
+                      key={w}
+                      type="button"
+                      disabled={narrow}
+                      aria-pressed={drawn === w}
+                      onClick={() => edit.size(b.id, { w })}
+                      title={narrow ? "Too narrow for this card on this screen" : undefined}
+                      className={`${CHIP} disabled:opacity-35 disabled:cursor-default ${drawn === w ? "chip-selected" : QUIET}`}
+                    >
+                      {WIDTH_NAMES[w]}
                     </button>
-                  ))}
-                </Choice>
-                {b.h !== undefined && !HEIGHTS.some((x) => x.h === b.h) && <p className="-mt-1 mb-3 text-[10px] font-sans text-muted-foreground">Drawn to {b.h} pixels tall.</p>}
-              </>
+                  );
+                })}
+              </Choice>
             ) : (
-              <p className="mb-3 text-[11px] font-sans text-muted-foreground leading-snug">On a screen this narrow every card is as wide as it can be. Sizes are set on a wider one.</p>
+              <p className="mb-3 text-[11px] font-sans text-muted-foreground leading-snug">On a screen this narrow every card is the page's width. Its height is yours to set.</p>
             )}
+            <Choice label="Height">
+              <button type="button" aria-pressed={b.h === undefined} onClick={() => edit.size(b.id, { h: null })} className={`${CHIP} ${b.h === undefined ? "chip-selected" : QUIET}`}>
+                Fits what it holds
+              </button>
+              {HEIGHTS.map((x) => (
+                <button key={x.h} type="button" aria-pressed={b.h === x.h} onClick={() => edit.size(b.id, { h: x.h })} className={`${CHIP} ${b.h === x.h ? "chip-selected" : QUIET}`}>
+                  {x.name}
+                </button>
+              ))}
+            </Choice>
+            {b.h !== undefined && !HEIGHTS.some((x) => x.h === b.h) && <p className="-mt-1 mb-3 text-[10px] font-sans text-muted-foreground">Drawn to {b.h} pixels tall.</p>}
             <Choice label="Place" last>
+              {!roomy && (
+                <>
+                  <button type="button" disabled={at <= 0} onClick={() => edit.moveTo(b.id, at - 1)} className={`${CHIP} ${QUIET} disabled:opacity-35 disabled:cursor-default`}>
+                    Earlier
+                  </button>
+                  <button type="button" disabled={at >= n - 1} onClick={() => edit.moveTo(b.id, at + 1)} className={`${CHIP} ${QUIET} disabled:opacity-35 disabled:cursor-default`}>
+                    Later
+                  </button>
+                </>
+              )}
               <button type="button" disabled={at <= 0} onClick={() => edit.moveTo(b.id, 0)} className={`${CHIP} ${QUIET} disabled:opacity-35 disabled:cursor-default`}>
                 To the top
               </button>
@@ -248,10 +277,10 @@ export function EditBar({
               {!kept ? (
                 "This browser would not save the change: it lasts until you leave the page."
               ) : !visitor ? (
-                "Drag a card by its name. Each change is saved in this browser, for your account."
+                "Drag a card by its name, and its edges to resize it. Each change is saved in this browser, for your account."
               ) : (
                 <>
-                  Drag a card by its name. It lasts until you close this tab.{" "}
+                  Drag a card by its name, and its edges to resize it. It lasts until you close this tab.{" "}
                   {onSignIn && (
                     <button type="button" onClick={onSignIn} className="font-semibold text-foreground underline underline-offset-2 cursor-pointer">
                       Sign in to keep it

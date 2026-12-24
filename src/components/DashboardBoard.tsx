@@ -5,12 +5,13 @@
  *
  * A reader who has changed nothing gets the page as it always was, the default: a plain grid, two of its cards side by side
  * on a wide screen and the rest the page's width, with nothing measured. An arrangement of the reader's own is set out by
- * hand on a wide screen (setOut), so that small cards stack beside a tall one; on a narrower one it runs in its order.
+ * hand (setOut), on a screen of any width, so that small cards stack beside a tall one; a phone has one to a row.
  *
- * A card is moved by its handle - dragged, by mouse or finger, or with the arrow keys - and sized from its corner or its size
- * menu, so nothing here needs a pointer. While the page is being arranged its cards do nothing when pressed.
+ * A card is moved by its handle - dragged, by mouse or finger, or with the arrow keys - and shrunk or expanded from the grips on
+ * its edges and corner, from the two buttons over it, or from its size menu, so nothing here needs a pointer. While the page is
+ * being arranged its cards do nothing when pressed.
  */
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PointerEv, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PointerEv, type ReactNode } from "react";
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNotesStore } from "../lib/notesStore";
@@ -21,12 +22,15 @@ import {
   H_MIN,
   H_STEP,
   STANDARD,
-  WIDTHS,
+  THIN,
+  WIDTH_NAMES,
   drawnWidth,
-  minPx,
+  pxOf,
   setOut,
   useDashboardLayout,
+  widthsFor,
   type Block,
+  type Resize,
   type SectionRef,
   type Width,
 } from "../lib/dashboardLayout";
@@ -39,18 +43,6 @@ const Placed = lazy(() => import("./DashboardPlaced"));
 
 /** The columns a card takes where the page is a plain grid: written out, so that the stylesheet has them. */
 const SPAN: Record<Width, string> = { 3: "lg:col-span-3", 4: "lg:col-span-4", 6: "lg:col-span-6", 8: "lg:col-span-8", 12: "lg:col-span-12" };
-
-function useMedia(query: string) {
-  const [on, setOn] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
-  useEffect(() => {
-    const m = window.matchMedia(query);
-    const set = () => setOn(m.matches);
-    set();
-    m.addEventListener("change", set);
-    return () => m.removeEventListener("change", set);
-  }, [query]);
-  return on;
-}
 
 /**
  * Each card's own height, read as it would be with nothing drawing it taller: once before the first frame, and again
@@ -128,6 +120,10 @@ function useAcross(grid: React.RefObject<HTMLDivElement | null>, on: boolean) {
   return w;
 }
 
+/** A card's size in words. */
+const sizeName = (b: Pick<Block, "id" | "kind" | "ref" | "w" | "h">, page: number) =>
+  `${page < THIN ? "" : `${WIDTH_NAMES[drawnWidth(b, page)]} width, `}${b.h === undefined ? "as tall as what it holds" : `${b.h} pixels tall`}`;
+
 type Over = { id: string; side: "before" | "after"; mark: CSSProperties };
 type Drag = { id: string; x: number; y: number; moved: boolean; over: Over | null };
 type Sizing = { id: string; w: Width; h: number | undefined };
@@ -156,10 +152,10 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     setSizing(null);
   }
 
-  const wide = useMedia("(min-width: 1024px)");
   const blocks = own ?? STANDARD;
-  const packed = wide && (own !== null || editing);
+  const packed = own !== null || editing;
   const across = useAcross(grid, packed);
+  const thin = across < THIN;
   const bar = editing ? EDIT_BAR : 0;
   const shown = useMemo(() => (sizing ? blocks.map((b) => (b.id === sizing.id ? { ...b, w: sizing.w, h: sizing.h } : b)) : blocks), [blocks, sizing]);
   // Read again, before the frame is drawn, whenever a card comes, goes or changes width.
@@ -209,7 +205,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     [blocks, change, nameOf],
   );
   const size = useCallback(
-    (id: string, to: { w?: Width; h?: number | null }) => {
+    (id: string, to: Resize) => {
       const next = blocks.map((b) => {
         if (b.id !== id) return b;
         const h = to.h === undefined ? b.h : (to.h ?? undefined);
@@ -219,9 +215,9 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
       const was = blocks.find((b) => b.id === id);
       const is = next.find((b) => b.id === id);
       if (!was || !is || (was.w === is.w && was.h === is.h)) return;
-      change(next, `${nameOf(is)}: size changed`, id);
+      change(next, `${nameOf(is)}: ${sizeName(is, across)}`, id);
     },
-    [blocks, change, nameOf],
+    [blocks, change, nameOf, across],
   );
   const remove = useCallback(
     (id: string) => {
@@ -354,8 +350,8 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     window.addEventListener("keydown", esc, true);
   };
 
-  /* ── The corner: across to the nearest width, down to any height, and back to fitting what it holds near that height ── */
-  const startSize = (e: PointerEv<HTMLElement>, b: Block) => {
+  /* ── The grips: across to the nearest width, down to any height, and back to fitting what it holds near that height ── */
+  const startSize = (e: PointerEv<HTMLElement>, b: Block, way: "across" | "down" | "both") => {
     if (e.button !== 0) return;
     e.preventDefault();
     const el = e.currentTarget;
@@ -363,16 +359,16 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     if (!tile) return;
     el.setPointerCapture(e.pointerId);
     const from = { x: e.clientX, y: e.clientY, w: tile.offsetWidth, h: tile.offsetHeight - EDIT_BAR };
-    const px = (w: number) => ((across + GAP) * w) / COLS - GAP;
+    const px = (w: number) => pxOf(w, across);
     let now: Sizing = { id: b.id, w: b.w, h: b.h };
     const move = (m: PointerEvent) => {
       const wantW = from.w + m.clientX - from.x;
-      const fits = WIDTHS.filter((w) => px(w) >= minPx(b) || w === 12);
-      const w = Math.abs(m.clientX - from.x) < 8 ? b.w : fits.reduce((a, c) => (Math.abs(px(c) - wantW) < Math.abs(px(a) - wantW) ? c : a));
+      const fits = widthsFor(b, across);
+      const w = way === "down" || thin || Math.abs(m.clientX - from.x) < 8 ? b.w : fits.reduce((a, c) => (Math.abs(px(c) - wantW) < Math.abs(px(a) - wantW) ? c : a));
       const down = m.clientY - from.y;
       const wantH = Math.round((from.h + down) / H_STEP) * H_STEP;
       const natural = tile.querySelector<HTMLElement>("[data-tile-body]") ? (heights[b.id] ?? 0) : 0;
-      const h = Math.abs(down) < 8 ? b.h : Math.abs(wantH - natural) < H_STEP ? undefined : Math.max(H_MIN, Math.min(H_MAX, wantH));
+      const h = way === "across" || Math.abs(down) < 8 ? b.h : Math.abs(wantH - natural) < H_STEP ? undefined : Math.max(H_MIN, Math.min(H_MAX, wantH));
       if (w !== now.w || h !== now.h) setSizing((now = { id: b.id, w, h }));
     };
     const end = (keep: boolean) => {
@@ -397,7 +393,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     window.addEventListener("keydown", esc, true);
   };
 
-  const edit: Edit = { blocks, wide, across, moveTo, size, remove, startDrag };
+  const edit: Edit = { blocks, across, natural: (id) => heights[id] ?? 0, moveTo, size, remove, startDrag };
   // None where the card held has gone meanwhile, taken off in another tab.
   const held = drag?.moved ? blocks.find((b) => b.id === drag.id) : undefined;
 
@@ -509,13 +505,30 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
                   )}
                 </div>
               </div>
-              {editing && wide && (
+              {/* The grips lie half in the gap between the cards, so that they cover nothing. */}
+              {editing && !thin && (
+                <span aria-hidden onPointerDown={(e) => startSize(e, b, "across")} title="Drag to make it narrower or wider" className="group/grip absolute z-[2] -right-3 top-1/2 -translate-y-1/2 w-6 h-20 max-h-[50%] grid place-items-center cursor-ew-resize touch-none">
+                  <span className={`w-1.5 h-12 max-h-full rounded-full transition-colors group-hover/grip:bg-foreground ${sizing?.id === b.id ? "bg-foreground" : "bg-muted-foreground"}`} />
+                </span>
+              )}
+              {editing && (
+                <span aria-hidden onPointerDown={(e) => startSize(e, b, "down")} title="Drag to make it shorter or taller" className="group/grip absolute z-[2] -bottom-3 left-1/2 -translate-x-1/2 h-6 w-20 grid place-items-center cursor-ns-resize touch-none">
+                  <span className={`h-1.5 w-12 rounded-full transition-colors group-hover/grip:bg-foreground ${sizing?.id === b.id ? "bg-foreground" : "bg-muted-foreground"}`} />
+                </span>
+              )}
+              {editing && !thin && (
                 <span
                   aria-hidden
-                  onPointerDown={(e) => startSize(e, b)}
+                  onPointerDown={(e) => startSize(e, b, "both")}
                   title="Drag to resize"
-                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-br-2xl cursor-nwse-resize touch-none border-b-[3px] border-r-[3px] border-foreground/70 hover:border-foreground"
+                  className="absolute z-[2] -bottom-1 -right-1 w-6 h-6 rounded-br-2xl cursor-nwse-resize touch-none border-b-[3px] border-r-[3px] border-foreground/70 hover:border-foreground"
                 />
+              )}
+              {sizing?.id === b.id && (
+                <span aria-hidden className="dropdown-glass absolute z-[3] bottom-4 right-4 rounded-full border px-3 py-1 text-[11px] font-semibold font-sans text-foreground pointer-events-none">
+                  {thin ? "" : `${WIDTH_NAMES[drawnWidth(b, across)]} · `}
+                  {b.h === undefined ? "fits what it holds" : `${b.h} px tall`}
+                </span>
               )}
             </div>
           );
