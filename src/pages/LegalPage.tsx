@@ -27,7 +27,7 @@ import {
  * operator's own answers; nothing undecided is filled in.
  */
 
-const EFFECTIVE = "16 December 2026";
+const EFFECTIVE = "24 December 2026";
 
 /** How the accessibility claim below was arrived at. */
 const AUDIT = { tool: "4.14.1", date: "16 December 2026" };
