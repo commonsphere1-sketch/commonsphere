@@ -1,5 +1,5 @@
 import { SourceLink } from "../components/SourceLink";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { ChipRow } from "../components/ChipRow";
 import { na, has, orZero } from "../lib/na";
 import { LAND_USE, LAND_USE_SOURCE } from "@/data/landUse";
@@ -4451,10 +4451,7 @@ export function WorldMapsPage() {
       <div className="px-6 py-8 max-w-[2000px] mx-auto">
         {/* ── Header ── */}
         <div className="mb-6">
-          <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-            <SiteMark />
-            World Maps
-          </h1>
+          <PageName>World Maps</PageName>
         </div>
 
         {/* ── Headlines by place ── */}

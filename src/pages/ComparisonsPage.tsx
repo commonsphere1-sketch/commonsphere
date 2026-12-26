@@ -1,5 +1,5 @@
 import { ComparisonModule } from "../components/ComparisonModule";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { HeadlinesBanner, ALL_TOPICS, namesTwo, pickWhere } from "../components/HeadlinesBanner";
 
 /** Stories naming two places or more: the news that sets them side by side. */
@@ -11,9 +11,7 @@ export function ComparisonsPage() {
       <div className="px-6 py-8 max-w-screen-2xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
           <div>
-            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-              <SiteMark />
-              Compare</h1>
+            <PageName>Compare</PageName>
           </div>
         </div>
         <HeadlinesBanner

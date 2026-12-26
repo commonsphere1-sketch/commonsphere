@@ -2,7 +2,7 @@ import { na, has, orZero, sortKey } from "../lib/na";
 import { inSentence } from "../lib/inSentence";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
 import { FilterSelect } from "../components/FilterSelect";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { PublicServicesSection } from "../components/PublicServices";
 import { ACCENT, ChartNote, ChartTitle, FigureRow, FigureTile, HdiScale, MeasureBars, PartsBar, PartsDonut, worldFor, type MeasureRow } from "../components/ModalCharts";
 import { COUNTRY_FIGURES, COUNTRY_FIGURE_SOURCES } from "../data/worldview";
@@ -8959,10 +8959,7 @@ export function CountriesPage() {
         {/* ── PAGE HEADER ── */}
         <div className="flex items-center gap-3 mb-6">
           <div className="flex-1">
-            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-              <SiteMark />
-              Countries
-            </h1>
+            <PageName>Countries</PageName>
           </div>
           <button
             onClick={() => exportCountriesToCSV(filtered)}

@@ -29,3 +29,54 @@ export function pageTitle(pathname: string): string {
   const name = PAGE_NAMES[pathname.replace(/\/+$/, "")];
   return name ? `${name} · CommonSphere` : "CommonSphere";
 }
+
+/** The id a page's description carries, for its header to point at. */
+export const PAGE_ABOUT_ID = "page-about";
+
+/* What each page holds and how it is laid out, said by a screen reader after the page's name, as asked (components/PageName.tsx).
+   Not drawn: only the globe and the name stand at the top of a page, as asked. Each says only what is on the page, without
+   counts that would go out of date; a change to what a page holds changes its line here. When the polls go live, or a paid
+   plan goes on sale, the lines for those two pages change too. */
+const PAGE_ABOUT: Record<string, string> = {
+  "/dashboard":
+    "The world at a glance. Pick a place on the map to see its figures, then read down for headlines, comparisons, annual events, commodity prices, countries, US states, climate and energy. The Customize button arranges the cards.",
+  "/dashboard/worldview":
+    "The world as a whole. Pick a place on the map to see its figures and current status, or read down for the world's economy, people, planet, rights, technology and security.",
+  "/dashboard/states":
+    "The fifty US states. National highs and lows come first, then filters by region and party, headlines, and a card for each state that opens its people, economy, politics and laws.",
+  "/dashboard/countries":
+    "Every country and territory on the site. International highs and lows come first, then filters by continent, headlines, and a card for each country that opens its leaders, economy, people, law and divisions.",
+  "/dashboard/subnations":
+    "The states, provinces, regions and other divisions of each country, down to their counties and towns where the records hold them. Filter by continent, then open a country to see its divisions.",
+  "/dashboard/cities":
+    "The cities the United Nations counts, listed by country. Filter by continent, then open a country to see its cities.",
+  "/dashboard/economies":
+    "World output, growth and inflation, the current status of the world economy and a currency converter, then headlines and a card for each economy. A second view lists natural resources and commodities.",
+  "/dashboard/world-leaders":
+    "Current and former leaders by country, royal families and monarchies, and alliances and international agencies, each in its own view. Leaders can be filtered by region and by ideology.",
+  "/dashboard/elections":
+    "Two views: polls on world issues, shown as examples and not yet live, and each country's elections and changes of government, year by year.",
+  "/dashboard/policy":
+    "What governments spend and on what, for countries and US states. Filter by policy area, use the calculator to move spending from one area to another, or open a place's card.",
+  "/dashboard/rankings":
+    "Countries and US states side by side. Compare up to six by their figures or their systems of government, or read the full list ranked by economy, development, justice, health or infrastructure.",
+  "/dashboard/comparisons": "Countries or US states side by side. Add the ones to compare, and their figures are set next to each other.",
+  "/dashboard/news":
+    "Headlines from established outlets, each linking to the outlet. Choose a place, a subject or a kind of event, then read down for historic accounts and the events tracked in each region.",
+  "/dashboard/notes":
+    "Your own notes, and the places you follow. A note can be about a place, a person, a page or a single figure, and the list can be filtered by kind.",
+  "/dashboard/maps":
+    "Living conditions mapped by country, then the United States by state, then counties and municipalities. The world map and the United States map have layers to choose from.",
+  "/dashboard/indexes":
+    "Published indexes and indicators grouped by subject, from quality of life to international position. Show the core ones, the extended ones or both.",
+  "/dashboard/settings": "Your profile, page buttons, calendar, watch list and alerts, appearance, maps, the tour of the site, and security.",
+  "/dashboard/membership":
+    "The plans and what each one includes. Everything the site offers today is free, and the paid plans are not on sale yet. Other views cover official analysts, students and educators, and advertising.",
+  "/dashboard/legal":
+    "The Terms of Use, Privacy Policy and Cookie Policy, your privacy rights, data and accuracy, and accessibility, with a link to each section.",
+};
+
+/** What the page at this address holds, in a sentence or two; nothing for a page that is not described. */
+export function pageAbout(pathname: string): string | undefined {
+  return PAGE_ABOUT[pathname.replace(/\/+$/, "")];
+}

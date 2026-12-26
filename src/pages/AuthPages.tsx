@@ -203,8 +203,8 @@ export function ResetPasswordPage() {
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-6 py-12 animate-fade-in">
       <form onSubmit={onSubmit} className="w-full max-w-md bg-card border border-border rounded-2xl p-8 space-y-3" noValidate>
-        <h1 className="text-xl font-bold font-sans text-foreground">Choose a new password</h1>
-        <p className="text-xs text-muted-foreground">
+        <h1 className="text-xl font-bold font-sans text-foreground" aria-describedby="page-about">Choose a new password</h1>
+        <p id="page-about" className="text-xs text-muted-foreground">
           For {user.email}. At least 10 characters, with letters and numbers.
         </p>
         <label className="block">

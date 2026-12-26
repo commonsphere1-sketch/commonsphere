@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { sanitizeText, validateEmail, LIMITS } from "@/lib/security";
@@ -470,10 +470,7 @@ export function MembershipsPage() {
         {/* The page head every page has: the globe, and the page's name as the side menu gives it. It was a card with a
             Back link, a kicker, a sentence and a list of pages, some of which the site no longer has. */}
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-            <SiteMark />
-            Membership
-          </h1>
+          <PageName>Membership</PageName>
         </div>
 
         {/* ── Tabs ── */}

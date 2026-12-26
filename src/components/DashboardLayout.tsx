@@ -47,7 +47,7 @@ export function DashboardLayout() {
 
   /* A new page is otherwise silent to a screen reader: the address changes, but the reader stays on the link it
      followed. So, from the second page on, the keyboard is taken to the new page's heading, which the reader then
-     says; if the page has none, to the page itself, with its name said. A window opening with the page (?open=)
+     says, with the page's description after it (PageName); if the page has none, to the page itself, with its name said. A window opening with the page (?open=)
      takes the keyboard itself, so then nothing is moved. */
   const [said, setSaid] = useState("");
   const firstPage = useRef(true);

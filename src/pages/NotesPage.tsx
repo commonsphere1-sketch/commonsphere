@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotesStore, type Note } from "@/lib/notesStore";
 import {
@@ -79,9 +79,7 @@ export function NotesPage() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div>
-            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-              <SiteMark />
-              My Notes</h1>
+            <PageName>My Notes</PageName>
           </div>
         </div>
 

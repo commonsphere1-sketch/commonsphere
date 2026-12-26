@@ -1,6 +1,6 @@
 import { ChipRow } from "../components/ChipRow";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { COUNTRY_LAW_HELD } from "../data/countryLaw";
@@ -2102,10 +2102,7 @@ export function RankingsPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-              <SiteMark />
-              Compare
-            </h1>
+            <PageName>Compare</PageName>
           </div>
         </div>
         <span className="text-xs text-muted-foreground font-mono bg-muted/50 border border-border rounded-lg px-2.5 py-1 shrink-0 self-start">

@@ -153,13 +153,14 @@ export function EduSignInPage() {
               <GraduationCap size={13} /> Education Program
             </div>
             <h1
+              aria-describedby="page-about"
               className="text-3xl font-bold mb-3"
               style={{ fontFamily: "Georgia, serif" }}
             >
               Free for Students
               <br />& Educators
             </h1>
-            <p className="text-slate-400 text-sm mb-6">
+            <p id="page-about" className="text-slate-400 text-sm mb-6">
               Verify your .edu email and sign in. Every page of CommonSphere is
               free to read; the Student plan, planned to give students and
               educators the Professional plan free while enrolled, is not open yet.

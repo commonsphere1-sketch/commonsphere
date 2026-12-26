@@ -1,7 +1,7 @@
 import { WindowTitle } from "../components/WindowTitle";
 import { FollowStar } from "../components/FollowStar";
 import { FilterSelect } from "../components/FilterSelect";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { ChipRow } from "../components/ChipRow";
 import { decodeEntities } from "../lib/security";
 import React, { useState, useMemo } from "react";
@@ -17994,10 +17994,7 @@ export function WorldLeadersPage() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div>
-            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-              <SiteMark />
-              World Leaders
-            </h1>
+            <PageName>World Leaders</PageName>
           </div>
         </div>
 

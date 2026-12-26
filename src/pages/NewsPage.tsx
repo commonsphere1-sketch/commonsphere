@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { FilterBar } from "../components/FilterBar";
 import { StyledSelect } from "../components/StyledSelect";
 import { NewsTracker } from "../components/NewsTracker";
@@ -136,10 +136,7 @@ export function NewsPage() {
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
       <div className="px-6 py-8 max-w-screen-2xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
-          <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-            <SiteMark />
-            News
-          </h1>
+          <PageName>News</PageName>
         </div>
 
         {/* Every headline, by place, subject and event. The bar of places sticks only while this part of the page is in view, as asked. */}

@@ -3,7 +3,7 @@ import { inSentence } from "../lib/inSentence";
 import { FollowStar } from "../components/FollowStar";
 import { useLocation } from "react-router-dom";
 import { FilterSelect } from "../components/FilterSelect";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { na, has, sortKey } from "../lib/na";
 import React, { useState, useCallback } from "react";
 import { EconomyFaceCard } from "../components/EconomyFaceCard";
@@ -2101,10 +2101,7 @@ export function EconomiesPage() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
           <div>
-            <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-              <SiteMark />
-              Economies
-            </h1>
+            <PageName>Economies</PageName>
           </div>
         </div>
 

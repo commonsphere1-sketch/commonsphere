@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 
 /** The policy calculator: a part of a government's spending moved from one area to another. Loaded after the page. */
 const PolicyCalculator = React.lazy(() => import("../components/PolicyCalculator"));
@@ -11014,10 +11014,7 @@ export function PolicyPage() {
       {/* Page header */}
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-            <SiteMark />
-            Policy
-          </h1>
+          <PageName>Policy</PageName>
         </div>
         {/* pl-8 dropped with the icon — it existed to clear the badge. */}
       </div>

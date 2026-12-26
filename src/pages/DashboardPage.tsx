@@ -35,6 +35,8 @@ import { CommodityMovers } from "../components/CommodityMovers";
 import { GlobalAnalytics } from "../components/DashboardGlobal";
 import { WorldCard } from "../components/WorldCard";
 import { LogoImages } from "../components/SiteMark";
+import { PageAbout } from "../components/PageName";
+import { PAGE_ABOUT_ID } from "../lib/pageTitle";
 import { SectorOutlook } from "../components/DashboardCitiesSectors";
 import { CountryLeaders, PlanetNow, WorldLiving } from "../components/DashboardSignals";
 import { figureText } from "../components/FigureText";
@@ -2514,11 +2516,14 @@ export function DashboardPage() {
         <DashboardBoard
           head={
             /* The logo, centred, where the welcome heading and its line stood, as asked: the header's globe alone, larger, in the theme's own version - without the name. */
-            <h1 className="flex items-center justify-center pt-2 mb-1" aria-label="CommonSphere">
-              <span className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 relative overflow-hidden" aria-hidden>
-                <LogoImages />
-              </span>
-            </h1>
+            <>
+              <h1 className="flex items-center justify-center pt-2 mb-1" aria-label="CommonSphere Dashboard" aria-describedby={PAGE_ABOUT_ID}>
+                <span className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 relative overflow-hidden" aria-hidden>
+                  <LogoImages />
+                </span>
+              </h1>
+              <PageAbout />
+            </>
           }
           sections={sections}
         />

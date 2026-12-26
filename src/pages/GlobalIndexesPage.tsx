@@ -1,5 +1,5 @@
 import { SourceLink } from "../components/SourceLink";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import React, { useState, useMemo } from "react";
 import {
   DOMAINS,
@@ -453,10 +453,7 @@ export function GlobalIndexesPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-              <SiteMark />
-              Global Indexes & Indicators
-            </h1>
+            <PageName>Global Indexes & Indicators</PageName>
           </div>
         </div>
       </div>

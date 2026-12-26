@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { SiteMark } from "../components/SiteMark";
+import { PageName } from "../components/PageName";
 import { MIN_ACCOUNT_AGE, MIN_BUYER_AGE, OPERATOR } from "../lib/legal";
 import {
   Cookie,
@@ -128,10 +128,7 @@ export function LegalPage() {
       <div className="px-6 py-8 max-w-4xl mx-auto">
         {/* ── Header ── */}
         <div className="mb-6">
-          <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-            <SiteMark />
-            Terms &amp; Policies
-          </h1>
+          <PageName>Terms &amp; Policies</PageName>
           <p className="text-[11px] font-mono text-muted-foreground mt-2">
             Effective {EFFECTIVE}
           </p>

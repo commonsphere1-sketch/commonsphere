@@ -9,7 +9,7 @@
  * quiet way. A figure a card showed large is kept, in the line or beside it.
  */
 import type { ReactNode } from "react";
-import { SiteMark } from "./SiteMark";
+import { PageName } from "./PageName";
 
 export function PageHeader({
   title,
@@ -26,10 +26,7 @@ export function PageHeader({
     <div className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-3 ${className}`}>
       <div className="min-w-0">
         {/* The site's globe on the left of the name, and only the name, as asked: the line of writing that stood under it is no longer drawn. */}
-        <h1 className="text-2xl font-bold font-sans text-foreground flex items-center gap-3">
-          <SiteMark />
-          {title}
-        </h1>
+        <PageName>{title}</PageName>
       </div>
     </div>
   );

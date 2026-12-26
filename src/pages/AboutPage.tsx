@@ -27,12 +27,12 @@ export function AboutPage() {
                 About CommonSphere
               </span>
             </div>
-            <h1 className="text-4xl sm:text-5xl font-bold font-sans leading-tight text-foreground">
+            <h1 className="text-4xl sm:text-5xl font-bold font-sans leading-tight text-foreground" aria-describedby="page-about">
               We make the world&#39;s
               <br />
               <span className="text-secondary">political data legible</span>
             </h1>
-            <p className="text-base text-muted-foreground font-sans leading-relaxed max-w-xl">
+            <p id="page-about" className="text-base text-muted-foreground font-sans leading-relaxed max-w-xl">
               {SITE_DESCRIPTION}
             </p>
             <button
