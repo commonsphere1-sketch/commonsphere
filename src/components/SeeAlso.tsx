@@ -61,7 +61,7 @@ export function SeeAlso({
   if (!country && !economy && !leaders.length && !cities.length && !states && !map) return null;
   return (
     <nav className={`flex flex-wrap items-center gap-2 ${className}`} aria-label={`More on ${name}`}>
-      <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mr-1">See also</span>
+      <span className="text-[10px] font-mono uppercase tracking-widest text-foreground/80 mr-1">See also</span>
       {country && (
         <button type="button" onClick={() => navigate(`/dashboard/countries?open=${country}`)} className={CHIP} title={`Open ${name}'s country profile: its economy, government, people and history`}>
           <Globe size={12} weight="fill" aria-hidden />
@@ -78,7 +78,7 @@ export function SeeAlso({
         <button key={l.id} type="button" onClick={() => navigate(`/dashboard/world-leaders?open=${l.id}`)} className={CHIP} title={`Open ${l.name}'s profile on the World Leaders page`}>
           <UserCircle size={12} weight="fill" aria-hidden />
           {l.name}
-          <span className="text-muted-foreground font-normal">· {l.title}</span>
+          <span className="text-foreground/80 font-normal">· {l.title}</span>
         </button>
       ))}
       {cities.map((c) => (
