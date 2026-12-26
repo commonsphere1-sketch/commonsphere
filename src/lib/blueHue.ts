@@ -1,6 +1,6 @@
 /**
- * The blue hue: the wash across the US States page's national banner and
- * across every headlines banner - deep in dark mode, soft in light. It is a
+ * The blue hue: the wash across every headlines banner - deep in dark mode,
+ * soft in light. It is a
  * background image, so it paints over a panel's own card colour and follows
  * the panel's corners; a panel carrying it also takes `cs-on-hue`
  * (index.css), which sets its quiet text and hairlines a step stronger.

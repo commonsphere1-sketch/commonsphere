@@ -8803,8 +8803,7 @@ function citedYear(c: Country, f: ReferenceField): string {
 }
 
 /** One accent per snapshot tile, by theme of the measure: people, money,
- *  growth, development, health, work, trade. Mixed toward the foreground for
- *  text so it reads in both light and dark mode. */
+ *  growth, development, health, work, trade. */
 const SNAPSHOT_ACCENTS: Record<string, string> = {
   "Most populous": "#6f8fe0",
   "Largest economy": "#4fa37a",
@@ -8860,19 +8859,15 @@ function InternationalSnapshot({ countries }: { countries: Country[] }) {
         {picks.map(({ spec, country, source }) => {
           const year = sourceYear(source.label);
           const accent = SNAPSHOT_ACCENTS[spec.label] ?? "#8b8fa3";
-          const ink = `color-mix(in srgb, ${accent} 62%, var(--color-foreground))`; // 62%, not 72%: at 72% the label was 4.1:1 on its tint, short of WCAG 1.4.3
           return (
             <div
               key={spec.label}
-              className="rounded-lg px-2.5 py-2"
-              style={{
-                background: `color-mix(in srgb, ${accent} 12%, transparent)`,
-                border: `1px solid color-mix(in srgb, ${accent} 38%, transparent)`,
-                borderLeft: `3px solid ${accent}`,
-              }}
+              // Its colour is its left edge alone, as asked.
+              className="rounded-lg px-2.5 py-2 border border-border"
+              style={{ borderLeftWidth: 3, borderLeftColor: accent }}
             >
               <div className="flex items-baseline justify-between gap-1.5">
-                <span className="text-[10px] font-sans font-medium truncate" style={{ color: ink }}>
+                <span className="text-[10px] font-sans font-medium truncate text-muted-foreground">
                   {spec.label}
                 </span>
                 {year && (
@@ -8887,7 +8882,7 @@ function InternationalSnapshot({ countries }: { countries: Country[] }) {
                 <span className="text-[11px] font-semibold font-sans text-foreground leading-tight min-w-0 break-words">
                   {country.name}
                 </span>
-                <span className="text-xs font-bold font-mono shrink-0" style={{ color: ink }}>
+                <span className="text-xs font-bold font-mono shrink-0 text-foreground">
                   {figureText(spec.fmt(spec.get(country)))}
                 </span>
               </div>

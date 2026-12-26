@@ -58,7 +58,6 @@ import { StateTaxPanel } from "../components/TaxPanel";
 import { Figures, COUNTER_FIGURES } from "../components/Figures";
 import { FilterBar } from "../components/FilterBar";
 import { CHIP_TEXT } from "@/lib/chipTone";
-import { BLUE_HUE } from "@/lib/blueHue";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { HistoryPanel, preloadStory } from "@/components/HistoryPanel";
 import { notePlaceOpened } from "@/lib/sponsorPlaces";
@@ -6990,19 +6989,15 @@ function StateSnapshot() {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
         {picks.map(({ spec, winners, value, year }) => {
           const accent = STATE_SNAPSHOT_ACCENTS[spec.label] ?? "#8b8fa3";
-          const ink = `color-mix(in srgb, ${accent} 62%, var(--color-foreground))`; // 62%, not 72%: at 72% the label was 4.1:1 on its tint, short of WCAG 1.4.3
           return (
           <div
             key={spec.label}
-            className="rounded-lg px-2.5 py-2"
-            style={{
-              background: `color-mix(in srgb, ${accent} 12%, transparent)`,
-              border: `1px solid color-mix(in srgb, ${accent} 38%, transparent)`,
-              borderLeft: `3px solid ${accent}`,
-            }}
+            // Its colour is its left edge alone, as asked.
+            className="rounded-lg px-2.5 py-2 border border-border"
+            style={{ borderLeftWidth: 3, borderLeftColor: accent }}
           >
             <div className="flex items-baseline justify-between gap-1.5">
-              <span className="text-[10px] font-sans font-medium truncate" style={{ color: ink }} title={spec.label}>
+              <span className="text-[10px] font-sans font-medium truncate text-muted-foreground" title={spec.label}>
                 {spec.label}
               </span>
               <span className="text-[9px] font-mono text-muted-foreground shrink-0">
@@ -7021,7 +7016,7 @@ function StateSnapshot() {
                   ? `${winners.length} states tie`
                   : winners.map((w) => w.s.name).join(" & ")}
               </span>
-              <span className="text-xs font-bold font-mono shrink-0" style={{ color: ink }}>
+              <span className="text-xs font-bold font-mono shrink-0 text-foreground">
                 {figureText(spec.fmt(value))}
               </span>
             </div>
@@ -7045,22 +7040,10 @@ function USNationalBanner() {
 
   return (
     <div className="bg-card border border-border rounded-2xl overflow-hidden mb-8 shadow-lg">
-      {/* Header */}
-      <div className="relative overflow-hidden px-6 py-6 flex flex-wrap items-center justify-between gap-5 border-b border-border">
-        {/* The site's blue hue — vivid in dark, softer in light; the headline banners carry the same */}
-        <div className={`absolute inset-0 ${BLUE_HUE} pointer-events-none`} />
-        {/* Subtle star/shine overlay */}
-        <div
-          className="absolute inset-0 opacity-[0.04] dark:opacity-[0.07] pointer-events-none"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px), radial-gradient(circle at 60% 80%, white 1px, transparent 1px)",
-            backgroundSize: "120px 120px",
-          }}
-        />
-
+      {/* Header: the card's own ground, with no colour of its own, as asked. */}
+      <div className="px-6 py-6 flex flex-wrap items-center justify-between gap-5 border-b border-border">
         {/* Left: title + inline countdown */}
-        <div className="relative flex items-center gap-4 flex-wrap">
+        <div className="flex items-center gap-4 flex-wrap">
           <div>
             <h2 className="text-2xl font-bold font-sans text-foreground tracking-tight leading-tight">
               United States of America
@@ -7083,11 +7066,11 @@ function USNationalBanner() {
           {/* Inline Election countdown */}
           <Popover.Root open={datesOpen} onOpenChange={setDatesOpen}>
           <Popover.Anchor asChild>
-          <div className="flex items-center gap-3 bg-background/60 dark:bg-black/40 backdrop-blur-sm border border-border dark:border-white/10 rounded-2xl px-4 py-2.5 shadow-sm">
-            <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-yellow-400/15 dark:bg-yellow-400/20 border border-yellow-400/30 shrink-0">
+          <div className="flex items-center gap-3 border border-border rounded-2xl px-4 py-2.5">
+            <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-muted/60 border border-border shrink-0">
               <Timer
                 size={14}
-                className="text-yellow-500 dark:text-yellow-400"
+                className="text-foreground"
                 weight="fill"
               />
             </div>
@@ -7152,7 +7135,7 @@ function USNationalBanner() {
                           display serif, with every digit boxed to a common
                           width so a per-second tick does not shift the row. */}
                       <span
-                        className="text-lg text-yellow-500 dark:text-yellow-400 leading-none"
+                        className="text-lg text-foreground leading-none"
                         style={COUNTER_FIGURES}
                       >
                         <Figures value={val} />
