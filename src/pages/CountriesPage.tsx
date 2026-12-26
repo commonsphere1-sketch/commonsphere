@@ -8925,8 +8925,9 @@ export function CountriesPage() {
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
       <div className="px-6 py-8 max-w-screen-2xl mx-auto">
         {/* ── PAGE HEADER ── */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex-1">
+        {/* Clear of the calendar button at the right; on a phone the two buttons go under the description. */}
+        <div className="flex flex-wrap items-center gap-3 mb-6 md:pr-10">
+          <div className="flex-1 min-w-0 basis-80 [&_#page-about]:pr-0">
             <PageName>Countries</PageName>
           </div>
           <button

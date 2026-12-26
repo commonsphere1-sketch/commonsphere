@@ -2522,7 +2522,7 @@ export function DashboardPage() {
                   <LogoImages />
                 </span>
               </h1>
-              <PageAbout />
+              <PageAbout hidden />
             </>
           }
           sections={sections}

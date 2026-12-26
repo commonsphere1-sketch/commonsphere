@@ -2100,12 +2100,12 @@ export function RankingsPage() {
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-full font-sans">
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
+        <div className="flex-1 min-w-0 basis-80 [&_#page-about]:pr-0">
+          <div className="mb-1">
             <PageName>Compare</PageName>
           </div>
         </div>
-        <span className="text-xs text-muted-foreground font-mono bg-muted/50 border border-border rounded-lg px-2.5 py-1 shrink-0 self-start">
+        <span className="text-xs text-muted-foreground font-mono bg-muted/50 border border-border rounded-lg px-2.5 py-1 shrink-0 self-start md:mr-10">
           {filteredRows.length} entities
         </span>
       </div>

@@ -33,8 +33,8 @@ export function pageTitle(pathname: string): string {
 /** The id a page's description carries, for its header to point at. */
 export const PAGE_ABOUT_ID = "page-about";
 
-/* What each page holds and how it is laid out, said by a screen reader after the page's name, as asked (components/PageName.tsx).
-   Drawn on Worldview alone, beside its name, as asked; on the others only the globe and the name stand at the top. Each says only what is on the page, without
+/* What each page holds and how it is laid out: beside the page's name, as asked, and said by a screen reader after it
+   (components/PageName.tsx). The Dashboard's is for a screen reader alone: only the globe stands at its top. Each says only what is on the page, without
    counts that would go out of date; a change to what a page holds changes its line here. When the polls go live, or a paid
    plan goes on sale, the lines for those two pages change too. */
 const PAGE_ABOUT: Record<string, string> = {
