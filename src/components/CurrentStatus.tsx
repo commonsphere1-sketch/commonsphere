@@ -121,7 +121,8 @@ function Row({ row, first, t, Sub }: { row: StatusRow; first: boolean; t: Tokens
                 </span>
               )}
             </span>
-            <span className={`block text-[13px] font-sans font-normal text-foreground leading-snug mt-0.5 ${open ? "" : "line-clamp-2"}`}>
+            {/* Underlined, as asked. */}
+            <span className={`block text-[13px] font-sans font-normal text-foreground leading-snug mt-0.5 underline underline-offset-[3px] decoration-1 decoration-foreground/60 ${open ? "" : "line-clamp-2"}`}>
               <Whose f={lead} /> {lead.text}
             </span>
             <span className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-0.5 font-normal">
