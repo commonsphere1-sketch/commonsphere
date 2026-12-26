@@ -140,14 +140,14 @@ export function statFacts(s: StatCardData, full = false): StatFact[] {
   return out;
 }
 
-/** The change as a chip: an arrow and the amount, green where the move is for the better, red where for the worse, plain where neither is said. */
+/** The change as a chip: an arrow and the amount, green where the move is for the better, red where for the worse, plain where neither is said. Each a shade off the theme's own, to read at 4.5:1 on its tint. */
 function ChangeChip({ c }: { c: StatChange }) {
   const Icon = c.dir === "up" ? TrendUp : c.dir === "down" ? TrendDown : Minus;
   const tone =
     c.verdict === "better"
-      ? "bg-success/10 text-success border-success/20"
+      ? "bg-success/10 text-success dark:text-[#36a67d] border-success/20"
       : c.verdict === "worse"
-        ? "bg-destructive/10 text-destructive border-destructive/20"
+        ? "bg-destructive/10 text-[#b91c1c] dark:text-red-400 border-destructive/20"
         : "bg-muted text-foreground border-border";
   return (
     <span className="flex flex-col items-end gap-0.5 shrink-0 max-w-[55%]">
@@ -538,7 +538,7 @@ export interface StatCategoryData {
 /** A figure's move as an arrow and an amount, in the colour of its verdict: for a line of a category card. */
 function MoveMark({ c }: { c: StatChange }) {
   const Icon = c.dir === "up" ? TrendUp : c.dir === "down" ? TrendDown : Minus;
-  const tone = c.verdict === "better" ? "text-success" : c.verdict === "worse" ? "text-destructive" : "text-muted-foreground";
+  const tone = c.verdict === "better" ? "text-success dark:text-[#36a67d]" : c.verdict === "worse" ? "text-[#b91c1c] dark:text-red-400" : "text-muted-foreground";
   return (
     <span className={`inline-flex items-center gap-0.5 text-[9px] font-mono font-bold shrink-0 ${tone}`} title={c.verdict ? `For the ${c.verdict}${c.caption ? `, ${c.caption}` : ""}` : c.caption}>
       <Icon size={9} weight="bold" aria-hidden />
