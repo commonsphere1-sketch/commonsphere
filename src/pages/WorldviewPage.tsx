@@ -605,6 +605,7 @@ function Hero() {
   return (
     <PageHeader
       title="Worldview"
+      described
       aside={
         <>
           {clock && pop !== null && (

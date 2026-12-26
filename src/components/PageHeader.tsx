@@ -13,9 +13,12 @@ import { PageName } from "./PageName";
 
 export function PageHeader({
   title,
+  described = false,
   className = "",
 }: {
   title: ReactNode;
+  /** Whether the page's description (lib/pageTitle) stands beside its name for everyone, as asked for Worldview; elsewhere it is there for a screen reader alone. */
+  described?: boolean;
   /** The line that stood under the name: no longer drawn, as asked, and kept only so that the pages' calls need not change. */
   children?: ReactNode;
   /** What stood at the right, small - sources, the day they were read, a figure: no longer drawn, as asked, only the name is left at the top. */
@@ -26,7 +29,7 @@ export function PageHeader({
     <div className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-3 ${className}`}>
       <div className="min-w-0">
         {/* The site's globe on the left of the name, and only the name, as asked: the line of writing that stood under it is no longer drawn. */}
-        <PageName>{title}</PageName>
+        <PageName described={described}>{title}</PageName>
       </div>
     </div>
   );
