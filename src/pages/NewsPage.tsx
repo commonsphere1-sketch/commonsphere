@@ -98,6 +98,13 @@ export function NewsPage() {
       /* A browser that keeps nothing opens the page on its defaults. */
     }
   }, [where, subject, days]);
+  // Once another place is picked, the address no longer names the one a link opened.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("where") || u.searchParams.get("where") === where) return;
+    u.searchParams.delete("where");
+    window.history.replaceState(window.history.state, "", u);
+  }, [where]);
 
   const { rows, done, capped } = useHeadlineRead(ALL_TOPICS, days, ALL_READ, true);
   const followed = useFollowedTags();
