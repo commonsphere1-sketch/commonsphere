@@ -142,7 +142,7 @@ const LIST = "List of current heads of state and government";
 /** A state as the site names it, where the list's link says more than the name. */
 const SHOWN_AS = { "Georgia (country)": "Georgia", "Kingdom of the Netherlands": "Netherlands", "Federated States of Micronesia": "Micronesia" };
 /** A state's Wikidata label, where it is not the list's name. */
-const LABELLED = { Bahamas: "The Bahamas", Gambia: "The Gambia", China: "People's Republic of China", "Georgia (country)": "Georgia", "Kingdom of the Netherlands": "Netherlands", Palestine: "State of Palestine" };
+const LABELLED = { Ireland: "Republic of Ireland", Bahamas: "The Bahamas", Gambia: "The Gambia", China: "People's Republic of China", "Georgia (country)": "Georgia", "Kingdom of the Netherlands": "Netherlands", Palestine: "State of Palestine" };
 async function nationalHeads(countries) {
   const page = await cached("hosg.json", async () => {
     const res = await fetch("https://en.wikipedia.org/w/api.php?" + new URLSearchParams({ action: "query", prop: "revisions", rvprop: "content|ids|timestamp", rvslots: "main", format: "json", formatversion: "2", titles: LIST }), { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(60000) });

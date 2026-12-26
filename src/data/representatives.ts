@@ -19,7 +19,7 @@ export const REPRESENTATIVES_SOURCES = {
   wikidata: { label: "Wikidata — each place's head of government and its office's holders", url: "https://www.wikidata.org/wiki/Property:P6" },
   wikipedia: { label: "Wikipedia — the infobox of each place's article", url: "https://en.wikipedia.org/" },
   /** The list every country's own heads are read from, at the revision read. */
-  list: { label: "Wikipedia — List of current heads of state and government (revision 1389581434, 2026-12-04)", url: "https://en.wikipedia.org/w/index.php?title=List_of_current_heads_of_state_and_government&oldid=1389581434" },
+  list: { label: "Wikipedia — List of current heads of state and government (revision 1392727485, 2026-12-21)", url: "https://en.wikipedia.org/w/index.php?title=List_of_current_heads_of_state_and_government&oldid=1392727485" },
   /** The list each legislature's presiding officers are read from, at the revision read. */
   chambers: { label: "Wikipedia — List of current presidents of legislatures (revision 1378831989, 2026-10-06)", url: "https://en.wikipedia.org/w/index.php?title=List_of_current_presidents_of_legislatures&oldid=1378831989" },
   /** The presiding officers the list names, and those the assembly's own article names too: only these are kept. */
@@ -62,7 +62,7 @@ export const NATIONAL_HEADS: NationalRow[] = [
   ["BD","Bangladesh",24.02,89.87,[["state","President – Mirza Fakhrul Islam Alamgir",0],["government","Prime Minister – Tarique Rahman",1]]],
   ["BB","Barbados",13.17,-59.55,[["state","President – Jeffrey Bostic",0],["government","Prime Minister – Mia Mottley",1]]],
   ["BY","Belarus",53.53,28.05,[["both","Chairman of the All-Belarusian People's Assembly – Alexander Lukashenko",0],["state","President – Alexander Lukashenko",1],["government","Prime Minister – Alexander Turchin",0]]],
-  ["BE","Belgium",50.64,4.67,[["state","King – Philippe",0],["government","Prime Minister – Bart De Wever",1]]],
+  ["BE","Belgium",50.64,4.67,[["state","King – Philippe",0],["government","Caretaker Prime Minister – Bart De Wever",1]]],
   ["BZ","Belize",17.07,-88.7,[["state","King – Charles III",0],["government","Prime Minister – Johnny Briceño",1],["state","Governor-General – Froyla Tzalam",0]]],
   ["BJ","Benin",8.83,2.18,[["both","President – Romuald Wadagni",1]]],
   ["BT","Bhutan",27.45,90.5,[["state","King – Jigme Khesar Namgyel Wangchuck",0],["government","Prime Minister – Tshering Tobgay",1]]],
@@ -126,7 +126,7 @@ export const NATIONAL_HEADS: NationalRow[] = [
   ["IR","Iran",32,53,[["both","Supreme Leader – Mojtaba Khamenei",1],["both","President – Masoud Pezeshkian",0]]],
   ["IQ","Iraq",33,43,[["state","President – Nizar Amidi",0],["government","Prime Minister – Ali al-Zaidi",1]]],
   ["IE","Ireland",53,-8,[["state","President – Catherine Connolly",0],["government","Taoiseach – Micheál Martin",1]]],
-  ["IL","Israel",31,35,[["state","President – Isaac Herzog",0],["government","Caretaker Prime Minister – Benjamin Netanyahu",1]]],
+  ["IL","Israel",31,35,[["state","President – Isaac Herzog",0],["government","Prime Minister – Gadi Eisenkot",1]]],
   ["IT","Italy",42.5,12.5,[["state","President – Sergio Mattarella",0],["government","Prime Minister – Giorgia Meloni",1]]],
   ["CI","Ivory Coast",8,-6,[["state","President – Alassane Ouattara",1],["government","Prime Minister – Robert Beugré Mambé",0]]],
   ["JM","Jamaica",18.18,-77.4,[["state","King – Charles III",0],["government","Prime Minister – Andrew Holness",1],["state","Governor-General – Patrick Allen",0]]],
@@ -230,7 +230,7 @@ export const NATIONAL_HEADS: NationalRow[] = [
   ["TL","Timor-Leste",-8.97,125.75,[["state","President – José Ramos-Horta",0],["government","Prime Minister – Xanana Gusmão",1]]],
   ["TG","Togo",8.25,1.18,[["state","President – Jean-Lucien Savi de Tové",0],["government","Prime Minister – Faure Gnassingbé",1]]],
   ["TO","Tonga",-20.59,-174.81,[["state","King – Tupou VI",0],["government","Prime Minister – Fatafehi Fakafānua",1]]],
-  ["","Transnistria",47.3,29.25,[["state","President – Vadim Krasnoselsky",1],["government","Prime Minister – Aleksander Rozenberg",0]]],
+  ["","Transnistria",47.3,29.25,[["state","President – Vitali Neagu",1],["government","Prime Minister – Aleksander Rozenberg",0]]],
   ["TT","Trinidad and Tobago",10.67,-61.52,[["state","President – Christine Kangaloo",0],["government","Prime Minister – Kamla Persad-Bissessar",1]]],
   ["TN","Tunisia",34,10,[["state","President – Kais Saied",1],["government","Prime Minister – Sara Zaafarani",0]]],
   ["TR","Turkey",39,36,[["both","President – Recep Tayyip Erdoğan",1]]],

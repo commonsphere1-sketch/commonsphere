@@ -43,6 +43,8 @@
  * Nothing is estimated or worked out but runs of V-Dem's own years.
  *
  *   node build-election-history.cjs
+ *   node build-election-history.cjs --leaders IL,RS   (those countries' heads of state and government alone, after one
+ *                                                changes: their elections, cabinets and regimes are left as they were)
  */
 const fs = require("fs");
 const os = require("os");
@@ -401,6 +403,22 @@ async function qleverEach(name, ids, query, size = 400) {
       ...(!to && !(open && isNow(cc, b.name.value)) ? { end: open ? "not recorded" : "the records differ" } : {}),
     });
     leadersByCountry.set(cc, list);
+  }
+
+  /* The heads alone: put into the files as they stand, and their number into the index. */
+  if (process.argv.includes("--leaders")) {
+    let meta = fs.readFileSync(META, "utf8");
+    for (const file of process.argv[process.argv.indexOf("--leaders") + 1].split(",").map((c) => `${c}.json`)) {
+      const held = JSON.parse(fs.readFileSync(path.join(OUT_DIR, file), "utf8"));
+      const popes = held.leaders.filter((l) => l.role === "pope");
+      const leaders = (leadersByCountry.get(held.cc) ?? []).map(({ key, ...l }) => l).filter((l) => held.cc !== "VA" || l.role !== "state");
+      held.leaders = [...leaders, ...popes].sort((a, b) => a.from.localeCompare(b.from) || a.role.localeCompare(b.role));
+      fs.writeFileSync(path.join(OUT_DIR, file), JSON.stringify(held));
+      meta = meta.replace(new RegExp(`(\\["${held.cc}",(?:[^\\],]+,){5})\\d+\\]`), `$1${held.leaders.length}]`);
+    }
+    fs.writeFileSync(META, meta);
+    console.log("the heads of state and government rewritten");
+    return;
   }
 
   /* ── ParlGov ── */

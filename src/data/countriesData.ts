@@ -1099,7 +1099,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 4.2,
     currency: "VES",
     governmentType: "Federal Presidential Republic",
-    headOfState: "Nicolás Maduro (Disputed President, re-declared Jul 2024)",
+    headOfState: "Delcy Rodríguez (Acting President, since Jan 2026)",
     officialLanguages: ["Spanish"],
     keyIndustries: [
       { name: "Oil & Gas", gdpShare: 44, color: "hsl(45,90%,55%)" },
@@ -3949,7 +3949,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 1.1,
     currency: "ILS",
     governmentType: "Parliamentary Republic",
-    headOfState: "Benjamin Netanyahu (PM, since Dec 2022)",
+    headOfState: "Isaac Herzog (President); Gadi Eisenkot (PM, since Dec 2026)",
     officialLanguages: ["Hebrew", "Arabic"],
     keyIndustries: [
       {

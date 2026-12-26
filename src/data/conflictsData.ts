@@ -207,7 +207,7 @@ export const conflictsData: Conflict[] = [
         },
         {
           name: "Benjamin Netanyahu",
-          role: "Israeli Prime Minister overseeing military campaign",
+          role: "Israeli Prime Minister until December 2026; oversaw the military campaign",
         },
         {
           name: "Yahya Sinwar (d. 2024)",
@@ -1191,11 +1191,11 @@ export const conflictsData: Conflict[] = [
         },
         {
           name: "Benjamin Netanyahu",
-          role: "Israeli PM; authorized retaliatory strikes inside Iran",
+          role: "Israeli PM until December 2026; authorized retaliatory strikes inside Iran",
         },
         {
           name: "Ali Khamenei",
-          role: "Supreme Leader of Iran; authorizes strategic decisions",
+          role: "Supreme Leader of Iran until his death in February 2026; authorized strategic decisions",
         },
         {
           name: "United States",

@@ -79,6 +79,7 @@ import { PUBLIC_SECURITY } from "../data/publicSecurity";
 import { COUNTRY_PANELS, panelSource, type PanelField, type PanelFigure } from "../data/countryPanels";
 import { useLiveData } from "../hooks/useLiveData";
 import { SourceLink } from "../components/SourceLink";
+import { NEXT_ELECTIONS } from "../data/nextElections";
 import { WindowGroup } from "../components/WindowGroup";
 import { WindowTitle } from "../components/WindowTitle";
 import { LocalTime } from "../components/LocalTime";
@@ -4793,7 +4794,7 @@ interface PoliticalStatus {
   freedomLabel: string;
   pressIndex: number; // 0–100 RSF Press Freedom (higher = freer)
   electionType: string;
-  lastElection: string;
+  lastElection?: string;
   nextElection?: string;
   ruling: string;
   opposition: string;
@@ -4809,8 +4810,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 66,
     electionType: "Presidential & Congressional (every 2–4 yrs)",
-    lastElection: "November 2024",
-    nextElection: "November 2026 (Midterms)",
     ruling: "Republican Party (President Trump, 2025–)",
     opposition: "Democratic Party",
     notes:
@@ -4824,8 +4823,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Not Free",
     pressIndex: 7,
     electionType: "Indirect / No competitive elections",
-    lastElection: "NPC Elections: March 2023",
-    nextElection: "NPC: March 2028",
     ruling:
       "Chinese Communist Party — Xi Jinping (General Secretary since 2012, President since 2013)",
     opposition: "No legal opposition parties",
@@ -4840,10 +4837,9 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 78,
     electionType: "Proportional Federal Elections (every 4 yrs)",
-    lastElection: "February 2025",
-    nextElection: "2029",
     ruling: "CDU/CSU-SPD Grand Coalition — Friedrich Merz (Chancellor, 2025–)",
-    opposition: "SPD (junior coalition partner), Greens, FDP, AfD",
+    opposition:
+      "AfD, Alliance 90/The Greens, The Left",
     notes:
       "AfD (Alternative für Deutschland) surged to 20.8% in 2025 elections, reflecting populist-right shift. New CDU/CSU-led government formed after Olaf Scholz\'s traffic-light coalition collapsed in November 2024. Migration and economic competitiveness are dominant political issues.",
   },
@@ -4855,12 +4851,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 79,
     electionType: "First-Past-The-Post General Elections (≤5 yr terms)",
-    lastElection: "July 2024",
-    nextElection: "By July 2029",
-    ruling: "Labour Party — Keir Starmer (Prime Minister, July 2024–)",
-    opposition: "Conservative Party, Reform UK, Liberal Democrats",
+    ruling:
+      "Labour Party — Andy Burnham (Prime Minister, July 2026–)",
+    opposition:
+      "Conservative Party (Kemi Badenoch), Reform UK, Liberal Democrats",
     notes:
-      "Labour won 2024 general election in a landslide, ending 14 years of Conservative government. Reform UK (Nigel Farage) emerged as a significant populist force with 14.3% of vote. Post-Brexit trade and Northern Ireland Protocol remain ongoing political challenges.",
+      "Labour won 2024 general election in a landslide, ending 14 years of Conservative government. Reform UK (Nigel Farage) emerged as a significant populist force with 14.3% of vote. Keir Starmer resigned, and Andy Burnham succeeded him as Labour leader and Prime Minister on 20 July 2026. Post-Brexit trade and Northern Ireland Protocol remain ongoing political challenges.",
   },
   fr: {
     status: "Politically Volatile Democracy",
@@ -4870,14 +4866,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 75,
     electionType: "Two-Round Presidential (5 yr) + Legislative (5 yr)",
-    lastElection: "Legislative: July 2024",
-    nextElection: "Presidential: April 2027",
     ruling:
-      "Centrist Alliance (Renaissance) — Emmanuel Macron (President, 2017–2027)",
+      "Centrist Alliance (Renaissance) — Emmanuel Macron (President, 2017–2027); Sébastien Lecornu (Prime Minister, September 2025–)",
     opposition:
       "Rassemblement National (Marine Le Pen), NUPES/NFP left coalition",
     notes:
-      "Macron called snap elections in June 2024, resulting in a hung parliament with no bloc holding a majority. Prime Minister François Bayrou leads a minority government. RN (far-right) became the largest single party by first-round votes. Political instability remains high.",
+      "Macron called snap elections in June 2024, resulting in a hung parliament with no bloc holding a majority. François Bayrou's minority government lost a confidence vote in September 2025, and Sébastien Lecornu has been Prime Minister since. RN (far-right) became the largest single party by first-round votes. Political instability remains high.",
   },
   jp: {
     status: "Stable Democracy",
@@ -4888,13 +4882,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 70,
     electionType:
       "Parliamentary (Lower House ≤4 yr, Upper House 3 yr rotation)",
-    lastElection: "House of Representatives: October 2024",
-    nextElection: "House of Councillors: July 2025",
     ruling:
-      "Liberal Democratic Party (LDP) — Shigeru Ishiba (Prime Minister, October 2024–)",
-    opposition: "Constitutional Democratic Party of Japan (CDP), Nippon Ishin",
+      "Liberal Democratic Party (LDP), with the Japan Innovation Party — Sanae Takaichi (Prime Minister, October 2025–)",
+    opposition:
+      "Democratic Reform Party (Junya Ogawa) and others",
     notes:
-      "LDP lost its parliamentary majority in October 2024 elections for first time since 2009, forming a minority coalition. LDP has governed Japan for nearly all of the post-war period. Ishiba succeeded Kishida after the LDP slush fund scandal damaged the party.",
+      "The LDP lost its lower-house majority in October 2024, for the first time since 2009. Sanae Takaichi became its leader and Prime Minister in October 2025, the first woman to hold either post, in coalition with the Japan Innovation Party, and the LDP won a two-thirds majority in the snap election of 8 February 2026. The LDP has governed Japan for nearly all of the post-war period.",
   },
   in: {
     status: "Electoral Democracy (Democratic Backsliding Concerns)",
@@ -4904,8 +4897,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Partly Free",
     pressIndex: 31,
     electionType: "First-Past-The-Post Parliamentary Elections (every 5 yrs)",
-    lastElection: "General Elections: April–June 2024",
-    nextElection: "2029",
     ruling:
       "Bharatiya Janata Party (BJP) / NDA Coalition — Narendra Modi (Prime Minister, 2014–)",
     opposition: "Indian National Congress (INC) / INDIA alliance",
@@ -4920,13 +4911,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 57,
     electionType: "Direct Presidential + Congressional (4 yr terms)",
-    lastElection: "October 2022",
-    nextElection: "October 2026",
     ruling:
       "Workers\' Party (PT) — Luiz Inácio Lula da Silva (President, January 2023–)",
-    opposition: "Liberal Party (PL) — Bolsonaro movement",
+    opposition:
+      "Liberal Party (PL) — Flávio Bolsonaro, runner-up in 2026",
     notes:
-      "Lula\'s 2022 victory was followed by a January 8 2023 insurrection by Bolsonaro supporters who stormed Congress, the Supreme Court, and the Presidential Palace. Bolsonaro charged with coup attempt. Political polarization remains extreme. Amazon deforestation reduction and fiscal responsibility are key policy debates.",
+      "Lula\'s 2022 victory was followed by a January 8 2023 insurrection by Bolsonaro supporters who stormed Congress, the Supreme Court, and the Presidential Palace. Bolsonaro was convicted in September 2025 of plotting a coup. Lula was re-elected in the runoff of 25 October 2026, with 51.8% to Flávio Bolsonaro's 48.2%, for a term that begins on 5 January 2027. Political polarization remains extreme. Amazon deforestation reduction and fiscal responsibility are key policy debates.",
   },
   ru: {
     status: "Authoritarian Regime",
@@ -4936,9 +4926,8 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Not Free",
     pressIndex: 9,
     electionType: "Managed elections (no genuine competition)",
-    lastElection:
-      "Presidential: March 2024 (87.3% for Putin, widely deemed non-free)",
-    nextElection: "2030",
+    lastElection: "President: 15–17 March 2024",
+    nextElection: "President: 2030",
     ruling:
       "United Russia party — Vladimir Putin (President 2000–2008, 2012–, now constitutionally eligible until 2036)",
     opposition:
@@ -4954,7 +4943,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Not Free",
     pressIndex: 1,
     electionType: "Single-candidate elections (no genuine voting)",
-    lastElection: "SPA: November 2023 (99.99% turnout reported)",
     ruling: "Korean Workers\' Party — Kim Jong-un (Supreme Leader since 2011)",
     opposition:
       "No opposition; dissent punishable by execution or kwanliso camps",
@@ -4969,12 +4957,10 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 87,
     electionType: "Preferential House + Proportional Senate (3-yr cycle)",
-    lastElection: "Federal Election: May 2025",
-    nextElection: "2028",
     ruling:
       "Australian Labor Party — Anthony Albanese (Prime Minister, 2022–, re-elected 2025)",
     opposition:
-      "Liberal-National Coalition (Peter Dutton leader), Greens, independents (Teals)",
+      "Liberal Party (Angus Taylor, Leader of the Opposition) and Nationals, Greens, independents (Teals)",
     notes:
       "Labor won the May 2025 federal election with an increased majority. The 'Teal' independent movement — moderate pro-climate centrists in previously safe Liberal seats — consolidated into a significant parliamentary force. Indigenous Voice to Parliament referendum was defeated (60% No) in October 2023. Cost of living and housing affordability are dominant issues.",
   },
@@ -4986,8 +4972,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 85,
     electionType: "First-Past-The-Post Federal Elections (≤5 yr terms)",
-    lastElection: "Federal Election: April 2025",
-    nextElection: "By 2030",
     ruling:
       "Liberal Party of Canada — Mark Carney (Prime Minister, March 2025–)",
     opposition: "Conservative Party (Pierre Poilievre), NDP, Bloc Québécois",
@@ -5003,9 +4987,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 62,
     electionType:
       "Direct Presidential (single 5-yr term) + Parliamentary (4 yr)",
-    lastElection:
-      "Presidential: June 2025 (snap election after Yoon impeachment)",
-    nextElection: "Parliamentary: 2028",
     ruling: "Democratic Party — Lee Jae-myung (President, June 2025–)",
     opposition: "People Power Party (PPP)",
     notes:
@@ -5020,8 +5001,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 22,
     electionType:
       "Advisory FNC elections (limited electorate); no competitive elections",
-    lastElection: "Federal National Council: October 2023",
-    nextElection: "FNC: 2027",
     ruling:
       "Federal Supreme Council (7 hereditary rulers) — President Sheikh Mohamed bin Zayed Al Nahyan (MBZ), VP Sheikh Mohammed bin Rashid Al Maktoum",
     opposition: "No political parties permitted",
@@ -5037,8 +5016,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 58,
     electionType:
       "First-Past-The-Post Group Representation + SMC (≤5 yr terms)",
-    lastElection: "General Election: May 2025",
-    nextElection: "By 2030",
     ruling:
       "People's Action Party (PAP) — Lawrence Wong (Prime Minister, May 2024–)",
     opposition: "Workers' Party (10 seats), Progress Singapore Party",
@@ -5053,14 +5030,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 50,
     electionType: "Proportional parliamentary elections (4-yr terms or snap)",
-    lastElection: "Knesset: November 2022",
-    nextElection: "By November 2026 (or snap earlier)",
     ruling:
-      "Likud + Ultra-Orthodox + Far-Right Coalition — Benjamin Netanyahu (Prime Minister)",
+      "Minority coalition led by Yashar, with Yesh Atid, the Democrats, Yisrael Beiteinu and United Torah Judaism — Gadi Eisenkot (Prime Minister, December 2026–)",
     opposition:
-      "National Unity (Gantz/Eisenkot), Yesh Atid, Yisrael Beiteinu, Joint Arab List",
+      "Likud (Benjamin Netanyahu, Leader of the Opposition)",
     notes:
-      "Israel is simultaneously fighting the Gaza War (since October 7 Hamas attack, 2023), managing the West Bank, and facing the ICC arrest warrant for PM Netanyahu (November 2024). The 2023 judicial override law sparked mass protests. Netanyahu faces corruption charges. The coalition's far-right members (Smotrich, Ben Gvir) have pushed extremist positions, straining democratic norms.",
+      "Gadi Eisenkot was sworn in as Prime Minister on 10 December 2026, after the election of 27 October, when the Knesset approved his government by 58 votes to 50; Ra'am supports it from outside. It succeeded the coalition of Likud with ultra-Orthodox and far-right parties led by Benjamin Netanyahu, whose 2023 law limiting the Supreme Court set off mass protests. Netanyahu is on trial for corruption, and the International Criminal Court issued a warrant for his arrest in November 2024 over the war in Gaza that followed the Hamas attack of 7 October 2023. The new cabinet approved a state commission of inquiry into that attack on 14 December 2026.",
   },
   tr: {
     status: "Competitive Authoritarian / Electoral Democracy",
@@ -5071,8 +5046,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 26,
     electionType:
       "Direct Presidential (5-yr) + Parliamentary (5-yr) simultaneous",
-    lastElection: "Presidential & Parliamentary: May 2023",
-    nextElection: "2028",
     ruling:
       "AKP-MHP People's Alliance — Recep Tayyip Erdoğan (President, 2014–; PM 2003-2014)",
     opposition:
@@ -5088,8 +5061,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 55,
     electionType: "Proportional Parliamentary Elections (5 yr terms)",
-    lastElection: "National Elections: May 2024",
-    nextElection: "2029",
     ruling:
       "Government of National Unity (GNU) — ANC + DA + IFP + other parties; Cyril Ramaphosa (President)",
     opposition: "uMkhonto we Sizwe (Jacob Zuma's party), EFF",
@@ -5104,13 +5075,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Partly Free",
     pressIndex: 37,
     electionType: "Direct Presidential + Congressional (4-yr terms)",
-    lastElection: "Presidential & National Assembly: February 2023",
-    nextElection: "2027",
     ruling:
       "All Progressives Congress (APC) — Bola Tinubu (President, May 2023–)",
-    opposition: "Peoples Democratic Party (PDP), Labour Party (Peter Obi)",
+    opposition:
+      "African Democratic Congress (Atiku Abubakar), Nigeria Democratic Congress (Peter Obi), Peoples Democratic Party (PDP)",
     notes:
-      "Tinubu won a disputed 2023 election (36.6% in a 3-way race) confirmed by courts. His removal of petrol subsidies caused immediate inflation spike. Naira devaluation hit 70% in 2024. Labour Party's Peter Obi emerged as major opposition force. Security crises in the north (Boko Haram/ISWAP), Niger Delta, and southeast (IPOB secessionist movement) continue.",
+      "Tinubu won a disputed 2023 election (36.6% in a 3-way race) confirmed by courts. His removal of petrol subsidies caused immediate inflation spike. Naira devaluation hit 70% in 2024. Peter Obi, who came third in 2023 for the Labour Party, stands in the election of 16 January 2027 for the Nigeria Democratic Congress, and Atiku Abubakar for the African Democratic Congress. Security crises in the north (Boko Haram/ISWAP), Niger Delta, and southeast (IPOB secessionist movement) continue.",
   },
   eg: {
     status: "Authoritarian Regime",
@@ -5120,8 +5090,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Not Free",
     pressIndex: 23,
     electionType: "Managed elections (no genuine competition)",
-    lastElection: "Presidential: December 2023 (89.6% for Sisi)",
-    nextElection: "2030",
     ruling:
       "Independent (military-backed) — Abdel Fattah el-Sisi (President, 2014–, 2019 term extension to 2030)",
     opposition:
@@ -5137,13 +5105,13 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 63,
     electionType: "Direct Presidential + Congressional (4-yr terms, staggered)",
-    lastElection: "Presidential: November 2023",
-    nextElection: "Congressional midterms: October 2025",
+    lastElection: "Legislature: 26 October 2025",
+    nextElection: "Legislature: 2027",
     ruling: "La Libertad Avanza — Javier Milei (President, December 2023–)",
     opposition:
-      "Peronism/Kirchnerism (Unión por la Patria), PRO (Macri), Radical Civic Union",
+      "Homeland Force (Peronism), United Provinces, Workers' Left Front",
     notes:
-      "Libertarian Javier Milei won the November 2023 runoff (55.7%) amid economic crisis. His shock-therapy reforms — chainsaw spending cuts, dollarization discussion, elimination of 10 ministries — cut the fiscal deficit and reduced inflation from 290% to ~50% annualized by mid-2025. But poverty rose above 40% and social tensions remain high. October 2025 midterms will test his governing viability.",
+      "Libertarian Javier Milei won the November 2023 runoff (55.7%) amid economic crisis. His shock-therapy reforms — chainsaw spending cuts, dollarization discussion, elimination of 10 ministries — cut the fiscal deficit and reduced inflation from 290% to ~50% annualized by mid-2025. But poverty rose above 40% and social tensions remain high. His party won the legislative election of 26 October 2025, taking 64 of the 127 seats contested in the Chamber of Deputies.",
   },
   cl: {
     status: "Stable Democracy (Post-Rejection Stability)",
@@ -5154,14 +5122,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 74,
     electionType:
       "Direct Presidential (4-yr, no immediate re-election) + Congressional",
-    lastElection: "Presidential: November 2021",
-    nextElection: "Presidential & Congressional: November 2025",
     ruling:
-      "Apruebo Dignidad (Broad Front + Communist Party) — Gabriel Boric (President, March 2022–)",
+      "José Antonio Kast (President, March 2026–), an independent who founded the Republican Party",
     opposition:
-      "Chile Vamos (right coalition), Republican Party (José Antonio Kast)",
+      "The left and centre-left coalition Unidad por Chile, whose candidate, Jeannette Jara (Communist Party), lost the runoff",
     notes:
-      "Boric (elected at 35, Chile's youngest president) governs amid weak approval ratings (~30%). Two constitutional replacement attempts failed: September 2022 (62% No) and December 2023 (55% No). Chile continues under the amended 1980 constitution. November 2025 elections will be a major test of the left-right balance.",
+      "José Antonio Kast won the presidential runoff of 14 December 2025 with 58% of the vote and took office on 11 March 2026, succeeding Gabriel Boric. Two attempts to replace the constitution failed, in September 2022 (62% against) and December 2023 (55% against), so Chile continues under the amended 1980 constitution.",
   },
   my: {
     status: "Parliamentary Democracy (Reformist Coalition)",
@@ -5171,14 +5137,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Partly Free",
     pressIndex: 46,
     electionType: "First-Past-The-Post Parliamentary Elections (≤5 yr terms)",
-    lastElection: "General Election: November 2022",
-    nextElection: "By November 2027",
     ruling:
-      "Pakatan Harapan + Gabungan Parti Sarawak — Anwar Ibrahim (Prime Minister, November 2022–)",
+      "Unity government led by Pakatan Harapan — Anwar Ibrahim (Prime Minister, November 2022–)",
     opposition:
-      "Perikatan Nasional (PN — Bersatu + PAS), UMNO (within Barisan Nasional, in unity govt)",
+      "Perikatan Nasional — Hamzah Zainuddin (Leader of the Opposition)",
     notes:
-      "Anwar Ibrahim finally became PM after 24 years of political struggle (including two prison terms). His 'Madani' (civilised) government faces Islamist opposition from Perikatan Nasional. The Agong's appointment of Anwar amid a hung parliament was constitutionally significant. State elections in 2023 showed PN's Islamic conservative base growing in peninsular Malay heartlands.",
+      "Anwar Ibrahim finally became PM after 24 years of political struggle (including two prison terms). His 'Madani' (civilised) government faces Islamist opposition from Perikatan Nasional. The Agong's appointment of Anwar amid a hung parliament was constitutionally significant. Barisan Nasional, a partner in the government, withdrew its support on 21 December 2026. State elections in 2023 showed PN's Islamic conservative base growing in peninsular Malay heartlands.",
   },
   th: {
     status: "Limited Democracy (Military-Constitutional Constraints)",
@@ -5188,14 +5152,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Not Free",
     pressIndex: 35,
     electionType: "Proportional + constituency hybrid (4-yr terms)",
-    lastElection: "General Election: May 2023",
-    nextElection: "2027",
     ruling:
-      "Pheu Thai Party — Paetongtarn Shinawatra (Prime Minister, August 2024–)",
+      "Coalition led by the Bhumjaithai Party — Anutin Charnvirakul (Prime Minister, September 2025–)",
     opposition:
-      "People's Party (successor to dissolved Move Forward), United Thai Nation",
+      "People's Party — Natthaphong Ruengpanyawut (Leader of the Opposition)",
     notes:
-      "Move Forward won most seats in May 2023 (14.4M votes) but was blocked from forming government by appointed Senate. The Constitutional Court dissolved Move Forward in August 2024 and banned its leader. Srettha Thavisin (Pheu Thai PM) was removed by Constitutional Court in August 2024; Paetongtarn Shinawatra (daughter of Thaksin) became PM. Thaksin returned from exile and received royal pardon.",
+      "Move Forward won most seats in May 2023 (14.4M votes) but was blocked from forming government by appointed Senate. The Constitutional Court dissolved Move Forward in August 2024 and banned its leader. Srettha Thavisin (Pheu Thai PM) was removed by Constitutional Court in August 2024; Paetongtarn Shinawatra (daughter of Thaksin) became PM and was removed by the same court in 2025. Anutin Charnvirakul was elected Prime Minister on 5 September 2025, and his Bhumjaithai Party placed first in the election of 8 February 2026. Thaksin returned from exile and received royal pardon.",
   },
   id: {
     status: "Electoral Democracy (Democratic Backsliding Concerns)",
@@ -5206,13 +5168,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 52,
     electionType:
       "Direct simultaneous Presidential + DPR + DPD elections (5-yr terms)",
-    lastElection: "Presidential & Parliamentary: February 2024",
-    nextElection: "2029",
     ruling:
       "Gerindra-led coalition — Prabowo Subianto (President, October 2024–)",
-    opposition: "PDI-P (Megawati/Puan Maharani), PKS",
+    opposition:
+      "PDI-P (Megawati Sukarnoputri)",
     notes:
-      "Prabowo Subianto, who lost two previous presidential races (2014, 2019), won in February 2024 (58.6%) with Gibran Rakabuming Raka (Jokowi's son, age 36) as VP — following a controversial Constitutional Court ruling lowering the VP age requirement. Jokowi's son-in-law dynamics sparked nepotism concerns. Indonesia's democracy rated as backsliding by V-Dem.",
+      "Prabowo Subianto, who lost two previous presidential races (2014, 2019), won in February 2024 (58.6%) with Gibran Rakabuming Raka (Jokowi's son, age 36) as VP — following a controversial Constitutional Court ruling lowering the VP age requirement. Gibran resigned on 12 November 2026, and the assembly chose Andi Amran Sulaiman as Vice President on 11 December. Jokowi's son-in-law dynamics sparked nepotism concerns. Indonesia's democracy rated as backsliding by V-Dem.",
   },
   vn: {
     status: "One-Party Authoritarian State",
@@ -5222,10 +5183,8 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Not Free",
     pressIndex: 20,
     electionType: "VCP-controlled National Assembly elections (5-yr terms)",
-    lastElection: "National Assembly: May 2021",
-    nextElection: "May 2026",
     ruling:
-      "Vietnamese Communist Party — Tô Lâm (General Secretary, 2024–; President, 2024–)",
+      "Communist Party of Vietnam — Tô Lâm (General Secretary, August 2024–; President, April 2026–); Lê Minh Hưng (Prime Minister, 2026–)",
     opposition: "No legal opposition; independent civil society suppressed",
     notes:
       "Vietnam has undergone rapid political consolidation. General Secretary Nguyễn Phú Trọng died in July 2024 after 13 years of anti-corruption 'Blazing Furnace' campaign. Tô Lâm (former Public Security minister) consolidated power as both GS and President — emulating China's Xi Jinping model. Hundreds of journalists, activists, and bloggers imprisoned. Economic growth remains strong at ~6% despite political tightening.",
@@ -5239,8 +5198,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 58,
     electionType:
       "Parliamentary + Presidential elections (suspended under martial law)",
-    lastElection: "Presidential: March 2019 / Parliamentary: July 2019",
-    nextElection: "Post-war (elections suspended under martial law)",
     ruling:
       "Servant of the People — Volodymyr Zelensky (President, May 2019–; extended under martial law)",
     opposition:
@@ -5257,13 +5214,11 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 65,
     electionType:
       "Proportional + single-mandate Sejm + Senate elections (4-yr terms)",
-    lastElection: "Parliamentary: October 2023",
-    nextElection: "Presidential: May 2025; Parliamentary: 2027",
     ruling:
-      "Civic Coalition + TD + The Left — Donald Tusk (Prime Minister, December 2023–)",
+      "Civic Coalition with PSL, Poland 2050 and The Left — Donald Tusk (Prime Minister, December 2023–); Karol Nawrocki (President, August 2025–)",
     opposition: "PiS (Jarosław Kaczyński), Konfederacja (far-right)",
     notes:
-      "Tusk's coalition defeated PiS in October 2023 after 8 years. Rule-of-law restoration is ongoing: Constitutional Tribunal reform blocked by President Duda's vetoes until his term ends. EU suspended Article 7 proceedings after seeing reform progress. Presidential election in May 2025 is pivotal — a PiS-aligned president (Duda's successor) could veto Tusk's reforms.",
+      "Tusk's coalition defeated PiS in October 2023 after 8 years. Rule-of-law restoration is ongoing: Constitutional Tribunal reform was blocked by President Duda. EU suspended Article 7 proceedings after seeing reform progress. Karol Nawrocki, backed by PiS, won the presidential election of 2025 and took office on 6 August; the President can veto the government's laws.",
   },
   it: {
     status: "Stable Democracy (Centre-Right Govt)",
@@ -5273,8 +5228,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 63,
     electionType: "Proportional Parliamentary Elections (5 yr terms)",
-    lastElection: "Parliamentary: September 2022",
-    nextElection: "By September 2027",
     ruling:
       "Centre-Right Coalition (FdI + Lega + FI) — Giorgia Meloni (Prime Minister, October 2022–)",
     opposition: "Centre-Left (PD + M5S + AVS + IV)",
@@ -5290,8 +5243,6 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 26,
     electionType:
       "First-Past-The-Post National Assembly + Provincial elections (5-yr terms)",
-    lastElection: "General Elections: February 2024",
-    nextElection: "2029",
     ruling: "PMLN-PPP coalition — Shehbaz Sharif (Prime Minister, March 2024–)",
     opposition:
       "PTI (Imran Khan imprisoned); PTI candidates ran as independents, won most seats but blocked from power",
@@ -5306,14 +5257,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Not Free",
     pressIndex: 27,
     electionType: "Managed parliamentary elections (Prosperity Party dominant)",
-    lastElection: "Parliamentary: June 2021",
-    nextElection: "2026",
     ruling:
       "Prosperity Party — Abiy Ahmed (Prime Minister, April 2018–; Nobel Peace Prize 2019)",
     opposition:
       "Tigray People's Liberation Front (TPLF, armed/political), Oromo Liberation Army (armed)",
     notes:
-      "The Tigray War (November 2020 – November 2022) killed an estimated 300,000-500,000 people and displaced millions. The Pretoria Agreement (November 2022) ended the civil war. Conflict continues in Amhara and Oromia regions. Abiy Ahmed's Prosperity Party dominates politics; media freedom and civil liberties remain severely constrained. Horn of Africa's strategic importance growing with Red Sea tensions.",
+      "The Tigray War (November 2020 – November 2022) killed an estimated 300,000-500,000 people and displaced millions. The Pretoria Agreement (November 2022) ended the civil war. Conflict continues in Amhara and Oromia regions. Abiy Ahmed's Prosperity Party dominates politics; it won a majority again in the election of 1 June 2026, in which the Tigray region could not vote. Media freedom and civil liberties remain severely constrained. Horn of Africa's strategic importance growing with Red Sea tensions.",
   },
   se: {
     status: "Stable Democracy (NATO Member since 2024)",
@@ -5323,13 +5272,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 88,
     electionType: "Proportional Riksdag Elections (4-yr terms)",
-    lastElection: "Riksdag: September 2022",
-    nextElection: "September 2026",
     ruling:
-      "Moderate Party + Sweden Democrats (confidence-and-supply) — Ulf Kristersson (PM, October 2022–)",
-    opposition: "Social Democrats (Magdalena Andersson), Greens, Left Party",
+      "Minority coalition of the Moderate Party, Centre Party, Christian Democrats and Liberals — Ulf Kristersson (Prime Minister, October 2022–)",
+    opposition:
+      "Social Democrats (Magdalena Andersson), Sweden Democrats, Left Party, Green Party",
     notes:
-      "Sweden joined NATO in March 2024 — ending 200 years of military non-alignment, a historic shift triggered by Russia's invasion of Ukraine. The Kristersson government relies on the far-right Sweden Democrats for support, marking the first time SD has formal influence. Gang violence and integration are dominant domestic issues. Sweden's welfare state remains one of the world's most comprehensive.",
+      "Sweden joined NATO in March 2024 — ending 200 years of military non-alignment, a historic shift triggered by Russia's invasion of Ukraine. Kristersson's first government relied on the far-right Sweden Democrats. After the election of 13 September 2026 he was re-elected Prime Minister, and he formed a second minority government on 4 December without them. Gang violence and integration are dominant domestic issues. Sweden's welfare state remains one of the world's most comprehensive.",
   },
   no: {
     status: "Stable Democracy (Consistent Top Rankings)",
@@ -5339,13 +5287,12 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     freedomLabel: "Free",
     pressIndex: 95,
     electionType: "Proportional Storting Elections (4-yr terms)",
-    lastElection: "Storting: September 2021",
-    nextElection: "September 2025",
     ruling:
-      "Labour + Centre Party coalition — Jonas Gahr Støre (Prime Minister, October 2021–)",
-    opposition: "Conservative Party (Erna Solberg), Progress Party, FRP",
+      "Labour Party (minority government) — Jonas Gahr Støre (Prime Minister, October 2021–)",
+    opposition:
+      "Progress Party (Sylvi Listhaug), Conservative Party",
     notes:
-      "Norway consistently ranks 1st or 2nd globally on Democracy Index, Press Freedom, and Human Development. The Government Pension Fund Global (oil fund, $1.7 trillion) is the world's largest sovereign wealth fund. September 2025 elections expected to be competitive — polls show right-leaning opposition competitive. NATO membership confirmed; defence spending being raised to 2% of GDP.",
+      "Norway consistently ranks 1st or 2nd globally on Democracy Index, Press Freedom, and Human Development. The Government Pension Fund Global (oil fund, $1.7 trillion) is the world's largest sovereign wealth fund. The Centre Party left the government in January 2025, and Labour won the election of 8 September 2025. King Haakon VIII succeeded his father, Harald V, on 28 August 2026. NATO membership confirmed; defence spending being raised to 2% of GDP.",
   },
   sa: {
     status: "Absolute Monarchy",
@@ -5371,12 +5318,11 @@ const POLITICAL_STATUS: Record<string, PoliticalStatus> = {
     pressIndex: 13,
     electionType:
       "Guardian Council-filtered presidential + parliamentary elections",
-    lastElection: "Presidential: June 2024",
     ruling:
-      "Supreme Leader Ali Khamenei (since 1989); President Masoud Pezeshkian (July 2024–)",
+      "Supreme Leader Mojtaba Khamenei (March 2026–); President Masoud Pezeshkian (July 2024–)",
     opposition: "Reformists allowed only under Guardian Council approval",
     notes:
-      "Supreme Leader holds ultimate authority over all state institutions. Reformist Pezeshkian won June 2024 presidential election after conservative hardliner Ebrahim Raisi died in helicopter crash. Woman-Life-Freedom uprising (2022–23) followed Mahsa Amini\'s death in morality police custody. Iran has advanced its nuclear program significantly under heavy sanctions.",
+      "Supreme Leader holds ultimate authority over all state institutions. Mojtaba Khamenei has held the post since March 2026, after the death of his father, Ali Khamenei, in February. Reformist Pezeshkian won June 2024 presidential election after conservative hardliner Ebrahim Raisi died in helicopter crash. Woman-Life-Freedom uprising (2022–23) followed Mahsa Amini\'s death in morality police custody. Iran has advanced its nuclear program significantly under heavy sanctions.",
   },
 };
 
@@ -5810,6 +5756,12 @@ const FREEDOM_GREEN = "#22c55e";
 /** Where Freedom House sets out what political rights and civil liberties are scored on. */
 const FREEDOM_METHOD = { label: "Freedom House — Freedom in the World research methodology", url: "https://freedomhouse.org/reports/freedom-world/freedom-world-research-methodology" };
 
+/** "2026-10-27" as "27 October 2026", and a month alone as "October 2030". */
+const electionDay = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d || 1).toLocaleDateString("en-GB", { ...(d ? { day: "numeric" } : {}), month: "long", year: "numeric" });
+};
+
 function ConstitutionTab({ country }: { country: Country }) {
   // Only what was written for this country. A default once stood in for the rest - a constitution "adopted 1900",
   // a freedom score of 50, "regular elections", a "mixed legal system" - and read as each one's own.
@@ -5817,6 +5769,7 @@ function ConstitutionTab({ country }: { country: Country }) {
   const ideology = constitution?.ideology ?? COUNTRY_IDEOLOGY_OVERRIDES[country.id] ?? null;
   const polStatus = POLITICAL_STATUS[country.id] ?? null;
   const legal = LEGAL_SYSTEMS[country.id] ?? null;
+  const votes = NEXT_ELECTIONS[country.code] ?? null;
   // Freedom House's score, with its year: the published figure, where the tab had a hand-typed one.
   const fh = COUNTRY_FIGURES.freedom[country.code];
   const chip = "text-xs font-sans px-3 py-1 rounded-full border border-border bg-muted text-foreground font-semibold";
@@ -5956,8 +5909,8 @@ function ConstitutionTab({ country }: { country: Country }) {
       {/* ── 3. CURRENT POLITICAL STATUS ── */}
       {polStatus && (
         <div className="modal-tile rounded-xl p-4">
-          {/* Said "Live political landscape as of 2025" — it cannot be both live and fixed to a past year. It is curated, so it says so. */}
-          <PanelHead icon={<Flag size={14} weight="fill" />} title="Current Political Status" sub="Curated political landscape · 2025" />
+          {/* Who governs and the elections were checked against the lists of leaders and of elections on the day given: they had stood as they were in 2025. */}
+          <PanelHead icon={<Flag size={14} weight="fill" />} title="Current Political Status" sub="Who governs, and the elections · checked 26 December 2026" />
 
           <div className="grid grid-cols-2 gap-2 mb-3">
             <div className="rounded-lg border border-border bg-background/40 p-3">
@@ -5965,15 +5918,17 @@ function ConstitutionTab({ country }: { country: Country }) {
                 Last Election
               </p>
               <p className="text-xs font-semibold font-sans text-foreground">
+                {votes?.map(([k, last]) => <span key={k} className="block">{k === "l" ? "Legislature" : "President"}: {electionDay(last)}</span>)}
                 {polStatus.lastElection}
               </p>
             </div>
-            {polStatus.nextElection && (
+            {(votes || polStatus.nextElection) && (
               <div className="rounded-lg border border-border bg-background/40 p-3">
                 <p className="text-[10px] text-muted-foreground font-sans uppercase tracking-wider mb-1">
                   Next Election
                 </p>
                 <p className="text-xs font-semibold font-sans text-foreground">
+                  {votes?.map(([k, , next]) => <span key={k} className="block">{k === "l" ? "Legislature" : "President"}: {next ? electionDay(next) : "no date set"}</span>)}
                   {polStatus.nextElection}
                 </p>
               </div>
@@ -6005,6 +5960,19 @@ function ConstitutionTab({ country }: { country: Country }) {
               {polStatus.notes}
             </p>
           </div>
+          {votes && (
+            <>
+              <ChartNote className="mt-2">The next day is the one set, or the latest the law allows: some governments may call the vote sooner.</ChartNote>
+              <SourceLink
+                sources={[
+                  { label: "Wikidata — each election's own record", url: "https://www.wikidata.org/" },
+                  { label: "Wikipedia — List of next general elections", url: "https://en.wikipedia.org/wiki/List_of_next_general_elections" },
+                  { label: "Wikipedia — List of current heads of state and government", url: "https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government" },
+                ]}
+                className="mt-2"
+              />
+            </>
+          )}
         </div>
       )}
 

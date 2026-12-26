@@ -1,0 +1,89 @@
+/**
+ * Builds src/data/nextElections.ts - each country's last and next national elections, for a leader's window on the World
+ * Leaders page and the political status of the Countries page.
+ *
+ * Two records. The day of the last election is Wikidata's (static/elections/history, from build-election-history.cjs); the
+ * next is Wikipedia's "List of next general elections", which gives a day where one is set or the latest the law allows, and
+ * a month otherwise. A country's row is kept only where both give the same last election (within 40 days, for votes in
+ * rounds), so a row the list has not brought up to date is left out rather than shown. "Next" with no date is kept as that:
+ * none is set. Nothing is worked out here from the length of a term.
+ *
+ *   node build-next-elections.cjs
+ */
+const fs = require("fs");
+const path = require("path");
+const { syncClock, nowIso } = require("./build-clock.cjs");
+
+const UA = "CommonSphere-build/1.0 (https://commonsphere.vercel.app)";
+const PAGE = "List_of_next_general_elections";
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, "and").replace(/[^a-z ]/g, "").trim();
+const ALIAS = { "cape verde": "CV", "democratic republic of the congo": "CD", "republic of the congo": "CG", "czech republic": "CZ", "timorleste": "TL", "ivory coast": "CI", turkey: "TR", "vatican city": "VA", myanmar: "MM", gambia: "GM", bahamas: "BS", palestine: "PS" };
+
+const iso = (s) => {
+  const m = /^(?:(\d{1,2}) )?([A-Z][a-z]{2})[a-z]* (\d{4})$/.exec((s ?? "").replace(/\|/g, "").trim());
+  return m ? `${m[3]}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, "0")}${m[1] ? `-${m[1].padStart(2, "0")}` : ""}` : null;
+};
+/** A table cell as its reader sees it. */
+const plain = (s) =>
+  s.replace(/\{\{(?:efn|refn)[^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*\}\}/g, "").replace(/\{\{(?:dts|start date|date)\|(?:format=\w+\|)?([^{}]*)\}\}/gi, (_, x) => x.split("|").join(" ")).replace(/\{\{flag(?:country|list|icon)?\|([^}|]*)[^}]*\}\}/gi, "$1").replace(/\{\{[^{}|]*\|?([^{}]*)\}\}/g, "$1").replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/<[^>]+>/g, " ").replace(/'''?/g, "").replace(/\s+/g, " ").trim();
+
+(async () => {
+  await syncClock();
+  const today = nowIso().slice(0, 10);
+  const res = await fetch(`https://en.wikipedia.org/w/api.php?action=parse&page=${PAGE}&prop=wikitext|revid&redirects=1&format=json&formatversion=2`, { headers: { "User-Agent": UA } });
+  const { wikitext, revid } = (await res.json()).parse;
+  const text = wikitext.replace(/<!--[\s\S]*?-->/g, "").replace(/<ref[^>]*\/>/g, "").replace(/<ref[\s\S]*?<\/ref>/g, "");
+
+  const codes = new Map(Object.entries(ALIAS));
+  for (const m of fs.readFileSync(path.join(__dirname, "src/data/countriesData.ts"), "utf8").matchAll(/name:\s*"([^"]+)",[^}]*?\bcode:\s*"([A-Z]{2})"/g)) if (!codes.has(fold(m[1]))) codes.set(fold(m[1]), m[2]);
+
+  const rows = {};
+  const dropped = [];
+  for (const table of text.split("{|").slice(1)) {
+    for (const raw of table.split(/\n\|-/).slice(1)) {
+      const cells = raw.split(/\n[|!]|\|\|/).slice(1).map((c) => plain(c.replace(/^\s*(?:(?:rowspan|style|align|scope|data-sort-value|class)="?[^|"]*"?\s*)+\|/g, "")));
+      const code = codes.get(fold(cells[0] ?? ""));
+      if (!code) continue;
+      const file = path.join(__dirname, "static/elections/history", `${code}.json`);
+      const held = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).elections : [];
+      // Three cells to a kind of election - its term, the last, the next - or one across all three where there is none.
+      const out = [];
+      let at = 1;
+      for (const kind of ["l", "p"]) {
+        if (/^colspan/.test(cells[at] ?? "")) { at++; continue; }
+        const [, last, next] = cells.slice(at, at + 3);
+        at += 3;
+        const was = iso(last);
+        if (!was) continue;
+        const same = held.filter((e) => Math.abs(Date.parse(e.date) - Date.parse(was)) < 40 * 864e5).sort((a, b) => Math.abs(Date.parse(a.date) - Date.parse(was)) - Math.abs(Date.parse(b.date) - Date.parse(was)))[0];
+        const due = iso(next);
+        if (!same || (!due && !/^next$/i.test(next ?? "")) || (due && due < today.slice(0, due.length))) { dropped.push(`${code} ${kind} ${was}`); continue; }
+        out.push([kind, same.date, due]);
+      }
+      if (out.length) rows[code] = out;
+    }
+  }
+  if (Object.keys(rows).length < 140) throw new Error(`only ${Object.keys(rows).length} countries: the list's layout has changed`);
+  const body = Object.keys(rows).sort().map((c) => `  ${c}: ${JSON.stringify(rows[c])},`).join("\n");
+  fs.writeFileSync(
+    path.join(__dirname, "src/data/nextElections.ts"),
+    `/**
+ * Each country's last and next national elections: "l" for its legislature, "p" for its president, then the day of the last
+ * and the day, or the month, of the next - null where none is set.
+ *
+ * GENERATED by build-next-elections.cjs on ${today} - do not edit by hand; see that script for how each row is checked: the
+ * last election is in both Wikidata and Wikipedia's list (revision ${revid}), the next is the list's.
+ */
+export const NEXT_ELECTIONS_READ = "${today}";
+
+export const NEXT_ELECTIONS: Record<string, ["l" | "p", string, string | null][]> = {
+${body}
+};
+`,
+  );
+  console.log(`${Object.keys(rows).length} countries, ${Object.values(rows).flat().length} elections; left out: ${dropped.join(", ")}`);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
