@@ -32,7 +32,7 @@ async function factsOf(id: string): Promise<SavedFacts | null> {
     const m = ROYAL_FAMILIES.find((x) => x.id === key);
     if (!m) return null;
     const heir = /^heir/i.test(m.successionOrder);
-    const out: SavedFacts = [["Title", m.title], ["Country", m.country], [heir ? "Heir since" : "Reigning since", String(m.reignSince)], ["House", m.houseName], ["Monarchy", m.systemType]];
+    const out: SavedFacts = [["Title", m.title], ["Country", m.country], [heir ? "Heir since" : /^(abdicat|died)/i.test(m.successionOrder) ? "Reigned from" : "Reigning since", String(m.reignSince)], ["House", m.houseName], ["Monarchy", m.systemType]];
     if (m.born) out.push(["Born", String(m.born)]);
     return out;
   }

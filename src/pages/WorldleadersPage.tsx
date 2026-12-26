@@ -27,21 +27,17 @@ import {
   Handshake,
   Scales,
   ListBullets,
-  Clock,
   ClockCounterClockwise,
   Crown,
   CrownSimple,
+  UsersThree,
   ArrowsIn,
   ArrowsOut,
   MagnifyingGlass,
   X,
 } from "@phosphor-icons/react";
-import {
-  getElectionInfo,
-  getCountdownDays,
-  formatCountdown,
-  getCountdownBreakdown,
-} from "../data/electionCountdowns";
+import LeaderCabinet from "../components/LeaderCabinet";
+import LeaderElections from "../components/LeaderElections";
 import { ROYAL_FAMILIES, type RoyalMember } from "../data/royalFamiliesData";
 import { SourceLink } from "../components/SourceLink";
 import { ALLIANCES, ALLIANCES_CHECKED, ALLIANCE_KIND_PLURAL, type Alliance, type AllianceKind } from "../data/alliances";
@@ -896,6 +892,11 @@ export const LEADERS: Leader[] = [
         event: "G20 host; landmark global hunger and wealth inequality agenda",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Re-elected in the runoff of 25 October with 51.8% of the valid votes to Flávio Bolsonaro's 48.2%, for a term that begins on 5 January 2027",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Lifted 30M+ Brazilians out of poverty in first terms",
@@ -981,12 +982,65 @@ export const LEADERS: Leader[] = [
     region: "Asia-Pacific",
   },
   {
+    id: "eisenkot",
+    name: "Gadi Eisenkot",
+    country: "Israel",
+    countryCode: "IL",
+    flag: "🇮🇱",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Gadi_Eisenkot_2_%28cropped2%29.jpg/500px-Gadi_Eisenkot_2_%28cropped2%29.jpg",
+    age: 66,
+    birthYear: 1960,
+    birthPlace: "Tiberias, Israel",
+    education: [
+      { institution: "Tel Aviv University", degree: "BA, History" },
+      { institution: "University of Haifa", degree: "MA, Political Science" },
+      { institution: "United States Army War College", degree: "Master of Strategic Studies" },
+    ],
+    party: "Yashar",
+    ideology: "Centrist",
+    termsInOffice: [{ from: 2026, to: "present" }],
+    background:
+      "He served in the Israel Defense Forces from 1978 to 2019, commanding the Golani Brigade and the Northern Command and ending as Chief of the General Staff from 2015 to 2019. Elected to the Knesset with National Unity in 2022, he was a minister without portfolio and an observer of the war cabinet from October 2023 to June 2024, and founded the party Yashar in September 2025. He was sworn in as Israel's 15th Prime Minister on 10 December 2026, after the election of 27 October, at the head of a minority coalition.",
+    significantEvents: [
+      {
+        year: 2015,
+        event: "Became Chief of the General Staff of the Israel Defense Forces, until January 2019",
+        impact: "neutral",
+      },
+      {
+        year: 2023,
+        event: "Joined the wartime government in October as a minister without portfolio; his son Gal was killed fighting in Gaza in December",
+        impact: "neutral",
+      },
+      {
+        year: 2025,
+        event: "Founded the party Yashar in September",
+        impact: "neutral",
+      },
+      {
+        year: 2026,
+        event: "Sworn in as Prime Minister on 10 December, after the Knesset approved his government by 58 votes to 50",
+        impact: "neutral",
+      },
+    ],
+    achievements: [
+      "Chief of the General Staff of the Israel Defense Forces, 2015–2019",
+      "His cabinet approved a state commission of inquiry into the attack of 7 October 2023, on 14 December 2026",
+    ],
+    politicalViews:
+      "His party is described as centrist. His government's programme includes a state commission of inquiry into the attack of 7 October 2023, an enlistment law that takes in the ultra-Orthodox, a limit on a Prime Minister's terms, and amending the Nation-State Law. He opposes a two-state solution and would keep the Jordan Valley and the settlement blocs.",
+    status: "In Office",
+    impact: "",
+    region: "Middle East",
+  },
+  {
     id: "netanyahu",
     name: "Benjamin Netanyahu",
     country: "Israel",
     countryCode: "IL",
     flag: "🇮🇱",
-    title: "Prime Minister",
+    title: "Former Prime Minister",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Benjamin_Netanyahu_-_2012.jpg/440px-Benjamin_Netanyahu_-_2012.jpg",
     age: 74,
@@ -1005,7 +1059,7 @@ export const LEADERS: Leader[] = [
     termsInOffice: [
       { from: 1996, to: 1999 },
       { from: 2009, to: 2021 },
-      { from: 2022, to: "present" },
+      { from: 2022, to: 2026 },
     ],
     background:
       "Israel's longest-serving Prime Minister (cumulative). Former special forces officer who served in the Sayeret Matkal. Has dominated Israeli politics for three decades but faces ongoing corruption trial.",
@@ -1036,6 +1090,11 @@ export const LEADERS: Leader[] = [
         event: "Killed Hamas, Hezbollah, and Iranian leadership figures",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "Left office on 10 December, after the election of 27 October; succeeded by Gadi Eisenkot",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Abraham Accords: UAE, Bahrain, Sudan, Morocco normalised",
@@ -1045,7 +1104,7 @@ export const LEADERS: Leader[] = [
     ],
     politicalViews:
       "Right-wing Zionist nationalist. Opposes Palestinian state. Pro-US alliance but independent actor. Hawk on Iran, pro-settlements, sceptical of any territorial compromise.",
-    status: "In Office",
+    status: "Former",
     impact:
       "Longest-serving Israeli PM whose legacy is permanently shaped by the Oct 7 failure and the subsequent Gaza war — and its profound regional consequences.",
     region: "Middle East",
@@ -2545,6 +2604,11 @@ export const LEADERS: Leader[] = [
         event: "Pretoria peace agreement ends Tigray war after 500,000+ deaths",
         impact: "neutral",
       },
+      {
+        year: 2026,
+        event: "His Prosperity Party won a majority again in the election of 1 June, in which the Tigray region could not vote",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Nobel Peace Prize 2019 for Eritrea peace deal",
@@ -3030,6 +3094,11 @@ export const LEADERS: Leader[] = [
           "Refuses to extradite Jho Low; anti-corruption prosecutions advanced",
         impact: "positive",
       },
+      {
+        year: 2026,
+        event: "Barisan Nasional withdrew its support on 21 December and its ministers agreed to resign; the government kept a simple majority",
+        impact: "neutral",
+      },
     ],
     achievements: [
       "Completed Malaysia's most significant democratic transition",
@@ -3130,7 +3199,7 @@ export const LEADERS: Leader[] = [
     ideology: "Conservative",
     termsInOffice: [{ from: 2022, to: "present" }],
     background:
-      "Led the right-wing coalition to victory in 2022, governing with parliamentary support from the Sweden Democrats — a party with neo-Nazi roots. Critically, navigated Sweden's accession to NATO, ending over 200 years of military non-alignment.",
+      "Led the right-wing coalition to victory in 2022, governing until 2026 with parliamentary support from the Sweden Democrats — a party with neo-Nazi roots. His second government, formed on 4 December 2026, is a minority coalition without them; they abstained in the vote that kept him in office. Critically, navigated Sweden's accession to NATO, ending over 200 years of military non-alignment.",
     significantEvents: [
       {
         year: 2022,
@@ -3152,6 +3221,11 @@ export const LEADERS: Leader[] = [
         year: 2024,
         event: "Increased defence spending and military readiness",
         impact: "positive",
+      },
+      {
+        year: 2026,
+        event: "Re-elected Prime Minister after the election of 13 September; formed a second minority government, with the Centre Party, Christian Democrats and Liberals, on 4 December",
+        impact: "neutral",
       },
     ],
     achievements: [
@@ -3253,7 +3327,7 @@ export const LEADERS: Leader[] = [
     ideology: "Theocrat",
     termsInOffice: [{ from: 1989, to: 2026 }],
     background:
-      "Iran's second and longest-serving Supreme Leader, holding power since Ayatollah Khomeini's death in 1989. Former president (1981–89) who controls the armed forces, judiciary, state media, and nuclear programme. His fatwa on nuclear weapons — that they are forbidden in Islam — is frequently cited in diplomacy despite evidence of weapons-relevant progress.",
+      "Iran's second and longest-serving Supreme Leader, who held power from Ayatollah Khomeini's death in 1989 until his own on 28 February 2026. President from 1981 to 1989, he controlled the armed forces, judiciary, state media, and nuclear programme. His fatwa on nuclear weapons — that they are forbidden in Islam — was frequently cited in diplomacy despite evidence of weapons-relevant progress.",
     significantEvents: [
       {
         year: 2003,
@@ -6065,7 +6139,7 @@ export const LEADERS: Leader[] = [
     ideology: "Nationalist",
     termsInOffice: [{ from: 2017, to: 2026 }],
     background:
-      "Former information minister under Milošević who reinvented himself as a pro-EU conservative. Dominates Serbian politics — previously as PM, now as President. Plays the delicate game of pursuing EU membership while refusing to sanction Russia and maintaining Serbia's refusal to recognise Kosovo's independence.",
+      "Former information minister under Milošević who reinvented himself as a pro-EU conservative. He led Serbia as Prime Minister from 2014 to 2017 and as President from 2017 to 2026, pursuing EU membership while refusing to sanction Russia or to recognise Kosovo's independence. He resigned as President to lead his party's list in the parliamentary election of 2026, which it lost to the Student List, and has sat in the National Assembly's opposition since November 2026.",
     significantEvents: [
       {
         year: 2017,
@@ -7558,7 +7632,7 @@ export const LEADERS: Leader[] = [
     ideology: "Centrist",
     termsInOffice: [{ from: 2020, to: 2025 }],
     background:
-      "Former pastor and Assemblies of God church president who became Malawi's President in June 2020 after the Constitutional Court annulled the 2019 election results — in what became Africa's most celebrated democratic court ruling. Leads one of Africa's poorest nations but the verdict that brought him to power is celebrated globally as a democratic milestone.",
+      "Former pastor and Assemblies of God church president who became Malawi's President in June 2020 after the Constitutional Court annulled the 2019 election results — in what became Africa's most celebrated democratic court ruling. He led one of Africa's poorest nations until October 2025, when he left office after losing the election.",
     significantEvents: [
       {
         year: 2020,
@@ -7585,7 +7659,7 @@ export const LEADERS: Leader[] = [
       {
         year: 2025,
         event:
-          "Presidential election — faces strong opposition from Chilima's successor",
+          "Stood for a second term in the September election",
         impact: "neutral",
       },
       {
@@ -8396,8 +8470,8 @@ export const LEADERS: Leader[] = [
       },
       {
         year: 2025,
-        event: "Faces election amid cost of living concerns despite oil wealth",
-        impact: "negative",
+        event: "The Centre Party left his government in January; his Labour minority government won the election of 8 September",
+        impact: "neutral",
       },
     ],
     achievements: [
@@ -9221,7 +9295,7 @@ export const LEADERS: Leader[] = [
     ideology: "Social Democrat",
     termsInOffice: [{ from: 2017, to: "present" }],
     background:
-      "Former Prime Minister of Portugal (1995–2002) and UN High Commissioner for Refugees (2005–2015) who became UN Secretary-General in 2017, re-appointed in 2021. Leads the world's most complex multilateral institution through an era of polycrisis — climate emergency, Ukraine war, Gaza conflict, and the rise of AI — with the structural limitations of Security Council gridlock.",
+      "Former Prime Minister of Portugal (1995–2002) and UN High Commissioner for Refugees (2005–2015) who became UN Secretary-General in 2017, re-appointed in 2021. Leads the world's most complex multilateral institution through an era of polycrisis — climate emergency, Ukraine war, Gaza conflict, and the rise of AI — with the structural limitations of Security Council gridlock. His second term ends on 31 December 2026; on 23 December the General Assembly appointed Catherine Pollard caretaker Secretary-General for January and February 2027.",
     significantEvents: [
       {
         year: 2017,
@@ -9248,7 +9322,7 @@ export const LEADERS: Leader[] = [
         impact: "negative",
       },
       {
-        year: 2025,
+        year: 2024,
         event:
           "Summit of the Future — reforming global governance for AI and climate era",
         impact: "positive",
@@ -11214,7 +11288,7 @@ export const LEADERS: Leader[] = [
     ideology: "Authoritarian",
     termsInOffice: [{ from: 2017, to: 2025 }],
     background:
-      "Technocrat and economist who has served as Rwanda's Prime Minister since 2017 under President Kagame. The PM role in Rwanda is largely administrative — Kagame holds absolute executive authority — but Ngirente manages day-to-day government operations, IMF programme compliance, and coordinates Rwanda's remarkable economic development ministries. Rwanda's GDP per capita has grown from $285 in 2000 to over $1,000 in 2024 under RPF governance.",
+      "Technocrat and economist who served as Rwanda's Prime Minister from 2017 to 2025 under President Kagame. The PM role in Rwanda is largely administrative — Kagame holds absolute executive authority — but Ngirente managed day-to-day government operations and IMF programme compliance, and coordinated Rwanda's economic development ministries. Rwanda's GDP per capita has grown from $285 in 2000 to over $1,000 in 2024 under RPF governance.",
     significantEvents: [
       {
         year: 2017,
@@ -11841,7 +11915,7 @@ export const LEADERS: Leader[] = [
     ideology: "Centrist",
     termsInOffice: [{ from: 2024, to: 2026 }],
     background:
-      "Former Foreign Minister who replaced Manasseh Sogavare as Prime Minister after the April 2024 elections — though his government represents continuity with Sogavare's controversial China alignment. Solomon Islands became the center of Pacific geopolitics in 2022 when Sogavare signed a security agreement with China — triggering alarm in Australia, the US, and New Zealand. Manele's task is to manage those relationships while leveraging Solomon Islands' strategic geography for maximum development return.",
+      "Former Foreign Minister who replaced Manasseh Sogavare as Prime Minister after the April 2024 elections — though his government represented continuity with Sogavare's controversial China alignment. Solomon Islands became the center of Pacific geopolitics in 2022 when Sogavare signed a security agreement with China — triggering alarm in Australia, the US, and New Zealand. Manele's task was to manage those relationships; he left office on 15 May 2026, after members of his cabinet resigned and the courts ordered him to recall Parliament.",
     significantEvents: [
       {
         year: 2019,
@@ -12685,7 +12759,7 @@ export const LEADERS: Leader[] = [
     country: "Vatican City",
     countryCode: "VA",
     flag: "🇻🇦",
-    title: "Pope Emeritus (Deceased April 2025)",
+    title: "Former Pope (died April 2025)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Pope_Francis_2021_%28cropped%29.jpg/440px-Pope_Francis_2021_%28cropped%29.jpg",
     age: 88,
@@ -12898,7 +12972,7 @@ export const LEADERS: Leader[] = [
     country: "Myanmar",
     countryCode: "MM",
     flag: "🇲🇲",
-    title: "Former State Counsellor (Imprisoned)",
+    title: "Former State Counsellor (under house arrest)",
     photo:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Aung_San_Suu_Kyi_%282019%29_%28cropped%29.jpg/440px-Aung_San_Suu_Kyi_%282019%29_%28cropped%29.jpg",
     age: 79,
@@ -12920,7 +12994,7 @@ export const LEADERS: Leader[] = [
     ideology: "Liberal",
     termsInOffice: [{ from: 2016, to: 2021 }],
     background:
-      "Daughter of Myanmar's independence hero General Aung San, she spent 15 of 21 years under house arrest by the military junta for leading the democracy movement. Won the Nobel Peace Prize in 1991. Led the NLD to a landslide election victory in 2015, becoming State Counsellor (de facto prime minister) in 2016 — Myanmar's first civilian-led government in 50 years. Her international standing was severely damaged by her defence of the military's Rohingya operations at the ICJ in 2019. Arrested in the February 2021 coup and sentenced to 27 years in prison.",
+      "Daughter of Myanmar's independence hero General Aung San, she spent 15 of 21 years under house arrest by the military junta for leading the democracy movement. Won the Nobel Peace Prize in 1991. Led the NLD to a landslide election victory in 2015, becoming State Counsellor (de facto prime minister) in 2016 — Myanmar's first civilian-led government in 50 years. Her international standing was severely damaged by her defence of the military's Rohingya operations at the ICJ in 2019. Arrested in the February 2021 coup and sentenced to 33 years in prison, later cut; in 2026 the sentence was reduced again and commuted to house arrest.",
     significantEvents: [
       {
         year: 1991,
@@ -14039,7 +14113,7 @@ export const LEADERS: Leader[] = [
     ideology: "Conservative",
     termsInOffice: [{ from: 2015, to: 2025 }],
     background:
-      "Law professor and former MEP who won the 2015 presidential election for PiS and was re-elected in 2020. His presidency has been defined by a constitutional cohabitation clash with PM Donald Tusk since 2023 — Duda repeatedly uses his presidential veto to block Tusk's coalition reforms of PiS-era judicial appointments and laws, creating Poland's most acute separation-of-powers crisis since communism.",
+      "Law professor and former MEP who won the 2015 presidential election for PiS and was re-elected in 2020. His second term was defined by a constitutional cohabitation clash with PM Donald Tusk from 2023 — Duda repeatedly used his presidential veto to block Tusk's coalition reforms of PiS-era judicial appointments and laws, creating Poland's most acute separation-of-powers crisis since communism.",
     significantEvents: [
       {
         year: 2015,
@@ -14067,7 +14141,7 @@ export const LEADERS: Leader[] = [
       {
         year: 2025,
         event:
-          "Presidential election — Duda constitutionally barred from third term; PiS candidate faces Tusk-aligned challenger",
+          "Barred by the constitution from a third term; Karol Nawrocki, backed by PiS, won the presidential election",
         impact: "neutral",
       },
       {
@@ -15153,6 +15227,43 @@ export const LEADERS: Leader[] = [
   },
 ];
 
+/* The UN's change of hands: António Guterres's term ends with 2026, and Catherine Pollard is the caretaker from the first of
+   January, by the General Assembly's appointment of 23 December 2026. The page reads the day, so neither is shown in the
+   other's place. Once 2027 has begun this can be written into the list above. */
+const POLLARD: Leader = {
+  id: "pollard",
+  name: "Catherine Pollard",
+  country: "United Nations",
+  countryCode: "UN",
+  flag: "🌐",
+  title: "Caretaker UN Secretary-General",
+  photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Catherine_Pollard%2C_2025.jpg/500px-Catherine_Pollard%2C_2025.jpg",
+  age: 66,
+  birthYear: 1960,
+  birthPlace: "Georgetown, British Guiana (now Guyana)",
+  education: [{ institution: "University of the West Indies, Mona", degree: "MSc, Accounting" }],
+  party: "None (UN official)",
+  ideology: null,
+  termsInOffice: [{ from: 2027, to: "present" }],
+  background:
+    "A Guyanese diplomat at the United Nations since 1989, she was Assistant Secretary-General for Human Resources Management, then headed the department for the General Assembly and conferences from 2015 to 2019, and has been Under-Secretary-General for Management Strategy, Policy and Compliance since 2019. The General Assembly appointed her caretaker Secretary-General for January and February 2027, after the Security Council had not agreed on a successor to António Guterres.",
+  significantEvents: [
+    { year: 2008, event: "Appointed Assistant Secretary-General for Human Resources Management", impact: "neutral" },
+    { year: 2019, event: "Became Under-Secretary-General for Management Strategy, Policy and Compliance", impact: "neutral" },
+    { year: 2026, event: "Appointed caretaker Secretary-General by the General Assembly on 23 December, for January and February 2027", impact: "neutral" },
+  ],
+  achievements: [],
+  politicalViews: "",
+  status: "Transitional",
+  impact: "",
+  region: "Americas",
+};
+if (Date.now() >= Date.parse("2027-01-01T00:00:00-05:00")) {
+  const at = LEADERS.findIndex((l) => l.id === "guterres");
+  LEADERS[at] = { ...LEADERS[at], title: "Former UN Secretary-General", status: "Former", termsInOffice: [{ from: 2017, to: 2026 }] };
+  LEADERS.splice(at, 0, POLLARD);
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const IDEOLOGY_COLORS: Record<Ideology, string> = {
   Conservative: TONE.blue,
@@ -15269,6 +15380,9 @@ function LeaderCard({
   );
 }
 
+/** The day each of those listed who have died did so, by their Wikipedia articles (read on 26 December 2026). */
+const DIED: Record<string, string> = { francis: "2025-04-21", khamenei: "2026-02-28", "Harald-royal": "2026-08-28" };
+
 /**
  * A person's age and birth, for a tile. Counted from the date of birth
  * Wikidata gives (data/wikiArticles.ts) where it gives one to the day - the
@@ -15277,14 +15391,14 @@ function LeaderCard({
  */
 function ageOf(id: string, birthYear: number): { age: string; born: string } {
   const iso = WIKI_ARTICLES[id]?.born;
-  const now = new Date();
+  const died = DIED[id];
+  const now = died ? new Date(`${died}T12:00:00`) : new Date();
   if (iso) {
     const [y, m, d] = iso.split("-").map(Number);
     const had = now.getMonth() + 1 > m || (now.getMonth() + 1 === m && now.getDate() >= d);
-    return {
-      age: `${now.getFullYear() - y - (had ? 0 : 1)}`,
-      born: `b. ${new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
-    };
+    const said = (x: Date) => x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const years = `${now.getFullYear() - y - (had ? 0 : 1)}`;
+    return died ? { age: years, born: `at death · ${y}–${now.getFullYear()}` } : { age: years, born: `b. ${said(new Date(y, m - 1, d))}` };
   }
   const older = now.getFullYear() - birthYear;
   return { age: `${older - 1}–${older}`, born: `b. ${birthYear}` };
@@ -15301,13 +15415,20 @@ function Story({ id, name, mode }: { id: string; name: string; mode: "life" | "h
   return <ArticlePanel title={article.title} name={name} mode={mode} />;
 }
 
+/** The royals who reign: the page also lists an heir and those who died or abdicated. */
+const REIGNING = ROYAL_FAMILIES.filter((m) => !/^(heir|abdicat|died)/i.test(m.successionOrder));
+
 /** What a royal's "since" year is the start of: a reign, the wait as heir, or a reign since ended. */
 function royalRole(m: RoyalMember): { label: string; sub: string; short: string } {
-  const years = new Date().getFullYear() - m.reignSince;
-  if (/abdicat/i.test(m.successionOrder)) return { label: "Reigned From", sub: m.successionOrder, short: `Reigned from ${m.reignSince}` };
-  if (/^heir/i.test(m.successionOrder)) return { label: "Heir Since", sub: `${years} years`, short: `Heir since ${m.reignSince}` };
-  return { label: "Reigning Since", sub: `${years} years`, short: `Since ${m.reignSince} · ${years}y reign` };
+  const n = new Date().getFullYear() - m.reignSince;
+  const years = n < 1 ? "Under a year" : n === 1 ? "1 year" : `${n} years`;
+  if (/^(abdicat|died)/i.test(m.successionOrder)) return { label: "Reigned From", sub: m.successionOrder, short: `Reigned from ${m.reignSince}` };
+  if (/^heir/i.test(m.successionOrder)) return { label: "Heir Since", sub: years, short: `Heir since ${m.reignSince}` };
+  return { label: "Reigning Since", sub: years, short: n < 1 ? `Since ${m.reignSince}` : `Since ${m.reignSince} · ${n}y reign` };
 }
+
+/** Leaders of a part of a country: its cabinet and its elections are not theirs. */
+const PART_OF_A_COUNTRY = new Set(["barzani", "minic"]);
 
 function LeaderDetail({
   leader,
@@ -15316,8 +15437,10 @@ function LeaderDetail({
   leader: Leader;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "views" | "history">("overview");
+  const [tab, setTab] = useState<"overview" | "cabinet" | "views" | "history">("overview");
   const born = ageOf(leader.id, leader.birthYear);
+  /* The politicians nearest to a leader, as asked: for whoever is in office at the head of a country, not of a part of one or of the UN. */
+  const hasCabinet = leader.status !== "Former" && leader.countryCode !== "UN" && !PART_OF_A_COUNTRY.has(leader.id);
   const navigate = useNavigate();
   /* The leader's country, where the site has a record of it: the way through
      to its window, so its figures can be read beside the person's. */
@@ -15327,6 +15450,7 @@ function LeaderDetail({
      the overview: they were tabs of their own, each a short page to click to. */
   const tabs = [
     { id: "overview" as const, label: "Overview", icon: <Globe size={13} /> },
+    ...(hasCabinet ? [{ id: "cabinet" as const, label: "Cabinet", icon: <UsersThree size={13} /> }] : []),
     {
       id: "views" as const,
       label: "Political Views",
@@ -15431,7 +15555,7 @@ function LeaderDetail({
               },
               {
                 label: "Yrs in Power",
-                value: `${totalYears}y`,
+                value: totalYears < 1 ? "Under 1y" : `${totalYears}y`,
                 sub: `${leader.termsInOffice.length} term${leader.termsInOffice.length > 1 ? "s" : ""}`,
               },
               {
@@ -15521,81 +15645,7 @@ function LeaderDetail({
                     {leader.impact}
                   </p>
                 </div>
-                {(() => {
-                  const info = leader.status === "Former" ? null : getElectionInfo(leader.id);
-                  if (!info) return null;
-                  const days = getCountdownDays(info.nextElection);
-                  const color = info.isScheduled && days !== 0 ? "text-foreground" : "text-muted-foreground";
-                  const bg = "";
-                  return (
-                    <div className={`modal-tile rounded-lg p-4 ${bg}`}>
-                      <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
-                        <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Clock size={13} weight="fill" /></span> Next Election / Mandate
-                      </h3>
-                      <p className={`text-sm font-semibold ${color}`}>
-                        {info.electionType}
-                      </p>
-                      {info.isScheduled && info.nextElection && (
-                        <div className="flex flex-col gap-1 mt-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-muted-foreground font-mono">
-                              {new Date(info.nextElection).toLocaleDateString(
-                                "en-GB",
-                                {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric",
-                                },
-                              )}
-                            </span>
-                            {days !== null && days > 0 && (
-                              <span
-                                className={`text-xs font-bold font-mono ${color}`}
-                              >
-                                — {formatCountdown(days)} away
-                              </span>
-                            )}
-                          </div>
-                          {days !== null &&
-                            days > 0 &&
-                            (() => {
-                              const bd = getCountdownBreakdown(
-                                info.nextElection!,
-                              );
-                              if (!bd) return null;
-                              const parts: string[] = [];
-                              if (bd.years > 0)
-                                parts.push(
-                                  `${bd.years} year${bd.years !== 1 ? "s" : ""}`,
-                                );
-                              if (bd.months > 0)
-                                parts.push(
-                                  `${bd.months} month${bd.months !== 1 ? "s" : ""}`,
-                                );
-                              if (bd.weeks > 0)
-                                parts.push(
-                                  `${bd.weeks} week${bd.weeks !== 1 ? "s" : ""}`,
-                                );
-                              if (bd.days > 0)
-                                parts.push(
-                                  `${bd.days} day${bd.days !== 1 ? "s" : ""}`,
-                                );
-                              return (
-                                <p
-                                  className={`text-xs font-mono font-semibold ${color}`}
-                                >
-                                  {parts.join(", ")}
-                                </p>
-                              );
-                            })()}
-                        </div>
-                      )}
-                      <p className="text-xs text-muted-foreground mt-1.5">
-                        {info.notes}
-                      </p>
-                    </div>
-                  );
-                })()}
+                {leader.status !== "Former" && !PART_OF_A_COUNTRY.has(leader.id) && <LeaderElections id={leader.id} code={leader.countryCode} />}
                 <div>
                   <h3 className="text-xs font-bold font-sans text-foreground uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground shrink-0 inline-flex"><Flag size={13} weight="fill" /></span> Status
@@ -15651,11 +15701,9 @@ function LeaderDetail({
                           )}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          (
-                          {(t.to === "present"
-                            ? new Date().getFullYear()
-                            : t.to) - t.from}{" "}
-                          years)
+                          {((n) => (n < 1 ? "(under a year)" : n === 1 ? "(1 year)" : `(${n} years)`))(
+                            (t.to === "present" ? new Date().getFullYear() : t.to) - t.from,
+                          )}
                         </span>
                       </div>
                     ))}
@@ -15729,6 +15777,8 @@ function LeaderDetail({
             )}
 
             {tab === "history" && <Story id={leader.id} name={leader.name} mode="life" />}
+
+            {tab === "cabinet" && <LeaderCabinet id={leader.id} name={leader.name} code={leader.countryCode} />}
 
             {tab === "views" && (
               <>
@@ -18127,20 +18177,20 @@ export function WorldLeadersPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
                 {
-                  label: "Reigning Monarchs",
-                  value: String(ROYAL_FAMILIES.length),
+                  label: "Reigning Monarchs Listed",
+                  value: String(REIGNING.length),
                 },
                 {
                   label: "Absolute Monarchies",
                   value: String(
-                    ROYAL_FAMILIES.filter((r) => r.systemType === "Absolute")
+                    REIGNING.filter((r) => r.systemType === "Absolute")
                       .length,
                   ),
                 },
                 {
                   label: "Constitutional",
                   value: String(
-                    ROYAL_FAMILIES.filter(
+                    REIGNING.filter(
                       (r) => r.systemType === "Constitutional",
                     ).length,
                   ),
@@ -18148,7 +18198,7 @@ export function WorldLeadersPage() {
                 {
                   label: "Semi-Constitutional",
                   value: String(
-                    ROYAL_FAMILIES.filter(
+                    REIGNING.filter(
                       (r) => r.systemType === "Semi-Constitutional",
                     ).length,
                   ),

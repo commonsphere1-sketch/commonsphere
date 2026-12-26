@@ -23,7 +23,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   AT: [{"id":"nehammer","name":"Karl Nehammer","title":"Former Chancellor"},{"id":"kickl","name":"Herbert Kickl","title":"Leader of the Freedom Party (FPÖ); former Interior Minister"},{"id":"stocker","name":"Christian Stocker","title":"Chancellor"}],
   AU: [{"id":"albanese","name":"Anthony Albanese","title":"Prime Minister"}],
   AZ: [{"id":"aliyev","name":"Ilham Aliyev","title":"President"}],
-  BA: [{"id":"becirovic","name":"Denis Bećirović","title":"Chairman, Presidency of Bosnia and Herzegovina"},{"id":"dodik","name":"Milorad Dodik","title":"Former President, Republika Srpska"},{"id":"karan","name":"Siniša Karan","title":"President, Republika Srpska"}],
+  BA: [{"id":"becirovic","name":"Denis Bećirović","title":"Bosniak Member, Presidency of Bosnia and Herzegovina"},{"id":"dodik","name":"Milorad Dodik","title":"Former President, Republika Srpska"},{"id":"karan","name":"Siniša Karan","title":"Former President, Republika Srpska"},{"id":"minic","name":"Savo Minić","title":"President, Republika Srpska"}],
   BD: [{"id":"yunus","name":"Muhammad Yunus","title":"Former Chief Adviser (Interim Government)"},{"id":"tariquerahman","name":"Tarique Rahman","title":"Prime Minister"}],
   BE: [{"id":"decroo","name":"Alexander De Croo","title":"Former Prime Minister"},{"id":"dewever","name":"Bart De Wever","title":"Prime Minister"}],
   BF: [{"id":"traore","name":"Ibrahim Traoré","title":"President (Transitional)"}],
@@ -80,7 +80,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   HU: [{"id":"orban","name":"Viktor Orbán","title":"Former Prime Minister"},{"id":"magyar","name":"Péter Magyar","title":"Prime Minister"}],
   ID: [{"id":"prabowo","name":"Prabowo Subianto","title":"President"},{"id":"jokowi","name":"Joko Widodo","title":"Former President"}],
   IE: [{"id":"martin","name":"Micheál Martin","title":"Taoiseach (Prime Minister)"}],
-  IL: [{"id":"netanyahu","name":"Benjamin Netanyahu","title":"Prime Minister"}],
+  IL: [{"id":"eisenkot","name":"Gadi Eisenkot","title":"Prime Minister"},{"id":"netanyahu","name":"Benjamin Netanyahu","title":"Former Prime Minister"}],
   IN: [{"id":"modi","name":"Narendra Modi","title":"Prime Minister"}],
   IQ: [{"id":"barzani","name":"Masrour Barzani","title":"Prime Minister, Kurdistan Regional Government"},{"id":"sudani","name":"Mohammed Shia' Al-Sudani","title":"Former Prime Minister"},{"id":"alzaidi","name":"Ali al-Zaidi","title":"Prime Minister"}],
   IR: [{"id":"pezeshkian","name":"Masoud Pezeshkian","title":"President"},{"id":"khamenei","name":"Ali Khamenei","title":"Former Supreme Leader (died February 2026)"},{"id":"mojtabakhamenei","name":"Mojtaba Khamenei","title":"Supreme Leader"}],
@@ -107,7 +107,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   ME: [{"id":"spajic","name":"Milojko Spajić","title":"Prime Minister"}],
   MK: [{"id":"mickoski","name":"Hristijan Mickoski","title":"Prime Minister"}],
   ML: [{"id":"goita","name":"Assimi Goïta","title":"President"}],
-  MM: [{"id":"minaungHlaing","name":"Min Aung Hlaing","title":"President"},{"id":"suu-kyi","name":"Aung San Suu Kyi","title":"Former State Counsellor (Imprisoned)"}],
+  MM: [{"id":"minaungHlaing","name":"Min Aung Hlaing","title":"President"},{"id":"suu-kyi","name":"Aung San Suu Kyi","title":"Former State Counsellor (under house arrest)"}],
   MR: [{"id":"ghazouani","name":"Mohamed Ould Ghazouani","title":"President"}],
   MT: [{"id":"abela","name":"Robert Abela","title":"Prime Minister"}],
   MV: [{"id":"muizzu","name":"Mohamed Muizzu","title":"President"}],
@@ -132,7 +132,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   PT: [{"id":"montenegro-lu","name":"Luis Montenegro","title":"Prime Minister"}],
   QA: [{"id":"tamim","name":"Tamim bin Hamad Al Thani","title":"Emir"}],
   RO: [{"id":"ciolacu","name":"Marcel Ciolacu","title":"Former Prime Minister"},{"id":"bolojan","name":"Ilie Bolojan","title":"Former Prime Minister"},{"id":"niculescu","name":"Luca Niculescu","title":"Prime Minister"}],
-  RS: [{"id":"vucic","name":"Aleksandar Vučić","title":"Former President"},{"id":"brnabic","name":"Ana Brnabić","title":"Acting President"}],
+  RS: [{"id":"vucic","name":"Aleksandar Vučić","title":"Former President"},{"id":"brnabic","name":"Ana Brnabić","title":"Former Acting President"},{"id":"cupic","name":"Aleksandar Čupić","title":"Acting President"}],
   RU: [{"id":"putin","name":"Vladimir Putin","title":"President"}],
   RW: [{"id":"kagame","name":"Paul Kagame","title":"President"},{"id":"ngirente","name":"Édouard Ngirente","title":"Former Prime Minister"},{"id":"nsengiyumva","name":"Justin Nsengiyumva","title":"Prime Minister"}],
   SA: [{"id":"mbs","name":"Mohammed bin Salman","title":"Crown Prince & Prime Minister"}],
@@ -165,7 +165,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   US: [{"id":"trump","name":"Donald Trump","title":"President (45th and 47th)"}],
   UY: [{"id":"orsi","name":"Yamandú Orsi","title":"President"}],
   UZ: [{"id":"mirziyoyev","name":"Shavkat Mirziyoyev","title":"President"}],
-  VA: [{"id":"francis","name":"Pope Francis (Jorge Bergoglio)","title":"Pope Emeritus (Deceased April 2025)"},{"id":"leo14","name":"Pope Leo XIV","title":"Pope & Head of State, Vatican City"}],
+  VA: [{"id":"francis","name":"Pope Francis (Jorge Bergoglio)","title":"Former Pope (died April 2025)"},{"id":"leo14","name":"Pope Leo XIV","title":"Pope & Head of State, Vatican City"}],
   VE: [{"id":"maduro","name":"Nicolás Maduro","title":"Former President (captured January 2026; still claims the office)"},{"id":"delcyrodriguez","name":"Delcy Rodríguez","title":"Acting President"}],
   VN: [{"id":"phamminchinh","name":"Pham Minh Chinh","title":"Former Prime Minister"},{"id":"leminhhung","name":"Lê Minh Hưng","title":"Prime Minister"},{"id":"to-lam","name":"Tô Lâm","title":"General Secretary of the Communist Party of Vietnam and President"}],
   WS: [{"id":"fiame","name":"Fiamē Naomi Mataʻafa (former PM)","title":"Former Prime Minister"}],
@@ -175,4 +175,4 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   ZW: [{"id":"mnangagwa","name":"Emmerson Mnangagwa","title":"President"}],
 };
 
-export const LEADER_COUNT = 229;
+export const LEADER_COUNT = 232;
