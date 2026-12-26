@@ -26,7 +26,7 @@ import {
   useHeadlineRead,
   windowWords,
 } from "../components/HeadlinesBanner";
-import { CONTINENTS, EVENTS, SUBJECTS, inWhere, labelOf, wordsOf, type SubjectId, type Where } from "../lib/newsSubjects";
+import { CONTINENTS, EVENTS, SUBJECTS, inWhere, isWhere, labelOf, wordsOf, type SubjectId, type Where } from "../lib/newsSubjects";
 
 /**
  * The News page, as asked: every headline the news job has read from the
@@ -55,11 +55,17 @@ const PLACE_OPTIONS = [
 const KEY = "cs.news";
 type Saved = { where: Where; subject: SubjectId; days: number };
 const DEFAULTS: Saved = { where: "global", subject: "all", days: 2 };
+/** A link can name the place (?where=c:FR), as a card on a reader's Dashboard does: all of its news then, over what was last picked. */
 function readSaved(): Saved {
+  const kept = readKept();
+  const asked = new URLSearchParams(window.location.search).get("where");
+  return isWhere(asked) ? { ...kept, where: asked, subject: "all" } : kept;
+}
+function readKept(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Saved> | null;
     if (!s) return DEFAULTS;
-    const where = typeof s.where === "string" && (s.where === "global" || s.where === "intl" || s.where.startsWith("cont:") || placeName(s.where)) ? s.where : DEFAULTS.where;
+    const where = isWhere(s.where) ? s.where : DEFAULTS.where;
     const subject = s.subject && wordsOf(s.subject) ? s.subject : "all";
     const days = s.days === 1 || s.days === 2 || s.days === 7 ? s.days : DEFAULTS.days;
     return { where, subject, days };

@@ -10764,6 +10764,17 @@ export function CountryPolicyAreas({ code }: { code: string }) {
   return <PolicyAreaCards group={group} />;
 }
 
+/** Every place the page has, largest economy first: grouped once. */
+let everyPlace: EntityGroup[] | null = null;
+const places = () => (everyPlace ??= groupByEntity([...stateCards(), ...countryCards()]));
+/** The places a reader can put on their Dashboard (dashboardLists): "country:fr" or "state:ca", its name and its flag. */
+export const policyPlaces = () => places().map((g) => ({ ref: `${g.entityType}:${g.entityId}`, name: g.entityName, kind: g.entityType === "country" ? "Country" : "US state", flag: g.flagUrl ?? null }));
+/** A place's row on a reader's Dashboard (DashboardPlaced), as asked: this page's own, opening on its areas where it is. `gone` is what stands where it is no longer listed. */
+export function PolicyPlaced({ of, gone }: { of: string; gone: React.ReactNode }) {
+  const group = useMemo(() => places().find((g) => `${g.entityType}:${g.entityId}` === of), [of]);
+  return group ? <EntityRow group={group} /> : <>{gone}</>;
+}
+
 function EntityRow({ group }: { group: EntityGroup }) {
   const [open, setOpen] = useState(false);
 

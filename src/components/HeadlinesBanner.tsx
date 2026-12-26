@@ -114,6 +114,8 @@ const TOP_UP_BELOW = 12;
  */
 export const ALL_READ = 3000;
 
+/** The reads under way, by what they ask for. */
+const reading = new Map<string, Promise<{ rows: Headline[]; capped: boolean } | null>>();
 /**
  * A read of the headlines: the rows; whether the read has come back (with or
  * without any); and whether it was `capped` - it reached `read`, or failed
@@ -169,7 +171,7 @@ export function useHeadlineRead(
       }
       return { rows: out, whole: false };
     };
-    (async () => {
+    const readAll = async () => {
       let got = await newest(true, read);
       // A store from before headlines carried topics holds only the world and US desks' headlines.
       if (!got && untagged) got = await newest(false, read);
@@ -185,10 +187,7 @@ export function useHeadlineRead(
           .map((r) => ({ ...r, viaSubject: true }));
         found = [...found, ...extra].sort((a, b) => b.published_at.localeCompare(a.published_at));
       }
-      if (!found.length && !got) {
-        if (live) setDone(true);
-        return;
-      }
+      if (!found.length && !got) return null;
       // A wire story runs under the same headline at several outlets: the newest copy is enough.
       // A headline that arrives while a long read is under way can come in two of its pages: once is enough.
       const titles = new Set<string>();
@@ -202,12 +201,24 @@ export function useHeadlineRead(
         return true;
       });
       cache.set(key, { at: Date.now(), rows: clean, capped: full });
-      if (live) {
-        setRows(clean);
-        setCapped(full);
-        setDone(true);
+      return { rows: clean, capped: full };
+    };
+    // Two banners or cards asking for the same headlines at the same time share the one read.
+    let flight = reading.get(key);
+    if (!flight) {
+      flight = readAll()
+        .catch(() => null)
+        .finally(() => reading.delete(key));
+      reading.set(key, flight);
+    }
+    void flight.then((r) => {
+      if (!live) return;
+      if (r) {
+        setRows(r.rows);
+        setCapped(r.capped);
       }
-    })();
+      setDone(true);
+    });
     return () => {
       live = false;
     };

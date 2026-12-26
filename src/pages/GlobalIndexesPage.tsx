@@ -375,6 +375,13 @@ function DomainSection({
   );
 }
 
+/** A domain's card on a reader's Dashboard (DashboardPlaced), as asked: this page's own, open on its indexes. `gone` is what stands where it is no longer listed. */
+export function IndexPlaced({ id, gone }: { id: string; gone: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  const domain = DOMAINS.find((d) => d.id === id);
+  return domain ? <DomainSection domain={domain} searchQ="" tierFilter="all" isOpen={open} onToggle={() => setOpen((v) => !v)} /> : <>{gone}</>;
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function GlobalIndexesPage() {

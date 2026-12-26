@@ -8,7 +8,7 @@
  *   Each voter's country is the one they give; until the profile holds it, it is chosen on this view and kept on it.
  * The results will be counts of the votes cast here: what the site's voters think, not a sample of any population.
  */
-import { useMemo, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Bank, ChatCircleText, Cpu, FirstAid, Gavel, Lightbulb, Sword, type Icon } from "@phosphor-icons/react";
 import { POLLS, POLL_TOPICS, type Poll, type PollTopic } from "../data/polls";
 import { countriesData } from "../data/countriesData";
@@ -106,16 +106,22 @@ function PollCard({ poll, country, countries, nameOf }: { poll: Poll; country: s
   );
 }
 
+const SORTED = [...countriesData].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.code, label: c.name }));
+const NAMES = new Map(SORTED.map((c) => [c.value, c.label]));
+const nameOf = (cc: string) => NAMES.get(cc) ?? cc;
+/** Whose answer, and whose results. */
+const MINE = [{ value: NONE, label: "Not given: counted in the world only" }, ...SORTED];
+const WHOSE = [{ value: WORLD, label: "The world" }, ...SORTED];
+
+/** A poll on a reader's Dashboard (DashboardPlaced), as asked: this page's own card. `gone` is what stands where it is no longer asked. */
+export function PollPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const poll = POLLS.find((p) => p.id === id);
+  return poll ? <PollCard poll={poll} country={NONE} countries={WHOSE} nameOf={nameOf} /> : <>{gone}</>;
+}
+
 export function PollsView({ topic, query }: { topic: PollTopic | "all"; query: string }) {
   const { user } = useAuth();
   const [country, setCountry] = useState(NONE);
-  const sorted = useMemo(() => [...countriesData].sort((a, b) => a.name.localeCompare(b.name)), []);
-  const nameOf = useMemo(() => {
-    const m = new Map(sorted.map((c) => [c.code, c.name]));
-    return (cc: string) => m.get(cc) ?? cc;
-  }, [sorted]);
-  const mine = useMemo(() => [{ value: NONE, label: "Not given: counted in the world only" }, ...sorted.map((c) => ({ value: c.code, label: c.name }))], [sorted]);
-  const whose = useMemo(() => [{ value: WORLD, label: "The world" }, ...sorted.map((c) => ({ value: c.code, label: c.name }))], [sorted]);
   const polls = pollsShown(topic, query);
 
   return (
@@ -129,7 +135,7 @@ export function PollsView({ topic, query }: { topic: PollTopic | "all"; query: s
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-[11px] font-sans text-muted-foreground">Your country, for the results by country</span>
-          <StyledSelect value={country} onValueChange={setCountry} options={mine} ariaLabel="Your country, for the results by country" triggerClassName="px-2.5 py-1 rounded-full border border-border text-foreground" />
+          <StyledSelect value={country} onValueChange={setCountry} options={MINE} ariaLabel="Your country, for the results by country" triggerClassName="px-2.5 py-1 rounded-full border border-border text-foreground" />
           <span className="text-[10px] font-sans text-muted-foreground">Once live it is set in your profile; here it is kept on this page only.</span>
         </div>
       </section>
@@ -137,7 +143,7 @@ export function PollsView({ topic, query }: { topic: PollTopic | "all"; query: s
       {polls.length ? (
         <div className="flex flex-col gap-3">
           {polls.map((p) => (
-            <PollCard key={p.id} poll={p} country={country} countries={whose} nameOf={nameOf} />
+            <PollCard key={p.id} poll={p} country={country} countries={WHOSE} nameOf={nameOf} />
           ))}
         </div>
       ) : (

@@ -1713,6 +1713,21 @@ function DistrictWindow({
 
 // ── The page ────────────────────────────────────────────────────────────────
 
+/** A division's card on a reader's Dashboard (DashboardPlaced), as asked: the one its country's window has, opening its window here. `gone` is what stands where it is no longer listed. */
+export function DivisionPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const s = BY_ID.get(id);
+  return s ? <DivisionFace s={s} /> : <>{gone}</>;
+}
+function DivisionFace({ s }: { s: Subnation }) {
+  const navigate = useNavigate();
+  const places = usePlaces(s.cc);
+  const inside = useMemo(() => places && insideOf(places, s), [places, s]);
+  const poverty = useDivisionPoverty();
+  const euPoverty = useDivisionEuPoverty();
+  const regional = useRegionalFigures();
+  return <DivisionCard s={s} inside={inside} pov={poverty?.[s.id]} eu={euPoverty?.[s.id]} regional={regional?.[s.id]} onOpen={() => navigate(`/dashboard/subnations?open=${encodeURIComponent(s.id)}`)} />;
+}
+
 type Sort = "name" | "population" | "area";
 const field = "bg-transparent border border-border rounded-full px-3 py-1.5 text-[12px] font-sans text-foreground focus:outline-none focus:border-foreground/40";
 /** Whether a division answers a search: by its name, its code or its capital. */

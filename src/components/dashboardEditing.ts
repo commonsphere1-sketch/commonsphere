@@ -3,7 +3,7 @@ import type { PointerEvent } from "react";
 import { countriesData } from "../data/countriesData";
 import { economiesData } from "../data/economiesData";
 import { usStatesData } from "../data/statesData";
-import { sectionName, type Block, type Resize } from "../lib/dashboardLayout";
+import { kindName, sectionName, type Block, type Resize } from "../lib/dashboardLayout";
 
 /** The height of the bar each card has over it while the page is being arranged, in pixels. */
 export const EDIT_BAR = 40;
@@ -39,5 +39,5 @@ export function blockName(b: Block): string {
   if (b.kind === "state") return usStatesData.find((s) => s.id === b.ref)?.name ?? "A state no longer listed";
   if (b.kind === "economy") return `${economiesData.find((e) => e.id === b.ref)?.name ?? "An economy no longer listed"}: economy`;
   if (b.kind === "map") return `Map of ${mapPlace(b.ref)?.name ?? "a place no longer listed"}`;
-  return "Note";
+  return b.n ?? kindName(b.kind);
 }

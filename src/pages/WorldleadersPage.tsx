@@ -4,7 +4,7 @@ import { FilterSelect } from "../components/FilterSelect";
 import { PageName } from "../components/PageName";
 import { ChipRow } from "../components/ChipRow";
 import { decodeEntities } from "../lib/security";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, type ReactNode } from "react";
 import WealthyFamilies, { wealthText, wealthyFamily } from "../components/WealthyFamilies";
 import type { WealthyFamily } from "../data/wealthyFamilies";
 import { createPortal } from "react-dom";
@@ -15298,7 +15298,8 @@ function LeaderCard({
 }: {
   leader: Leader;
   onClick: () => void;
-  isSelected: boolean;
+  /** Whether its window is the one open: not said where the card is on a reader's Dashboard, which opens none. */
+  isSelected?: boolean;
 }) {
   const currentTerm = leader.termsInOffice[leader.termsInOffice.length - 1];
   const yearsInCurrentRole =
@@ -16123,7 +16124,7 @@ function MonarchCard({
 }: {
   monarch: RoyalMember;
   onClick: () => void;
-  isSelected: boolean;
+  isSelected?: boolean;
 }) {
   const role = royalRole(monarch);
   return (
@@ -16220,6 +16221,23 @@ function MonarchCard({
       </div>
     </div>
   );
+}
+
+/* ── On a reader's Dashboard (DashboardPlaced), as asked: this page's own cards, each opening its window here. `gone` is what stands where one is no longer listed. ── */
+export function LeaderPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const navigate = useNavigate();
+  const leader = LEADERS.find((l) => l.id === id);
+  return leader ? <LeaderCard leader={leader} onClick={() => navigate(`/dashboard/world-leaders?open=${encodeURIComponent(id)}`)} /> : <>{gone}</>;
+}
+export function MonarchPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const navigate = useNavigate();
+  const monarch = ROYAL_FAMILIES.find((m) => m.id === id);
+  return monarch ? <MonarchCard monarch={monarch} onClick={() => navigate(`/dashboard/world-leaders?monarch=${encodeURIComponent(id)}`)} /> : <>{gone}</>;
+}
+export function AlliancePlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const navigate = useNavigate();
+  const alliance = ALLIANCES.find((a) => a.id === id);
+  return alliance ? <AllianceCard a={alliance} onOpen={() => navigate(`/dashboard/world-leaders?alliance=${encodeURIComponent(id)}`)} /> : <>{gone}</>;
 }
 
 // ── MonarchDetail ─────────────────────────────────────────────────────────────
@@ -17626,11 +17644,99 @@ function AllianceModal({
 }
 
 // ── AlliancesView ─────────────────────────────────────────────────────────────
+const COUNTRY_BY_CODE = new Map(countriesData.map((c) => [c.code, c]));
+/** The countries of the site that belong to it, in its own order. */
+const membersOf = (a: Alliance) => (a.members ?? []).map((m) => COUNTRY_BY_CODE.get(m)).filter((c): c is Country => !!c);
+
+/** An organisation's card: its members, twelve of them until asked for all. It opens on a click anywhere; for the keyboard and screen readers, on its name. */
+function AllianceCard({ a, onOpen }: { a: Alliance; onOpen: () => void }) {
+  const [all, setAll] = useState(false);
+  const members = membersOf(a);
+  const visible = all ? members : members.slice(0, 12);
+  return (
+    <div
+      onClick={onOpen}
+      className="modal-tile rounded-lg p-4 border border-border/60 flex flex-col cursor-pointer transition-colors hover:border-secondary/40 focus-within:ring-2 focus-within:ring-ring"
+    >
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="min-w-0">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+            className="block text-left text-sm font-bold font-sans text-foreground cursor-pointer focus-visible:outline-none"
+          >
+            {a.short}
+          </button>
+          <p className="text-xs text-muted-foreground font-sans">{a.name}</p>
+        </div>
+        <span className="shrink-0 flex items-center gap-2">
+          <span className="text-[10px] font-sans px-2 py-0.5 rounded-full border border-border text-muted-foreground">{a.kind}</span>
+          {/* Followed with a star, as a leader is, as asked: kept in this browser, and on the bar of what is followed. */}
+          <FollowStar id={`alliance:${a.id}`} name={a.short} to={`/dashboard/world-leaders?alliance=${a.id}`} sub={a.name} />
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-sans text-muted-foreground mb-3">
+        <span>
+          <span className="font-mono font-semibold text-foreground">{a.memberCount}</span> members
+        </span>
+        {a.founded && <span>Founded {a.founded}</span>}
+        {a.headquarters && <span>HQ {a.headquarters}</span>}
+      </div>
+
+      {members.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5 mb-2">
+          {visible.map((c) => (
+            <span
+              key={c.code}
+              className="inline-flex items-center gap-1 text-[10px] font-sans px-1.5 py-0.5 rounded-md border border-border bg-background/40 text-foreground"
+            >
+              <img
+                src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`}
+                alt=""
+                className="w-3.5 h-auto rounded-[2px]"
+                loading="lazy"
+              />
+              {c.name}
+            </span>
+          ))}
+          {members.length > 12 && (
+            <button
+              type="button"
+              aria-expanded={all}
+              onClick={(e) => {
+                e.stopPropagation();
+                setAll((v) => !v);
+              }}
+              className="text-[10px] font-sans px-1.5 py-0.5 rounded-md text-secondary hover:underline"
+            >
+              {all ? "Show fewer" : `+${members.length - 12} more`}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-[11px] text-muted-foreground font-sans mb-2">
+          Near-universal membership; the count is the organisation's own.
+        </p>
+      )}
+
+      {a.note && (
+        <p className="text-[11px] text-muted-foreground font-sans leading-relaxed mb-1">{a.note}</p>
+      )}
+      <div className="mt-auto" onClick={(e) => e.stopPropagation()}>
+        <SourceLink sources={[a.source]} />
+      </div>
+      <p className="text-[10px] text-secondary font-sans mt-2">Open details →</p>
+    </div>
+  );
+}
+
 /** Alliances, blocs and international agencies (data/alliances.ts). */
 function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }) {
   const [kind, setKind] = useState<"All" | AllianceKind>("All");
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
   const [detail, setDetail] = useState<Alliance | null>(null);
   // A link to one (?alliance=<id>, the bar of what is followed): its window opens. Matched against the list only.
   React.useEffect(() => {
@@ -17638,7 +17744,6 @@ function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }
     const found = ALLIANCES.find((a) => a.id === openAt.id);
     if (found) setDetail(found);
   }, [openAt]);
-  const byCode = useMemo(() => new Map(countriesData.map((c) => [c.code, c])), []);
 
   const kinds: ("All" | AllianceKind)[] = ["All", "Security alliance", "Political & regional bloc", "Economic & trade bloc", "International agency", "Human rights body"];
   const q = query.trim().toLowerCase();
@@ -17649,7 +17754,7 @@ function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }
     return (
       a.name.toLowerCase().includes(q) ||
       a.short.toLowerCase().includes(q) ||
-      (a.members ?? []).some((m) => byCode.get(m)?.name.toLowerCase().includes(q))
+      membersOf(a).some((c) => c.name.toLowerCase().includes(q))
     );
   });
 
@@ -17682,87 +17787,9 @@ function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }
       {/* One column at every width. Two across split the member-flag rows
           into short stacks, and a bloc's members read best as one line. */}
       <div className="grid grid-cols-1 gap-3">
-        {shown.map((a) => {
-          const members = (a.members ?? []).map((m) => byCode.get(m)).filter((c): c is Country => !!c);
-          const isOpen = open === a.id;
-          const visible = isOpen ? members : members.slice(0, 12);
-          return (
-            <div
-              key={a.id}
-              onClick={() => setDetail(a)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setDetail(a);
-                }
-              }}
-              className="modal-tile rounded-lg p-4 border border-border/60 flex flex-col cursor-pointer transition-colors hover:border-secondary/40"
-            >
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold font-sans text-foreground">{a.short}</p>
-                  <p className="text-xs text-muted-foreground font-sans">{a.name}</p>
-                </div>
-                <span className="shrink-0 flex items-center gap-2">
-                  <span className="text-[10px] font-sans px-2 py-0.5 rounded-full border border-border text-muted-foreground">{a.kind}</span>
-                  {/* Followed with a star, as a leader is, as asked: kept in this browser, and on the bar of what is followed. */}
-                  <FollowStar id={`alliance:${a.id}`} name={a.short} to={`/dashboard/world-leaders?alliance=${a.id}`} sub={a.name} />
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-sans text-muted-foreground mb-3">
-                <span>
-                  <span className="font-mono font-semibold text-foreground">{a.memberCount}</span> members
-                </span>
-                {a.founded && <span>Founded {a.founded}</span>}
-                {a.headquarters && <span>HQ {a.headquarters}</span>}
-              </div>
-
-              {members.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {visible.map((c) => (
-                    <span
-                      key={c.code}
-                      className="inline-flex items-center gap-1 text-[10px] font-sans px-1.5 py-0.5 rounded-md border border-border bg-background/40 text-foreground"
-                    >
-                      <img
-                        src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`}
-                        alt=""
-                        className="w-3.5 h-auto rounded-[2px]"
-                        loading="lazy"
-                      />
-                      {c.name}
-                    </span>
-                  ))}
-                  {members.length > 12 && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOpen(isOpen ? null : a.id);
-                      }}
-                      className="text-[10px] font-sans px-1.5 py-0.5 rounded-md text-secondary hover:underline"
-                    >
-                      {isOpen ? "Show fewer" : `+${members.length - 12} more`}
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <p className="text-[11px] text-muted-foreground font-sans mb-2">
-                  Near-universal membership; the count is the organisation's own.
-                </p>
-              )}
-
-              {a.note && (
-                <p className="text-[11px] text-muted-foreground font-sans leading-relaxed mb-1">{a.note}</p>
-              )}
-              <div className="mt-auto" onClick={(e) => e.stopPropagation()}>
-                <SourceLink sources={[a.source]} />
-              </div>
-              <p className="text-[10px] text-secondary font-sans mt-2">Open details →</p>
-            </div>
-          );
-        })}
+        {shown.map((a) => (
+          <AllianceCard key={a.id} a={a} onOpen={() => setDetail(a)} />
+        ))}
       </div>
       {shown.length === 0 && (
         <p className="text-sm text-muted-foreground font-sans">No organisation matches.</p>
@@ -17770,7 +17797,7 @@ function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }
       {detail && (
         <AllianceModal
           alliance={detail}
-          members={(detail.members ?? []).map((m) => byCode.get(m)).filter((c): c is Country => !!c)}
+          members={membersOf(detail)}
           onClose={() => setDetail(null)}
         />
       )}

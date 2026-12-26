@@ -1,11 +1,12 @@
 /**
- * What a reader has placed on their Dashboard, as asked: a country's, a state's or an economy's face card - the very card its
- * own page has, opening its window there - a map of a country or a US state, or one of their notes.
+ * What a reader has placed on their Dashboard, as asked: a card of any of the site's pages - the very card that page has, of a
+ * country, a leader, a city, a poll, a place's policy or its news, opening its window there - a map of a country or a US state,
+ * or one of their notes. A card whose page the Dashboard does not hold is read in with that page's code, when it is placed.
  *
  * Loaded when there is one to show. A card whose place or note is no longer there is left out of the page, and said to be gone
  * where the page is being arranged, so that it can be taken off.
  */
-import type { ReactNode } from "react";
+import { Component, lazy, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, MapTrifold } from "@phosphor-icons/react";
 import { useLiveCountries, useLiveStates } from "../contexts/LiveDataContext";
@@ -16,11 +17,26 @@ import { useLiveStatus } from "../lib/liveFigures";
 import { isDeviceNote, type Note } from "../lib/notesStore";
 import { useAdmin1 } from "../lib/outlines";
 import { CountryFaceCard } from "./CountryFaceCard";
-import { mapPlace } from "./dashboardEditing";
+import { blockName, mapPlace } from "./dashboardEditing";
 import { EconomyFaceCard } from "./EconomyFaceCard";
 import { NoteCard } from "./NoteCard";
 import { CountryOutline, StateOutline } from "./PlaceOutlines";
 import { StateFaceCard } from "./StateFaceCard";
+
+/* The other pages' own cards: each page's code is loaded with the first of its cards. */
+const leaders = () => import("../pages/WorldleadersPage");
+const LeaderPlaced = lazy(() => leaders().then((m) => ({ default: m.LeaderPlaced })));
+const MonarchPlaced = lazy(() => leaders().then((m) => ({ default: m.MonarchPlaced })));
+const AlliancePlaced = lazy(() => leaders().then((m) => ({ default: m.AlliancePlaced })));
+const CityPlaced = lazy(() => import("./AllCities").then((m) => ({ default: m.CityPlaced })));
+const DivisionPlaced = lazy(() => import("../pages/SubnationsPage").then((m) => ({ default: m.DivisionPlaced })));
+const PolicyPlaced = lazy(() => import("../pages/countiresPolicyPage").then((m) => ({ default: m.PolicyPlaced })));
+const PollPlaced = lazy(() => import("./PollsView").then((m) => ({ default: m.PollPlaced })));
+const ElectionsPlaced = lazy(() => import("../pages/ElectionsPage").then((m) => ({ default: m.ElectionsPlaced })));
+const WorldPlaced = lazy(() => import("../pages/WorldviewPage").then((m) => ({ default: m.WorldPlaced })));
+const RankingPlaced = lazy(() => import("../pages/WorldviewPage").then((m) => ({ default: m.RankingPlaced })));
+const IndexPlaced = lazy(() => import("../pages/GlobalIndexesPage").then((m) => ({ default: m.IndexPlaced })));
+const NewsPlaced = lazy(() => import("./NewsCard").then((m) => ({ default: m.NewsPlaced })));
 
 const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const dayOf = (d: string) => DAY.format(new Date(d));
@@ -91,13 +107,18 @@ function MapPlaced({ of, editing }: { of: string; editing: boolean }) {
   );
 }
 
-export default function Placed({
-  b,
-  note,
-  notesKnown,
-  notesFailed,
-  editing,
-}: {
+/** One card that fails - its page's code could not be fetched, say - is said to have, and the rest of the Dashboard stands. */
+class Kept extends Component<{ name: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <Gone>{this.props.name} could not be shown just now. Reload the page to try again.</Gone> : this.props.children;
+  }
+}
+
+type Props = {
   b: Block;
   /** The note a note's card is of, once the reader's notes are in. */
   note?: Note;
@@ -106,7 +127,31 @@ export default function Placed({
   /** They could not be read. */
   notesFailed: boolean;
   editing: boolean;
-}) {
+};
+
+export default function Placed(p: Props) {
+  return (
+    <Kept name={blockName(p.b)}>
+      <Card {...p} />
+    </Kept>
+  );
+}
+
+function Card({ b, note, notesKnown, notesFailed, editing }: Props) {
+  const gone = editing ? <Gone>{blockName(b)}: this is no longer on the site.</Gone> : null;
+  if (b.kind === "leader") return <LeaderPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "monarch") return <MonarchPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "alliance") return <AlliancePlaced id={b.ref} gone={gone} />;
+  if (b.kind === "city") return <CityPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "division") return <DivisionPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "policy") return <PolicyPlaced of={b.ref} gone={gone} />;
+  if (b.kind === "poll") return <PollPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "elections") return <ElectionsPlaced code={b.ref} gone={gone} />;
+  if (b.kind === "timeline") return <ElectionsPlaced code={b.ref} timeline gone={gone} />;
+  if (b.kind === "world") return <WorldPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "ranking") return <RankingPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "index") return <IndexPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "news") return <NewsPlaced where={b.ref} gone={gone} />;
   if (b.kind === "country") return <CountryPlaced id={b.ref} editing={editing} />;
   if (b.kind === "state") return <StatePlaced id={b.ref} editing={editing} />;
   if (b.kind === "economy") return <EconomyPlaced id={b.ref} editing={editing} />;

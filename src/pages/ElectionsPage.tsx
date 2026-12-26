@@ -12,7 +12,8 @@
  * on, as asked - and the Elections view: the site's own polls on the world's most pressing issues, for readers to answer
  * (components/PollsView), with chips for their topics and a search.
  */
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
 import { SourceLink } from "../components/SourceLink";
 import { CountryFind } from "../components/OccurrencePanel";
@@ -23,6 +24,7 @@ import { COUNTRY_POLITICS, COUNTRY_POLITICS_SOURCE } from "../data/countryPoliti
 import { LIVING_DARK, LIVING_LIGHT } from "../lib/livingScore";
 import { useTheme } from "../contexts/ThemeContext";
 import { downloadCsv, type CsvCell } from "../lib/csv";
+import { legible } from "../lib/legible";
 import { lockScroll } from "../lib/scrollLock";
 import { WindowTitle } from "../components/WindowTitle";
 import { type Tip, TipCard } from "../components/TipCard";
@@ -91,60 +93,146 @@ const whole = (v: number) => v.toLocaleString("en-US");
 /** What happened in a year, for the list under the timeline. */
 type Event = { date: string; what: "election" | "cabinet" | "regime" | "leader" | "turning"; election?: Election; cabinet?: Cabinet; regime?: { type: number; prev?: { type: number; from: number } }; leader?: Leader; turning?: Turning };
 
-export default function ElectionsPage() {
-  const { theme } = useTheme();
-  const ramp = theme === "light" ? LIVING_LIGHT : LIVING_DARK;
-  const regimeInk = (r: number) => ramp[[0, 2, 4, 5][r]];
-  const [country, setCountry] = useState<{ code: string; name: string }>({ code: "US", name: NAME.get("US") ?? "United States" });
-  // The view the bar shows: the polls first, by default, as asked; the elections kept in the address (?view=elections)
-  // so that a link can open them.
-  const [view, setView] = useState<View>(() => (new URLSearchParams(window.location.search).get("view") === "elections" ? "elections" : "polls"));
-  const [pollTopic, setPollTopic] = useState<PollTopic | "all">("all");
-  const [pollQuery, setPollQuery] = useState("");
-  useEffect(() => {
-    const u = new URL(window.location.href);
-    if (view === "elections") u.searchParams.set("view", "elections");
-    else u.searchParams.delete("view");
-    if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u);
-  }, [view]);
+/** A country's history as the site holds it - undefined while it is read, null where none is - and its turning points, from the site's record of events. */
+function useCountryHistory(code: string): { data: History | null | undefined; turning: Turning[] } {
   const [data, setData] = useState<History | null | undefined>(undefined);
-  const [show, setShow] = useState<"all" | "election" | "cabinet" | "regime" | "leader" | "turning">("all");
   const [turning, setTurning] = useState<Turning[]>([]);
   useEffect(() => {
     let live = true;
     setTurning([]);
-    const load = EVENT_FILES[`../data/eventHistory/${country.code}.json`];
+    const load = EVENT_FILES[`../data/eventHistory/${code}.json`];
     if (!load) return;
-    void load().then((file) => {
-      if (!live || !file) return;
-      setTurning(
-        file.events
-          .filter((e) => e.u === undefined && typeof e.y === "number" && TURNING.has(file.kinds[e.k]))
-          .map((e) => ({ y: e.y!, when: e.w, title: e.t, kind: file.kinds[e.k], ...(e.f ? { abroad: true as const } : {}), ...(e.s ? { desc: e.s } : {}), sources: e.l ?? [] }))
-          .sort((a, b) => a.y - b.y),
-      );
-    });
+    void load()
+      .then((file) => {
+        if (!live || !file) return;
+        setTurning(
+          file.events
+            .filter((e) => e.u === undefined && typeof e.y === "number" && TURNING.has(file.kinds[e.k]))
+            .map((e) => ({ y: e.y!, when: e.w, title: e.t, kind: file.kinds[e.k], ...(e.f ? { abroad: true as const } : {}), ...(e.s ? { desc: e.s } : {}), sources: e.l ?? [] }))
+            .sort((a, b) => a.y - b.y),
+        );
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
-  }, [country.code]);
-  const [all, setAll] = useState(false);
+  }, [code]);
   useEffect(() => {
     let live = true;
     setData(undefined);
-    setAll(false);
-    if (!INDEX.has(country.code)) {
+    if (!INDEX.has(code)) {
       setData(null);
       return;
     }
-    fetch(`/elections/history/${country.code}.json`)
+    fetch(`/elections/history/${code}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<History>) : null))
       .then((j) => live && setData(j))
       .catch(() => live && setData(null));
     return () => {
       live = false;
     };
-  }, [country.code]);
+  }, [code]);
+  return { data, turning };
+}
+/** V-Dem's regimes in the theme's own inks. */
+function useRegimeInk() {
+  const { theme } = useTheme();
+  const ramp = theme === "light" ? LIVING_LIGHT : LIVING_DARK;
+  return (r: number) => ramp[[0, 2, 4, 5][r]];
+}
+/** What a country's history holds, in a line. */
+const heldLine = (code: string) => {
+  const idx = INDEX.get(code);
+  if (!idx) return "";
+  return `${whole(idx[1])} elections on record${idx[2] ? ` · ${idx[2]} to come` : ""}${idx[3] ? ` · ${whole(idx[3])} governments` : ""}${idx[6] ? ` · ${whole(idx[6])} leaders' terms` : ""}${idx[4] ? ` · regimes ${idx[4]} to ${idx[5]}` : ""}`;
+};
+
+/* ── On a reader's Dashboard (DashboardPlaced), as asked: a country's elections, newest first, or its timeline, as this page has them. `gone` is what stands where the page holds none for it. ── */
+/** How many elections a card lists; every one is on this page. */
+const ON_CARD = 8;
+export function ElectionsPlaced({ code, timeline = false, gone }: { code: string; timeline?: boolean; gone: ReactNode }) {
+  const { data, turning } = useCountryHistory(code);
+  const regimeInk = useRegimeInk();
+  const name = NAME.get(code);
+  if (!name || !INDEX.has(code)) return <>{gone}</>;
+  const today = new Date().toISOString().slice(0, 10);
+  const elections = data?.elections ?? [];
+  // The next to come, soonest first, then the last held, newest first.
+  const coming = elections.filter((e) => e.date > today).slice(0, 3);
+  const held = elections.filter((e) => e.date <= today).reverse();
+  const last = held.slice(0, ON_CARD - coming.length);
+  return (
+    <section aria-label={`${name}: ${timeline ? "political timeline" : "elections"}`} className={timeline ? "min-w-0" : "modal-tile rounded-xl p-4 min-w-0"}>
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${timeline ? "modal-tile rounded-xl px-4 py-3 mb-4" : "pb-2 mb-1 border-b border-border"}`}>
+        <img src={`https://flagcdn.com/w80/${code.toLowerCase()}.png`} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+        <h2 className="text-sm font-bold font-sans text-foreground min-w-0">{name}</h2>
+        <Link to={`/dashboard/elections?view=elections&country=${code}`} className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
+          Polls & Elections →
+        </Link>
+        <p className="w-full text-[10px] font-mono text-muted-foreground">{heldLine(code)}</p>
+      </div>
+      {data === undefined && <p className="text-[11px] font-sans text-muted-foreground py-2 px-1">Reading its history…</p>}
+      {data === null && <p className="text-[11px] font-sans text-muted-foreground py-2 px-1">Its history could not be read just now.</p>}
+      {data && timeline && <Timeline data={data} today={today} regimeInk={regimeInk} turning={turning} country={name} />}
+      {data && !timeline && (
+        <>
+          {(
+            [
+              ["To come", coming],
+              ["Last held", last],
+            ] as const
+          ).map(
+            ([label, list]) =>
+              list.length > 0 && (
+                <div key={label} className="mt-2">
+                  <h3 className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{label}</h3>
+                  <ul>
+                    {list.map((e, i) => (
+                      <li key={`${e.date}-${i}`} className="py-2 border-b border-border last:border-b-0">
+                        <EventRow e={{ date: e.date, what: "election", election: e }} today={today} regimeInk={regimeInk} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+          )}
+          {elections.length === 0 && <p className="text-[11px] font-sans text-muted-foreground py-2">No election is on record for {name}.</p>}
+          {held.length > last.length && <p className="text-[10px] font-sans text-muted-foreground pt-1">The last {last.length} of the {whole(held.length)} held; every one is on Polls & Elections.</p>}
+          <SourceLink sources={[ELECTION_HISTORY_SOURCES.wikidata, ELECTION_HISTORY_SOURCES.parlgov]} className="mt-2" />
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function ElectionsPage() {
+  const regimeInk = useRegimeInk();
+  // A link can name the country (?country=FR), as a card on a reader's Dashboard does: matched against the list only.
+  const [country, setCountry] = useState<{ code: string; name: string }>(() => {
+    const asked = new URLSearchParams(window.location.search).get("country") ?? "";
+    const code = NAME.has(asked) ? asked : "US";
+    return { code, name: NAME.get(code) ?? "United States" };
+  });
+  // The view the bar shows: the polls first, by default, as asked; the elections, and whose, kept in the address
+  // (?view=elections&country=FR) so that a link can open them.
+  const [view, setView] = useState<View>(() => (new URLSearchParams(window.location.search).get("view") === "elections" ? "elections" : "polls"));
+  const [pollTopic, setPollTopic] = useState<PollTopic | "all">("all");
+  const [pollQuery, setPollQuery] = useState("");
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (view === "elections") {
+      u.searchParams.set("view", "elections");
+      u.searchParams.set("country", country.code);
+    } else {
+      u.searchParams.delete("view");
+      u.searchParams.delete("country");
+    }
+    if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u);
+  }, [view, country.code]);
+  const { data, turning } = useCountryHistory(country.code);
+  const [show, setShow] = useState<"all" | "election" | "cabinet" | "regime" | "leader" | "turning">("all");
+  const [all, setAll] = useState(false);
+  useEffect(() => setAll(false), [country.code]);
 
   const today = new Date().toISOString().slice(0, 10);
   const events = useMemo<Event[]>(() => {
@@ -213,10 +301,7 @@ export default function ElectionsPage() {
         <h2 className="text-lg font-semibold font-sans text-foreground">{country.name}</h2>
         {idx && (
           <p className="text-[11px] font-mono text-muted-foreground">
-            {whole(idx[1])} elections on record{idx[2] ? ` · ${idx[2]} to come` : ""}
-            {idx[3] ? ` · ${whole(idx[3])} governments` : ""}
-            {idx[6] ? ` · ${whole(idx[6])} leaders' terms` : ""}
-            {idx[4] ? ` · regimes ${idx[4]} to ${idx[5]}` : ""}
+            {heldLine(country.code)}
           </p>
         )}
       </section>
@@ -427,7 +512,7 @@ function Compass({ data, from, to, country, today }: { data: History; from: numb
         // and the World Leaders cards' hover, as asked - no light-up (.cs-plain-card), a slight lift and a drop shadow - with the
         // thin bezel every other container has, as asked: the sheen along its top (.cs-bezel) over the tile's fine edge.
         className="cs-plain-card cs-bezel modal-tile rounded-xl px-4 py-3 mb-4 w-full text-left flex items-center gap-4 cursor-pointer disabled:cursor-default transition-all duration-200 enabled:hover:bg-black/[0.02] dark:enabled:hover:bg-white/[0.04] enabled:hover:scale-[1.01] enabled:hover:shadow-lg"
-        aria-label={points.length ? `Open ${label}` : `${country} on the political compass: not held for these years`}
+        aria-haspopup="dialog"
       >
         <span className="w-24 shrink-0 text-foreground">{points.length ? <CompassPlot dots={dotsOf(points)} label={label} path tag={{ key: last.y, text: String(last.y) }} /> : null}</span>
         <span className="min-w-0 flex-1">
@@ -615,6 +700,7 @@ function Timeline({ data, today, regimeInk, turning, country }: { data: History;
   const y1 = maxY;
   const [tip, setTip] = useState<Tip | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const clip = `timeline-${useId().replace(/[^\w-]/g, "")}`;
 
   const W = 1000;
   const G = 176; // the column the rows are named in
@@ -950,7 +1036,7 @@ function Timeline({ data, today, regimeInk, turning, country }: { data: History;
       <div ref={box} className="relative" onMouseLeave={() => setTip(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`${country}'s timeline from ${y0} to ${y1}: ${rows.map((r) => r.label.toLowerCase()).join(", ")}`}>
           <defs>
-            <clipPath id="timeline-plot">
+            <clipPath id={clip}>
               <rect x={G} y={0} width={W - G - R + 6} height={H} />
             </clipPath>
           </defs>
@@ -978,7 +1064,7 @@ function Timeline({ data, today, regimeInk, turning, country }: { data: History;
             </g>
           ))}
           <line x1={G} x2={W - R} y1={axis} y2={axis} className="stroke-border" />
-          <g clipPath="url(#timeline-plot)">{rows.map((r, i) => <g key={r.key}>{r.draw(tops[i])}</g>)}</g>
+          <g clipPath={`url(#${clip})`}>{rows.map((r, i) => <g key={r.key}>{r.draw(tops[i])}</g>)}</g>
           {/* Today. */}
           <line x1={xd(today)} x2={xd(today)} y1={4} y2={axis} className="stroke-foreground" strokeDasharray="3 3" strokeOpacity={0.55} />
           <text x={xd(today) - 3} y={axis + 14} textAnchor="end" className="fill-foreground" fontSize={8.5} fontFamily="ui-monospace, monospace">
@@ -1204,6 +1290,7 @@ function RegimeBreakdown({ data, turning, today, regimeInk }: { data: History; t
 /** One line of the history: an election with its result, a government taking office, or the regime changing. */
 function EventRow({ e, today, regimeInk }: { e: Event; today: string; regimeInk: (r: number) => string }) {
   const [open, setOpen] = useState(false);
+  const { theme } = useTheme();
   if (e.what === "regime" && e.regime) {
     const r = e.regime;
     return (
@@ -1279,7 +1366,7 @@ function EventRow({ e, today, regimeInk }: { e: Event; today: string; regimeInk:
       <div className="flex items-start gap-2">
         <span className="font-mono text-muted-foreground w-24 shrink-0">{day(el.date)}</span>
         <span className="min-w-0">
-          <span className="px-1.5 py-px rounded-full text-[9px] border mr-1.5" style={{ borderColor: `${KIND_INK[el.kind]}88`, color: KIND_INK[el.kind] }}>
+          <span className="px-1.5 py-px rounded-full text-[9px] border mr-1.5" style={{ borderColor: `${KIND_INK[el.kind]}88`, color: legible(KIND_INK[el.kind], theme === "light") }}>
             {el.kind}
           </span>
           {el.id ? (

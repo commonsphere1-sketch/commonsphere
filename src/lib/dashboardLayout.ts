@@ -1,6 +1,6 @@
 /**
  * A reader's own Dashboard, as asked: which of its cards are on it, in what order, how wide and how tall each is, and the
- * countries, states, economies, maps and notes they have placed among them.
+ * cards of the site's other pages - a country's, a leader's, a city's, a place's news - and the notes they have placed among them.
  *
  * Anyone can arrange it, with an account or without. Only what they chose is kept - a list of names and sizes; a note by its
  * id alone, its words staying in the reader's notes.
@@ -17,9 +17,12 @@ export const WIDTHS = [3, 4, 6, 8, 12] as const;
 export type Width = (typeof WIDTHS)[number];
 export const WIDTH_NAMES: Record<Width, string> = { 3: "Quarter", 4: "Third", 6: "Half", 8: "Two thirds", 12: "Full" };
 
-export type BlockKind = "section" | "country" | "state" | "economy" | "map" | "note";
-/** One card of the Dashboard. `h` is its height in pixels where the reader set one; without it, it is as tall as what it holds. */
-export type Block = { id: string; kind: BlockKind; ref: string; w: Width; h?: number };
+export type BlockKind = "section" | PlacedKind;
+/**
+ * One card of the Dashboard. `h` is its height in pixels where the reader set one; without it, it is as tall as what it holds.
+ * `n` is its name, for its bar, where the data that names it is a page's own and not already here.
+ */
+export type Block = { id: string; kind: BlockKind; ref: string; w: Width; h?: number; n?: string };
 
 /** The Dashboard's own cards, in the order of the standard page. `min` is the narrowest each reads well at, in pixels - measured. */
 export const SECTIONS = [
@@ -46,14 +49,29 @@ export type SectionRef = (typeof SECTIONS)[number]["ref"];
 const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
 export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;
 
-/** What a placed card starts at, and the narrowest it reads well at. */
-const PLACED: Record<Exclude<BlockKind, "section">, { w: Width; min: number }> = {
-  country: { w: 4, min: 250 },
-  state: { w: 4, min: 250 },
-  economy: { w: 6, min: 440 },
-  map: { w: 6, min: 320 },
-  note: { w: 4, min: 200 },
-};
+/** What a placed card starts at, the narrowest it reads well at, and what it is called where its own name is not known. */
+const PLACED = {
+  country: { w: 4, min: 250, what: "A country" },
+  state: { w: 4, min: 250, what: "A state" },
+  division: { w: 4, min: 250, what: "A state or province" },
+  city: { w: 4, min: 250, what: "A city" },
+  economy: { w: 6, min: 440, what: "An economy" },
+  leader: { w: 4, min: 290, what: "A leader" },
+  monarch: { w: 4, min: 290, what: "A monarch" },
+  alliance: { w: 6, min: 300, what: "An alliance" },
+  poll: { w: 8, min: 560, what: "A poll" },
+  elections: { w: 6, min: 330, what: "A country's elections" },
+  timeline: { w: 12, min: 720, what: "A country's political timeline" },
+  policy: { w: 12, min: 560, what: "A place's policy" },
+  world: { w: 12, min: 560, what: "The world" },
+  ranking: { w: 4, min: 270, what: "A ranking" },
+  index: { w: 6, min: 330, what: "Indexes" },
+  news: { w: 6, min: 330, what: "News" },
+  map: { w: 6, min: 320, what: "A map" },
+  note: { w: 4, min: 200, what: "Note" },
+} as const satisfies Record<string, { w: Width; min: number; what: string }>;
+export type PlacedKind = keyof typeof PLACED;
+export const kindName = (kind: PlacedKind): string => PLACED[kind].what;
 export const minPx = (b: Pick<Block, "kind" | "ref">) => (b.kind === "section" ? (SECTION.get(b.ref)?.min ?? 330) : PLACED[b.kind].min);
 
 /** The heights offered by name, and the shortest and tallest one drawn by hand can be. */
@@ -70,14 +88,17 @@ export const H_STEP = 20;
 export const MOST_PLACED = 60;
 
 export const blockId = (kind: BlockKind, ref: string) => `${kind}:${ref}`;
-export const placedBlock = (kind: Exclude<BlockKind, "section">, ref: string): Block => ({ id: blockId(kind, ref), kind, ref, w: PLACED[kind].w });
+/** The longest name kept with a card. */
+const NAME_MAX = 90;
+export const placedBlock = (kind: PlacedKind, ref: string, n?: string): Block => ({ id: blockId(kind, ref), kind, ref, w: PLACED[kind].w, ...(n ? { n: n.slice(0, NAME_MAX) } : {}) });
 export const sectionBlock = (ref: SectionRef): Block => ({ id: blockId("section", ref), kind: "section", ref, w: SECTION.get(ref)!.w });
 export const STANDARD: Block[] = SECTIONS.map((s) => sectionBlock(s.ref));
 
 /** What is kept: the cards, and which of the Dashboard's own existed when it was saved, so that one added to the site since can be told from one the reader took off. */
 type Saved = { v: 1; known: string[]; blocks: Block[] };
 
-const KINDS: BlockKind[] = ["section", "country", "state", "economy", "map", "note"];
+const KINDS = new Set<unknown>(["section", ...Object.keys(PLACED)]);
+const isKind = (k: unknown): k is BlockKind => KINDS.has(k);
 
 /** A kept layout made good: storage is the reader's to write to, so every field is checked, and anything not understood is dropped. Null where there is none. */
 export function readLayout(raw: unknown): Block[] | null {
@@ -87,15 +108,16 @@ export function readLayout(raw: unknown): Block[] | null {
   const out: Block[] = [];
   let placed = 0;
   for (const b of s.blocks as Partial<Block>[]) {
-    if (!b || typeof b !== "object" || typeof b.ref !== "string" || b.ref.length > 80 || !KINDS.includes(b.kind as BlockKind)) continue;
-    const kind = b.kind as BlockKind;
+    if (!b || typeof b !== "object" || typeof b.ref !== "string" || b.ref.length > 80 || !isKind(b.kind)) continue;
+    const kind = b.kind;
     const id = blockId(kind, b.ref);
     if (seen.has(id) || (kind === "section" && !SECTION.has(b.ref))) continue;
     if (kind !== "section" && ++placed > MOST_PLACED) continue;
     seen.add(id);
     const w = WIDTHS.includes(b.w as Width) ? (b.w as Width) : kind === "section" ? SECTION.get(b.ref)!.w : PLACED[kind].w;
     const h = typeof b.h === "number" && Number.isFinite(b.h) ? Math.round(Math.min(H_MAX, Math.max(H_MIN, b.h))) : undefined;
-    out.push(h ? { id, kind, ref: b.ref, w, h } : { id, kind, ref: b.ref, w });
+    const n = kind !== "section" && typeof b.n === "string" ? b.n.trim().slice(0, NAME_MAX) : "";
+    out.push({ id, kind, ref: b.ref, w, ...(h ? { h } : {}), ...(n ? { n } : {}) });
   }
   // A card the site has gained since is put where the standard page has it: after the nearest of those before it that is still here.
   const known = new Set(Array.isArray(s.known) ? s.known : []);

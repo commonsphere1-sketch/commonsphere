@@ -513,6 +513,13 @@ function CityCard({ c, onOpen }: { c: UnCity; onOpen: () => void }) {
   );
 }
 
+/** A city's card on a reader's Dashboard (DashboardPlaced), as asked: the one its country's window has, opening its window here. `gone` is what stands where it is no longer listed. */
+export function CityPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const navigate = useNavigate();
+  const c = BY_ID.get(id);
+  return c ? <CityCard c={c} onOpen={() => navigate(`/dashboard/cities?open=${encodeURIComponent(id)}`)} /> : <>{gone}</>;
+}
+
 /** A country's card, drawn as the Countries page draws a country: its flag behind its name, four facts, a bar and its chips. */
 function CountryCard({ row, matching, onOpen }: { row: Row; /** How many of its cities answer the search, where it is they and not its name that do. */ matching: number; onOpen: () => void }) {
   const largest = row.cities[0];

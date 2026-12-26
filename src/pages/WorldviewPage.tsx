@@ -8,6 +8,7 @@ const WorldviewMap = lazy(() => import("../components/WorldviewMap"));
 import { PlaceStripes } from "../components/PlaceHistory";
 import { LifeOnEarth } from "../components/LifeOnEarth";
 import type { SpeciesWhere } from "../components/SpeciesLists";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowDownRight,
@@ -60,6 +61,7 @@ import { HeadlinesBanner } from "@/components/HeadlinesBanner";
 import { SectionNav, type NavSection } from "@/components/SectionNav";
 import { WORLD_SECTIONS } from "@/components/WorldCard";
 import { StatCard, splitChange } from "@/components/StatCard";
+import { legible } from "../lib/legible";
 import { CategoryCharts, PILLAR_CHARTS } from "@/components/CategoryCharts";
 import { has } from "@/lib/na";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
@@ -702,8 +704,10 @@ function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
   };
   const shown = rows.find((r) => r.p.id === hover) ?? null;
   const read = shown ?? { ...all, total: all.better + all.worse + all.none };
-  const describe = (r: (typeof rows)[number]) =>
-    `${r.p.title}: of ${r.total} measures, ${r.better} improved and ${r.worse} worsened over about ten years; ${r.none} have no verdict. Opens the pillar.`;
+  const said = (r: (typeof rows)[number]) =>
+    `: of ${r.total} measures, ${r.better} improved and ${r.worse} worsened over about ten years; ${r.none} have no verdict. Opens the pillar.`;
+  /** The same two colours, as they read as writing. */
+  const ink = { better: legible(colors.better, isLight), worse: legible(colors.worse, isLight) };
 
   return (
     <div className={inWindow ? "modal-tile rounded-xl p-4" : "rounded-2xl p-5"} style={inWindow ? undefined : card}>
@@ -740,7 +744,8 @@ function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
             viewBox="0 0 520 520"
             width="100%"
             style={{ maxWidth: inWindow ? 400 : 440, overflow: "visible" }}
-            role="img"
+            // A group, not a picture: each of its wedges is a button.
+            role="group"
             aria-label={`The world's ${rows.length} pillars: of ${all.better + all.worse + all.none} measures, ${all.better} improved and ${all.worse} worsened over about ten years, and ${all.none} have no verdict.`}
           >
             {/* The slim style, as the bars beside it are drawn: each colour fading in from faint at the centre to full at the rim. */}
@@ -765,7 +770,7 @@ function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
                   key={r.p.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={describe(r)}
+                  aria-label={`${r.p.title}${said(r)}`}
                   aria-haspopup="dialog"
                   className="cursor-pointer focus:outline-none"
                   onClick={() => open(r.p)}
@@ -799,10 +804,10 @@ function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
             <text x={cx} y={cy - 22} textAnchor="middle" fontSize="9" fontFamily="monospace" letterSpacing="1" fill={shown ? shown.p.color : muted}>
               {(shown ? shown.p.title : "The world").toUpperCase()}
             </text>
-            <text x={cx} y={cy - 3} textAnchor="middle" fontSize="13" fontFamily="monospace" fontWeight="700" fill={colors.better}>
+            <text x={cx} y={cy - 3} textAnchor="middle" fontSize="13" fontFamily="monospace" fontWeight="700" fill={ink.better}>
               {read.better} better
             </text>
-            <text x={cx} y={cy + 14} textAnchor="middle" fontSize="13" fontFamily="monospace" fontWeight="700" fill={colors.worse}>
+            <text x={cx} y={cy + 14} textAnchor="middle" fontSize="13" fontFamily="monospace" fontWeight="700" fill={ink.worse}>
               {read.worse} worse
             </text>
             <text x={cx} y={cy + 30} textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill={muted}>
@@ -851,7 +856,6 @@ function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
                 onFocus={() => setHover(r.p.id)}
                 onBlur={() => setHover(null)}
                 aria-haspopup="dialog"
-                aria-label={describe(r)}
                 className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left cursor-pointer transition-colors hover:bg-muted/60"
                 style={hover === r.p.id ? { background: r.p.color + "14" } : undefined}
               >
@@ -861,6 +865,7 @@ function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
                 <span className="w-24 shrink-0 text-[11px] font-semibold font-sans truncate" style={{ color: head }}>
                   {r.p.title}
                 </span>
+                <span className="sr-only">{said(r)}</span>
                 {/* In the slim style, as asked: the improved and the worsened each a slim rounded bar of its own, its colour fading in, and those with no trend the faint track beyond. */}
                 <span className="flex-1 flex h-1.5 gap-[3px] min-w-0" aria-hidden>
                   {(["better", "worse", "none"] as const).map((k) =>
@@ -868,7 +873,7 @@ function WorldWheel({ inWindow = false }: { inWindow?: boolean } = {}) {
                   )}
                 </span>
                 <span className="shrink-0 w-24 text-right text-[10px] font-mono tabular-nums" style={{ color: muted }} aria-hidden>
-                  <span style={{ color: colors.better }}>↗{r.better}</span> <span style={{ color: colors.worse }}>↘{r.worse}</span> —{r.none}
+                  <span style={{ color: ink.better }}>↗{r.better}</span> <span style={{ color: ink.worse }}>↘{r.worse}</span> —{r.none}
                 </span>
               </button>
             </li>
@@ -1741,9 +1746,10 @@ function ChangeLists({ figures, onPick, max, onMore }: { figures: Figure[]; onPi
  * together, which measures got better or worse, and where the figures come
  * from. "Open" shows every figure of the pillar in a window.
  */
-/** A pillar's card. The twelve were taken off the page as asked; the card is kept, and is not drawn. */
+/** A pillar's card. The twelve were taken off the page as asked; the card is kept for a reader's own Dashboard (WorldPlaced). */
 export function PillarCard({ p }: { p: Pillar }) {
-  const { card, head, muted } = useLook();
+  const { card, head, muted, isLight } = useLook();
+  const ink = legible(p.color, isLight);
   const open = useContext(OpenWorldview);
   const tiles = p.tiles();
   const figures = p.groups.flatMap(groupFigures);
@@ -1763,14 +1769,14 @@ export function PillarCard({ p }: { p: Pillar }) {
           {p.icon}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 id={`${p.id}-title`} className="text-base font-bold font-sans" style={{ color: head }}>
+          <h2 id={`${p.id}-title`} className="text-base font-bold font-sans" style={{ color: head }}>
             {p.title}
-          </h3>
+          </h2>
           <p className="text-[11px] font-sans" style={{ color: muted }}>
             {p.kicker}
           </p>
         </div>
-        <span className="shrink-0 text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ background: p.color + "18", color: p.color }}>
+        <span className="shrink-0 text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ background: p.color + "18", color: ink }}>
           {figures.length} figures · {latestSpan(figures)}
         </span>
       </div>
@@ -1796,9 +1802,9 @@ export function PillarCard({ p }: { p: Pillar }) {
       {/* The pillar in charts: a figure by region year by year, and its figures that share a unit side by side. */}
       {PILLAR_CHARTS[p.id] && (
         <div>
-          <p className="text-[9px] font-mono uppercase tracking-widest mb-2" style={{ color: muted }}>
+          <h3 className="text-[9px] font-mono uppercase tracking-widest mb-2" style={{ color: muted }}>
             {p.title} in charts
-          </p>
+          </h3>
           <CategoryCharts charts={PILLAR_CHARTS[p.id]} />
         </div>
       )}
@@ -1815,7 +1821,7 @@ export function PillarCard({ p }: { p: Pillar }) {
           onClick={() => open(p)}
           aria-haspopup="dialog"
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold font-sans cursor-pointer transition-opacity hover:opacity-80"
-          style={{ background: p.color + "1f", color: p.color, border: `1px solid ${p.color}55` }}
+          style={{ background: p.color + "1f", color: ink, border: `1px solid ${p.color}55` }}
         >
           <ArrowsOut size={12} weight="bold" /> Open {p.title.toLowerCase()}
         </button>
@@ -3108,9 +3114,9 @@ function RankCard({ r }: { r: RankingDef }) {
   return (
     <div className="rounded-2xl p-4 flex flex-col" style={card}>
       <div className="flex items-center justify-between gap-2 mb-2">
-        <h3 className="text-sm font-bold font-sans" style={{ color: head }}>
+        <h2 className="text-sm font-bold font-sans" style={{ color: head }}>
           {bottom ? r.bottom : r.top}
-        </h3>
+        </h2>
         <div className="flex rounded-full border border-border p-0.5 text-[10px] font-sans" role="group" aria-label="Order">
           {[
             ["Top", false],
@@ -3172,7 +3178,7 @@ function RankCard({ r }: { r: RankingDef }) {
   );
 }
 
-/** The rankings. Taken off the page as asked; kept, and not drawn. */
+/** The rankings. Taken off the page as asked; kept, and not drawn here: each is a card a reader can place on their Dashboard (RankingPlaced). */
 export function Rankings() {
   const [pillar, setPillar] = useState<"all" | Pillar["id"]>("all");
   const shown = RANKINGS.filter((r) => pillar === "all" || r.pillar === pillar);
@@ -3214,6 +3220,28 @@ export function Rankings() {
 }
 
 // ── The page ───────────────────────────────────────────────────────────────
+
+/* ── On a reader's Dashboard (DashboardPlaced), as asked: the world at a glance, and a pillar's or a ranking's card, each opening its window over the Dashboard. ── */
+/** What a reader can place of the world: the wheel of its pillars, and each pillar. */
+export const WORLD_CARDS = [{ ref: "wheel", name: "The world at a glance", sub: "Every pillar, and what has improved or worsened" }, ...PILLARS.map((p) => ({ ref: p.id as string, name: p.title, sub: p.kicker }))];
+export const WORLD_RANKINGS = RANKINGS.map((r) => ({ ref: r.id, name: r.top, sub: r.source }));
+export function WorldPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const [modal, setModal] = useState<ModalState | null>(null);
+  const openWindow = useCallback((pillar: Pillar, figure?: Figure) => setModal({ pillar, figure: figure ?? null }), []);
+  const closeWindow = useCallback(() => setModal(null), []);
+  const pillar = PILLARS.find((p) => p.id === id);
+  if (!pillar && id !== "wheel") return <>{gone}</>;
+  return (
+    <OpenWorldview.Provider value={openWindow}>
+      {pillar ? <PillarCard p={pillar} /> : <WorldWheel />}
+      {modal && createPortal(<WorldviewModal state={modal} onChange={setModal} onClose={closeWindow} />, document.body)}
+    </OpenWorldview.Provider>
+  );
+}
+export function RankingPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const r = RANKINGS.find((x) => x.id === id);
+  return r ? <RankCard r={r} /> : <>{gone}</>;
+}
 
 export function WorldviewPage() {
   const [modal, setModal] = useState<ModalState | null>(null);

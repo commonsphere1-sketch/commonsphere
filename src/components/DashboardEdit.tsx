@@ -4,7 +4,7 @@
  *
  * Loaded when Customize is pressed. Everything a pointer does here has a button or a key that does it too.
  */
-import { useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import {
   ArrowCounterClockwise,
@@ -12,18 +12,22 @@ import {
   ArrowsOutSimple,
   CaretLeft,
   CaretRight,
+  ChartBar,
   Check,
   DotsSixVertical,
+  GlobeStand,
+  Handshake,
+  ListChecks,
   MagnifyingGlass,
   MapTrifold,
+  Newspaper,
   NotePencil,
   Plus,
+  Ranking,
   SlidersHorizontal,
   X,
+  type Icon,
 } from "@phosphor-icons/react";
-import { countriesData } from "../data/countriesData";
-import { economiesData } from "../data/economiesData";
-import { usStatesData } from "../data/statesData";
 import {
   HEIGHTS,
   MOST_PLACED,
@@ -40,26 +44,19 @@ import {
   smaller,
   widthsFor,
   type Block,
+  type BlockKind,
   type Resize,
 } from "../lib/dashboardLayout";
-import { capitalLabel } from "../lib/countryFace";
-import { economyFlag } from "../lib/economyFace";
 import { useNoteActions, type Note } from "../lib/notesStore";
 import { LIMITS } from "../lib/security";
-import type { Edit } from "./dashboardEditing";
+import { blockName, type Edit } from "./dashboardEditing";
+import { SOURCES, fold, readRows, row, rowsNow, type Row } from "./dashboardLists";
 
 const CHIP = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium font-sans transition-colors cursor-pointer whitespace-nowrap";
 const QUIET = "border-border text-foreground hover:bg-muted/60";
 const ICON = "w-7 h-7 shrink-0 rounded-full grid place-items-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-default disabled:hover:bg-transparent";
 const FIELD = "block w-full rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-xs font-sans text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const PANEL = "dropdown-glass z-50 rounded-xl border p-3 max-w-[calc(100vw-1.5rem)] animate-fade-in focus:outline-none";
-
-/** Folded for matching: no case and no accents. */
-const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
 
 /* ── Over each card ── */
 export function TileBar({ b, name, edit }: { b: Block; name: string; edit: Edit }) {
@@ -190,27 +187,33 @@ function Choice({ label, last, children }: { label: string; last?: boolean; chil
 }
 
 /* ── At the top of the page ── */
-type Tab = "country" | "state" | "economy" | "map" | "note" | "section";
-type Row = { b: Block; name: string; sub: string; flag: string | null; find: string };
+/** A page's list (dashboardLists), the reader's notes, or the Dashboard's own cards. */
+type Tab = string;
+const NOTES: Tab = "note";
+const OWN: Tab = "section";
+/** The most of a list shown at once: the cities are some twelve thousand, and a name typed finds any of them. */
+const SHOWN = 100;
+/** Beside a row with no flag. */
+const ICONS: Partial<Record<BlockKind, Icon>> = { note: NotePencil, map: MapTrifold, alliance: Handshake, poll: ListChecks, news: Newspaper, world: GlobeStand, ranking: Ranking, index: ChartBar };
 
-const flagOf = (code: string) => `https://flagcdn.com/w80/${code.toLowerCase()}.png`;
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
-const COUNTRIES = [...countriesData].sort(byName);
-const STATES = [...usStatesData].sort(byName);
-const row = (b: Block, name: string, sub: string, flag: string | null, also = ""): Row => ({ b, name, sub, flag, find: fold(`${name} ${sub} ${also}`) });
-const PLACES: Record<Exclude<Tab, "note" | "section">, Row[]> = {
-  country: COUNTRIES.map((c) => row(placedBlock("country", c.id), c.name, `${capitalLabel(c)} · ${c.continent}`, flagOf(c.code), c.code)),
-  state: STATES.map((s) => row(placedBlock("state", s.id), s.name, `${s.capital} · ${s.region}`, flagOf(`us-${s.id}`), s.abbreviation)),
-  // The European Union's card is off the Economies page's list, as asked, and so off this one.
-  economy: [...economiesData]
-    .filter((e) => e.id !== "eu-eco")
-    .sort(byName)
-    .map((e) => row(placedBlock("economy", e.id), e.name, e.entityType, economyFlag(e)?.replace("/w640/", "/w80/") ?? null)),
-  map: [
-    ...COUNTRIES.map((c) => row(placedBlock("map", `country:${c.code}`), c.name, "Country", flagOf(c.code), c.code)),
-    ...STATES.map((s) => row(placedBlock("map", `state:${s.abbreviation}`), s.name, "US state", flagOf(`us-${s.id}`), s.abbreviation)),
-  ],
-};
+/** A page's list, read in when it is first opened: undefined while it is, null where it could not be. */
+function useRows(tab: Tab): Row[] | null | undefined {
+  const source = SOURCES.find((s) => s.id === tab);
+  const [read, setRead] = useState<{ tab: Tab; rows: Row[] | null }>({ tab: "", rows: null });
+  const now = source && rowsNow(source);
+  useEffect(() => {
+    const s = SOURCES.find((x) => x.id === tab);
+    if (!s || rowsNow(s)) return;
+    let live = true;
+    readRows(s)
+      .catch(() => null)
+      .then((rows) => live && setRead({ tab, rows }));
+    return () => {
+      live = false;
+    };
+  }, [tab]);
+  return now ?? (read.tab === tab ? read.rows : undefined);
+}
 
 export function EditBar({
   blocks,
@@ -303,7 +306,8 @@ export function EditBar({
             aria-label="Add to your Dashboard"
             // The bar's own buttons open and close it: they are not "elsewhere".
             onInteractOutside={(e) => (e.target as HTMLElement | null)?.closest?.("[data-dash-bar]") && e.preventDefault()}
-            className={`${PANEL} w-[26rem]`}
+            // Never taller than the room under the bar: the list in it gives way.
+            className={`${PANEL} w-[34rem] flex flex-col max-h-[var(--radix-popover-content-available-height)]`}
           >
             {adding && <AddList first={adding} blocks={blocks} notes={notes} notesPending={notesPending} notesError={notesError} onAdd={onAdd} onClose={() => onAdding(null)} />}
           </Popover.Content>
@@ -336,30 +340,26 @@ function AddList({
   const placed = blocks.filter((b) => b.kind !== "section").length;
   const full = placed >= MOST_PLACED;
   const off = SECTIONS.filter((s) => !here.has(blockId("section", s.ref)));
+  const page = useRows(tab);
   const rows: Row[] = useMemo(() => {
     const all =
-      tab === "note"
+      tab === NOTES
         ? notes.map((n) => row(placedBlock("note", n.id), n.title || n.content.slice(0, 60) || "Untitled note", n.entityName ?? "", null, n.content))
-        : tab === "section"
+        : tab === OWN
           ? SECTIONS.map((s) => row(sectionBlock(s.ref), s.name, "", null))
-          : PLACES[tab];
+          : (page ?? []);
     const f = fold(q.trim());
     if (!f) return all;
     // Names that begin with what is typed first.
     const hits = all.filter((r) => r.find.includes(f));
     return [...hits.filter((r) => fold(r.name).startsWith(f)), ...hits.filter((r) => !fold(r.name).startsWith(f))];
-  }, [tab, notes, q]);
-  const TABS: [Tab, string][] = [
-    ["country", "Countries"],
-    ["state", "US states"],
-    ["economy", "Economies"],
-    ["map", "Maps"],
-    ["note", "Notes"],
-    ["section", off.length ? `Page cards · ${off.length} off` : "Page cards"],
-  ];
+  }, [tab, notes, page, q]);
+  // In the order of the site's menu, then the reader's notes and the Dashboard's own cards.
+  const TABS: [Tab, string][] = [...SOURCES.map((s): [Tab, string] => [s.id, s.label]), [NOTES, "Notes"], [OWN, off.length ? `Dashboard cards · ${off.length} off` : "Dashboard cards"]];
+  const about = SOURCES.find((s) => s.id === tab)?.note;
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-start gap-2">
+    <div className="flex flex-col gap-2.5 min-h-0">
+      <div className="flex items-start gap-2 shrink-0">
         <div role="group" aria-label="What to add" className="flex flex-wrap gap-1.5 flex-1">
           {TABS.map(([id, label]) => (
             <button
@@ -380,40 +380,40 @@ function AddList({
           <X size={13} weight="bold" aria-hidden />
         </button>
       </div>
-      {tab === "note" && <NewNote full={full} onAdd={onAdd} />}
-      {(tab !== "note" || notes.length > 0) && tab !== "section" && (
+      {tab === NOTES && <NewNote full={full} onAdd={onAdd} />}
+      {about && <p className="text-[10px] font-sans text-muted-foreground leading-snug -mb-1">{about}</p>}
+      {(tab !== NOTES || notes.length > 0) && tab !== OWN && (
         <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 focus-within:border-foreground/50">
           <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={tab === "note" ? "Search your saved notes" : "Search by name"}
-            aria-label={tab === "note" ? "Search your saved notes" : "Search by name"}
+            placeholder={tab === NOTES ? "Search your saved notes" : "Search by name"}
+            aria-label={tab === NOTES ? "Search your saved notes" : "Search by name"}
             className="flex-1 min-w-0 bg-transparent text-[11px] font-medium font-sans text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
         </label>
       )}
-      {full && tab !== "section" && <p className="text-[11px] font-sans text-foreground leading-snug">Your Dashboard holds up to {MOST_PLACED} cards of your own. Take one off to add another.</p>}
-      <ul className="max-h-[min(22rem,48vh)] overflow-y-auto -mx-1 px-1 divide-y divide-border/50" aria-label={TABS.find(([id]) => id === tab)![1]}>
-        {rows.map((r) => {
+      {full && tab !== OWN && <p className="text-[11px] font-sans text-foreground leading-snug">Your Dashboard holds up to {MOST_PLACED} cards of your own. Take one off to add another.</p>}
+      <ul className="min-h-0 max-h-[min(22rem,48vh)] overflow-y-auto -mx-1 px-1" aria-label={TABS.find(([id]) => id === tab)![1]}>
+        {rows.slice(0, SHOWN).map((r) => {
           const on = here.has(r.b.id);
           const cant = !on && full && r.b.kind !== "section";
+          const Mark = ICONS[r.b.kind];
           return (
-            <li key={r.b.id}>
+            <li key={r.b.id} className="border-b border-border last:border-b-0">
               <button
                 type="button"
                 // Kept in the reach of the keyboard once pressed, and said to be on the page.
                 aria-disabled={on || cant}
-                onClick={() => !on && !cant && onAdd(r.b, r.b.kind === "map" ? `Map of ${r.name}` : r.name)}
+                onClick={() => !on && !cant && onAdd(r.b, r.b.kind === "note" ? r.name : blockName(r.b))}
                 className={`w-full flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on || cant ? "cursor-default" : "cursor-pointer hover:bg-muted/60"} ${cant ? "opacity-40" : ""}`}
               >
                 {r.flag ? (
                   <img src={r.flag} alt="" aria-hidden loading="lazy" className="w-7 h-5 rounded-sm object-cover border border-border/60 shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
-                ) : r.b.kind === "note" ? (
-                  <NotePencil size={14} weight="fill" className="w-7 shrink-0 text-muted-foreground" aria-hidden />
-                ) : r.b.kind === "map" ? (
-                  <MapTrifold size={14} weight="fill" className="w-7 shrink-0 text-muted-foreground" aria-hidden />
+                ) : Mark ? (
+                  <Mark size={14} weight="fill" className="w-7 shrink-0 text-muted-foreground" aria-hidden />
                 ) : null}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold font-sans text-foreground">{r.name}</span>
@@ -435,11 +435,26 @@ function AddList({
           );
         })}
       </ul>
-      {!rows.length && (
-        <p className="text-[11px] font-sans text-muted-foreground leading-snug">
-          {tab === "note" ? (notesError ? "Your notes could not be read. Try again in a moment." : notesPending ? "Reading your notes…" : q ? "No note matches." : "You have no saved notes yet.") : "Nothing by that name."}
-        </p>
-      )}
+      {/* What is not in the list, said as it changes: that it is being read, or that there is more of it. */}
+      <p role="status" className="text-[11px] font-sans text-muted-foreground leading-snug empty:hidden">
+        {rows.length > SHOWN
+          ? `The first ${SHOWN} of ${rows.length.toLocaleString("en-US")}. Type a name to find the rest.`
+          : rows.length
+            ? ""
+            : tab === NOTES
+              ? notesError
+                ? "Your notes could not be read. Try again in a moment."
+                : notesPending
+                  ? "Reading your notes…"
+                  : q
+                    ? "No note matches."
+                    : "You have no saved notes yet."
+              : page === undefined && tab !== OWN
+                ? "Reading the list…"
+                : page === null
+                  ? "The list could not be read. Choose another, and this one again in a moment."
+                  : "Nothing by that name."}
+      </p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /**
  * The Dashboard's cards, and a reader's own arrangement of them, as asked: with an account or without, they can move any card,
- * make it wider or taller, take it off, and place countries, states, economies, maps and their notes among them. What is kept
+ * make it wider or taller, take it off, and place the cards of the site's other pages and their notes among them. What is kept
  * of it, and for how long, is lib/dashboardLayout's.
  *
  * A reader who has changed nothing gets the page as it always was, the default: a plain grid, two of its cards side by side
@@ -210,7 +210,10 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
         if (b.id !== id) return b;
         const h = to.h === undefined ? b.h : (to.h ?? undefined);
         const w = to.w ?? b.w;
-        return h === undefined ? { id: b.id, kind: b.kind, ref: b.ref, w } : { id: b.id, kind: b.kind, ref: b.ref, w, h };
+        const is: Block = { ...b, w };
+        if (h === undefined) delete is.h;
+        else is.h = h;
+        return is;
       });
       const was = blocks.find((b) => b.id === id);
       const is = next.find((b) => b.id === id);
@@ -406,7 +409,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
             ref={opener}
             type="button"
             onClick={begin}
-            title="Move and resize the cards, and place countries, states, economies, maps and notes"
+            title="Move and resize the cards, and place cards from every page, and your notes"
             className="absolute left-0 top-0 z-10 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-medium font-sans text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
           >
             <SlidersHorizontal size={13} weight="bold" aria-hidden />

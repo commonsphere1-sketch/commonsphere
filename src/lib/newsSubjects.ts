@@ -18,6 +18,9 @@ const countriesNamed = (h: Headline) => h.places.filter((p) => p.startsWith("c:"
 
 /** "global", "intl", "cont:Asia", "c:JP" or "s:tx". */
 export type Where = string;
+/** Whether a link, or what a browser kept, names one of them. */
+export const isWhere = (w: unknown): w is Where =>
+  typeof w === "string" && (w === "global" || w === "intl" || (w.startsWith("cont:") ? (CONTINENTS as readonly string[]).includes(w.slice(5)) : placeName(w) !== null));
 export const inWhere =
   (where: Where) =>
   (h: Headline): boolean => {
