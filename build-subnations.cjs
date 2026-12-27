@@ -702,7 +702,7 @@ ${counties.map((c) => "  " + JSON.stringify(c) + ",").join("\n")}
 ];
 `,
   );
-  console.log("wrote src/data/subnations.ts and src/data/usCounties.ts");
+  console.log("wrote src/data/subnations.ts and src/data/usCounties.ts - now run build-subnation-areas.cjs, which checks each area against its outline");
 })().catch((e) => {
   console.error(e);
   process.exit(1);
