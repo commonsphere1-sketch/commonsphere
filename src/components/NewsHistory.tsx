@@ -3,7 +3,6 @@ import { CaretDown, CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { StyledSelect } from "./StyledSelect";
 import { ChipRow } from "./ChipRow";
 import { countriesData } from "../data/countriesData";
-import { BLUE_HUE } from "../lib/blueHue";
 
 /**
  * The historic accounts of the News page's events, country by country, as asked: under the headline list, every event
@@ -284,10 +283,11 @@ export function NewsHistory({
           triggerClassName="chip-selected px-3 py-1.5 rounded-full border font-semibold shadow-sm"
         />
       </div>
-      <div className={`cs-on-hue rounded-2xl border border-border bg-card ${BLUE_HUE} p-4 flex flex-col gap-3 min-w-0`}>
+      {/* The site's plain card, as asked: the blue wash of the headlines above was taken off it. */}
+      <div className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-3 min-w-0">
         {/* The kinds, in a sticky bar of the page's own shape, while this section is in view. */}
-        <div role="tablist" aria-label="The kind of event" className="search-sticky sticky z-20 border border-border/60 rounded-2xl px-3 py-2" style={{ top }}>
-          <ChipRow>
+        <div className="search-sticky sticky z-20 border border-border/60 rounded-2xl px-3 py-2" style={{ top }}>
+          <ChipRow tabs="The kind of event">
             {TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={t.id === kind} onClick={() => setKind(t.id)} className={chip(t.id === kind)}>
                 <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color }} aria-hidden />

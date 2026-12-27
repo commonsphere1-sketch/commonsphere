@@ -14,11 +14,14 @@ export function ChipRow({
   className = "",
   rowRef,
   label,
+  tabs,
 }: {
   children: ReactNode;
   className?: string;
   /** What the chips choose between, for a screen reader: the row is then a named group. */
   label?: string;
+  /** Where the chips are tabs, what they choose between: the list of tabs is then the row of chips alone, without its arrows. */
+  tabs?: string;
   /** The scrolling element, for a parent that brings a chip into view. */
   rowRef?: MutableRefObject<HTMLDivElement | null>;
 }) {
@@ -64,7 +67,7 @@ export function ChipRow({
           <CaretLeft size={11} weight="bold" />
         </button>
       )}
-      <div ref={ref} className="cs-chip-row flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1" style={{ maskImage: mask, WebkitMaskImage: mask }}>
+      <div ref={ref} role={tabs ? "tablist" : undefined} aria-label={tabs} className="cs-chip-row flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1" style={{ maskImage: mask, WebkitMaskImage: mask }}>
         {children}
       </div>
       {overflows && (
