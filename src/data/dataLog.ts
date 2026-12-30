@@ -39,7 +39,7 @@ export const DATA_LOG: DataLogEntry[] = [
   },
   {
     "what": "The line of history: the states, leaders, elections, laws, rights, people, economy, science, building, culture, religion, migrations, sport, parks, wars and disasters each country, continent and US state is told by, from the first societies to today",
-    "from": "Wikidata, ParlGov, CIA World Factbook, United Nations, V-Dem, Wikipedia",
+    "from": "US National Archives, Office of the Historian, Nobel Prize, German National Library, NOAA NCEI, UCDP, Wikidata, ParlGov, CIA World Factbook, United Nations, V-Dem, Wikipedia",
     "page": "/dashboard/elections",
     "where": "History",
     "read": "2026-12-30",

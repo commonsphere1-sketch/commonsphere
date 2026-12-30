@@ -57,6 +57,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
+const official = require("./history-official.cjs");
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const CACHE = path.join(os.tmpdir(), "commonsphere-history-pins");
@@ -66,6 +67,8 @@ const UA = "CommonSphere-build/1.0 (https://commonsphere.vercel.app)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const md5 = (s) => crypto.createHash("md5").update(s).digest("hex").slice(0, 16);
 
+/** Whether an answer is still kept from an earlier run. */
+const held = (name, days = 90) => { const at = path.join(CACHE, name); return fs.existsSync(at) && Date.now() - fs.statSync(at).mtimeMs < days * 864e5; };
 async function get(name, url, init, days, ok = (t) => t) {
   const at = path.join(CACHE, name);
   if (fs.existsSync(at) && Date.now() - fs.statSync(at).mtimeMs < days * 864e5) return ok(fs.readFileSync(at, "utf8"));
@@ -390,12 +393,18 @@ const [TERROR, REVOLT, UNREST, EPIDEMIC, DISASTER, WAR] = [0, 1, 2, 3, 4, 5];
 function record() {
   const dir = path.join(__dirname, "src/data/eventHistory");
   const out = new Map(); // qid -> { t, s, l, c, kind, codes }
+  const loose = new Map(); // NOAA's or UCDP's address -> { t, w, y, p, d, s, l, c, kind, codes }
   for (const f of fs.readdirSync(dir)) {
     const cc = f.slice(0, 2);
     const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
     for (const e of j.events) {
       if (typeof e.y !== "number" || e.y > THIS_YEAR) continue;
       const kind = j.kinds[e.k];
+      const alone = !(e.l ?? []).some((l) => /wikidata\.org\/wiki\/Q/.test(l[1])) && (e.l ?? []).find((x) => /^(?:NOAA NCEI|UCDP)$/.test(x[0]));
+      if (alone) {
+        if (!e.f) (loose.get(alone[1]) ?? loose.set(alone[1], { ...e, kind, codes: new Set() }).get(alone[1])).codes.add(cc);
+        continue;
+      }
       const local = e.c === WAR && !TURNING.has(kind);
       if (local && !(cc === "US" && LOCAL.has(kind))) continue;
       // Part of another listed for the country: that one is told instead - but not for a battle, which only its state lists.
@@ -406,7 +415,7 @@ function record() {
       out.get(q).codes.set(cc, !!e.f);
     }
   }
-  return out;
+  return { war: out, loose: [...loose.values()] };
 }
 
 // ── The ages of the line ─────────────────────────────────────────────────────
@@ -424,7 +433,7 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     for (const r of found[i]) if (!items.has(r.i)) items.set(r.i, { strand, sort, n: +r.n, by });
     console.log(`  ${strand}/${sort}: ${found[i].length}`);
   });
-  const war = record();
+  const { war, loose } = record();
   for (const q of war.keys()) items.delete(q);
   console.log(`  war: ${war.size}`);
 
@@ -473,12 +482,24 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
   ask("citizen", folks, (v) => `SELECT ?i ?x WHERE { ${v} ?i wdt:P27 ?x }`, (r) => push(places, `${r.i}|27`, r.x));
   ask("born", folks, (v) => `SELECT ?i ?c WHERE { ${v} ?i wdt:P19 ?b . ?b wdt:P625 ?c }`, (r) => { if (!born.has(r.i)) born.set(r.i, point(r.c)); });
   ask("person", folks, (v) => `SELECT ?i ?n ?l ?d ?a ?b WHERE { ${v} ?i wikibase:sitelinks ?n . OPTIONAL { ?i rdfs:label ?l . FILTER(LANG(?l) = "en") } OPTIONAL { ?i schema:description ?d . FILTER(LANG(?d) = "en") } OPTIONAL { ?a schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?i wdt:P1417 ?b } }`, (r) => { if (!text.has(r.i)) text.set(r.i, { l: r.l, d: r.d, a: article(r), b: r.b }); });
-  let done = 0;
-  try {
-    await each(jobs, 4, async (j) => { await j(); if (++done % 25 === 0) console.log(`  read ${done} of ${jobs.length}`); });
-  } finally {
-    for (const [name, kept] of stores) fs.writeFileSync(path.join(CACHE, `i-${name}.json`), JSON.stringify(kept));
-  }
+  // Its number in each official register and national library.
+  const listed = new Map(); // item -> { property: number }
+  const REGISTERED = [...official.REGISTERS.map((r) => r[0]), "P227"];
+  const registers = (l) => ask("registers", l, (v) => `SELECT ?i ?p ?x WHERE { ${v} VALUES ?p { ${REGISTERED.map((p) => `wdt:${p}`).join(" ")} } ?i ?p ?x }`, (r) => {
+    const p = r.p.split("/").pop(), at = listed.get(r.i) ?? listed.set(r.i, {}).get(r.i);
+    if (!at[p] || r.x < at[p]) at[p] = r.x;
+  });
+  registers([...all, ...folks]);
+  const answer = async () => {
+    const todo = jobs.splice(0);
+    let done = 0;
+    try {
+      await each(todo, 4, async (j) => { await j(); if (++done % 25 === 0) console.log(`  read ${done} of ${todo.length}`); });
+    } finally {
+      for (const [name, kept] of stores) fs.writeFileSync(path.join(CACHE, `i-${name}.json`), JSON.stringify(kept));
+    }
+  };
+  await answer();
 
   // 3. Countries and states by their Wikidata items; and where each former state's capitals stand.
   const present = new Map((await sparql(`SELECT ?i ?c WHERE { ?i wdt:P297 ?c }`)).filter((r) => SITE.has(r.c)).map((r) => [r.i, r.c]));
@@ -504,12 +525,23 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     const fine = (l) => Math.max(...l.map((t) => Math.min(9, t[3])));
     return { any: given.length > 0, whens: given.map((l, i) => [l, fine(l), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(([l]) => settle(l)).filter((w) => w && w.y <= THIS_YEAR) };
   };
+  const nobel = new Map(); // laureate -> their page
+  const inRegisters = (q) => {
+    const at = listed.get(q) ?? {};
+    const l = official.REGISTERS.filter(([p]) => at[p]).map(([p, label, to]) => [label, to(at[p])]);
+    // One national library is enough, and three registers.
+    return l.filter((r, i) => !(r[0] === "National Library of France" && l.some((o) => o[0] === "Library of Congress"))).slice(0, 3);
+  };
   const linksOf = (q, x) => [
+    ...(nobel.has(q) ? [["Nobel Prize", nobel.get(q)]] : []),
     ...(x?.u ? [["UNESCO World Heritage", `https://whc.unesco.org/en/list/${x.u.replace(/[a-z]+$/i, "").split("-")[0]}`]] : []),
+    ...inRegisters(q),
     ...(x?.b ? [["Britannica", `https://www.britannica.com/${x.b}`]] : []),
     ["Wikidata", `https://www.wikidata.org/wiki/${q}`],
     ...(x?.a ? [["Wikipedia", `https://en.wikipedia.org/wiki/${encodeURIComponent(x.a.replace(/ /g, "_"))}`]] : []),
   ];
+  const prizes = await official.laureates({ get });
+  for (const p of prizes) nobel.set(p.q, p.u);
   for (const [q, v] of items) {
     const x = text.get(q);
     if (!x?.l || !x.a) { left.unnamed++; continue; }
@@ -587,7 +619,7 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     const xy = at.get(q);
     if (v.codes.has("US") && !v.codes.get("US") && xy) { const s = stateAt(...xy); if (s) states.add(s); }
     const strand = v.c === EPIDEMIC || v.c === DISASTER ? "disaster" : "war";
-    events.push({ q, strand, sort: String(v.c), kind: v.kind, n: count.get(q) ?? 0, t: named(x, v.t), whens: [when], end: start && end && end.w !== start.w ? end : null, s: x.d ?? v.s, a: x.a, codes: new Set(v.codes.keys()), away: v.codes, local: v.local, states, l: linksOf(q, x) });
+    events.push({ q, strand, sort: String(v.c), kind: v.kind, n: count.get(q) ?? 0, t: named(x, v.t), whens: [when], end: start && end && end.w !== start.w ? end : null, s: x.d ?? v.s, a: x.a, codes: new Set(v.codes.keys()), away: v.codes, local: v.local, states, l: [...(v.l ?? []).filter((l) => /^(?:NOAA|UCDP|GDACS)/.test(l[0])).slice(0, 2), ...linksOf(q, x)] });
   }
   console.log(`  events ${events.length} - left out: ${JSON.stringify(left)}`);
 
@@ -699,13 +731,21 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     await each(chunks([...new Set([...votes.map((v) => v[1].id), ...held.map((h) => h[1].id)])].sort(), 1500), 3, async (c) => {
       for (const r of await sparql(`SELECT ?i ?n ?a ?b ?d WHERE { ${V(c)} ?i wikibase:sitelinks ?n . OPTIONAL { ?i schema:description ?d . FILTER(LANG(?d) = "en") } OPTIONAL { ?a schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?i wdt:P1417 ?b } }`)) told.set(r.i, { n: +r.n, d: r.d ?? "", a: r.a && decodeURIComponent(r.a.split("/wiki/")[1]).replace(/_/g, " "), b: r.b });
     });
+    registers([...told.keys()]);
+    await answer();
+    const RESULTS = "https://www.archives.gov/electoral-college";
+    const college = new Set([...(await get("nara-college.html", `${RESULTS}/results`, {}, 90)).matchAll(/electoral-college\/(\d{4})/g)].map((m) => m[1]));
+    const counted = (c, e) => [
+      ...(c === "US" && e.kind === "Presidential" && college.has(e.date.slice(0, 4)) ? [["US National Archives", `${RESULTS}/${e.date.slice(0, 4)}`]] : []),
+      ...(e.results ? [["ParlGov", "https://doi.org/10.7910/DVN/2VZ5ZC"]] : []),
+    ];
     const day = (d) => { const [y, m, dd] = d.split("-"); return [dd && +dd, m && MONTHS[+m - 1], +y].filter(Boolean).join(" "); };
     const KIND = { General: "General election", Presidential: "Presidential election", Legislative: "Legislative election", Referendum: "Referendum", Conclave: "Papal conclave" };
     for (const [c, e] of votes) {
       const x = told.get(e.id);
       if (!x?.a) continue;
       const won = e.kind !== "Referendum" && e.winners?.length && e.winners.length <= 2 ? `, won by ${e.winners.join(" and ")}` : "";
-      events.push({ q: e.id, strand: "vote", sort: "election", n: x.n, t: x.a.charAt(0).toUpperCase() + x.a.slice(1), whens: [{ y: +e.date.slice(0, 4), w: day(e.date) }], end: null, s: `${KIND[e.kind] ?? "Election"}${won}`, a: x.a, codes: new Set([c]), states: new Set(), l: linksOf(e.id, x) });
+      events.push({ q: e.id, strand: "vote", sort: "election", n: x.n, t: x.a.charAt(0).toUpperCase() + x.a.slice(1), whens: [{ y: +e.date.slice(0, 4), w: day(e.date) }], end: null, s: `${KIND[e.kind] ?? "Election"}${won}`, a: x.a, codes: new Set([c]), states: new Set(), l: [...counted(c, e), ...linksOf(e.id, x)] });
     }
     const PER = 4;
     const add = (place, rows, wide) => {
@@ -732,6 +772,64 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     for (const k of new Set([...SITE.values()].map((v) => v.continent))) add(k.toLowerCase().replace(/[^a-z]+/g, "-"), held.filter((h) => SITE.get(h[0]).continent === k), true);
     add("world", held, true);
     console.log(`  elections ${votes.length} - leaders' terms ${held.length}`);
+  }
+  // The official records' own events. UCDP's conflicts are not among them: the wars are here under the names they are known by, and are linked to it below. Each is told in its record's words, with a page of it to open.
+  {
+    const fame = new Map();
+    ask("fame", [...new Set(prizes.map((p) => p.q))], (v) => `SELECT ?i ?n ?b WHERE { ${v} ?i wikibase:sitelinks ?n . OPTIONAL { ?i wdt:P1417 ?b } }`, (r) => fame.set(r.i, r));
+    await answer();
+    const STRAND = { Physics: "science", Chemistry: "science", "Physiology or Medicine": "science", "Economic Sciences": "econ", Literature: "culture" };
+    let n = 0;
+    for (const p of prizes) {
+      const codes = new Set(p.places.map((q) => present.get(q)).filter(Boolean));
+      if (!codes.size) continue;
+      const strand = STRAND[p.category] ?? (RIGHTS.test(p.reason) || CAUSE.test(p.reason) ? "rights" : "rule");
+      const b = fame.get(p.q)?.b;
+      events.push({ q: `nobel-${p.id}-${p.y}`, strand, sort: "nobel", n: +(fame.get(p.q)?.n ?? 0), t: `${p.prize}: ${p.name}`, y: p.y, w: p.w, whens: [{ y: p.y, w: p.w }], end: null, s: "The Nobel committee's award", x: p.x, by: "Nobel Prize", codes, states: new Set(), l: [["Nobel Prize", p.u], ...(b ? [["Britannica", `https://www.britannica.com/${b}`]] : []), ["Wikidata", `https://www.wikidata.org/wiki/${p.q}`]] });
+      n++;
+    }
+    const nameKey = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^the /, "").replace(/&/g, "and").replace(/[^a-z]+/g, " ").trim();
+    const codeOf = new Map([...SITE].map(([c, v]) => [nameKey(v.name), c]));
+    const ALSO = { burma: "MM", turkey: "TR", "czech republic": "CZ", "cote d ivoire ivory coast": "CI", "cote d ivoire": "CI", "ivory coast": "CI", "cabo verde": "CV", "cape verde": "CV", "timor leste": "TL", "east timor": "TL", "bahamas the": "BS", "gambia the": "GM", micronesia: "FM", swaziland: "SZ", macedonia: "MK", "north macedonia": "MK", "congo democratic republic of the": "CD", "democratic republic of the congo": "CD", "congo republic of the": "CG", "republic of the congo": "CG", "korea": "KR", "south korea": "KR", "holy see": "VA", "saint kitts and nevis": "KN", "saint lucia": "LC", "saint vincent and the grenadines": "VC", palestine: "PS", kosovo: "XK" };
+    const known = await official.recognitions({ get, each, codeFor: (s) => codeOf.get(nameKey(s)) ?? ALSO[nameKey(s)] });
+    for (const [c, r] of known) push(own, c, { q: `recognised-${c}`, strand: "rule", sort: "recognition", n: 1e6, t: r.t.split(" ").length > 2 ? r.t : `${r.t}: ${SITE.get(c).name} and the United States`, y: r.y, w: r.w, s: "As the US State Department's historians tell it", x: r.x, by: "US Office of the Historian", l: [["US Office of the Historian", r.u]] });
+    // The hundred milestone documents: told in the archives' words where the line has the thing already, and beside the rest where it has not.
+    let matched = 0;
+    const papers = await official.milestoneDocuments({ get, held, sleep });
+    for (const d of papers) {
+      const had = events.find((e) => e.codes.has("US") && !["people", "vote", "sport"].includes(e.strand) && e.sort !== "nobel" && Math.abs(e.whens[0].y - d.y) <= 1 && official.same(e.t, d.t));
+      if (had) {
+        if (process.env.SHOW) console.log(`  the archives' ${d.t} (${d.y}) = ${had.t} (${had.whens[0].w})`);
+        // A paper of another year has its own story: the link alone.
+        if (had.whens[0].y === d.y || had.end?.y === d.y) { had.x = d.x; had.by = "US National Archives"; }
+        had.l = [["US National Archives", d.u], ...had.l.filter((l) => l[0] !== "US National Archives")];
+        matched++;
+        continue;
+      }
+      const strand = RIGHTS.test(d.t) ? "rights" : /\bpatent|telegraph\b/i.test(d.t) ? "science" : LAWISH.test(d.t) || /\b(amendment|ordinance|resolution|order|doctrine|plan)\b| v\. /i.test(d.t) ? "law" : FIGHT.test(d.t) ? "war" : "rule";
+      events.push({ q: `paper-${d.u}`, strand, sort: "paper", n: 25, t: d.t, y: d.y, w: d.w, whens: [{ y: d.y, w: d.w }], end: null, s: "One of the National Archives' milestone documents", x: d.x, by: "US National Archives", codes: new Set(["US"]), states: new Set(), l: [["US National Archives", d.u]] });
+    }
+    // What NOAA holds and Wikidata has no item for: beside the rest where an age has room.
+    const SHAKE = /earthquake|tsunami|erupt|volcan/i;
+    const month = (w) => new RegExp(MONTHS.join("|")).exec(w ?? "")?.[0];
+    let nature = 0;
+    for (const e of loose) {
+      const codes = e.codes, y = e.y;
+      const where = [...codes].map((c) => SITE.get(c)?.name).filter(Boolean);
+      if (!where.length || !e.w) continue;
+      if (e.c === DISASTER) {
+        const dead = +(/^([\d,]+)$/.exec(e.d ?? "")?.[1] ?? "").replace(/,/g, "");
+        if (!(dead >= 100)) continue;
+        // One that Wikidata has too, of the same country and month, is told already; and before 1900, when the records can be a year apart, one of the year beside.
+        if (events.some((o) => o.strand === "disaster" && Math.abs(o.whens[0].y - y) <= (o.sort === "record" ? 0 : 1) && SHAKE.test(`${o.kind} ${o.t}`) && [...codes].some((c) => o.codes.has(c)) && ((y < 1900 && o.sort !== "record") || !month(o.whens[0].w) || !month(e.w) || month(o.whens[0].w) === month(e.w)))) continue;
+        const part = (e.p ?? "").split(";")[0].split(":").map((s) => s.trim()).filter(Boolean).slice(1).reverse().join(", ");
+        const [kind, size] = e.t.split(", ");
+        const at = (part || where[0]).replace(/,(?=\S)/g, ", ");
+        events.push({ q: e.l[0][1], strand: "disaster", sort: "record", n: dead / 1e6, t: /^Eruption/.test(kind) ? kind : `${kind} ${part ? "at" : "in"} ${at}`, y, w: e.w, whens: [{ y, w: e.w }], end: null, s: [where.join(", "), size, `${e.d} deaths`].filter(Boolean).join(" · "), x: `NOAA's National Centers for Environmental Information record ${size ? `its ${size}` : "it"}${size ? ", and" : " with"} ${e.d} deaths.${e.s ? ` ${e.s}` : ""}`, by: "NOAA NCEI", codes: new Set(codes), states: new Set(), l: e.l.slice(0, 2) });
+        nature++;
+      }
+    }
+    console.log(`  official records: ${n} Nobel prizes - ${known.size} recognitions - ${papers.length} milestone documents, ${matched} of them of things already here - ${nature} disasters of NOAA's`);
   }
   const MORE = { TR: ["Ottoman", "Turks"], RU: ["Soviet", "Russia"], DE: ["Prussia", "Prussian", "Holy Roman Empire"], GB: ["Britain", "British", "England", "English", "Scotland", "Scottish", "Welsh"], IR: ["Persia", "Persian", "Safavid", "Sasanian", "Parthian", "Achaemenid"], IT: ["Rome", "Roman", "Venice", "Venetian", "Sardinia", "Genoa", "Papal"], GR: ["Athens", "Sparta", "Macedon", "Byzantine"], AT: ["Habsburg", "Austria-Hungary"], MN: ["Mongol"], IQ: ["Babylonia", "Babylonian", "Assyria", "Assyrian", "Mesopotamia", "Baghdad"], ES: ["Castile", "Aragon"], FR: ["Franks", "Frankish", "Gaul"], CN: ["Qing", "Ming", "Tang"], EG: ["Ptolemaic", "Fatimid", "Mamluk", "Ayyubid"], US: ["U.S.", "US", "Union", "Confederate"], NL: ["Netherlands", "Dutch"], KR: ["Korea", "Korean"], KP: ["Korea", "Korean"], VN: ["Viet"], IL: ["Israel", "Judah", "Jerusalem"], PS: ["Palestinian", "Gaza"], TN: ["Carthage", "Carthaginian"], IN: ["Maratha", "Mughal", "Delhi"], PL: ["Polish", "Poland–Lithuania"], MM: ["Burma", "Burmese"] };
   const nameRe = new Map([...called].map(([c, set]) => [c, new RegExp(`(?<![\\p{L}])(${[...set, ...(MORE[c] ?? [])].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}])`, "u")]));
@@ -807,8 +905,8 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
   const CAP = new Set(["culture", "law", "rights", "econ", "science", "faith", "move", "build", "nature", "sport"]);
   // Those born since 1945 are one age: they are told once they have died, and most of the later-born have not.
   const ageFor = (e, y) => (e.sort === "person" ? Math.min(ageOf(y), AGES.indexOf(1945)) : ageOf(y));
-  // The most widely known first; what the Encyclopaedia Britannica has an entry for counts double.
-  const rank = (e) => (e.whens && (e.l ?? []).some((l) => l[1].includes("britannica.com")) ? e.n * 2 : e.n);
+  // The most widely known first; what the Encyclopaedia Britannica, a national library, an archive or a register holds too counts double.
+  const rank = (e) => (e.whens && (e.l ?? []).some((l) => !/^Wiki/.test(l[0])) ? e.n * 2 : e.n);
   const choose = (list, k0, key) => {
     const isWide = !/^[A-Z]{2}(-|$)/.test(key);
     const most = (strand) => (["rule", "law", "culture", "people", "vote"].includes(strand) ? 4 : 3) + k0;
@@ -831,7 +929,7 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
         const sort = e.sort === "art" || e.sort === "work" ? "art" : e.sort;
         const c = of.get(sort) ?? 0;
         if (sort === "art" && c >= 2 && (e.y ?? e.whens[0].y) >= 1900) continue;
-        (CAP.has(e.strand) && c >= (MIXED.has(e.strand) ? 1 : half) ? rest : first).push(e);
+        (e.sort === "nobel" ? c >= 1 : CAP.has(e.strand) && c >= (MIXED.has(e.strand) ? 1 : half) ? true : false) ? rest.push(e) : first.push(e);
         of.set(sort, c + 1);
       }
       out.push(...first, ...rest.slice(0, Math.max(0, k - first.length)));
@@ -908,6 +1006,44 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     if (e.w !== was) { terms++; if (process.env.SHOW) console.log(`  term's day not borne out: ${e.t} | ${was} | now ${e.w}`); }
   }
   console.log(`  terms told by the year where their article gives another day: ${terms}`);
+  // The German National Library's years: a second record of when a person lived, or a state, a war or a body began and ended.
+  {
+    const shownNow = [...new Set([...files.values()].flat())];
+    const idOf = (e) => listed.get(e.sort === "leader" ? /^leader-(Q\d+)-/.exec(e.q)?.[1] : e.q)?.P227;
+    const with_ = shownNow.filter((e) => e.y !== undefined && idOf(e) && e.sort !== "leader");
+    const years = await official.libraryYears([...new Set(with_.map(idOf))], { each, chunks, fs, path, CACHE, UA, sleep });
+    let agree = 0, differ = 0, silent = 0;
+    for (const e of with_) {
+      const g = years(idOf(e)) ?? {};
+      const near = (l, y, w) => (l ?? []).some((v) => Math.abs(v - y) <= Math.max(off({ y, w }), y < 1700 ? 1 : 0));
+      const start = e.sort === "person" ? g.b : g.s, end = e.sort === "person" ? g.d : g.e, last = e.e;
+      if (!start && !(end && last !== undefined)) { silent++; continue; }
+      const ok = (!start || near(start, e.y, e.w)) && (!end || last === undefined || near(end, last, String(last)));
+      if (!ok) { differ++; if (e.sort === "person" && (g.b?.length ?? 0) === 1 && (g.d?.length ?? 0) <= 1 && Math.abs(g.b[0] - e.y) <= 60) e.o = `The German National Library's record gives ${g.d ? `${g.b[0]} to ${g.d[0]}` : `${g.b[0]} as the year of birth`}.`; if (process.env.SHOW && e.sort === "person") console.log(`  the library's years differ: ${e.t} | ${e.w} | ${JSON.stringify(g)}`); continue; }
+      agree++;
+      const at = e.l.findIndex((l) => /^(?:Britannica|Wikidata|Wikipedia)$/.test(l[0]));
+      e.l = [...e.l.slice(0, at), ["German National Library", `https://d-nb.info/gnd/${idOf(e)}`], ...e.l.slice(at)];
+    }
+    // A war that UCDP has with the same first and last years, fought in the same country, the only one there that fits, and fitting no other. An invasion is between governments: UCDP's Panama of 1989 is the attempted coup before it.
+    const WARLIKE = /\b(?:war|invasion|conflict|insurgency|uprising|rebellion|intervention)\b/i;
+    const wars = shownNow.filter((e) => e.strand === "war" && e.codes && WARLIKE.test(e.t) && !/^(?:battle|siege|operation)\b/i.test(e.t));
+    const pairs = [];
+    for (const u of loose) {
+      if (u.c !== WAR || !/ucdp/i.test(u.l[0][1])) continue;
+      const [from, to = from] = [...u.w.matchAll(/\d{4}/g)].map((m) => +m[0]);
+      const fit = wars.filter((e) => Math.abs(e.y - from) + Math.abs((e.e ?? e.y) - to) <= 1 && (!/invasion/i.test(e.t) || (u.t.match(/Government of/g) ?? []).length > 1) && [...u.codes].every((c) => e.codes.has(c) && !e.away?.get(c)));
+      if (fit.length === 1) pairs.push([fit[0], u]);
+    }
+    let fought = 0;
+    for (const [e, u] of pairs) {
+      if (pairs.filter((x) => x[0] === e).length > 1 || e.l.some((l) => l[0] === "UCDP")) continue;
+      e.l = [["UCDP", u.l[0][1]], ...e.l];
+      fought++;
+      if (process.env.SHOW) console.log(`  UCDP: ${e.t} ${e.y} to ${e.e} = ${u.t.slice(0, 90)} ${u.w}`);
+    }
+    console.log(`  wars linked to UCDP's record: ${fought}`);
+    console.log(`  the German National Library's years: agree with ${agree}, differ from ${differ}, none given for ${silent}`);
+  }
   console.log(`  ends their article does not bear out: ${unended}`);
   console.log(`  left out: ${disagree} whose article gives other dates; shown by the year alone, their article giving another day: ${dayless}`);
   for (const v of ["rule", "vote", "law", "rights", "people", "econ", "science", "build", "culture", "faith", "move", "sport", "nature", "war", "disaster"]) console.log(`  ${v}: told in ${[...files].filter(([k, l]) => /^[A-Z]{2}$/.test(k) && l.some((e) => e.strand === v && e.y !== undefined)).length} countries, ${[...files].filter(([k, l]) => /^US-/.test(k) && l.some((e) => e.strand === v && e.y !== undefined)).length} states`);
@@ -950,7 +1086,7 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     }
     const rows = list.map((e) => {
       const x = e.x ?? (e.a && story.has(e.a) ? tidy(story.get(e.a)) : "");
-      return { k: e.strand, t: e.t, y: e.y, w: e.sort === "person" ? `Lived ${e.w}` : e.w, ...(e.e ?? e.ends ? { e: e.e ?? e.ends } : {}), ...(e.s ? { s: e.s } : {}), ...(x ? { x } : {}), ...(e.away?.get(key) ? { f: 1 } : {}), ...(top.has(e) ? { h: 1 } : {}), l: e.l };
+      return { k: e.strand, t: e.t, y: e.y, w: e.sort === "person" ? `Lived ${e.w}` : e.w, ...(e.e ?? e.ends ? { e: e.e ?? e.ends } : {}), ...(e.s ? { s: e.s } : {}), ...(x ? { x } : {}), ...(x && e.x && e.by ? { b: e.by } : {}), ...(e.o ? { o: e.o } : {}), ...(e.away?.get(key) ? { f: 1 } : {}), ...(top.has(e) ? { h: 1 } : {}), l: e.l };
     });
     const t = JSON.stringify(rows);
     bytes += t.length;

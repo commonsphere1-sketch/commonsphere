@@ -39,6 +39,10 @@ type Pin = {
   s?: string;
   /** What is told of it. */
   x?: string;
+  /** Whose words those are, where they are not Wikipedia's. */
+  b?: string;
+  /** What another record gives, where it differs. */
+  o?: string;
   /** Fought or felt elsewhere, by this country among others. */
   f?: 1;
   /** Among the best known of its age here: the highlights of a place with more than a line can be taken in by. */
@@ -372,7 +376,13 @@ function Chosen({ p, n, of, onStep }: { p: Pin; n: number; of: number; onStep: (
           {p.f ? " · elsewhere, with this country in it" : ""}
         </p>
         <h3 className="text-lg font-semibold font-sans text-foreground leading-snug mt-0.5">{p.t}</h3>
-        {(p.x || p.s) && <p className="text-[12.5px] font-sans text-foreground/90 leading-relaxed mt-1 max-w-[75ch]">{p.x || p.s}</p>}
+        {(p.x || p.s) && (
+          <p className="text-[12.5px] font-sans text-foreground/90 leading-relaxed mt-1 max-w-[75ch]">
+            {p.x || p.s}
+            {p.b && <span className="text-muted-foreground"> - {p.b}</span>}
+          </p>
+        )}
+        {p.o && <p className="text-[11px] font-sans text-muted-foreground leading-relaxed mt-1">{p.o}</p>}
         <Links l={p.l} />
       </div>
       {/* On a phone the way on stands over the event, at one height, so that it stays under the thumb whatever the event's length. */}
@@ -546,13 +556,23 @@ function PlaceFind({ onPick }: { onPick: (key: string) => void }) {
 }
 
 const SOURCES = [
-  { label: "Wikidata (CC0)", url: "https://www.wikidata.org/" },
+  { label: "US National Archives — milestone documents and Electoral College results (CC0)", url: "https://www.archives.gov/milestone-documents" },
+  { label: "US Department of State, Office of the Historian — recognition of each country (CC0)", url: "https://history.state.gov/countries" },
+  { label: "The Nobel Prize — laureates and the committees' reasons (CC0)", url: "https://www.nobelprize.org/prizes/lists/all-nobel-prizes/" },
+  { label: "German National Library — Integrated Authority File, for years (CC0)", url: "https://www.dnb.de/EN/gnd" },
+  { label: "NOAA NCEI — significant earthquakes, tsunamis and eruptions (public domain)", url: "https://www.ngdc.noaa.gov/hazel/view/hazards/earthquake/search" },
+  { label: "Uppsala Conflict Data Program — armed conflicts since 1946 (CC BY 4.0)", url: "https://ucdp.uu.se/downloads/" },
+  { label: "UNESCO World Heritage List", url: "https://whc.unesco.org/en/list/" },
+  { label: "United Nations — Member States", url: "https://www.un.org/en/about-us/member-states" },
   { label: "CIA World Factbook, final edition (public domain)", url: "https://github.com/factbook/factbook.json" },
   { label: "V-Dem — Regimes of the World, via Our World in Data", url: "https://ourworldindata.org/grapher/political-regime" },
   { label: "ParlGov — Parliaments and governments database, Release 2024 (Harvard Dataverse, CC0)", url: "https://doi.org/10.7910/DVN/2VZ5ZC" },
-  { label: "United Nations — Member States", url: "https://www.un.org/en/about-us/member-states" },
-  { label: "UNESCO World Heritage List", url: "https://whc.unesco.org/en/list/" },
+  { label: "Library of Congress authorities, linked", url: "https://id.loc.gov/" },
+  { label: "US National Park Service, National Register of Historic Places, linked", url: "https://npgallery.nps.gov/nrhp" },
+  { label: "Protected Planet, linked", url: "https://www.protectedplanet.net/" },
+  { label: "legislation.gov.uk and EUR-Lex, linked", url: "https://www.legislation.gov.uk/" },
   { label: "Encyclopaedia Britannica, linked for further reading", url: "https://www.britannica.com/" },
+  { label: "Wikidata (CC0)", url: "https://www.wikidata.org/" },
   { label: "Wikipedia (CC BY-SA 4.0)", url: "https://en.wikipedia.org/" },
 ];
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -631,9 +651,12 @@ export function HistoryLine({ placeKey, onPlace, children }: { placeKey: string;
         <p className="text-[10px] font-sans text-muted-foreground leading-relaxed max-w-[110ch]">
           The line is in order of time but not to scale: a crowded age is given more room than an empty one, so that no pin covers another. In each age and of each sort, the events shown are those with articles in the most
           languages of Wikipedia: a measure of how widely a thing is known, not of how much it mattered, and it favours what has been written down; the highlights are the best known of each age, a sort at a time. Dates are Wikidata's, at the precision it gives; an event whose
-          own article opens with other dates is left out. A former state is listed in the countries where its capitals stand today, not in every land it held. People are those no longer living, told at the year of their birth, in the countries they were citizens of or born in, and in the US state of their birth; one with an entry in the Encyclopaedia Britannica counts double, and births before about 800 BC are reckoned, not recorded. Leaders and elections are the most widely known of each age, from the site's record of national elections and of terms of office, each term kept where the country's record and the person's agree. A treaty, or an event of several lands, is listed for a country
+          own article opens with other dates is left out. A former state is listed in the countries where its capitals stand today, not in every land it held. People are those no longer living, told at the year of their birth, in the countries they were citizens of or born in, and in the US state of their birth; one that an archive, a register, a national library or the Encyclopaedia Britannica has a record of counts double, as every event does, and births before about 800 BC are reckoned, not recorded. Leaders and elections are the most widely known of each age, from the site's record of national elections and of terms of office, each term kept where the country's record and the person's agree. A treaty, or an event of several lands, is listed for a country
           only where its article's opening names that country. Independence and the constitution of today are told in the CIA World Factbook's words, membership in the United Nations', and a
-          change of regime as V-Dem classes each year since 1789, where the new regime lasted ten years or stands now. The short accounts are the opening sentences of Wikipedia's
+          change of regime as V-Dem classes each year since 1789, where the new regime lasted ten years or stands now. Nobel prizes, the National Archives' milestone documents, the United States' recognition of each country, and NOAA's disasters of a hundred deaths or more are told from
+          those records, in their words or figures, and the account says whose they are. The German National Library is linked where its years agree with those shown here, and quoted where it
+          gives a person others; UCDP is linked where its first and last years are a war's own; the other registers and
+          libraries are linked for their own page on a thing, and their dates were not compared. The other short accounts are the opening sentences of Wikipedia's
           articles, under{" "}
           <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
             CC BY-SA 4.0
