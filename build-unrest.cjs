@@ -331,7 +331,8 @@ function openingOf(extract) {
       if (!kind || !text) continue;
       const box = boxOf(text, KINDS[kind].box);
       // A boycott's article adds how it ended, and its length, to the list's row.
-      const row = boycotts.find((b) => b.article === p.title || b.article === back.get(p.title));
+      // Only a row that names an article: one with none is not every article's that came by no redirect.
+      const row = boycotts.find((b) => b.article && (b.article === p.title || b.article === back.get(p.title)));
       if (row) {
         row.title = p.title;
         row.article = p.title;

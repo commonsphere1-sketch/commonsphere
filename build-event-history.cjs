@@ -35,11 +35,13 @@
  * Writes src/data/eventHistory/<code>.json for each country, and src/data/eventHistoryIndex.ts.
  *
  *   node build-event-history.cjs
+ *   node build-event-checks.cjs     then holds each event to other records, and lists the regions': run it after every run of this
  */
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { gdacsReport } = require("./gdacs-reports.cjs");
+const { MONTHS, timeParts, agreed, bestRanked, toldOf, neverWas, yearWords } = require("./history-dates.cjs");
 const crypto = require("crypto");
 const { execFileSync } = require("child_process");
 
@@ -184,66 +186,6 @@ async function loadOutlines() {
   };
 }
 
-/* ─── Dates ──────────────────────────────────────────────────────────────── */
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const JULIAN = "http://www.wikidata.org/entity/Q1985786";
-/** A proleptic Gregorian date (astronomical year) as a Julian calendar date - the inverse of what the export did. */
-function gregorianToJulian(y, m, d) {
-  const a = Math.floor((14 - m) / 12);
-  const yy = y + 4800 - a;
-  const mm = m + 12 * a - 3;
-  const jdn = d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
-  const c = jdn + 32082;
-  const dd = Math.floor((4 * c + 3) / 1461);
-  const e = c - Math.floor((1461 * dd) / 4);
-  const m2 = Math.floor((5 * e + 2) / 153);
-  return [dd - 4800 + Math.floor(m2 / 10), m2 + 3 - 12 * Math.floor(m2 / 10), e - Math.floor((153 * m2 + 2) / 5) + 1];
-}
-/** A Wikidata time as its parts in the calendar it was kept in: [year (astronomical), month, day, precision]. */
-function timeParts(value, precision, calendar) {
-  const m = /^(-?)(\d+)-(\d\d)-(\d\d)/.exec(value);
-  if (!m) return null;
-  let y = (m[1] ? -1 : 1) * +m[2];
-  let mo = +m[3] || 1;
-  let d = +m[4] || 1;
-  const p = +precision;
-  if (calendar === JULIAN && p >= 10) [y, mo, d] = gregorianToJulian(y, mo, d);
-  // A year alone is given as its first of January, already in its own calendar: turned back like a day, it fell in the year
-  // before (the Second Crusade in 1146). Where it was turned into the other calendar, it falls in the last days of the year before.
-  else if (p === 9 && mo === 12 && d > 20) y += 1;
-  return [y, mo, d, p];
-}
-const yearWords = (y) => (y <= 0 ? `${1 - y} BC` : `${y}`);
-/** A date's words at its precision: a day, a month, a year, a decade, a century or a millennium. */
-function dateWords([y, mo, d, p]) {
-  if (p >= 11) return `${d} ${MONTHS[mo - 1]} ${yearWords(y)}`;
-  if (p === 10) return `${MONTHS[mo - 1]} ${yearWords(y)}`;
-  if (p === 9) return yearWords(y);
-  if (p === 8 && y > 0) return `${Math.floor(y / 10) * 10}s`;
-  const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
-  if (p === 7) return y > 0 ? `${ord(Math.floor((y - 1) / 100) + 1)} century` : `${ord(Math.floor(-y / 100) + 1)} century BC`;
-  if (p <= 6) return y > 0 ? `${ord(Math.floor((y - 1) / 1000) + 1)} millennium` : `${ord(Math.floor(-y / 1000) + 1)} millennium BC`;
-  return yearWords(y);
-}
-/** What several dates of one event agree on: their shared day, month or year, or the coarsest of them; null if they differ in year. */
-function agreed(list) {
-  if (!list.length) return null;
-  if (list.length === 1) return list[0];
-  const p = Math.min(...list.map((t) => t[3]));
-  const [y, mo, d] = list[0];
-  if (!list.every((t) => t[0] === y)) return null;
-  if (p >= 11 && list.every((t) => t[1] === mo && t[2] === d)) return list[0];
-  if (p >= 10 && list.every((t) => t[1] === mo)) return [y, mo, 1, 10];
-  return [y, 1, 1, Math.min(p, 9)];
-}
-/** The best-ranked of a statement's values: preferred if any, else normal; deprecated ones never. */
-function bestRanked(rows) {
-  const ok = rows.filter((r) => !r.rank.endsWith("DeprecatedRank"));
-  const pref = ok.filter((r) => r.rank.endsWith("PreferredRank"));
-  return pref.length ? pref : ok;
-}
-
 /* ─── The kinds ──────────────────────────────────────────────────────────── */
 
 /* In order of precedence: an event in two kinds is listed under the first. */
@@ -374,7 +316,8 @@ async function main() {
       tally.unnamed++;
       continue;
     }
-    if (it.cls && NOT_EVENTS.test(it.cls)) {
+    // What has not happened - a war a record sets in 2030, a plan, a battle its own description calls hypothetical - is no account of history.
+    if ((it.cls && NOT_EVENTS.test(it.cls)) || neverWas(it.title, it.desc, toldOf(it))) {
       tally.notEvents++;
       continue;
     }
@@ -720,15 +663,14 @@ export const EVENT_SOURCES = ${JSON.stringify([
 
 /** An item of Wikidata as an event of the page. */
 function toEvent(it) {
-  const d = it.at ?? it.from;
-  const words = it.at ? dateWords(it.at) : it.from && it.to ? `${dateWords(it.from)} – ${dateWords(it.to)}` : it.from ? `from ${dateWords(it.from)}` : it.to ? `to ${dateWords(it.to)}` : "";
+  const { words, y, d } = toldOf(it);
   const deaths = it.deaths ? [...it.deaths].sort((a, b) => a - b) : [];
   return {
     kind: it.kind,
     cls: it.cls ? it.cls[0].toUpperCase() + it.cls.slice(1) : "",
     title: it.title,
     when: words || (it.atDiffer || it.fromDiffer ? "dates differ in the record" : ""),
-    y: d ? startYear(d) : it.to ? startYear(it.to) : null,
+    y,
     day: d && d[3] >= 11 ? `${d[0]}-${d[1]}-${d[2]}` : null,
     where: (it.where ?? []).join(", "),
     deaths: deaths.length === 1 ? fmt(deaths[0]) : deaths.length > 1 ? `${fmt(deaths[0])} to ${fmt(deaths[deaths.length - 1])} (the record gives several figures)` : "",
@@ -742,14 +684,6 @@ function toEvent(it) {
     partOfName: it.partOfName ?? "",
     lang: it.lang ?? "",
   };
-}
-
-/** The first year of the period a date names, at its precision, for sorting. */
-function startYear([y, , , p]) {
-  if (p >= 9) return y;
-  if (p === 8) return Math.floor(y / 10) * 10;
-  if (p === 7) return y > 0 ? Math.floor((y - 1) / 100) * 100 + 1 : -Math.floor(-y / 100) * 100 - 99;
-  return y > 0 ? Math.floor((y - 1) / 1000) * 1000 + 1 : -Math.floor(-y / 1000) * 1000 - 999;
 }
 
 function fmt(n) {

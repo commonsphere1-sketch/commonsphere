@@ -22,10 +22,26 @@ export interface DataLogEntry {
 
 export const DATA_LOG: DataLogEntry[] = [
   {
+    "what": "How many of those events the world and each continent hold, and how many a second record confirms the date of (with static/accounts/*.json)",
+    "from": "The same, counted here",
+    "page": "/dashboard/elections",
+    "where": "History",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
     "what": "One colour for each division that has a flag, read off the flag",
     "from": "Wikimedia Commons",
     "page": "/dashboard",
     "where": "Dashboard",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
+    "what": "Revolutions, protests, boycotts and internal conflicts, each with its cause, what it cost and how it ended",
+    "from": "Wikipedia",
+    "page": "/dashboard/crime",
+    "where": "Crime stats",
     "read": "2026-12-30",
     "files": 1
   },
@@ -50,6 +66,14 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "IMF",
     "page": "/dashboard/economies",
     "where": "Economies",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
+    "what": "Which countries' district boundaries do not fit together, measured",
+    "from": "geoBoundaries, Natural Earth",
+    "page": "/dashboard/maps",
+    "where": "World Maps",
     "read": "2026-12-30",
     "files": 1
   },
@@ -343,7 +367,7 @@ export const DATA_LOG: DataLogEntry[] = [
   },
   {
     "what": "Each country's historic events of six kinds, past and present (with eventHistory/*.json)",
-    "from": "Wikidata, UCDP/PRIO, NOAA NCEI, GDACS",
+    "from": "Wikidata, UCDP/PRIO, NOAA NCEI, GDACS, German National Library, US Geological Survey",
     "page": "/dashboard/elections",
     "where": "History",
     "read": "2026-11-17",
@@ -574,14 +598,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Revolutions, protests, boycotts and internal conflicts, each with its cause, what it cost and how it ended",
-    "from": "Wikipedia",
-    "page": "/dashboard/crime",
-    "where": "Crime stats",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
     "what": "Sanctions: the people and companies on the US, UK and EU sanctions lists tied to each country, and the programmes they are listed under",
     "from": "US Treasury (OFAC SDN list); UK FCDO (UK Sanctions List); European Commission (EU financial sanctions list)",
     "page": "/dashboard/countries",
@@ -670,14 +686,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 4
   },
   {
-    "what": "Which countries' district boundaries do not fit together, measured",
-    "from": "geoBoundaries, Natural Earth",
-    "page": "/dashboard/maps",
-    "where": "World Maps",
-    "read": "2026-11-05",
-    "files": 1
-  },
-  {
     "what": "The time zone of every place with a window: the time there now, beside its name (with static/tz/)",
     "from": "IANA Time Zone Database; timezone-boundary-builder (OpenStreetMap)",
     "page": "/dashboard/countries",
@@ -752,4 +760,4 @@ export const DATA_LOG: DataLogEntry[] = [
 ];
 
 /** How many data files the log covers. */
-export const DATA_LOG_FILES = 112;
+export const DATA_LOG_FILES = 113;

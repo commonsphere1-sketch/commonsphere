@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { CaretDown, CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, CaretDown, CaretRight, ListBullets, MagnifyingGlass, SealCheck, SquaresFour } from "@phosphor-icons/react";
 import { StyledSelect } from "./StyledSelect";
 import { ChipRow } from "./ChipRow";
 import { countriesData } from "../data/countriesData";
+import { usStatesData } from "../data/statesData";
 
 /**
  * The historic accounts of a country, on the History page (they ended the News page until they were moved, as asked) and
@@ -12,6 +13,10 @@ import { countriesData } from "../data/countriesData";
  * site's record of events with the works each account cites (build-event-history.cjs). One kind is shown at a time;
  * an event a record holds as part of another - a war's battles, the counties' accounts of an outbreak - is listed
  * within it. Each country's list is read when it is first picked.
+ *
+ * The world and each continent have lists of their own (static/accounts), each event once whatever the number of its
+ * countries. Each date is held to a second record where one has it (build-event-checks.cjs), and the account says which.
+ * The place is the one the page is on, and picking another here takes the page to it. Shown as cards or as a list, as asked.
  */
 type Ev = {
   /** Its kind, by its place in EVENT_KINDS. */ c: number;
@@ -27,17 +32,83 @@ type Ev = {
   /** Set where the country took part in it rather than its being fought there. */ f?: 1;
   /** Its sources, Wikipedia last. */ l?: [string, string][];
   /** The event it is listed within, by its place in the file. */ u?: number;
+  /** The other records whose dates agree, a letter for each (BORNE). */ v?: string;
+  /** What another record gives instead. */ r?: string;
+  /** In a region's list: the countries it is told in. */ g?: string[];
+  /** In a region's list: how many accounts are listed within it, in its country's. */ i?: number;
 };
 type File = { kinds: string[]; events: Ev[] };
 
 const FILES = import.meta.glob<File>("../data/eventHistory/*.json", { import: "default" });
-const files = new Map<string, Promise<File | null>>();
+const files = new Map<string, Promise<File>>();
 const loadCountry = (code: string) => {
-  if (!files.has(code)) files.set(code, FILES[`../data/eventHistory/${code}.json`]?.() ?? Promise.resolve(null));
+  if (!files.has(code)) files.set(code, FILES[`../data/eventHistory/${code}.json`]?.() ?? Promise.resolve({ kinds: [], events: [] })); // a country with no file has no accounts
   return files.get(code)!;
 };
 
+/* A region's list, a kind at a time: a continent's is one file, the world's is all six, each event once. */
+type Kept = Omit<Ev, "c"> & { /** Its item in Wikidata. */ q?: number; /** Its article in Wikipedia, as its address has it. */ a?: string };
+const CONTINENTS = [
+  ["africa", "Africa"],
+  ["asia", "Asia"],
+  ["europe", "Europe"],
+  ["north-america", "North America"],
+  ["south-america", "South America"],
+  ["oceania", "Oceania"],
+] as const;
+const REGION_NAMES = new Map<string, string>([["world", "the world"], ...CONTINENTS]);
+const isRegion = (code: string) => REGION_NAMES.has(code);
+const continents = new Map<string, Promise<File>>();
+const loadContinent = (region: string, kind: string) => {
+  const key = `${region}.${kind}`;
+  let p = continents.get(key);
+  if (!p) {
+    p = fetch(`/accounts/${key}.json`).then(async (r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      const j = (await r.json()) as { kinds: string[]; events: Kept[] };
+      return {
+        kinds: j.kinds,
+        events: j.events.map(({ q, a, l, ...e }) => ({
+          ...e,
+          c: 0,
+          l: [...(l ?? []), ...(q ? [["Wikidata", `https://www.wikidata.org/wiki/Q${q}`]] : []), ...(a ? [["Wikipedia", `https://en.wikipedia.org/wiki/${a}`]] : [])] as [string, string][],
+        })),
+      };
+    });
+    p.catch(() => continents.delete(key));
+    continents.set(key, p);
+  }
+  return p;
+};
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAY = new RegExp(`^(?:from |to )?(?:(\\d{1,2}) )?(${MONTHS.join("|")})\\b`);
+/** Where an event stands in order of time, as build-event-checks.cjs orders each list. */
+const standing = (e: Ev) => {
+  if (e.y == null) return -1e12;
+  const m = DAY.exec(e.w ?? "");
+  return e.y * 500 + (m ? (MONTHS.indexOf(m[2]) + 1) * 31 + Number(m[1] ?? 0) : 0);
+};
+const loadRegion = async (region: string, kind: string): Promise<File> => {
+  if (region !== "world") return loadContinent(region, kind);
+  const parts = await Promise.all(CONTINENTS.map(([c]) => loadContinent(c, kind)));
+  const kinds = [...new Set(parts.flatMap((p) => p.kinds))].sort();
+  const at = new Map(kinds.map((k, i) => [k, i]));
+  const once = new Map<string, Ev>();
+  for (const p of parts)
+    for (const e of p.events) {
+      const key = `${e.l?.find((l) => l[0] === "Wikidata")?.[1] ?? `${e.l?.[0]?.[1] ?? ""}|${e.t}|${e.w ?? ""}`}`;
+      const had = once.get(key);
+      if (had) once.set(key, { ...had, g: [...(had.g ?? []), ...(e.g ?? [])], i: Math.max(had.i ?? 0, e.i ?? 0) || undefined });
+      else once.set(key, { ...e, k: at.get(p.kinds[e.k])! });
+    }
+  const events = [...once.values()].map((e) => [e, standing(e)] as const);
+  return { kinds, events: events.sort((a, b) => b[1] - a[1] || a[0].t.localeCompare(b[0].t)).map(([e]) => e) };
+};
+
 type Extra = {
+  counts: Record<string, number[]>;
+  regions: Record<string, [number, number][]>;
+  checked: { accounts: number; second: number; official: number; article: number; differs: number };
   conflict: Record<string, [number, number][]>;
   ucdp: { label: string; url: string };
   ucdpTo: number;
@@ -46,7 +117,10 @@ type Extra = {
 };
 let loadingExtra: Promise<Extra> | null = null;
 const loadExtra = () =>
-  (loadingExtra ??= Promise.all([import("../data/newsCountryHistory"), import("../data/newsHistory"), import("../data/eventHistoryIndex")]).then(([h, s, x]) => ({
+  (loadingExtra ??= Promise.all([import("../data/newsCountryHistory"), import("../data/newsHistory"), import("../data/eventHistoryIndex"), import("../data/eventRegions")]).then(([h, s, x, r]) => ({
+    counts: x.EVENT_COUNTS,
+    regions: r.REGION_COUNTS,
+    checked: r.CHECKED,
     conflict: h.COUNTRY_CONFLICT,
     ucdp: s.NEWS_HISTORY_SOURCES.ucdp,
     ucdpTo: s.CONFLICT_HISTORY.years[s.CONFLICT_HISTORY.years.length - 1],
@@ -56,7 +130,41 @@ const loadExtra = () =>
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const COUNTRIES = countriesData.filter((c) => !c.uninhabited).sort((a, b) => a.name.localeCompare(b.name));
-const OPTIONS = COUNTRIES.map((c) => ({ value: c.code, label: c.name }));
+const NAMES = new Map(countriesData.map((c) => [c.code, c.name]));
+const PLACES = [
+  { label: "The world and its continents", options: [{ value: "world", label: "World" }, ...CONTINENTS.map(([value, label]) => ({ value, label }))] },
+  { label: "Countries", options: COUNTRIES.map((c) => ({ value: c.code, label: c.name })) },
+];
+const KNOWN = new Set(PLACES.flatMap((g) => g.options.map((o) => o.value)));
+/** The place a page is on, as this section has it: a US state's is the country's list, narrowed to what names the state. */
+const placeOf = (key: string | undefined) => {
+  const state = key && /^US-/.test(key) ? usStatesData.find((s) => `US-${s.id.toUpperCase()}` === key) : undefined;
+  const code = state ? "US" : key && KNOWN.has(key) ? key : undefined;
+  return { code, words: state?.name ?? "" };
+};
+/** A name as it stands in a sentence. */
+const inWords = (name: string) => (/^(United |Netherlands|Philippines|Bahamas|Gambia|Maldives|Seychelles|Comoros|Czech Republic|Dominican Republic|Central African Republic|Democratic Republic|Republic of|Vatican|Marshall |Solomon |Cook |Faroe |Cayman |Falkland |British |US |U\.S\.|Turks )/.test(name) ? `the ${name}` : name);
+/** The countries of a region's event, the first few by name. */
+const countriesOf = (codes: string[]) => {
+  const names = [...new Set(codes)].map((c) => NAMES.get(c) ?? c);
+  return names.length <= 4 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${fmt(names.length - 3)} more`;
+};
+/* The records a date can be borne out by, by their letter. */
+const BORNE: Record<string, string> = { g: "German National Library", u: "US Geological Survey", n: "NOAA", d: "GDACS", w: "Wikipedia", y: "Wikipedia, for the year" };
+const CHECKERS = [
+  { label: "German National Library (CC0)", url: "https://www.dnb.de/EN/gnd" },
+  { label: "US Geological Survey, earthquake catalogue (public domain)", url: "https://earthquake.usgs.gov/earthquakes/search/" },
+  { label: "Library of Congress and the national archives, linked", url: "https://id.loc.gov/" },
+];
+type View = "cards" | "list";
+const VIEW_KEY = "cs-accounts-view";
+const viewKept = (): View => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards";
+  } catch {
+    return "cards";
+  }
+};
 const PAGE = 40;
 /* The span of each kind's chart of events a year: from 1900 to this year. */
 const YEARS_FROM = 1900;
@@ -98,52 +206,89 @@ const storyOf = (e: Ev) => {
   return undefined;
 };
 
-/** One event: its name - a link to its story - and date, what kind it is and where, its deaths, its account and its sources. */
-function Row({ e, kinds, within, open, onToggle, children }: { e: Ev; kinds: string[]; within: number; open: boolean; onToggle: () => void; children?: React.ReactNode }) {
-  const meta = [kinds[e.k], e.p, e.o && `part of ${e.o}`].filter(Boolean).join(" · ");
+/**
+ * One event: its name - a link to its story - and date, what kind it is and where, its deaths, its account, the records
+ * that bear its date out or give another, and its sources. As a card, a press anywhere on it opens the story.
+ */
+function Account({ e, kinds, card = false, color, within, open, onToggle, onInside, children }: { e: Ev; kinds: string[]; card?: boolean; color?: string; within: number; open: boolean; onToggle: () => void; /** Goes to its country's list, for the accounts within it. */ onInside?: () => void; children?: React.ReactNode }) {
+  const where = e.g ? [e.p, countriesOf(e.g)].filter((x, i, l) => x && l.indexOf(x) === i).join(", ") : e.p;
+  const meta = [kinds[e.k], where, e.o && `part of ${e.o}`].filter(Boolean).join(" · ");
   const story = storyOf(e);
+  const title = e.t.charAt(0).toUpperCase() + e.t.slice(1);
+  const when = e.w || "date not recorded";
   return (
-    <li className="px-3 py-2 flex flex-col gap-0.5 min-w-0">
+    <li
+      className={
+        card
+          ? `relative min-w-0 rounded-xl border border-border bg-background/40 p-3 flex flex-col gap-1 transition-colors ${story ? "hover:border-foreground/40" : ""} ${open ? "col-span-full" : ""}`
+          : "px-3 py-2 flex flex-col gap-0.5 min-w-0"
+      }
+    >
+      {card && (
+        <p className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
+          <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} aria-hidden />
+          {when}
+        </p>
+      )}
       <p className="text-xs font-sans text-foreground flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="font-semibold min-w-0">
+        <span className={`font-semibold min-w-0 ${card ? "text-[13px] leading-snug" : ""}`}>
           {story ? (
-            <a href={story[1]} target="_blank" rel="noopener noreferrer" title={`Read about it at ${story[0]}`} className="underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground focus-visible:decoration-foreground transition-colors">
-              {e.t}
+            <a
+              href={story[1]}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`Read about it at ${story[0]}`}
+              className={`underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground focus-visible:decoration-foreground transition-colors ${card ? "after:absolute after:inset-0 after:rounded-xl" : ""}`}
+            >
+              {title}
             </a>
           ) : (
-            e.t
+            title
           )}
           {e.f && <span className="ml-2 align-middle text-[9px] font-mono uppercase tracking-wider px-1.5 py-px rounded-full border border-border text-muted-foreground">took part</span>}
         </span>
-        <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap">{e.w || "date not recorded"}</span>
+        {!card && <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap">{when}</span>}
       </p>
       {meta && <p className="text-[10px] font-sans text-muted-foreground">{meta}</p>}
       {e.d && <p className="text-[10px] font-sans text-foreground">Deaths: {e.d}</p>}
       {(e.s || e.x) && (
-        <p className="text-[11px] font-sans text-muted-foreground leading-snug">
+        <p className={`text-[11px] font-sans text-muted-foreground leading-snug ${card && !open ? "line-clamp-5" : ""}`}>
           {e.x || e.s}
           {e.x && e.s && !e.x.toLowerCase().includes(e.s.toLowerCase()) ? ` (${e.s})` : ""}
         </p>
       )}
+      {e.v && (
+        <p className="text-[10px] font-sans text-foreground flex items-start gap-1">
+          <SealCheck size={11} weight="fill" className="shrink-0 mt-px" aria-hidden />
+          <span>Date confirmed by {[...e.v].map((x) => BORNE[x]).filter(Boolean).join(" · ")}</span>
+        </p>
+      )}
+      {e.r && <p className="text-[10px] font-sans text-muted-foreground italic">{e.r}</p>}
       {e.l && e.l.length > 0 && (
-        <p className="text-[10px] font-sans text-muted-foreground">
+        <p className={`text-[10px] font-sans text-muted-foreground ${card ? "mt-auto pt-1" : ""}`}>
           {e.l.map(([label, url], i) => (
             <span key={url + i}>
               {i > 0 && " · "}
-              <a href={url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
+              <a href={url} target="_blank" rel="noopener noreferrer" className="relative z-10 underline hover:text-foreground">
                 {label}
               </a>
             </span>
           ))}
         </p>
       )}
-      {within > 0 && (
-        <button type="button" onClick={onToggle} aria-expanded={open} className="mt-1 self-start flex items-center gap-1 text-[10px] font-semibold font-sans text-foreground hover:underline cursor-pointer">
-          {open ? <CaretDown size={10} weight="bold" /> : <CaretRight size={10} weight="bold" />}
-          {fmt(within)} {within === 1 ? "account" : "accounts"} within it
-        </button>
-      )}
-      {open && children}
+      {within > 0 &&
+        (onInside ? (
+          <button type="button" onClick={onInside} className="relative z-10 mt-1 self-start flex items-center gap-1 text-[10px] font-semibold font-sans text-foreground hover:underline cursor-pointer text-left">
+            {fmt(within)} {within === 1 ? "account" : "accounts"} within it, in the list for {NAMES.get(e.g?.[0] ?? "") ?? "its country"}
+            <ArrowRight size={10} weight="bold" aria-hidden />
+          </button>
+        ) : (
+          <button type="button" onClick={onToggle} aria-expanded={open} className="relative z-10 mt-1 self-start flex items-center gap-1 text-[10px] font-semibold font-sans text-foreground hover:underline cursor-pointer">
+            {open ? <CaretDown size={10} weight="bold" /> : <CaretRight size={10} weight="bold" />}
+            {fmt(within)} {within === 1 ? "account" : "accounts"} within it
+          </button>
+        ))}
+      {open && <div className="relative z-10">{children}</div>}
     </li>
   );
 }
@@ -155,7 +300,7 @@ function Within({ ids, file }: { ids: number[]; file: File }) {
     <div className="mt-1.5 ml-2 pl-2 border-l border-border flex flex-col gap-1.5">
       <ul className="divide-y divide-border">
         {ids.slice(0, shown).map((i) => (
-          <Row key={i} e={file.events[i]} kinds={file.kinds} within={0} open={false} onToggle={() => {}} />
+          <Account key={i} e={file.events[i]} kinds={file.kinds} within={0} open={false} onToggle={() => {}} />
         ))}
       </ul>
       {ids.length > shown && (
@@ -169,11 +314,13 @@ function Within({ ids, file }: { ids: number[]; file: File }) {
 
 export function NewsHistory({
   initial,
+  onPick,
   stickyTop = 64,
   under,
   id,
 }: {
-  /** The country the page has picked, where it has one. */ initial?: string;
+  /** The place the page is on, where it is on one: the world, a continent, a country or a US state. */ initial?: string;
+  /** Takes the page to the place picked here. */ onPick?: (place: string) => void;
   /** Where the kinds' bar sticks: under the site's header, as the page's bar of places does. */ stickyTop?: number;
   /** A page's own sticky bar, by a selector, for the kinds' bar to stick under: the Worldview page's bar of sections stays the length of the page. */
   under?: string;
@@ -191,42 +338,123 @@ export function NewsHistory({
     ro.observe(bar);
     return () => ro.disconnect();
   }, [under, stickyTop]);
-  const [code, setCode] = useState(initial && COUNTRIES.some((c) => c.code === initial) ? initial : "US");
+  const asked = placeOf(initial);
+  const [code, setCode] = useState(asked.code ?? "US");
+  const root = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (initial && COUNTRIES.some((c) => c.code === initial)) setCode(initial);
-  }, [initial]);
+    if (asked.code) setCode(asked.code);
+  }, [asked.code]);
   const [kind, setKind] = useState<Kind>("unrest");
-  const [query, setQuery] = useState("");
+  // What a list opens narrowed to: the event whose own accounts were asked for from a region's list, or the page's US state.
+  const [focus, setFocus] = useState<{ at: string; words: string } | null>(null);
+  const opening = focus?.at === `${code}.${kind}` ? focus.words : code === asked.code ? asked.words : "";
+  const [query, setQuery] = useState(opening);
+  const pick = (to: string, words = "") => {
+    setFocus(words ? { at: `${to}.${kind}`, words } : null);
+    setCode(to);
+    onPick?.(to);
+  };
+  // Where the section stands on the screen as a place is pressed, here or above, is where it stays while the page above it
+  // changes length; one read far down is brought back to its start. A reader who moves the page meanwhile has their way.
+  const pressedAt = useRef<number | null>(null);
+  const linked = !!onPick;
+  useEffect(() => {
+    if (!linked) return;
+    const note = () => {
+      pressedAt.current = root.current?.getBoundingClientRect().top ?? null;
+    };
+    window.addEventListener("click", note, true);
+    window.addEventListener("keydown", note, true);
+    return () => {
+      window.removeEventListener("click", note, true);
+      window.removeEventListener("keydown", note, true);
+    };
+  }, [linked]);
+  const place = `${code}|${initial}`;
+  const wasAt = useRef(place);
+  useLayoutEffect(() => {
+    if (wasAt.current === place) return;
+    wasAt.current = place;
+    const from = pressedAt.current;
+    if (!linked || from == null || from > window.innerHeight * 0.6) return;
+    const stay = Math.max(from, top);
+    // While its new list loads it is kept a screen tall, or the page is too short to stay where it was.
+    const el = root.current;
+    if (el) el.style.minHeight = "100vh";
+    const hold = () => {
+      const off = (root.current?.getBoundingClientRect().top ?? stay) - stay;
+      if (Math.abs(off) > 1) window.scrollBy({ top: off, behavior: "instant" });
+    };
+    hold();
+    const ro = new ResizeObserver(hold);
+    ro.observe(document.body);
+    const moves = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    const done = () => {
+      ro.disconnect();
+      clearTimeout(timer);
+      if (el) el.style.minHeight = "";
+      for (const m of moves) window.removeEventListener(m, done);
+    };
+    const timer = setTimeout(done, 5000);
+    for (const m of moves) window.addEventListener(m, done, { passive: true });
+    return done;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place]);
+  const region = isRegion(code);
+  // The records are not read until the section is near the screen.
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (near || !root.current) return;
+    const io = new IntersectionObserver((seen) => seen.some((x) => x.isIntersecting) && setNear(true), { rootMargin: "900px 0px" });
+    io.observe(root.current);
+    return () => io.disconnect();
+  }, [near]);
+  const [view, setView] = useState<View>(viewKept);
+  const show = (v: View) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* the choice lasts the visit */
+    }
+  };
+  const [confirmed, setConfirmed] = useState(false);
   const [sub, setSub] = useState("all");
   const [oldest, setOldest] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [extra, setExtra] = useState<Extra | null>(null);
-  const [file, setFile] = useState<{ code: string; f: File | null } | null>(null);
+  const [file, setFile] = useState<{ of: string; f: File | null } | null>(null);
+  const want = region ? `${code}.${kind}` : code;
   useEffect(() => {
+    if (!near) return;
     let off = false;
     loadExtra().then((d) => !off && setExtra(d));
     return () => {
       off = true;
     };
-  }, []);
+  }, [near]);
   useEffect(() => {
+    if (!near) return;
     let off = false;
-    loadCountry(code).then((f) => !off && setFile({ code, f }));
+    (region ? loadRegion(code, kind) : loadCountry(code)).then(
+      (f) => !off && setFile({ of: want, f }),
+      () => !off && setFile({ of: want, f: null }),
+    );
     return () => {
       off = true;
     };
-  }, [code]);
-  // A new country or kind starts from the top, unfiltered.
+  }, [near, region, code, kind, want]);
+  // A new place or kind starts from the top, unfiltered but for what it is opened narrowed to.
   useEffect(() => {
-    setQuery("");
+    setQuery(opening);
     setSub("all");
     setShown(PAGE);
     setOpen(new Set());
-  }, [code, kind]);
+  }, [code, kind, opening]);
 
-  const name = COUNTRIES.find((c) => c.code === code)?.name ?? code;
-  const ready = extra && file && file.code === code ? file.f : undefined;
+  const name = REGION_NAMES.get(code) ?? inWords(NAMES.get(code) ?? code);
+  const ready = extra && file && file.of === want ? file.f : undefined;
   const kindIndex = useMemo(() => new Map((extra?.kinds ?? []).map((k, i) => [k, i])), [extra]);
 
   // Each kind's events: all of them, the top level, and what is listed within each.
@@ -234,15 +462,21 @@ export function NewsHistory({
     if (!ready) return null;
     const by = new Map<number, { all: number[]; top: number[]; within: Map<number, number[]> }>();
     ready.events.forEach((e, i) => {
-      const g = by.get(e.c) ?? by.set(e.c, { all: [], top: [], within: new Map() }).get(e.c)!;
+      // A region's file holds the one kind.
+      const c = region ? (kindIndex.get(kind) ?? 0) : e.c;
+      const g = by.get(c) ?? by.set(c, { all: [], top: [], within: new Map() }).get(c)!;
       g.all.push(i);
       if (e.u == null) g.top.push(i);
       else (g.within.get(e.u) ?? g.within.set(e.u, []).get(e.u)!).push(i);
     });
     return by;
-  }, [ready]);
+  }, [ready, region, kind, kindIndex]);
   const g = of?.get(kindIndex.get(kind) ?? -1);
-  const count = (k: Kind) => of?.get(kindIndex.get(k) ?? -1)?.all.length ?? 0;
+  // From the index, so the kinds can be told before the lists are read.
+  const count = (k: Kind) => {
+    const at = kindIndex.get(k);
+    return at === undefined ? undefined : region ? extra?.regions[code]?.[at]?.[0] : (extra?.counts[code]?.[at] ?? 0);
+  };
 
   // What this kind's records call its events, with how many of each, for the filter.
   const subOptions = useMemo(() => {
@@ -256,21 +490,32 @@ export function NewsHistory({
   }, [ready, g]);
 
   // A search or a filter lists every match, those within others too; otherwise the top level, with what is within each.
+  const typed = useDeferredValue(query);
   const list = useMemo(() => {
     if (!ready || !g) return [];
-    const q = query.trim().toLowerCase();
-    const flat = q !== "" || sub !== "all";
+    const q = typed.trim().toLowerCase();
+    const flat = q !== "" || sub !== "all" || confirmed;
     let ids = flat
       ? g.all.filter((i) => {
           const e = ready.events[i];
           if (sub !== "all" && String(e.k) !== sub) return false;
-          return !q || `${e.t} ${e.p ?? ""} ${e.s ?? ""} ${e.o ?? ""} ${e.w ?? ""}`.toLowerCase().includes(q);
+          if (confirmed && !e.v) return false;
+          return !q || `${e.t} ${e.p ?? ""} ${e.s ?? ""} ${e.x ?? ""} ${e.o ?? ""} ${e.w ?? ""} ${e.g?.map((c) => NAMES.get(c)).join(" ") ?? ""}`.toLowerCase().includes(q);
         })
       : g.top;
     if (oldest) ids = [...ids.filter((i) => ready.events[i].y != null).reverse(), ...ids.filter((i) => ready.events[i].y == null)];
     return ids;
-  }, [ready, g, query, sub, oldest]);
-  const flat = query.trim() !== "" || sub !== "all";
+  }, [ready, g, typed, sub, oldest, confirmed]);
+  const flat = typed.trim() !== "" || sub !== "all" || confirmed;
+  const borne = useMemo(() => (ready && g ? g.all.filter((i) => ready.events[i].v).length : 0), [ready, g]);
+  // UCDP's deaths, year by year: a region's are its countries' added up here.
+  const deaths = useMemo(() => {
+    if (!extra) return undefined;
+    if (!region) return extra.conflict[code];
+    const by = new Map<number, number>();
+    for (const c of countriesData) if (code === "world" || c.continent === REGION_NAMES.get(code)) for (const [y, n] of extra.conflict[c.code] ?? []) by.set(y, (by.get(y) ?? 0) + n);
+    return [...by].sort((a, b) => a[0] - b[0]);
+  }, [extra, region, code]);
   // The kind's events by the year each began, from 1900, each counted once with those listed within it - worked out here.
   const yearly = useMemo(() => {
     if (!ready || !g) return null;
@@ -294,18 +539,18 @@ export function NewsHistory({
     });
 
   return (
-    <section id={id} aria-labelledby="historic-accounts-title" className="mt-8 mb-6 scroll-mt-36">
+    <section ref={root} id={id} aria-labelledby="historic-accounts-title" className="mt-8 mb-6 scroll-mt-36">
       <div className="flex flex-wrap items-center gap-3 px-1 pb-3">
         <h2 id="historic-accounts-title" className="text-sm font-bold font-sans text-foreground">
           Historic accounts
         </h2>
-        <span className="text-[10px] font-sans text-muted-foreground">each kind of event in one country, as the records hold it</span>
+        <span className="text-[10px] font-sans text-muted-foreground">every event of six kinds, as the records hold them</span>
         <span className="flex-1 h-px bg-border" aria-hidden />
         <StyledSelect
           value={code}
-          onValueChange={setCode}
-          options={OPTIONS}
-          ariaLabel="The country whose history is shown"
+          onValueChange={(v) => pick(v)}
+          groups={PLACES}
+          ariaLabel="The place whose accounts are shown"
           triggerClassName="chip-selected px-3 py-1.5 rounded-full border font-semibold shadow-sm"
         />
       </div>
@@ -318,23 +563,30 @@ export function NewsHistory({
               <button key={t.id} type="button" role="tab" aria-selected={t.id === kind} onClick={() => setKind(t.id)} className={chip(t.id === kind)}>
                 <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color }} aria-hidden />
                 {t.title}
-                {of && <> · {fmt(count(t.id))}</>}
+                {count(t.id) !== undefined && <> · {fmt(count(t.id)!)}</>}
               </button>
             ))}
           </ChipRow>
         </div>
         {ready === undefined ? (
-          <p className="text-[11px] font-sans text-muted-foreground">Reading the records…</p>
+          <p className="text-[11px] font-sans text-muted-foreground min-h-[24rem]">Reading the records…</p>
+        ) : ready === null ? (
+          <p className="text-[11px] font-sans text-muted-foreground">The records could not be read just now. Try again in a moment.</p>
         ) : (
           <div role="tabpanel" aria-label={tab.title} className="flex flex-col gap-2.5 min-w-0">
             <p className="text-[10px] font-sans text-muted-foreground leading-snug">
               The {tab.what} the records hold for {name}: {fmt(g?.all.length ?? 0)}
-              {g && g.all.length > g.top.length ? `, ${fmt(g.all.length - g.top.length)} of them listed within the events they are part of` : ""}.
+              {g && g.all.length > g.top.length ? `, ${fmt(g.all.length - g.top.length)} of them listed within the events they are part of` : ""}
+              {region ? ", each told once however many countries it was in; those a country lists within another event are in its own list" : ""}.
+              {borne > 0 && ` A second record confirms the date of ${fmt(borne)}.`}
             </p>
-            {kind === "war" && extra && (extra.conflict[code]?.length ? (
+            {kind === "war" && extra && (deaths?.length ? (
               <>
+                <p className="-mb-1.5 text-[10px] font-sans text-muted-foreground">
+                  Deaths in armed conflict in {name} each year from 1989{region ? ", its countries' figures added up here" : ""}.
+                </p>
                 <YearColumns
-                  rows={extra.conflict[code]}
+                  rows={deaths}
                   from={1989}
                   to={extra.ucdpTo}
                   color={tab.color}
@@ -380,7 +632,7 @@ export function NewsHistory({
                         setShown(PAGE);
                       }}
                       placeholder="Search these events"
-                      aria-label={`Search the ${tab.title.toLowerCase()} of ${name}`}
+                      aria-label={`Search these events: ${tab.title.toLowerCase()}, ${name}`}
                       className="bg-transparent w-44 sm:w-56 focus:outline-none placeholder:text-muted-foreground"
                     />
                   </label>
@@ -404,6 +656,39 @@ export function NewsHistory({
                       Oldest first
                     </button>
                   </div>
+                  {borne > 0 && (
+                    <button
+                      type="button"
+                      aria-pressed={confirmed}
+                      onClick={() => {
+                        setConfirmed((c) => !c);
+                        setShown(PAGE);
+                      }}
+                      title="Only the events whose date a second record confirms"
+                      className={chip(confirmed)}
+                    >
+                      <SealCheck size={12} weight={confirmed ? "fill" : "regular"} aria-hidden />
+                      Date confirmed · {fmt(borne)}
+                    </button>
+                  )}
+                  <div role="group" aria-label="How the events are set out" className="ml-auto inline-flex shrink-0 rounded-full border border-border p-0.5">
+                    {(
+                      [
+                        ["cards", "Cards", SquaresFour],
+                        ["list", "List", ListBullets],
+                      ] as const
+                    ).map(([v, label, Icon]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => show(v)}
+                        aria-pressed={view === v}
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-sans transition-colors cursor-pointer ${view === v ? "chip-selected" : "text-muted-foreground hover:text-foreground"}`}
+                      >
+                        <Icon size={11} weight={view === v ? "fill" : "regular"} aria-hidden /> {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {flat && (
                   <p className="text-[11px] font-sans text-foreground">
@@ -411,13 +696,24 @@ export function NewsHistory({
                   </p>
                 )}
                 {list.length > 0 ? (
-                  <ul className="divide-y divide-border rounded-lg border border-border">
+                  <ul className={view === "cards" ? "grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3" : "divide-y divide-border rounded-lg border border-border"}>
                     {list.slice(0, shown).map((i) => {
+                      const e = ready.events[i];
                       const within = flat ? [] : (g.within.get(i) ?? []);
                       return (
-                        <Row key={i} e={ready!.events[i]} kinds={ready!.kinds} within={within.length} open={open.has(i)} onToggle={() => toggle(i)}>
-                          <Within ids={within} file={ready!} />
-                        </Row>
+                        <Account
+                          key={i}
+                          e={e}
+                          kinds={ready.kinds}
+                          card={view === "cards"}
+                          color={tab.color}
+                          within={e.i ?? within.length}
+                          open={open.has(i)}
+                          onToggle={() => toggle(i)}
+                          onInside={e.i && e.g ? () => pick(e.g![0], e.t) : undefined}
+                        >
+                          <Within ids={within} file={ready} />
+                        </Account>
                       );
                     })}
                   </ul>
@@ -435,7 +731,7 @@ export function NewsHistory({
             )}
             {extra && (
               <p className="text-[10px] font-sans text-muted-foreground">
-                {extra.sources.map((s, i) => (
+                {[...extra.sources, ...CHECKERS].map((s, i) => (
                   <span key={s.url}>
                     {i > 0 && " · "}
                     <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
@@ -449,12 +745,13 @@ export function NewsHistory({
         )}
       </div>
       <p className="mt-2 px-1 text-[10px] font-sans text-muted-foreground leading-snug">
+        {extra && `Of the ${fmt(extra.checked.accounts)} accounts in every country's list, a second record confirms the date of ${fmt(extra.checked.second)}: an official one for ${fmt(extra.checked.official)}, the opening of the event's Wikipedia article alone for ${fmt(extra.checked.article)}. Where another record gives another date, ${fmt(extra.checked.differs)} in all, the account says so. `}
         Every event here is one a record holds: Wikidata&#39;s items of each kind, UCDP&#39;s armed conflicts since 1946, NOAA&#39;s significant earthquakes, tsunamis (those it
         grades probable or definite) and volcanic eruptions, GDACS&#39;s orange and red alerts since 2015, and the site&#39;s record of revolutions, protests and conflicts with the
         works each account cites. An event is placed in the present-day country its record names; failing that, the country of the place it names; failing that, the point it
         gives, inside the country&#39;s outline - so an event in a state that no longer exists is listed under the country where it took place, and a war under each country its
         record names as a party, marked &quot;took part&quot;. Dates are given at the precision the record holds them, in the calendar of the time; where a record gives an event
-        several dates, only what they agree on is shown. Records the site may not use - the Global Terrorism Database, ACLED, EM-DAT, WHO&#39;s outbreak news - are left out.
+        several dates, only what they agree on is shown. What was only planned, what its record calls hypothetical and what is dated after today are left out. Records the site may not use - the Global Terrorism Database, ACLED, EM-DAT, WHO&#39;s outbreak news - are left out.
         These are the events the records hold, not a census: an event with no record, or none placed in a country, is not here.
       </p>
     </section>

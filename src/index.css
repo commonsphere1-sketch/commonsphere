@@ -1485,8 +1485,9 @@ html.light .avatar-glass {
 }
 /* Its writing stays the colour it is: a control that turns its text to the
    page's ink when pointed at - the Maps page's country picker - would
-   otherwise write in the chip's own fill, and its label would vanish. */
-.chip-selected:hover {
+   otherwise write in the chip's own fill, and its label would vanish. Named
+   twice to outrank Tailwind's hover classes, which are written out after it. */
+.chip-selected.chip-selected:hover {
   opacity: 0.9;
   color: var(--color-background);
 }

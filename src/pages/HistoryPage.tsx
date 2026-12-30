@@ -8,7 +8,8 @@
  * reader's Dashboard (components/ElectionsPlaced, components/PollsView).
  *
  * Under the line and the events in order stand the historic accounts (components/NewsHistory), moved here from the News
- * page as asked: every event of six kinds that the records hold for a country - the one the page is on, where it is on one.
+ * page as asked: every event of six kinds that the records hold for the place the page is on. The two go together: a region
+ * or country picked in either is picked in both.
  */
 import { useEffect, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
@@ -43,7 +44,7 @@ export default function HistoryPage() {
         ))}
       </FilterBar>
       <HistoryLine placeKey={place} onPlace={setPlace}>
-        <NewsHistory id="historic-accounts" initial={/^[A-Z]{2}(-|$)/.test(place) ? place.slice(0, 2) : undefined} under='[aria-label="The world and its continents"]' />
+        <NewsHistory id="historic-accounts" initial={place} onPick={setPlace} under='[aria-label="The world and its continents"]' />
       </HistoryLine>
     </div>
   );

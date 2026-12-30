@@ -159,25 +159,25 @@ async function laureates({ get }) {
   return out;
 }
 
-/** The years the German National Library's authority file gives: number -> { b, d } or { s, e } (its first and last), kept item by item. */
+/** The years the German National Library's authority file gives: number -> { b, d } or { s, e } (its first and last), and { o } for the one year of an event told by one; kept item by item. */
 async function libraryYears(ids, { each, chunks, fs, path, CACHE, UA, sleep }) {
-  const at = path.join(CACHE, "i-gnd.json");
+  const at = path.join(CACHE, "i-gnd-years.json");
   const kept = fs.existsSync(at) ? JSON.parse(fs.readFileSync(at, "utf8")) : {};
   const now = Date.now();
   const todo = ids.filter((g) => !(now - (kept[g]?.[0] ?? 0) < 60 * 864e5));
   const year = (v) => { const m = /^(-?\d{1,4})(?:-\d\d){0,2}$/.exec((v ?? "").trim()); return m ? +m[1] : undefined; };
   let missed = 0;
   await each(chunks(todo, 250), 2, async (c) => {
-    const query = `PREFIX gndo: <https://d-nb.info/standards/elementset/gnd#> SELECT ?s ?p ?o WHERE { VALUES ?s { ${c.map((g) => `<https://d-nb.info/gnd/${g}>`).join(" ")} } VALUES ?p { gndo:dateOfBirth gndo:dateOfDeath gndo:dateOfEstablishment gndo:dateOfTermination } ?s ?p ?o }`;
+    const query = `PREFIX gndo: <https://d-nb.info/standards/elementset/gnd#> SELECT ?s ?p ?o WHERE { VALUES ?s { ${c.map((g) => `<https://d-nb.info/gnd/${g}>`).join(" ")} } VALUES ?p { gndo:dateOfBirth gndo:dateOfDeath gndo:dateOfEstablishment gndo:dateOfTermination gndo:dateOfEstablishmentAndTermination gndo:dateOfProduction } ?s ?p ?o }`;
     for (let a = 1; a <= 4; a++) {
       try {
         const r = await fetch("https://sparql.dnb.de/api/gnd", { method: "POST", headers: { "User-Agent": UA, Accept: "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded" }, body: `query=${encodeURIComponent(query)}`, signal: AbortSignal.timeout(60000) });
         if (!r.ok) throw new Error(String(r.status));
         for (const g of c) kept[g] = [now, {}];
         for (const b of (await r.json()).results.bindings) {
-          const k = { dateOfBirth: "b", dateOfDeath: "d", dateOfEstablishment: "s", dateOfTermination: "e" }[b.p.value.split("#")[1]];
+          const keys = { dateOfBirth: "b", dateOfDeath: "d", dateOfEstablishment: "s", dateOfTermination: "e", dateOfEstablishmentAndTermination: "se", dateOfProduction: "o" }[b.p.value.split("#")[1]];
           const y = year(b.o.value), on = kept[b.s.value.split("/gnd/")[1]];
-          if (on && y !== undefined) (on[1][k] ??= []).push(y);
+          if (on && y !== undefined) for (const k of keys) (on[1][k] ??= []).push(y);
         }
         return;
       } catch { await sleep(3000 * a); }
