@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChipRow } from "./ChipRow";
 
 export type NavSection = { id: string; label: string };
@@ -12,12 +12,16 @@ export type NavSection = { id: string; label: string };
  * Given `picked` and `onPick`, the chips are tabs instead: the page shows one
  * section at a time, the bar says which and asks for another, and nothing is
  * scrolled to (the Trends page, whose sections ran to thirty screens).
+ *
+ * What is given as `end` stands at the bar's right - the Worldview page's
+ * search of every place, as asked - and under the chips on a phone.
  */
 export function SectionNav({
   label,
   sections,
   picked,
   onPick,
+  end,
 }: {
   label: string;
   sections: NavSection[];
@@ -25,6 +29,8 @@ export function SectionNav({
   picked?: string;
   /** Asks the page for another section; with it, a chip picks and does not scroll. */
   onPick?: (id: string) => void;
+  /** What stands at the right of the bar, after the chips. */
+  end?: ReactNode;
 }) {
   const [seen, setActive] = useState(sections[0]?.id ?? "");
   /* The sections not on the page now - a country's, while the Worldview page shows the whole world - whose chips are not
@@ -74,8 +80,8 @@ export function SectionNav({
     else if (c.right > r.right) row.scrollBy({ left: c.right - r.right + 32, behavior: "smooth" });
   }, [active]);
   return (
-    <nav aria-label={label} className="search-sticky sticky top-16 z-30 border border-border/60 rounded-2xl px-3 py-2">
-      <ChipRow rowRef={rowRef}>
+    <nav aria-label={label} className="search-sticky sticky top-16 z-30 border border-border/60 rounded-2xl px-3 py-2 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2">
+      <ChipRow rowRef={rowRef} className="basis-full sm:basis-0 grow">
         {sections.filter((s) => tabs || !absent.split(" ").includes(s.id)).map((s) => (
           <button
             key={s.id}
@@ -90,6 +96,7 @@ export function SectionNav({
           </button>
         ))}
       </ChipRow>
+      {end}
     </nav>
   );
 }

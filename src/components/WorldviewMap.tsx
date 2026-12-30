@@ -36,11 +36,11 @@
  */
 import { WorldCard, WorldColumn, WorldFigures } from "./WorldCard";
 import { inSentence } from "../lib/inSentence";
-import { type ReactNode, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type MutableRefObject, type ReactNode, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SiteLoading } from "./SiteLoading";
 import { ArrowCounterClockwise, CaretRight, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import { CountryHoverCard, type CountryHoverHandle } from "./CountryHoverCard";
-import PlaceSearch, { type Hit, type Locate } from "./PlaceSearch";
+import type { FindPlace, Hit, Locate } from "./PlaceSearch";
 import { geoArea, geoBounds, geoContains, geoEqualEarth, geoGraticule10, geoPath } from "d3-geo";
 import type { Subnation } from "../data/subnations";
 import { ADMIN2_SOURCE, loadAdmin2, useAdmin2Manifest } from "../lib/admin2";
@@ -275,8 +275,8 @@ const shareText = (s: Share) => `${s.bound === "atMost" ? "<" : s.bound === "atL
 const PRODUCED = Object.entries({ ...RESOURCE_PRODUCERS, ...ENERGY_PRODUCERS });
 
 /**
- * The place picked, in a card of its own under the map, as asked - it stood beside the map, inside its container, which grew
- * and shrank with it: what it is and who leads it, as asked - its type of government, its leaders, its GDP,
+ * The place picked, on the map's right, as asked - at the map's own height, and scrolled where it is longer, so that the map
+ * and its container keep one size: what it is and who leads it, as asked - its type of government, its leaders, its GDP,
  * life expectancy, inflation and human development, the languages spoken in it, what it digs and pumps from the ground,
  * the rest - any further resources and the sources - opening on a press, as asked. Every line is its publisher's: the CIA World Factbook's words for its government and its
  * languages; Wikipedia's list of current heads of state and government, which the site's World Leaders audit checks
@@ -377,8 +377,8 @@ function PickedColumn({ code, name, t, region, onClearRegion, pressed, onClearPr
           </p>
         </div>
       </div>
-      {/* Side by side where there is room, in columns that fill evenly: the record of what is pressed first, then the country's lines. */}
-      <div className="columns-1 sm:columns-2 xl:columns-3 gap-x-8">
+      {/* One line under another beside the map; under it, on a narrower screen, two columns that fill evenly: the record of what is pressed first, then the country's lines. */}
+      <div className="columns-1 sm:columns-2 min-[900px]:columns-1 gap-x-8">
       {/* A county or a city pressed on the map: its own record, and the country's figures below it. */}
       {pressed && (
         <div className="break-inside-avoid mb-2 rounded-lg px-3 py-2.5 flex flex-col gap-1.5" style={{ background: t.tile, border: `1px solid ${t.gridLine}` }}>
@@ -487,7 +487,7 @@ function PickedColumn({ code, name, t, region, onClearRegion, pressed, onClearPr
             />
           )}
           <p className="text-[10px] font-sans" style={{ color: t.mutedText }}>
-            Beside it, {name}'s own figures: the site holds them for the country.
+            {name}'s own figures follow: the site holds them for the country.
           </p>
           {regionLinks?.length ? (
             <div className="flex flex-wrap gap-1.5">
@@ -684,8 +684,9 @@ function AreaMiniMap({ t, code, country, place, city }: { t: Tokens; code: strin
 /**
  * `onPlace` is told the place chosen on the map - its country, and the region and county or city pressed within it, the
  * nearest first - for the page's other sections to follow (the climate strip and the species, as asked).
+ * `finder` is given the map's own way of being drawn to a place, for the search in the page's sticky bar.
  */
-export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where: { cc: string; country: string; divisions: string[] } | undefined) => void; worldFoot?: ReactNode } = {}) {
+export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?: (where: { cc: string; country: string; divisions: string[] } | undefined) => void; worldFoot?: ReactNode; finder?: MutableRefObject<FindPlace | null> } = {}) {
   const t = useTokens();
   const [hover, setHover] = useState<string | null>(null);
   /** The country whose figures fill the panels under the map: "" is the whole world, picked when the page opens, as asked. */
@@ -1209,7 +1210,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     const r = geo ?? regions?.list.find((x) => x.name === name)?.geo;
     if (r) drawTo(PATH.bounds(r as never) as County["b"], PRESS_NEEDS[next], 0.85);
   };
-  /* A place found by the search on the map's bar, as asked: the map drawn to it, centred - a country picked, as a press
+  /* A place found by the search in the page's sticky bar, as asked: the map drawn to it, centred - a country picked, as a press
      on it picks it; a state or province picked out in its country, its details beside the map; a county pressed once its
      country's counties are drawn, its record beside the map; a city drawn to where the United Nations has its people
      centred - with a ring round where it lies. A place near the map's edge (Japan) is drawn as close as centring it needs.
@@ -1272,6 +1273,16 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     glideOn(6, p);
     return true;
   };
+  // The search stands in the page's sticky bar, as asked, and asks the map for the place through this; gone with the map.
+  useEffect(() => {
+    if (finder) finder.current = findPlace;
+  });
+  useEffect(
+    () => () => {
+      if (finder) finder.current = null;
+    },
+    [finder],
+  );
   /** A chip on the bar pressed: that kind of place is what a press selects, and the map is drawn as close as it needs - to the
    *  country picked, where the map is further out than its states are pressed from - and left as it is where it is already. */
   const choosePress = (p: PressKind) => {
@@ -1288,18 +1299,18 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
   const here = picked ? (shapeOf(picked)?.name ?? picked) : "Pick a country first";
   const pressHint =
     press === "country"
-      ? "Point at a country and the panel under the map tells it; press it to pick it, and the page below fills with its figures."
+      ? "Point at a country and the panel by the map tells it; press it to pick it, and the page below fills with its figures."
       : press === "state"
         ? regions?.code !== picked
           ? `${here}: drawing its states and provinces…`
           : regions.list.length
-            ? "Point at a state, province or region to see it under the map; press it to go into it."
+            ? "Point at a state, province or region to see it by the map; press it to go into it."
             : `${here}: no states or provinces are held.`
         : press === "county"
           ? counties?.code !== picked
             ? `${here}: drawing its counties and districts…`
             : counties.list.length
-              ? "Point at a county or district to see it under the map; press it to go into it."
+              ? "Point at a county or district to see it by the map; press it to go into it."
               : `${here}: no county or district outlines are held.`
           : trail.county
             ? "Press one of its towns for its record, or another county."
@@ -1392,7 +1403,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
   }, [toFind, picked, regions, counties, countiesShown]);
   const shown = hover ? shapeOf(hover) : null;
   const pickedName = picked ? (shapeOf(picked)?.name ?? picked) : "The world";
-  /* What the pointer is on, as asked, for the panel under the map to tell: a country other than the one picked, or - where
+  /* What the pointer is on, as asked, for the panel by the map to tell: a country other than the one picked, or - where
      a press selects them - a state or province, a county or district, or a city of the country picked (named with it, so
      that one of the country picked before is never told as this one's). Settled a little after the pointer stops, so that
      crossing the map does not flicker the column; off the map, the column tells the place picked again. */
@@ -1440,7 +1451,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pointed]);
-  /* What the panel under the map tells: what the pointer is on, while it is on something other than what is picked; else what is picked. */
+  /* What the panel by the map tells: what the pointer is on, while it is on something other than what is picked; else what is picked. */
   const pointedCountry = pointed?.startsWith("country:") ? pointed.slice(8) : null;
   const pointedRegion = regions?.code === picked ? pointedIn("region") : null;
   const pointedPlace = pointed && pointedRecord?.at === pointed ? pointedRecord.p : null;
@@ -1452,6 +1463,12 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         : pointedPlace && pointedPlace.key !== pressed?.key
           ? { code: picked, name: pickedName, region: null, pressed: pointedPlace, pointing: "place" as const }
           : { code: picked, name: pickedName, region, pressed, pointing: null };
+  /* It is read from its top again whenever it tells another place. */
+  const columnRef = useRef<HTMLDivElement | null>(null);
+  const told = [column.code, column.region, column.pressed?.key].join("|");
+  useEffect(() => {
+    columnRef.current?.scrollTo({ top: 0 });
+  }, [told]);
   useEffect(() => {
     onPlace?.(picked ? { cc: picked, country: pickedName, divisions: [pressed?.name, region].filter((n): n is string => Boolean(n)) } : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1475,7 +1492,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
             glideTo({ k: 1, x: W / 2, y: H / 2 });
           }}
           aria-pressed={!picked}
-          title="The whole world: its own figures under the map"
+          title="The whole world: its own figures by the map and under it"
           className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer ${!picked ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
         >
           The whole world
@@ -1542,10 +1559,10 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         </div>
         </ChipRow>
       </div>
-      {/* Where the map has gone down to, what a press does now, and the search of every place the site holds (a place chosen is found on the map). */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 border-b" style={{ borderColor: t.gridLine }}>
+      {/* Where the map has gone down to, and what a press does now. The search of every place stood here; it is in the page's sticky bar now, as asked. */}
+      <div className="px-4 py-2 border-b" style={{ borderColor: t.gridLine }}>
         {/* The trail and the words in a space of one height, whatever they say, so that the map under them does not move. */}
-        <div className="basis-full sm:basis-0 sm:flex-1 min-w-0 h-10 flex flex-col justify-center gap-0.5">
+        <div className="min-w-0 h-10 flex flex-col justify-center gap-0.5">
         {/* The way down gone so far, as asked: each step pressed goes back up to it. */}
         {picked && (
           <nav aria-label="Where the map is" className="cs-chip-row flex items-center gap-1 overflow-x-auto text-[11px] font-sans" style={{ color: t.mutedText }}>
@@ -1574,9 +1591,10 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
           {pressHint}
         </p>
         </div>
-        <PlaceSearch onPlace={findPlace} />
       </div>
-      {/* The map alone in its container, as asked: what it tells of a place is set under it, so that it keeps its size whatever is picked. */}
+      {/* What the map tells of a place on its right, as asked, and under it on a narrower screen. The map alone sets the height:
+          the column takes it and scrolls inside, so that the map and its container keep one size whatever is picked. */}
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[900px]:min-h-[19rem] xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="relative p-3 min-w-0">
           <svg
             ref={svgRef}
@@ -1908,20 +1926,23 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
             )}
           </div>
         </div>
+        {/* The place pointed at or picked, or the world until one is: what it is and who leads it, as asked. */}
+        <div className="relative min-w-0 border-t min-[900px]:border-t-0 min-[900px]:border-l" style={{ borderColor: t.gridLine }}>
+          <div ref={columnRef} className="min-[900px]:absolute min-[900px]:inset-0 min-[900px]:overflow-y-auto" role="region" tabIndex={0} aria-label="The place on the map">
+            {column.code ? (
+              <PickedColumn code={column.code} name={column.name} t={t} region={column.region} onClearRegion={() => setRegion(null)} pressed={column.pressed} onClearPressed={() => setPressed(null)} pointing={column.pointing} />
+            ) : (
+              <WorldColumn overviewFoot={worldFoot} />
+            )}
+          </div>
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-t" style={{ borderColor: t.gridLine }}>
         <p className="text-[10px] font-sans flex-1 min-w-[12rem]" style={{ color: t.mutedText }}>
-          Every country in one colour, the one picked drawn more solid; point at one and the panel under the map tells it, press it for its own figures. The {new Set(shapes.flatMap((s) => (s.code ? [s.code] : []))).size} countries the map draws; the smallest, the island nations among them, from a finer tracing, each with a heavier edge so that it shows.
+          Every country in one colour, the one picked drawn more solid; point at one and the panel by the map tells it, press it for its own figures. The {new Set(shapes.flatMap((s) => (s.code ? [s.code] : []))).size} countries the map draws; the smallest, the island nations among them, from a finer tracing, each with a heavier edge so that it shows.
         </p>
         <SourceLink sources={[{ label: "Natural Earth, via world-atlas — country outlines (public domain)", url: "https://github.com/topojson/world-atlas" }, { label: "geoBoundaries (gbOpen, each country's under its publisher's open licence) and Natural Earth (public domain) — state, province, county and district borders", url: "https://www.geoboundaries.org/" }, { label: "GeoNames — cities of 100,000 or more (CC BY 4.0)", url: "https://www.geonames.org/" }]} />
       </div>
-    </section>
-    {/* The place pointed at or picked, or the world until one is: what it is and who leads it, as asked, in a container of its own under the map. */}
-    <section className="rounded-2xl overflow-hidden" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }} aria-label="The place on the map">
-      {column.code ? (
-        <PickedColumn code={column.code} name={column.name} t={t} region={column.region} onClearRegion={() => setRegion(null)} pressed={column.pressed} onClearPressed={() => setPressed(null)} pointing={column.pointing} />
-      ) : (
-        <WorldColumn overviewFoot={worldFoot} />
-      )}
     </section>
     {/* The account of the conflict or disaster pressed, as asked: under the map, while either is on it. */}
     {/* The critical zones listed, as asked: under the map while their chip is pressed. */}

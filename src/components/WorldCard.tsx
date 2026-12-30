@@ -1281,7 +1281,7 @@ export function WorldColumn({ overviewFoot }: { overviewFoot?: ReactNode } = {})
           <p className="text-[10px] font-sans text-muted-foreground">every country together · press one on the map for its own</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-1 gap-x-8">
       <div className="flex flex-col gap-1 py-2 border-b border-border">
         <p className={label}>Its figures</p>
         {rows.map(({ ind, last }) => {

@@ -6,8 +6,13 @@
  * select it, as asked (onPlace); elsewhere it opens that place's window on its
  * own page, as the header's search does. The divisions and the counties are
  * large, so they are read only when the box is first used.
+ *
+ * What it finds is listed at the page's top level, under the box, as the
+ * site's other dropdowns are: inside a bar of glass (the Worldview page's, as
+ * asked) a list's own glass would not blur the page behind it.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
@@ -31,14 +36,39 @@ const COUNTRY_NAME = new Map(countriesData.map((c) => [c.code, c.name]));
 /** Folded for matching: no case and no accents, so "sao paulo" finds São Paulo. */
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** `onPlace`: where the search sits over a map, what a result does instead of opening its page - true where the map was drawn to it. */
-export default function PlaceSearch({ onPlace }: { onPlace?: (h: Hit & { at: Locate }) => boolean | Promise<boolean> } = {}) {
+/** What a result does instead of opening its page, where the search is a map's: true where the map was drawn to it. */
+export type FindPlace = (h: Hit & { at: Locate }) => boolean | Promise<boolean>;
+
+/** `onPlace`: where the search is a map's, what a result does. `width`: the box's, where it is not the maps' bars' own. */
+export default function PlaceSearch({ onPlace, width = "w-44 sm:w-56" }: { onPlace?: FindPlace; width?: string } = {}) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const [more, setMore] = useState<Hit[] | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  /* Where the list goes: under the box, its right edge the box's, and no taller than the room under it. */
+  const [under, setUnder] = useState<{ top: number; right: number; height: number } | null>(null);
+  const listed = open && q.trim().length >= 2;
+  useLayoutEffect(() => {
+    if (!listed) return;
+    const place = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
+      // Scrolled out of sight under the page's header, or off the screen: the list goes with the box.
+      if (r.bottom < 56 || r.top > window.innerHeight) return setOpen(false);
+      const top = Math.round(r.bottom + 6);
+      setUnder({ top, right: Math.max(8, Math.round(document.documentElement.clientWidth - r.right)), height: Math.max(120, Math.min(320, window.innerHeight - top - 12)) });
+    };
+    place();
+    window.addEventListener("scroll", place, { passive: true, capture: true });
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, { capture: true } as EventListenerOptions);
+      window.removeEventListener("resize", place);
+    };
+  }, [listed]);
   const load = () => {
     if (more) return;
     setMore([]);
@@ -61,7 +91,7 @@ export default function PlaceSearch({ onPlace }: { onPlace?: (h: Hit & { at: Loc
   }, [q, more]);
   useEffect(() => setAt(0), [q]);
   useEffect(() => {
-    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node) && setOpen(false);
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, []);
@@ -76,7 +106,7 @@ export default function PlaceSearch({ onPlace }: { onPlace?: (h: Hit & { at: Loc
     else navigate(h.to);
   };
   return (
-    <div ref={box} className="relative w-44 sm:w-56 ml-auto shrink-0">
+    <div ref={box} className={`relative ${width} ml-auto shrink-0`}>
       <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 transition-colors focus-within:border-foreground/40">
         <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
         <input
@@ -108,8 +138,8 @@ export default function PlaceSearch({ onPlace }: { onPlace?: (h: Hit & { at: Loc
           className="flex-1 min-w-0 bg-transparent text-[11px] font-medium font-sans text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
       </label>
-      {open && q.trim().length >= 2 && (
-        <ul id="place-search-hits" role="listbox" className="absolute right-0 top-full mt-1.5 w-[min(20rem,calc(100vw-2rem))] max-h-80 overflow-y-auto modal-glass border rounded-xl shadow-lg py-1 z-30">
+      {listed && under && createPortal(
+        <ul ref={list} id="place-search-hits" role="listbox" aria-label="Places found" className="dropdown-glass fixed w-[min(20rem,calc(100vw-1rem))] overflow-y-auto border rounded-xl py-1 z-50" style={{ top: under.top, right: under.right, maxHeight: under.height }}>
           {hits.map((h, i) => (
             <li key={h.key} role="option" aria-selected={i === at}>
               <button type="button" onClick={() => go(h)} onMouseEnter={() => setAt(i)} className={`w-full text-left px-3 py-1.5 flex items-baseline gap-2 cursor-pointer ${i === at ? "bg-muted/60" : ""}`}>
@@ -120,7 +150,8 @@ export default function PlaceSearch({ onPlace }: { onPlace?: (h: Hit & { at: Loc
             </li>
           ))}
           {hits.length === 0 && <li className="px-3 py-2 text-[11px] font-sans text-muted-foreground">{more && !more.length ? "Reading the divisions and counties…" : "No place by that name."}</li>}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   );

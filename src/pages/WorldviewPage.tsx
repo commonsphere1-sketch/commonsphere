@@ -59,6 +59,7 @@ import { LAND_USE, LAND_USE_SOURCE } from "@/data/landUse";
 import { useTheme } from "@/contexts/ThemeContext";
 import { HeadlinesBanner } from "@/components/HeadlinesBanner";
 import { SectionNav, type NavSection } from "@/components/SectionNav";
+import PlaceSearch, { type FindPlace } from "@/components/PlaceSearch";
 import { WORLD_SECTIONS } from "@/components/WorldCard";
 import { StatCard, splitChange } from "@/components/StatCard";
 import { legible } from "../lib/legible";
@@ -3247,6 +3248,24 @@ export function WorldviewPage() {
   const [modal, setModal] = useState<ModalState | null>(null);
   // The place chosen on the map, which the climate strip and the species follow, as asked.
   const [where, setWhere] = useState<SpeciesWhere | undefined>(undefined);
+  /* The search of every place, in the sticky bar as asked: a place chosen is found on the map, which is brought back into
+     sight, since the bar is at hand from anywhere down the page. The map is read after the page: it is waited for. */
+  const finder = useRef<FindPlace | null>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  const find = useCallback<FindPlace>(async (h) => {
+    for (let i = 0; !finder.current && here.current && i < 60; i++) await new Promise((r) => setTimeout(r, 250));
+    // The page left meanwhile: nothing more to do, and no other page to open.
+    if (!here.current) return true;
+    const done = finder.current ? await finder.current(h) : false;
+    if (done) document.getElementById("world-map")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    return done;
+  }, []);
   const openWindow = useCallback((pillar: Pillar, figure?: Figure) => setModal({ pillar, figure: figure ?? null }), []);
   const closeWindow = useCallback(() => setModal(null), []);
   return (
@@ -3254,7 +3273,7 @@ export function WorldviewPage() {
     <div className="min-h-screen w-full animate-fade-in" style={{ background: "var(--color-background)" }}>
       <div className="w-full px-4 sm:px-5 py-4 flex flex-col gap-4">
         <Hero />
-        <SectionNav label="Worldview sections" sections={SECTIONS} />
+        <SectionNav label="Worldview sections" sections={SECTIONS} end={/* Clear of the round calendar button, which stands over the bar's right end once it sticks. */ <PlaceSearch onPlace={find} width="w-[calc(100%-2rem)] mr-8 sm:w-36 sm:mr-7 2xl:w-56" />} />
 
         {/* The Dashboard's World card stood here, at the top of the page; it is under the map now, as asked. */}
 
@@ -3263,7 +3282,7 @@ export function WorldviewPage() {
         {/* The wheel of the world's pillars stood in its own overview section at the foot of the page; it is at the foot of
             the World window's Overview now, as asked, opened from The World card under the map or the column beside it. */}
         <Suspense fallback={<div className="rounded-2xl h-[28rem] modal-tile animate-pulse" aria-hidden />}>
-          <WorldviewMap onPlace={setWhere} worldFoot={<WorldWheel inWindow />} />
+          <WorldviewMap onPlace={setWhere} worldFoot={<WorldWheel inWindow />} finder={finder} />
         </Suspense>
 
         {/* ── The place chosen on the map, as asked: its own years of temperature in colour, and Life on Earth - its species,
