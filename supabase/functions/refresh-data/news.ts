@@ -339,19 +339,124 @@ export function placesIn(title: string, us: boolean): string[] {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
+/*
+ * A feed is another site's file, and is read as if it could be made to do harm:
+ *
+ * - No XML parser is used, so nothing a document declares is ever acted on: an
+ *   entity that names a file or another address (XXE), or one that swells into
+ *   billions of characters, stays the text it is.
+ * - Every search below goes through the text once, forward. The patterns that
+ *   were here looked for an end from every beginning, and a feed of nothing but
+ *   beginnings would have kept the job busy for hours (ReDoS).
+ * - No more than FEED_MAX of a feed is taken in, and ITEMS_MAX of its items; of
+ *   a line to be shown, no more than TEXT_MAX is looked at. An item is taken
+ *   whole however long: some outlets send the whole article in it.
+ */
+const FEED_MAX = 6_000_000;
+const ITEMS_MAX = 1000;
+const TEXT_MAX = 60_000;
+
+/** The body of an answer, up to FEED_MAX: a longer one is an error, not cut short, and is let go of as soon as it is known to be. */
+export async function readText(res: Response): Promise<string> {
+  if (Number(res.headers.get("content-length") ?? 0) > FEED_MAX) throw new Error("answer too large");
+  const reader = res.body?.getReader();
+  if (!reader) return "";
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > FEED_MAX) {
+      await reader.cancel();
+      throw new Error("answer too large");
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.length;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/** A character by its number, or nothing for a number that is no character's. */
+const char = (n: number) => (Number.isInteger(n) && n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : "");
+
+/** Characters that hide, or turn the order of what follows round, in a line a reader is shown (as src/lib/security.ts plainText). */
+// deno-lint-ignore no-control-regex
+const HIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u180E\u200B\u202A-\u202E\u2060-\u2069\uFEFF\u{E0000}-\u{E007F}]/gu;
+
 export function decode(s: string): string {
   return s
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m)
+    .slice(0, TEXT_MAX)
+    .replaceAll("<![CDATA[", "")
+    .replaceAll("]]>", "")
+    .replace(/<[^<>]+>/g, "")
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_, h) => char(parseInt(h, 16)))
+    .replace(/&#(\d{1,7});/g, (_, d) => char(Number(d)))
+    .replace(/&([a-z]{2,8});/gi, (m, n) => (Object.hasOwn(ENTITIES, n.toLowerCase()) ? ENTITIES[n.toLowerCase()] : m))
+    .normalize("NFC")
+    .replace(HIDDEN, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-export const tag = (block: string, name: string) =>
-  new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i").exec(block)?.[1];
+/** Where a tag opens at or after `from`: its beginning, and the end of its opening tag. `low` is the text in small letters. */
+function opening(low: string, name: string, from: number): { at: number; inside: number; empty: boolean } | null {
+  for (let at = low.indexOf(`<${name}`, from); at !== -1; at = low.indexOf(`<${name}`, at + 1)) {
+    const next = low[at + name.length + 1];
+    // "<link" is not the opening of "<linked>".
+    if (next !== ">" && next !== "/" && !/\s/.test(next ?? "")) continue;
+    const end = low.indexOf(">", at);
+    return end === -1 ? null : { at, inside: end + 1, empty: low[end - 1] === "/" };
+  }
+  return null;
+}
+
+/** What is between a tag's opening and its end, the first time it is there and not empty. */
+export function tag(block: string, name: string): string | undefined {
+  const low = block.toLowerCase();
+  const n = name.toLowerCase();
+  let o = opening(low, n, 0);
+  while (o?.empty) o = opening(low, n, o.inside);
+  if (!o) return undefined;
+  const end = low.indexOf(`</${n}>`, o.inside);
+  return end === -1 ? undefined : block.slice(o.inside, end);
+}
+
+/** Each item or entry of a feed, in order. */
+function itemsOf(xml: string): string[] {
+  const low = xml.toLowerCase();
+  const name = opening(low, "item", 0) ? "item" : "entry";
+  const out: string[] = [];
+  let from = 0;
+  while (out.length < ITEMS_MAX) {
+    const o = opening(low, name, from);
+    if (!o) break;
+    const end = low.indexOf(`</${name}>`, o.inside);
+    if (end === -1) break;
+    out.push(xml.slice(o.at, end));
+    from = end + name.length + 3;
+  }
+  return out;
+}
+
+/** An Atom item's address: its link marked as the page itself, or its first. */
+function atomLink(block: string): string | undefined {
+  const low = block.toLowerCase();
+  let first: string | undefined;
+  for (let o = opening(low, "link", 0), n = 0; o && n < 20; o = opening(low, "link", o.inside), n++) {
+    const given = block.slice(o.at, Math.min(o.inside, o.at + 3000));
+    const href = /\shref="([^"<>]{1,2000})"/i.exec(given)?.[1];
+    if (!href) continue;
+    if (/\srel="alternate"/i.test(given)) return href;
+    first ??= href;
+  }
+  return first;
+}
 
 /** Drops tracking parameters, so the same story from two feeds is one row. */
 function cleanUrl(raw: string): string | null {
@@ -359,6 +464,8 @@ function cleanUrl(raw: string): string | null {
     const u = new URL(raw.trim());
     if (u.protocol !== "https:" && u.protocol !== "http:") return null;
     u.protocol = "https:";
+    // An address dressed as another ("https://outlet.example@other.example").
+    if (u.username || u.password) return null;
     for (const k of [...u.searchParams.keys()]) if (/^(utm_|at_|ns_|ito|cmp|ref$|src$)/i.test(k)) u.searchParams.delete(k);
     u.hash = "";
     return u.toString();
@@ -374,15 +481,13 @@ function cleanUrl(raw: string): string | null {
  */
 export function parseFeed(xml: string): { title: string; link: string; date: Date }[] {
   const out: { title: string; link: string; date: Date }[] = [];
-  const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi) ?? [];
-  for (const b of blocks) {
+  for (const b of itemsOf(xml)) {
     const lang = decode(tag(b, "language") ?? tag(b, "dc:language") ?? "").toLowerCase();
     if (lang && !lang.startsWith("en")) continue;
     const title = decode(tag(b, "title") ?? "");
     const link =
       decode(tag(b, "link") ?? "") ||
-      /<link[^>]*rel="alternate"[^>]*href="([^"]+)"/i.exec(b)?.[1] ||
-      /<link[^>]*href="([^"]+)"/i.exec(b)?.[1] ||
+      decode(atomLink(b) ?? "") ||
       decode(tag(b, "guid") ?? "");
     const when = decode(tag(b, "pubDate") ?? tag(b, "dc:date") ?? tag(b, "published") ?? tag(b, "updated") ?? "");
     const date = new Date(when);
@@ -406,7 +511,7 @@ export async function newsHeadlines(): Promise<{ rows: NewsRow[]; failed: string
         // CBC's feed can take over 20 seconds; the feeds are fetched side by side, so the wait is shared.
         const res = await fetch(f.url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30_000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return { f, items: parseFeed(await res.text()) };
+        return { f, items: parseFeed(await readText(res)) };
       } catch (e) {
         failed.push(`${new URL(f.url).host}: ${e instanceof Error ? e.message : e}`);
         return { f, items: [] };

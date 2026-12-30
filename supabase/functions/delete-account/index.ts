@@ -4,7 +4,9 @@
  * Removing an auth user needs the service role, which must never reach the
  * browser, so this runs here. The caller is identified only by the verified
  * JWT on the request (verify_jwt stays on, and withSupabase checks it again):
- * nothing in the body can name another account.
+ * nothing in the body can name another account. On an account with two-step
+ * sign-in, the session must also have given the app's code: a stolen password
+ * alone cannot delete it.
  *
  * Files go first, because storage objects do not cascade from auth.users.
  * Deleting the user then removes the profile, notes, note links and pins
@@ -27,6 +29,26 @@ export default {
       return Response.json({ error: "Not signed in." }, { status: 401 });
     }
     const admin = ctx.supabaseAdmin;
+
+    // The level the session signed in at. The token was checked above, by the gateway and by withSupabase: this only reads it.
+    const level = (() => {
+      try {
+        const part = (req.headers.get("authorization") ?? "").split(".")[1] ?? "";
+        return JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))).aal as unknown;
+      } catch {
+        return null;
+      }
+    })();
+    if (level !== "aal2") {
+      const { data: owner, error: ownerError } = await admin.auth.admin.getUserById(uid);
+      if (ownerError || !owner?.user) {
+        console.error("getUserById:", ownerError?.message);
+        return Response.json({ error: "The account could not be checked. Nothing was deleted." }, { status: 500 });
+      }
+      if ((owner.user.factors ?? []).some((f: { status?: string }) => f.status === "verified")) {
+        return Response.json({ error: "Enter your code from the app first, then delete the account." }, { status: 403 });
+      }
+    }
 
     for (const bucket of BUCKETS) {
       // Each person's files sit in a folder named for their uid.

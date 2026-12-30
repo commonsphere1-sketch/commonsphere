@@ -99,8 +99,9 @@ async function request(url: string, init: RequestInit = {}, { timeoutMs = 30_000
 
 const getJson = async (url: string, init: RequestInit = {}, limits?: Limits): Promise<unknown> =>
   (await request(url, init, limits)).json();
+/** A page's text, no more of it than any page read here has ever needed. */
 const getText = async (url: string, init: RequestInit = {}, limits?: Limits): Promise<string> =>
-  (await request(url, init, limits)).text();
+  (await (await request(url, init, limits)).text()).slice(0, 6_000_000);
 
 // ── World Bank ──────────────────────────────────────────────────────────────
 

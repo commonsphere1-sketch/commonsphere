@@ -179,7 +179,8 @@ export default {
     if (error || ok !== true) return Response.json({ error: "Not authorised." }, { status: 401 });
 
     const job = new URL(req.url).searchParams.get("job") ?? "";
-    if (!(job in JOBS)) return Response.json({ error: `Unknown job. One of: ${Object.keys(JOBS).join(", ")}.` }, { status: 400 });
+    // Its own jobs only: "in" would also find what every object has, such as "constructor".
+    if (!Object.hasOwn(JOBS, job)) return Response.json({ error: `Unknown job. One of: ${Object.keys(JOBS).join(", ")}.` }, { status: 400 });
 
     EdgeRuntime.waitUntil(runJob(admin, job));
     return Response.json({ started: job }, { status: 202 });

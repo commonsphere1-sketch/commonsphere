@@ -21,7 +21,7 @@
  * run fails only if none answers.
  */
 import { COUNTRY_NAMES } from "./places.ts";
-import { decode, placesIn, tag } from "./news.ts";
+import { decode, placesIn, readText, tag } from "./news.ts";
 import { STATES, UA } from "./sources.ts";
 
 export type PlaceEvent = {
@@ -158,7 +158,7 @@ export async function usgs(): Promise<PlaceEvent[]> {
 
 function items(xml: string): { title: string; link: string; date: Date | null; description: string }[] {
   const out = [];
-  for (const block of xml.split(/<item[\s>]/i).slice(1)) {
+  for (const block of xml.split(/<item[\s>]/i).slice(1, 1001)) {
     const title = decode(tag(block, "title") ?? "");
     const link = decode(tag(block, "link") ?? "");
     const raw = tag(block, "pubDate") ?? tag(block, "dc:date");
@@ -170,7 +170,7 @@ function items(xml: string): { title: string; link: string; date: Date | null; d
 
 /** "Antigua and Barbuda - Level 1: Exercise Normal Precautions". */
 export async function stateDepartment(): Promise<PlaceEvent[]> {
-  const xml = await (await get("https://travel.state.gov/_res/rss/TAsTWs.xml", "application/rss+xml, application/xml")).text();
+  const xml = await readText(await get("https://travel.state.gov/_res/rss/TAsTWs.xml", "application/rss+xml, application/xml"));
   const since = daysAgo(RECENT_DAYS);
   const out: PlaceEvent[] = [];
   for (const it of items(xml)) {
@@ -196,7 +196,7 @@ export async function stateDepartment(): Promise<PlaceEvent[]> {
 
 /** "Level 2 - Yellow Fever in Venezuela". */
 export async function cdc(): Promise<PlaceEvent[]> {
-  const xml = await (await get("https://wwwnc.cdc.gov/travel/rss/notices.xml", "application/rss+xml, application/xml")).text();
+  const xml = await readText(await get("https://wwwnc.cdc.gov/travel/rss/notices.xml", "application/rss+xml, application/xml"));
   const since = daysAgo(RECENT_DAYS * 6);
   const out: PlaceEvent[] = [];
   for (const it of items(xml)) {
