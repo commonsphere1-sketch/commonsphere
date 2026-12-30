@@ -1,3 +1,12 @@
+// A theme colour that can take an opacity: plain without one, mixed towards
+// transparent with one (`border-foreground/40`).
+const borderTone =
+  (name) =>
+  ({ opacityValue, opacityVariable }) =>
+    opacityValue === undefined || opacityVariable !== undefined
+      ? `var(${name})`
+      : `color-mix(in srgb, var(${name}) calc(${opacityValue} * 100%), transparent)`;
+
 module.exports = {
   darkMode: ["class"],
   /* light mode uses html.light — css vars handle the swap */
@@ -77,6 +86,21 @@ module.exports = {
           DEFAULT: "hsl(0, 70%, 50%)",
           foreground: "hsl(0, 0%, 98%)",
         },
+      },
+      // An opacity on a theme colour (`border-border/60`, `bg-muted/60`) makes
+      // no CSS here: Tailwind 3 cannot put an alpha on a plain `var(…)`. A
+      // border then fell back to Tailwind's own #e6e6e6, a near-white line in
+      // the dark theme; it now falls back to the site's border colour, at full
+      // strength on purpose: at 40% the dark theme's line is all but invisible.
+      // The ink and status tones do take their opacity, on borders only, since
+      // they mark what is selected, pointed at or a status.
+      borderColor: {
+        DEFAULT: "var(--color-border)",
+        foreground: borderTone("--color-foreground"),
+        primary: { DEFAULT: borderTone("--color-primary") },
+        secondary: { DEFAULT: borderTone("--color-secondary") },
+        success: borderTone("--color-success"),
+        warning: borderTone("--color-warning"),
       },
       borderRadius: {
         DEFAULT: "8px",
