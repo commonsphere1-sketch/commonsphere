@@ -22,11 +22,91 @@ export interface DataLogEntry {
 
 export const DATA_LOG: DataLogEntry[] = [
   {
-    "what": "Exchange rates for the currency converter",
-    "from": "European Central Bank, US Treasury",
+    "what": "One colour for each division that has a flag, read off the flag",
+    "from": "Wikimedia Commons",
+    "page": "/dashboard",
+    "where": "Dashboard",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
+    "what": "Which divisions' flags are saved with the site, and under what file name",
+    "from": "Wikimedia Commons",
+    "page": "/dashboard/subnations",
+    "where": "Municipalities",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
+    "what": "Each country's last and next national elections, for its legislature and its president",
+    "from": "Wikidata, Wikipedia",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2026-12-26",
+    "files": 1
+  },
+  {
+    "what": "The armed conflicts of the latest month: each fatal event, where it happened, pinned on the world map, and on the Worldview map the counties, districts and provinces they were in shaded red (with static/geo/conflicts.json and conflict-areas.json)",
+    "from": "UCDP (Candidate Events; UCDP/PRIO Armed Conflict Dataset)",
+    "page": "/dashboard/maps",
+    "where": "World maps",
+    "read": "2026-12-23",
+    "files": 1
+  },
+  {
+    "what": "The world's figures, year by year, and by region",
+    "from": "World Bank, V-Dem, UNDP, IMF, UCDP and others",
+    "page": "/dashboard/worldview",
+    "where": "Worldview",
+    "read": "2026-12-23",
+    "files": 2
+  },
+  {
+    "what": "Each country's headline figures and GDP history",
+    "from": "World Bank, IMF, UN",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2026-12-20",
+    "files": 3
+  },
+  {
+    "what": "Each economy's inflation, deficits and tariffs, with the IMF's projections",
+    "from": "IMF (World Economic Outlook, Fiscal Monitor), World Bank",
     "page": "/dashboard/economies",
     "where": "Economies",
-    "read": "2026-11-23",
+    "read": "2026-12-20",
+    "files": 1
+  },
+  {
+    "what": "Every economy's figures and what it is made of",
+    "from": "World Bank, IMF, UN Statistics Division, Eurostat and others",
+    "page": "/dashboard/economies",
+    "where": "Economies",
+    "read": "2026-12-20",
+    "files": 5
+  },
+  {
+    "what": "Growth, prices and jobs, the stock market and the cost of borrowing, year by year, by country",
+    "from": "World Bank",
+    "page": "/dashboard/economies",
+    "where": "Economies",
+    "read": "2026-12-20",
+    "files": 1
+  },
+  {
+    "what": "Projections: the economy to five years out, people to 2100",
+    "from": "IMF World Economic Outlook, UN World Population Prospects",
+    "page": "/dashboard/trends",
+    "where": "Trends",
+    "read": "2026-12-20",
+    "files": 1
+  },
+  {
+    "what": "The humanitarian crises the United Nations is appealing for now: each country's response plan and the flash appeals, with the money each asks for",
+    "from": "UN OCHA, Humanitarian Programme Cycle",
+    "page": "/dashboard/worldview",
+    "where": "Worldview · Critical zones",
+    "read": "2026-12-20",
     "files": 1
   },
   {
@@ -34,6 +114,94 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "World Bank",
     "page": "/dashboard",
     "where": "Dashboard · The World",
+    "read": "2026-12-20",
+    "files": 1
+  },
+  {
+    "what": "The year so far in each country: the dated events of Wikipedia's article for the year, each with the report it cites",
+    "from": "Wikipedia",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2026-12-20",
+    "files": 1
+  },
+  {
+    "what": "What is being warned of in each country now: travel advisories, outbreaks of disease and disaster alerts",
+    "from": "US Department of State, UK Foreign Office, US CDC, GDACS",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2026-12-20",
+    "files": 1
+  },
+  {
+    "what": "Elections by country and US state, and US city council meetings, for the calendar",
+    "from": "Wikidata (with the page each date cites); US Code, US Senate, National Governors Association; cities' Legistar calendars",
+    "page": "/dashboard",
+    "where": "Calendar",
+    "read": "2026-12-08",
+    "files": 1
+  },
+  {
+    "what": "The fifty states: people, incomes, budgets and power",
+    "from": "US Census Bureau, BEA, BLS, BJS, U.S. EIA and others",
+    "page": "/dashboard/states",
+    "where": "US states",
+    "read": "2026-12-08",
+    "files": 3
+  },
+  {
+    "what": "Each city's population, land and built-up area, 1975 to 2050",
+    "from": "United Nations (World Urbanization Prospects), Wikidata",
+    "page": "/dashboard/cities",
+    "where": "Cities",
+    "read": "2026-12-06",
+    "files": 1
+  },
+  {
+    "what": "Foreign aid: what each donor gives and each country receives in official development assistance",
+    "from": "World Bank WDI (OECD Development Assistance Committee)",
+    "page": "/dashboard/countries",
+    "where": "Countries · Government, defence & the world",
+    "read": "2026-12-06",
+    "files": 1
+  },
+  {
+    "what": "The air people breathe: PM2.5 exposure by country",
+    "from": "World Bank",
+    "page": "/dashboard/maps",
+    "where": "World maps",
+    "read": "2026-12-06",
+    "files": 1
+  },
+  {
+    "what": "The measured state of the climate",
+    "from": "NOAA, NASA GISS, NSIDC",
+    "page": "/dashboard/planetary-boundaries",
+    "where": "Climate",
+    "read": "2026-12-06",
+    "files": 1
+  },
+  {
+    "what": "What each profiled city is and is known for, with its official website and Britannica entry",
+    "from": "Wikipedia, Wikidata",
+    "page": "/dashboard",
+    "where": "Dashboard",
+    "read": "2026-12-06",
+    "files": 1
+  },
+  {
+    "what": "What governments spend, by function",
+    "from": "IMF",
+    "page": "/dashboard/economies",
+    "where": "Economies",
+    "read": "2026-12-06",
+    "files": 1
+  },
+  {
+    "what": "Exchange rates for the currency converter",
+    "from": "European Central Bank, US Treasury",
+    "page": "/dashboard/economies",
+    "where": "Economies",
     "read": "2026-11-23",
     "files": 1
   },
@@ -51,14 +219,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "page": "/dashboard/economies",
     "where": "Economies",
     "read": "2026-11-21",
-    "files": 1
-  },
-  {
-    "what": "Each city's population, land and built-up area, 1975 to 2050",
-    "from": "United Nations (World Urbanization Prospects), Wikidata",
-    "page": "/dashboard/cities",
-    "where": "Cities",
-    "read": "2026-11-20",
     "files": 1
   },
   {
@@ -98,22 +258,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "United Nations",
     "page": "/dashboard/cities",
     "where": "Global cities",
-    "read": "2026-11-20",
-    "files": 1
-  },
-  {
-    "what": "Every economy's figures and what it is made of",
-    "from": "World Bank, IMF, UN Statistics Division, Eurostat and others",
-    "page": "/dashboard/economies",
-    "where": "Economies",
-    "read": "2026-11-20",
-    "files": 5
-  },
-  {
-    "what": "Growth, prices and jobs, the stock market and the cost of borrowing, year by year, by country",
-    "from": "World Bank",
-    "page": "/dashboard/economies",
-    "where": "Economies",
     "read": "2026-11-20",
     "files": 1
   },
@@ -166,14 +310,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "The world's figures, year by year, and by region",
-    "from": "World Bank, V-Dem, UNDP, IMF, UCDP and others",
-    "page": "/dashboard/worldview",
-    "where": "Worldview",
-    "read": "2026-11-18",
-    "files": 2
-  },
-  {
     "what": "What homes rent and sell for: HUD's fair market rents in each county's rent area, and FHFA's house price index for each state and metro area (with static/housing/)",
     "from": "US Department of Housing and Urban Development (Fair Market Rents FY2026); Federal Housing Finance Agency (House Price Index); US Census Bureau (metro delineations)",
     "page": "/dashboard/states",
@@ -194,14 +330,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "Wikidata, UCDP/PRIO, NOAA NCEI, GDACS",
     "page": "/dashboard/news",
     "where": "News",
-    "read": "2026-11-17",
-    "files": 1
-  },
-  {
-    "what": "Each economy's inflation, deficits and tariffs, with the IMF's projections",
-    "from": "IMF (World Economic Outlook, Fiscal Monitor), World Bank",
-    "page": "/dashboard/economies",
-    "where": "Economies",
     "read": "2026-11-17",
     "files": 1
   },
@@ -228,14 +356,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "where": "Economies",
     "read": "2026-11-17",
     "files": 1
-  },
-  {
-    "what": "The fifty states: people, incomes, budgets and power",
-    "from": "US Census Bureau, BEA, BLS, BJS, U.S. EIA and others",
-    "page": "/dashboard/states",
-    "where": "US states",
-    "read": "2026-11-17",
-    "files": 3
   },
   {
     "what": "The political ideas the compass places that the record of political ideas does not hold, each described, with the encyclopedia entries recorded for it",
@@ -302,14 +422,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 2
   },
   {
-    "what": "Each country's headline figures and GDP history",
-    "from": "World Bank, IMF, UN",
-    "page": "/dashboard/countries",
-    "where": "Countries",
-    "read": "2026-11-14",
-    "files": 3
-  },
-  {
     "what": "Each country's history: its regime year by year, its national elections and their results, its changes of government and its heads of state and of government",
     "from": "Wikidata, ParlGov, V-Dem via Our World in Data",
     "page": "/dashboard/elections",
@@ -358,26 +470,10 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Elections by country and US state, and US city council meetings, for the calendar",
-    "from": "Wikidata (with the page each date cites); US Code, US Senate, National Governors Association; cities' Legistar calendars",
-    "page": "/dashboard",
-    "where": "Calendar",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
     "what": "Endangered and critically endangered mammals and birds, with about how many of each are left",
     "from": "Wikipedia, Wikidata",
     "page": "/dashboard/planetary-boundaries",
     "where": "Climate",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
-    "what": "Foreign aid: what each donor gives and each country receives in official development assistance",
-    "from": "World Bank WDI (OECD Development Assistance Committee)",
-    "page": "/dashboard/countries",
-    "where": "Countries · Government, defence & the world",
     "read": "2026-11-14",
     "files": 1
   },
@@ -446,14 +542,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Projections: the economy to five years out, people to 2100",
-    "from": "IMF World Economic Outlook, UN World Population Prospects",
-    "page": "/dashboard/trends",
-    "where": "Trends",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
     "what": "Recorded crime and prison populations",
     "from": "UNODC, World Prison Brief",
     "page": "/dashboard/crime",
@@ -510,22 +598,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 2
   },
   {
-    "what": "The air people breathe: PM2.5 exposure by country",
-    "from": "World Bank",
-    "page": "/dashboard/maps",
-    "where": "World maps",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
-    "what": "The armed conflicts of the latest month: each fatal event, where it happened, pinned on the world map, and on the Worldview map the counties, districts and provinces they were in shaded red (with static/geo/conflicts.json and conflict-areas.json)",
-    "from": "UCDP (Candidate Events; UCDP/PRIO Armed Conflict Dataset)",
-    "page": "/dashboard/maps",
-    "where": "World maps",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
     "what": "The frontiers of invention: AI training compute, clean energy costs and capacity, electric cars, robots, supercomputers, nuclear arsenals, the Nobel Prizes in the sciences",
     "from": "Epoch AI, IRENA, Ember, IEA, IFR, TOP500, FAS via Our World in Data; the Nobel Prize",
     "page": "/dashboard/trends",
@@ -534,34 +606,10 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "The humanitarian crises the United Nations is appealing for now: each country's response plan and the flash appeals, with the money each asks for",
-    "from": "UN OCHA, Humanitarian Programme Cycle",
-    "page": "/dashboard/worldview",
-    "where": "Worldview · Critical zones",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
     "what": "The law a place is under and how its country is governed: what is illegal and legal there, its legal system, constitution, courts, executive, legislature, citizenship and vote",
     "from": "UK Foreign, Commonwealth & Development Office, CIA World Factbook",
     "page": "/dashboard/cities",
     "where": "Cities",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
-    "what": "The measured state of the climate",
-    "from": "NOAA, NASA GISS, NSIDC",
-    "page": "/dashboard/planetary-boundaries",
-    "where": "Climate",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
-    "what": "The year so far in each country: the dated events of Wikipedia's article for the year, each with the report it cites",
-    "from": "Wikipedia",
-    "page": "/dashboard/countries",
-    "where": "Countries",
     "read": "2026-11-14",
     "files": 1
   },
@@ -578,22 +626,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "US Energy Information Administration; Eurostat; European Commission (Weekly Oil Bulletin)",
     "page": "/dashboard/states",
     "where": "US States · Pay & prices; Countries · Energy",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
-    "what": "What governments spend, by function",
-    "from": "IMF",
-    "page": "/dashboard/economies",
-    "where": "Economies",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
-    "what": "What is being warned of in each country now: travel advisories, outbreaks of disease and disaster alerts",
-    "from": "US Department of State, UK Foreign Office, US CDC, GDACS",
-    "page": "/dashboard/countries",
-    "where": "Countries",
     "read": "2026-11-14",
     "files": 1
   },
@@ -654,22 +686,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Which divisions' flags are saved with the site, and under what file name",
-    "from": "Wikimedia Commons",
-    "page": "/dashboard/subnations",
-    "where": "Municipalities",
-    "read": "2026-10-09",
-    "files": 1
-  },
-  {
-    "what": "One colour for each division that has a flag, read off the flag",
-    "from": "Wikimedia Commons",
-    "page": "/dashboard",
-    "where": "Dashboard",
-    "read": "2026-10-08",
-    "files": 1
-  },
-  {
     "what": "The counties of the United States: population by year, births, deaths and migration, land and water area",
     "from": "US Census Bureau",
     "page": "/dashboard/subnations",
@@ -682,14 +698,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "Natural Earth, Wikidata",
     "page": "/dashboard/subnations",
     "where": "Municipalities",
-    "read": "2026-10-08",
-    "files": 1
-  },
-  {
-    "what": "What each profiled city is and is known for, with its official website and Britannica entry",
-    "from": "Wikipedia, Wikidata",
-    "page": "/dashboard",
-    "where": "Dashboard",
     "read": "2026-10-08",
     "files": 1
   },
@@ -728,4 +736,4 @@ export const DATA_LOG: DataLogEntry[] = [
 ];
 
 /** How many data files the log covers. */
-export const DATA_LOG_FILES = 109;
+export const DATA_LOG_FILES = 110;
