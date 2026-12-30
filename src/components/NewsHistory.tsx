@@ -5,6 +5,7 @@ import { ChipRow } from "./ChipRow";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { useStayPut } from "@/lib/stayPut";
+import { eventMark } from "../lib/eventMarks";
 
 /**
  * The historic accounts of a country, on the History page (they ended the News page until they were moved, as asked) and
@@ -207,13 +208,37 @@ const storyOf = (e: Ev) => {
   return undefined;
 };
 
+/** An event's icon on a disc of its kind's colour, as the News page's stories have their subject's. */
+function EventIcon({ kind, called, small = false }: { kind: string; called?: string; small?: boolean }) {
+  const { icon: Mark, color } = eventMark(kind, called);
+  return (
+    <span className={`${small ? "w-4 h-4" : "w-5 h-5"} rounded-full inline-flex items-center justify-center shrink-0 text-white`} style={{ background: color }} aria-hidden>
+      <Mark size={small ? 10 : 12} weight="fill" />
+    </span>
+  );
+}
+/** The flags of the countries a region's event is told in, three at most, before their names. */
+const Flags = ({ codes }: { codes: string[] }) => (
+  <span className="inline-flex items-center gap-1 mr-1.5 align-[-1px]" aria-hidden>
+    {[...new Set(codes)].slice(0, 3).map((c) => (
+      <img key={c} src={`https://flagcdn.com/w40/${c.toLowerCase()}.png`} alt="" loading="lazy" decoding="async" className="h-2.5 w-auto rounded-[2px] border border-border" onError={(ev) => (ev.currentTarget.style.display = "none")} />
+    ))}
+  </span>
+);
+/** An event's sources in the order they are told in: the official records and reference works, then Wikidata, then Wikipedia. */
+const wiki = (url: string) => (/^https?:\/\/(www\.)?wikidata\.org\//.test(url) ? 1 : /^https?:\/\/([a-z-]+\.)?wikipedia\.org\//.test(url) ? 2 : 0);
+const sourcesOf = (e: Ev) => [...(e.l ?? [])].sort((a, b) => wiki(a[1]) - wiki(b[1]));
+
 /**
  * One event: its name - a link to its story - and date, what kind it is and where, its deaths, its account, the records
  * that bear its date out or give another, and its sources. As a card, a press anywhere on it opens the story.
  */
-function Account({ e, kinds, card = false, color, within, open, onToggle, onInside, children }: { e: Ev; kinds: string[]; card?: boolean; color?: string; within: number; open: boolean; onToggle: () => void; /** Goes to its country's list, for the accounts within it. */ onInside?: () => void; children?: React.ReactNode }) {
+function Account({ e, kinds, kind, card = false, within, open, onToggle, onInside, children }: { e: Ev; kinds: string[]; /** The section's name for its kind: "Civil unrest". */ kind: string; card?: boolean; within: number; open: boolean; onToggle: () => void; /** Goes to its country's list, for the accounts within it. */ onInside?: () => void; children?: React.ReactNode }) {
   const where = e.g ? [e.p, countriesOf(e.g)].filter((x, i, l) => x && l.indexOf(x) === i).join(", ") : e.p;
-  const meta = [kinds[e.k], where, e.o && `part of ${e.o}`].filter(Boolean).join(" · ");
+  const called = kinds[e.k] || kind;
+  // A card says what it is beside its icon.
+  const meta = [!card && called, where, e.o && `part of ${e.o}`].filter(Boolean).join(" · ");
+  const sources = sourcesOf(e);
   const story = storyOf(e);
   const title = e.t.charAt(0).toUpperCase() + e.t.slice(1);
   const when = e.w || "date not recorded";
@@ -226,13 +251,17 @@ function Account({ e, kinds, card = false, color, within, open, onToggle, onInsi
       }
     >
       {card && (
-        <p className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
-          <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} aria-hidden />
-          {when}
+        <p className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pb-0.5">
+          <span className="inline-flex items-center gap-1.5 min-w-0 rounded-full border border-border pl-0.5 pr-2.5 py-0.5 text-[10px] font-semibold font-sans text-foreground">
+            <EventIcon kind={kind} called={called} />
+            {called}
+          </span>
+          <span className="text-[10px] font-mono text-muted-foreground">{when}</span>
         </p>
       )}
       <p className="text-xs font-sans text-foreground flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className={`font-semibold min-w-0 ${card ? "text-[13px] leading-snug" : ""}`}>
+        <span className={`font-semibold min-w-0 ${card ? "text-[13px] leading-snug" : "flex items-center gap-1.5 flex-wrap"}`}>
+          {!card && <EventIcon kind={kind} called={called} small />}
           {story ? (
             <a
               href={story[1]}
@@ -250,7 +279,12 @@ function Account({ e, kinds, card = false, color, within, open, onToggle, onInsi
         </span>
         {!card && <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap">{when}</span>}
       </p>
-      {meta && <p className="text-[10px] font-sans text-muted-foreground">{meta}</p>}
+      {meta && (
+        <p className="text-[10px] font-sans text-muted-foreground">
+          {e.g && e.g.length > 0 && <Flags codes={e.g} />}
+          {meta}
+        </p>
+      )}
       {e.d && <p className="text-[10px] font-sans text-foreground">Deaths: {e.d}</p>}
       {(e.s || e.x) && (
         <p className={`text-[11px] font-sans text-muted-foreground leading-snug ${card && !open ? "line-clamp-5" : ""}`}>
@@ -265,9 +299,9 @@ function Account({ e, kinds, card = false, color, within, open, onToggle, onInsi
         </p>
       )}
       {e.r && <p className="text-[10px] font-sans text-muted-foreground italic">{e.r}</p>}
-      {e.l && e.l.length > 0 && (
+      {sources.length > 0 && (
         <p className={`text-[10px] font-sans text-muted-foreground ${card ? "mt-auto pt-1" : ""}`}>
-          {e.l.map(([label, url], i) => (
+          {sources.map(([label, url], i) => (
             <span key={url + i}>
               {i > 0 && " · "}
               <a href={url} target="_blank" rel="noopener noreferrer" className="relative z-10 underline hover:text-foreground">
@@ -295,13 +329,13 @@ function Account({ e, kinds, card = false, color, within, open, onToggle, onInsi
 }
 
 /** The events listed within one, a page at a time. */
-function Within({ ids, file }: { ids: number[]; file: File }) {
+function Within({ ids, file, kind }: { ids: number[]; file: File; kind: string }) {
   const [shown, setShown] = useState(PAGE);
   return (
     <div className="mt-1.5 ml-2 pl-2 border-l border-border flex flex-col gap-1.5">
       <ul className="divide-y divide-border">
         {ids.slice(0, shown).map((i) => (
-          <Account key={i} e={file.events[i]} kinds={file.kinds} within={0} open={false} onToggle={() => {}} />
+          <Account key={i} e={file.events[i]} kinds={file.kinds} kind={kind} within={0} open={false} onToggle={() => {}} />
         ))}
       </ul>
       {ids.length > shown && (
@@ -435,6 +469,8 @@ export function NewsHistory({
     return at === undefined ? undefined : region ? extra?.regions[code]?.[at]?.[0] : (extra?.counts[code]?.[at] ?? 0);
   };
 
+  const tab = TABS.find((t) => t.id === kind)!;
+  const title = tab.title;
   // What this kind's records call its events, with how many of each, for the filter.
   const subOptions = useMemo(() => {
     if (!ready || !g) return [];
@@ -442,9 +478,9 @@ export function NewsHistory({
     for (const i of g.all) n.set(ready.events[i].k, (n.get(ready.events[i].k) ?? 0) + 1);
     return [
       { value: "all", label: `Every kind · ${fmt(g.all.length)}` },
-      ...[...n].sort((a, b) => b[1] - a[1]).map(([k, c]) => ({ value: String(k), label: `${ready.kinds[k] || "Not classed"} · ${fmt(c)}` })),
+      ...[...n].sort((a, b) => b[1] - a[1]).map(([k, c]) => ({ value: String(k), label: `${ready.kinds[k] || "Not classed"} · ${fmt(c)}`, icon: <EventIcon kind={title} called={ready.kinds[k]} small /> })),
     ];
-  }, [ready, g]);
+  }, [ready, g, title]);
 
   // A search or a filter lists every match, those within others too; otherwise the top level, with what is within each.
   const typed = useDeferredValue(query);
@@ -487,7 +523,6 @@ export function NewsHistory({
     }
     return { rows: [...by].sort((a, b) => a[0] - b[0]), before, undated };
   }, [ready, g]);
-  const tab = TABS.find((t) => t.id === kind)!;
   const toggle = (i: number) =>
     setOpen((s) => {
       const n = new Set(s);
@@ -518,7 +553,7 @@ export function NewsHistory({
           <ChipRow tabs="The kind of event">
             {TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={t.id === kind} onClick={() => setKind(t.id)} className={chip(t.id === kind)}>
-                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color }} aria-hidden />
+                <EventIcon kind={t.title} small />
                 {t.title}
                 {count(t.id) !== undefined && <> · {fmt(count(t.id)!)}</>}
               </button>
@@ -663,13 +698,13 @@ export function NewsHistory({
                           e={e}
                           kinds={ready.kinds}
                           card={view === "cards"}
-                          color={tab.color}
+                          kind={tab.title}
                           within={e.i ?? within.length}
                           open={open.has(i)}
                           onToggle={() => toggle(i)}
                           onInside={e.i && e.g ? () => pick(e.g![0], e.t) : undefined}
                         >
-                          <Within ids={within} file={ready} />
+                          <Within ids={within} file={ready} kind={tab.title} />
                         </Account>
                       );
                     })}
