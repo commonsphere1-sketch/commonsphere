@@ -30,11 +30,22 @@
  * been abolished; where that leaves two, neither is. The division's row is then written again from the record taken, by
  * build-subnations.cjs's own code. A record so freed goes to the division whose code it carries, where that one has none.
  *
+ * THE DIVISIONS UNDER ANOTHER'S CODE (`apart`, in build-subnations.cjs: Alborz under Tehran's) are all judged, for Natural
+ * Earth's record is often none, or the whole region's: the city of Davao has Davao Region's. The record it gives stands
+ * where its name and point agree and its kind does not differ. Otherwise those tried are the ones in its country of its
+ * name, and the one that carries the GeoNames id Natural Earth states for it. One must pass in name, kind and point. Where
+ * its area is the outline's too, that settles it; where it is not, it is taken only if no other of that name and kind lies
+ * there, and is listed: its outline is then of another extent. A point no more than 1.5 km outside the outline is counted
+ * as inside: that is how closely a 1:10m outline is drawn. A record with that GeoNames id, whose kind and area both agree,
+ * may fail in one of the other two: "West Bosnia" is Canton 10. None that another division holds is given.
+ *
  * What fails is listed and left as it was. So are the divisions with two records that both agree with them but do not count
  * the same people - an English county with the cities inside it, and without them. Nothing is estimated.
  *
  *   node build-subnation-records.cjs          (after build-subnations.cjs, and before build-subnation-areas.cjs)
  *   node build-subnation-records.cjs --dry    (says what it would do, and writes nothing)
+ *   node build-subnation-records.cjs --only=IR~alborz,PH~davao
+ *                                             (judges those divisions alone; of any other, only its borders with them are written)
  *
  * Where it changes a row, run build-subnation-details.cjs and build-subnation-flag-files.cjs with --only=<the ids it
  * prints>: what they save is read from the same record.
@@ -177,7 +188,27 @@ function people(a, b) {
   return { ...best, same: off <= 0.05 + best.gap / 100, other: off > 1 / 3 };
 }
 
+/** How far a point is outside a shape, in km: from the nearest of its edges. */
+function kmOutside(shape, [lon, lat]) {
+  if (geoContains(shape, [lon, lat])) return 0;
+  const k = Math.cos((lat * Math.PI) / 180);
+  let best = Infinity;
+  for (const ring of (shape.geometry.type === "Polygon" ? [shape.geometry.coordinates] : shape.geometry.coordinates).flat())
+    for (let i = 1; i < ring.length; i++) {
+      const [ax, ay] = [(ring[i - 1][0] - lon) * k, ring[i - 1][1] - lat];
+      const [bx, by] = [(ring[i][0] - lon) * k - ax, ring[i][1] - lat - ay];
+      const t = Math.min(1, Math.max(0, -(ax * bx + ay * by) / (bx * bx + by * by || 1)));
+      best = Math.min(best, Math.hypot(ax + t * bx, ay + t * by));
+    }
+  return best * 111.195;
+}
+/** How closely an outline at 1:10m is drawn. */
+const DRAWN_TO = 1.5;
+
 (async () => {
+  const only = new Set((process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean));
+  const asked = (r) => !only.size || only.has(r.id);
+  const base = new Map((await divisions()).map((b) => [b.id, b]));
   const lines = fs.readFileSync(FILE, "utf8").split("\n");
   const at = new Map();
   const rows = lines.flatMap((l, i) => {
@@ -187,6 +218,8 @@ function people(a, b) {
     at.set(r.id, { i, m });
     return [r];
   });
+  for (const id of only) if (!at.has(id)) throw new Error(`no division ${id}`);
+  const apart = rows.filter((r) => base.get(r.id)?.apart && asked(r));
   const shape = outlines();
   const named = new Map();
   for (const r of rows) named.set(`${r.cc}|${r.name}`, (named.get(`${r.cc}|${r.name}`) ?? 0) + 1);
@@ -278,7 +311,7 @@ function people(a, b) {
     return areaOf(r, f) === false && outlineOf(r).km2 >= 30 && (!nameOf(r, f) || !pointOf(r, f) || kindOf(r, r.qid) === false);
   };
   // A record with no name at all is one that has been merged into another: Wikidata leads from it to that one, and it is the same place.
-  const inQuestion = rows.filter((r) => r.qid && facts.get(r.qid).names.length && (byCode(r).length || unlike(r)));
+  const inQuestion = rows.filter((r) => asked(r) && !base.get(r.id)?.apart && r.qid && facts.get(r.qid).names.length && (byCode(r).length || unlike(r)));
   await boxAreas(facts, [...new Set(inQuestion.flatMap((r) => [r.qid, ...byCode(r)]))].sort());
 
   // By name, for one still so with its infobox read, and whose code finds nothing of its name, size and place.
@@ -317,17 +350,16 @@ function people(a, b) {
   });
 
   // ── The rows as the records that pass would have them ──
-  const base = new Map((await divisions()).map((b) => [b.id, b]));
   const maybe = verdicts.filter((v) => v.pass.length === 1);
   for (const v of maybe) v.to = v.pass[0].q;
   const own = new Map(rows.filter((r) => r.qid).map((r) => [r.qid, r.name]));
   const rebuild = async (list) => {
     const b = list.map(([r, q]) => ({ ...base.get(r.id), qid: q }));
-    const got = await describe(b, await recordsFor(b.map((x) => x.qid)), own);
+    const got = await describe(b, await recordsFor(b.map((x) => x.qid).filter(Boolean)), own);
     // Where the record's own area is not the outline's and its article's infobox's is - which is how it passed - the infobox's is the one to give.
     return new Map(
       got.map((x) => {
-        const { box } = facts.get(x.qid);
+        const { box } = facts.get(x.qid) ?? {};
         const o = outlineOf(x);
         return [x.id, o && box && x.areaKm2 && !agree(x.areaKm2, o.km2) && agree(box, o.km2) ? { ...x, areaKm2: box, areaBy: "wp" } : x];
       }),
@@ -345,14 +377,63 @@ function people(a, b) {
   for (const v of change) own.delete(v.r.qid), own.set(v.to, v.r.name);
   // A record freed, for the division without one whose code it carries.
   const freed = new Set(change.map((v) => v.r.qid).filter((q) => !change.some((v) => v.to === q)));
-  const given = rows.filter((r) => !r.qid && r.code).flatMap((r) => {
+  const given = rows.filter((r) => asked(r) && !r.qid && r.code).flatMap((r) => {
     const q = [...freed].find((x) => carries.get(x)?.includes(r.code));
     if (!q) return [];
     const f = facts.get(q);
     return nameOf(r, f) && kindFits(r, q) && areaOf(r, f) && pointOf(r, f) ? [{ r, held: null, to: q, why: "freed" }] : [];
   });
   for (const v of given) own.set(v.to, v.r.name);
-  const all = [...change, ...given].sort((a, b) => (a.r.id < b.r.id ? -1 : 1));
+
+  // ── The divisions under another's code ──
+  const now = new Map(rows.filter((r) => r.qid).map((r) => [r.qid, r.id]));
+  for (const v of [...change, ...given]) now.delete(v.r.qid), now.set(v.to, v.r.id);
+  const gnOf = (r) => base.get(r.id).gnNe;
+  const byGn = new Map();
+  const gns = [...new Set(apart.map(gnOf).filter(Boolean))].sort((a, b) => a - b);
+  if (gns.length) for (const x of await ask(`SELECT DISTINCT ?x ?g WHERE { VALUES ?g { ${gns.map((g) => `"${g}"`).join(" ")} } ?x wdt:P1566 ?g }`)) (byGn.get(Number(x.g)) ?? byGn.set(Number(x.g), []).get(Number(x.g))).push(x.x);
+  const near = (r, f) => {
+    const o = outlineOf(r);
+    return !o || !f.points.length ? null : Math.min(...f.points.flatMap((p) => o.shapes.map((s) => kmOutside(s, p))));
+  };
+  /** Its name, and the same without what only says its kind, and with East for Eastern. */
+  const calls = (r) => [...new Set([r.name, r.kind === "City" ? r.name.replace(/ City$/, "") : r.name, r.name.replace(/^(North|South|East|West)ern /, "$1 ")])];
+  const tested = (r, q) => {
+    const f = facts.get(q);
+    const off = near(r, f);
+    // The code its row has is the one of the record it was given, and says nothing for it.
+    const it = { ...r, code: undefined };
+    return { q, f, off, name: calls(r).some((name) => nameOf({ ...r, name }, f)), kind: kindFits(it, q) || kindOf(it, q), area: areaOf(r, f), point: off === null ? null : off <= DRAWN_TO, gn: (byGn.get(gnOf(r)) ?? []).includes(q) };
+  };
+  await boxAreas(facts, apart.map((r) => r.qid).filter(Boolean).sort());
+  const settled = apart.map((r) => {
+    const held = r.qid ? tested(r, r.qid) : null;
+    return { r, held, stands: Boolean(held && held.name && held.point && held.kind !== false && (held.area !== false || held.kind === true)) };
+  });
+  const seek = settled.filter((v) => !v.stands);
+  for (const batch of batches(seek, 4))
+    await Promise.all(
+      batch.map(async (v) => {
+        const found = await cached(`search-${hash(v.r.name)}.json`, async () => (await api("https://www.wikidata.org/w/api.php", { action: "wbsearchentities", search: v.r.name, language: "en", type: "item", limit: "50" })).search.map((h) => h.id));
+        v.hits = [...new Set([...found, ...(byGn.get(gnOf(v.r)) ?? [])])].filter((q) => q !== v.r.qid);
+      }),
+    );
+  for (const [q, f] of await factsOf([...new Set(seek.flatMap((v) => v.hits))].filter((q) => !facts.has(q)).sort())) facts.set(q, f);
+  for (const v of seek) v.hits = v.hits.filter((q) => (near(v.r, facts.get(q)) ?? Infinity) <= DRAWN_TO || (byGn.get(gnOf(v.r)) ?? []).includes(q));
+  await boxAreas(facts, [...new Set(seek.flatMap((v) => v.hits))].sort());
+  for (const v of seek) {
+    v.tried = v.hits.map((q) => ({ ...tested(v.r, q), by: now.get(q) }));
+    let pass = v.tried.filter((t) => t.kind === true && !t.f.gone && !t.by && ((t.name && t.point) || (t.gn && t.area && (t.name || t.point))));
+    if (pass.length > 1 && pass.some((t) => t.area)) pass = pass.filter((t) => t.area);
+    v.pass = pass;
+    if (pass.length === 1) v.took = pass[0];
+  }
+  // One record passing for two of them is neither's.
+  for (const v of seek) if (v.took && seek.some((x) => x !== v && x.took?.q === v.took.q)) throw new Error(`${v.took.q} passes for ${v.r.id} and another`);
+  const placed = seek.filter((v) => v.took || v.r.qid).map((v) => ({ r: v.r, held: v.held?.f ?? null, to: v.took?.q ?? "", why: "apart" }));
+  for (const v of placed) own.delete(v.r.qid), v.to && own.set(v.to, v.r.name);
+
+  const all = [...change, ...given, ...placed].sort((a, b) => (a.r.id < b.r.id ? -1 : 1));
   const built = await rebuild(all.map((v) => [v.r, v.to]));
 
   // ── What was done, and what was not ──
@@ -362,13 +443,21 @@ function people(a, b) {
   console.log(`\n${rows.length} divisions, ${rows.filter((r) => r.qid).length} with a record; ${inQuestion.length} in question: ${rows.filter((r) => r.qid && byCode(r).length).length} whose code another record carries, the rest by their size\n`);
   console.log(`CHANGED (${all.length})`);
   for (const v of all) {
-    const now = built.get(v.r.id);
-    console.log(`\n${v.r.id} ${v.r.name}${v.r.kind ? `, ${v.r.kind}` : ""} · outline ${km(v)} km2 · ${{ area: "the record held is not of its size", people: "the record held is of another kind, and its people are not the division's", freed: "had no record, and this one carries its code" }[v.why]}`);
+    const next = built.get(v.r.id);
+    console.log(`\n${v.r.id} ${v.r.name}${v.r.kind ? `, ${v.r.kind}` : ""} · outline ${km(v)} km2 · ${{ area: "the record held is not of its size", people: "the record held is of another kind, and its people are not the division's", freed: "had no record, and this one carries its code", apart: "its code is another's, and Natural Earth's record is none or not its own" }[v.why]}`);
     if (v.people) console.log(`  people ${show(v.people.a)} by the one held, ${show(v.people.b)} by the other`);
-    console.log(`  was ${v.r.qid ? `${v.r.qid} ${facts.get(v.r.qid).label} (${kinds(v.r.qid)})` : "without a record"}\n  now ${v.to} ${facts.get(v.to).label ?? facts.get(v.to).article} (${kinds(v.to)})${facts.get(v.to).gone ? `, abolished ${facts.get(v.to).gone}` : ""}`);
-    for (const k of [...new Set([...Object.keys(v.r), ...Object.keys(now)])]) if (k !== "qid" && JSON.stringify(v.r[k]) !== JSON.stringify(now[k])) console.log(`    ${k}: ${show(v.r[k])} -> ${show(now[k])}`);
+    console.log(`  was ${v.r.qid ? `${v.r.qid} ${facts.get(v.r.qid).label} (${kinds(v.r.qid)})` : "without a record"}\n  now ${v.to ? `${v.to} ${facts.get(v.to).label ?? facts.get(v.to).article} (${kinds(v.to)})${facts.get(v.to).gone ? `, abolished ${facts.get(v.to).gone}` : ""}` : "without a record"}`);
+    for (const k of [...new Set([...Object.keys(v.r), ...Object.keys(next)])]) if (k !== "qid" && JSON.stringify(v.r[k]) !== JSON.stringify(next[k])) console.log(`    ${k}: ${show(v.r[k])} -> ${show(next[k])}`);
   }
   const say = (t) => `${t.q} ${t.f.label} (${kinds(t.q)}): ${["name", "kind", "area", "point"].map((k) => `${k} ${t[k] === null ? "not stated" : t[k] ? "yes" : "NO"}`).join(", ")}`;
+  const word = { true: "yes", false: "NO", null: "not stated" };
+  const line = (r, t) => `${t.q} ${t.f.label ?? t.f.article} (${kinds(t.q)}): name ${word[t.name]}, kind ${word[t.kind]}, area ${t.area === null ? "not stated" : `${[...t.f.areas.map((a) => Number(a.toFixed(1))), t.f.box && `${t.f.box} in its infobox`].filter(Boolean).join(", ")} for ${outlineOf(r).km2.toFixed(1)} km2 - ${word[t.area]}`}, point ${t.off === null ? "not stated" : t.off === 0 ? "yes" : `${t.off.toFixed(1)} km outside, ${t.point ? "yes" : "NO"}`}${t.gn ? ", its GeoNames id" : ""}${t.by ? `, held by ${t.by}` : ""}${t.f.gone ? `, abolished ${t.f.gone}` : ""}`;
+  console.log(`\nUNDER ANOTHER'S CODE (${settled.length}): ${settled.filter((v) => v.stands).length} with Natural Earth's own record, ${settled.filter((v) => v.took).length} with another found, ${settled.filter((v) => !v.stands && !v.took).length} without one`);
+  for (const v of settled) {
+    const t = v.stands ? v.held : v.took;
+    console.log(`  ${v.r.id} ${v.r.name}${v.r.kind ? `, ${v.r.kind}` : ""}: ${t ? line(v.r, t) : "NO RECORD"}`);
+    if (!t) for (const x of [...(v.held ? [v.held] : []), ...v.tried.filter((x) => (x.name && x.kind) || x.gn)]) console.log(`      not ${line(v.r, x)}`);
+  }
   const two = verdicts.filter((v) => v.extent);
   const same = verdicts.filter((v) => !v.extent).filter((v) => !all.some((x) => x.r === v.r) && (v.size !== false || v.people?.same));
   const left = verdicts.filter((v) => !all.some((x) => x.r === v.r) && v.size === false && !v.people?.same);
@@ -379,10 +468,10 @@ function people(a, b) {
   console.log(`\nKEPT: another record carries the code, and nothing shows the one held to be another place's (${same.length})`);
   for (const v of same) console.log(`  ${v.r.id} ${v.r.name}: ${v.r.qid} ${v.held.label}${v.people ? ` · ${v.people.same ? "the same people" : "not the same people"}: ${show(v.people.a)}, and ${show(v.people.b)} by ${v.to}` : ""}`);
   console.log(`\n--only=${all.map((v) => v.r.id).join(",")}`);
-  if (process.argv.includes("--dry") || !all.length) return;
+  if (process.argv.includes("--dry") || !(all.length || apart.length)) return;
 
-  // ── The borders of the divisions around them: those whose record names one taken, or one no longer held ──
-  const touched = [...new Set(all.flatMap((v) => [v.to, v.r.qid].filter(Boolean)))].sort();
+  // ── The borders of the divisions around them: those whose record names one taken, or one no longer held, or one apart ──
+  const touched = [...new Set([...all.flatMap((v) => [v.to, v.r.qid]), ...settled.filter((v) => v.stands).map((v) => v.r.qid)].filter(Boolean))].sort();
   const beside = await ask(`SELECT ?x ?y WHERE { VALUES ?y { ${touched.map((q) => `wd:${q}`).join(" ")} } ?x p:P47 ?s . ?s ps:P47 ?y ; a wikibase:BestRank . FILTER NOT EXISTS { ?s pq:P582 ?end } }`);
   const put = new Map(all.map((v) => [v.r.id, built.get(v.r.id)]));
   const around = new Map();
@@ -397,7 +486,7 @@ function people(a, b) {
   for (const { r, add, drop } of around.values()) {
     const next = [...new Set([...(r.borders ?? []).filter((n) => !drop.has(n)), ...add])].sort((x, y) => x.localeCompare(y));
     if (JSON.stringify(next) === JSON.stringify(r.borders ?? [])) continue;
-    console.log(`  borders of ${r.id} ${r.name}: ${[...add].filter((n) => !r.borders?.includes(n)).map((n) => `+${n}`).join(" ")} ${[...drop].filter((n) => !next.includes(n)).map((n) => `-${n}`).join(" ")}`);
+    console.log(`  borders of ${r.id} ${r.name}: ${[...add].filter((n) => !r.borders?.includes(n)).map((n) => `+${n}`).join(" ")} ${[...drop].filter((n) => r.borders?.includes(n) && !next.includes(n)).map((n) => `-${n}`).join(" ")}`);
     const { borders: _b, ...rest } = r;
     put.set(r.id, next.length ? { ...rest, borders: next } : rest);
     edged++;

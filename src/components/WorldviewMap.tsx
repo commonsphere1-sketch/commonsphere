@@ -220,8 +220,9 @@ const LIT_REACH = 0.3;
  * publishers' tracings of one border, a few kilometres apart, so the place's own shape alone would stop short of it or run
  * over: its light reaches a little past its shape, is trimmed to the country, and is kept off every other place beside it.
  */
-function Lit({ id, d, b, others, clip, ink, opacity }: { id: string; d: string; b: Box; others: { d: string; b: Box }[]; clip?: string; ink: string; opacity: number }) {
+function Lit({ id, d, b, others, clip, ink, opacity, within }: { id: string; d: string; b: Box; others: { d: string; b: Box }[]; clip?: string; ink: string; opacity: number; /** It lies inside another of them, drawn over it: its light is its own shape, and no more. */ within?: boolean }) {
   const [x, y] = [b[0][0] - LIT_REACH, b[0][1] - LIT_REACH];
+  if (within) return <path d={d} fill={ink} fillOpacity={opacity} pointerEvents="none" aria-hidden clipPath={clip} />;
   return (
     <g pointerEvents="none" aria-hidden clipPath={clip}>
       <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={b[1][0] - b[0][0] + 2 * LIT_REACH} height={b[1][1] - b[0][1] + 2 * LIT_REACH}>
@@ -741,17 +742,22 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
   const finest = (fineness === "10m" ? (lands["10m"] ?? lands["50m"]) : fineness === "50m" ? lands["50m"] : undefined) ?? null;
   const land: Land[] = finest ? finest.filter((s) => boxesMeet(s.b, seen, 4 / view.k)) : shapes.map((s, i) => ({ key: `${s.name}-${i}`, name: s.name, code: s.code, geo: null, b: s.b as Box, area: s.area, d: () => s.d }));
   /* The divisions of the country picked - its states, provinces, regions - as the World Maps page's files draw them; the one pressed, and the one pointed at. */
-  type Region = { name: string; d: string; b: Box; geo: Geo; a?: ReturnType<typeof anchorOf> };
+  type Region = { name: string; d: string; b: Box; geo: Geo; a?: ReturnType<typeof anchorOf>; /** It has no district of its own, and is drawn over the ones put together from theirs. */ within?: boolean };
   const [listed, setRegions] = useState<{ code: string; list: Region[] } | null>(null);
   /* Each put together from its own counties or districts where they are held, so that its edge is theirs. */
   const second = useSecondOrder(picked || null);
   const regions = useMemo(() => {
     const made = listed && listed.code === picked ? matchedTo(second, listed.list.map((r) => r.geo as unknown as Outline)) : null;
     if (!listed || !made) return listed;
-    return { code: listed.code, list: listed.list.map((r, i): Region => {
-      const geo = made[i] as unknown as Geo;
-      const d = geo === r.geo ? r.d : PATH(geo as never);
-      return d ? { ...r, d, b: PATH.bounds(geo as never) as Box, geo } : r;
+    // In the order they are drawn: those with no district of their own last, over the ones they lie in.
+    const own = new Map(listed.list.map((r) => [r.geo as unknown as Outline, r]));
+    const named = new Map(listed.list.map((r) => [r.name, r]));
+    return { code: listed.code, list: made.flatMap((o): Region[] => {
+      const kept = own.get(o);
+      if (kept) return [{ ...kept, within: true }];
+      const r = named.get(o.properties.n ?? "");
+      const d = PATH(o as never);
+      return r ? [d ? { ...r, d, b: PATH.bounds(o as never) as Box, geo: o as unknown as Geo } : r] : [];
     }) };
   }, [listed, second, picked]);
   const [region, setRegion] = useState<string | null>(null);
@@ -1786,7 +1792,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
               view.k >= REGIONS_FROM &&
               regions.list.flatMap((r, i) => {
                 const opacity = press === "state" ? (region === r.name ? 0.5 : hoverRegion === r.name ? 0.28 : 0) : trail.state === r.name ? 0.2 : 0;
-                return opacity ? [<Lit key={`lit-r-${i}`} id={`worldview-lit-r-${i}`} d={r.d} b={r.b} others={regions.list} clip={ownClip} ink={inkOf(picked)} opacity={opacity} />] : [];
+                return opacity ? [<Lit key={`lit-r-${i}`} id={`worldview-lit-r-${i}`} d={r.d} b={r.b} others={regions.list} clip={ownClip} ink={inkOf(picked)} opacity={opacity} within={r.within} />] : [];
               })}
             {countiesShown &&
               press !== "state" &&
@@ -1970,7 +1976,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
       const countyShape = pressed?.kind === "county" ? counties?.list.find((c) => c.id === pressed.key) : undefined;
       const regionShape = region ? regions?.list.find((r) => r.name === region) : undefined;
       const cityAt = pressed?.kind === "city" ? (pressed.town ?? cities.find((c) => `${c.name}-${c.country}` === pressed.key)) : undefined;
-      const cityRegion = cityAt && regions?.code === picked ? regions.list.find((r) => geoContains(r.geo as never, [cityAt.lon, cityAt.lat]))?.name : undefined;
+      const cityRegion = cityAt && regions?.code === picked ? [...regions.list].reverse().find((r) => geoContains(r.geo as never, [cityAt.lon, cityAt.lat]))?.name : undefined;
       const place: PressedPlace | null = pressed
         ? pressed.kind === "county"
           ? { kind: "county", cc: picked, id: pressed.key, name: pressed.name, parent: pressed.parent, sub: pressed.sub, cities: countyShape ? inside(countyShape.geo) : [], areaKm2: countyShape ? km2(countyShape.geo) : undefined, geo: countyShape?.geo, at: countyShape?.at }
