@@ -57,7 +57,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/dashboard/elections":
     "Two views: polls on world issues, shown as examples and not yet live, and each country's elections and changes of government, year by year.",
   "/dashboard/policy":
-    "What governments spend and on what, for countries and US states. Filter by policy area, use the calculator to move spending from one area to another, or open a place's card.",
+    "What governments spend and on what, and the laws, orders and programmes behind it, for countries and US states. Filter by policy area, search a policy by name, use the calculator to move spending from one area to another, or open a place's card.",
   "/dashboard/rankings":
     "Countries and US states side by side. Compare up to six by their figures or their systems of government, or read the full list ranked by economy, development, justice, health or infrastructure.",
   "/dashboard/comparisons": "Countries or US states side by side. Add the ones to compare, and their figures are set next to each other.",

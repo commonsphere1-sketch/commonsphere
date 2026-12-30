@@ -30,6 +30,22 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
+    "what": "The laws, executive orders and programmes in each policy area, for each country and US state, each with its date, its record's own summary and its link",
+    "from": "GovInfo, Federal Register, EUR-Lex, legislation.gov.uk, Climate Change Laws of the World, World Bank, OECD, Law Library of Congress, CIA World Factbook, US Department of Energy, US Department of Agriculture",
+    "page": "/dashboard/policy",
+    "where": "Policy",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
+    "what": "What governments spend, by function",
+    "from": "IMF",
+    "page": "/dashboard/economies",
+    "where": "Economies",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
     "what": "Which divisions' flags are saved with the site, and under what file name",
     "from": "Wikimedia Commons",
     "page": "/dashboard/subnations",
@@ -186,14 +202,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "Wikipedia, Wikidata",
     "page": "/dashboard",
     "where": "Dashboard",
-    "read": "2026-12-06",
-    "files": 1
-  },
-  {
-    "what": "What governments spend, by function",
-    "from": "IMF",
-    "page": "/dashboard/economies",
-    "where": "Economies",
     "read": "2026-12-06",
     "files": 1
   },
@@ -736,4 +744,4 @@ export const DATA_LOG: DataLogEntry[] = [
 ];
 
 /** How many data files the log covers. */
-export const DATA_LOG_FILES = 110;
+export const DATA_LOG_FILES = 111;
