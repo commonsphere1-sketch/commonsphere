@@ -578,7 +578,17 @@ const SOURCES = [
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** A place's history: its line, the event chosen on it, its events in order, and how it stands now. */
-export function HistoryLine({ placeKey, onPlace, children }: { placeKey: string; onPlace: (key: string) => void; /** What the page sets under the place's history, above the notes on the line. */ children?: ReactNode }) {
+export function HistoryLine({
+  placeKey,
+  onPlace,
+  bar,
+  children,
+}: {
+  placeKey: string;
+  onPlace: (key: string) => void;
+  /** The page's sticky bar, over the line: it goes down as far as the events in order, and not below them. */ bar?: ReactNode;
+  /** What the page sets under the place's history, above the notes on the line. */ children?: ReactNode;
+}) {
   const place = BY_KEY.get(placeKey) ?? BY_KEY.get("world")!;
   const pins = useHistory(place.key);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -597,40 +607,44 @@ export function HistoryLine({ placeKey, onPlace, children }: { placeKey: string;
 
   return (
     <>
-      <section className="modal-tile rounded-xl px-4 py-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {flag && <img src={flag} alt="" className="w-10 h-7 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.display = "none")} />}
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold font-sans text-foreground leading-tight">{place.key === "world" ? "The world" : place.name}</h2>
-          {pins && pins.length > 0 && (
-            <p className="text-[11px] font-mono text-muted-foreground">
-              {pins.length} {pins.length === 1 ? "event" : "events"} · the first: {pins[0].t}, {pins[0].w}
-            </p>
-          )}
-        </div>
-        <PlaceFind onPick={onPlace} />
-      </section>
-
-      <section ref={lineCard} aria-label={`${place.name}: its history on a line`} className="modal-tile rounded-xl px-4 py-4 mb-4 scroll-mt-32">
-        {pins === undefined && <p className="text-[12px] font-sans text-muted-foreground py-6">Reading its history…</p>}
-        {pins === null && <p className="text-[12px] font-sans text-muted-foreground py-6">Its history could not be read just now. Try again in a moment.</p>}
-        {pins && by.listed.length > 0 && <OnLine by={by} chosen={chosen} onChoose={setChosen} place={place.name} />}
-      </section>
-
-      {pins && pins.length > 0 && (
-        <section aria-label="Its events in order" className="modal-tile rounded-xl px-4 py-4 mb-4">
-          <h3 className="text-sm font-bold font-sans text-foreground mb-3">In order</h3>
-          <Rail
-            key={`${place.key}-${by.kind}-${by.age}`}
-            label={`${place.name}: its events in order`}
-            pins={by.listed}
-            chosen={chosen}
-            onChoose={(i) => {
-              setChosen(i);
-              lineCard.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
-            }}
-          />
+      {/* One block, for the bar to stick through it and let go at its end. */}
+      <div>
+        {bar}
+        <section className="modal-tile rounded-xl px-4 py-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {flag && <img src={flag} alt="" className="w-10 h-7 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.display = "none")} />}
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold font-sans text-foreground leading-tight">{place.key === "world" ? "The world" : place.name}</h2>
+            {pins && pins.length > 0 && (
+              <p className="text-[11px] font-mono text-muted-foreground">
+                {pins.length} {pins.length === 1 ? "event" : "events"} · the first: {pins[0].t}, {pins[0].w}
+              </p>
+            )}
+          </div>
+          <PlaceFind onPick={onPlace} />
         </section>
-      )}
+
+        <section ref={lineCard} aria-label={`${place.name}: its history on a line`} className="modal-tile rounded-xl px-4 py-4 mb-4 scroll-mt-32">
+          {pins === undefined && <p className="text-[12px] font-sans text-muted-foreground py-6">Reading its history…</p>}
+          {pins === null && <p className="text-[12px] font-sans text-muted-foreground py-6">Its history could not be read just now. Try again in a moment.</p>}
+          {pins && by.listed.length > 0 && <OnLine by={by} chosen={chosen} onChoose={setChosen} place={place.name} />}
+        </section>
+
+        {pins && pins.length > 0 && (
+          <section aria-label="Its events in order" className="modal-tile rounded-xl px-4 py-4 mb-4">
+            <h3 className="text-sm font-bold font-sans text-foreground mb-3">In order</h3>
+            <Rail
+              key={`${place.key}-${by.kind}-${by.age}`}
+              label={`${place.name}: its events in order`}
+              pins={by.listed}
+              chosen={chosen}
+              onChoose={(i) => {
+                setChosen(i);
+                lineCard.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
+              }}
+            />
+          </section>
+        )}
+      </div>
 
       {country && (
         <Suspense fallback={null}>

@@ -2,7 +2,8 @@
  * History (which was Polls & Elections): the world's, a continent's, a country's or a US state's, on a line with pins to
  * press, from its first societies to today (components/HistoryLine).
  *
- * The bar under the page's head holds the world and its continents; a country or a state is found by its name. Its two
+ * The bar under the page's head holds the world and its continents, and goes down as far as the events in order, not below
+ * them, as asked: the historic accounts have a bar and a list of places of their own. A country or a state is found by its name. Its two
  * other views, the elections and leaders and the example polls, were taken off as asked: the leaders and elections most
  * widely known are on the line. A country's elections, its political timeline and the polls are still cards for a
  * reader's Dashboard (components/ElectionsPlaced, components/PollsView).
@@ -36,15 +37,20 @@ export default function HistoryPage() {
   return (
     <div className="px-6 py-6 max-w-screen-xl mx-auto">
       <PageHeader title="History" className="mb-6" />
-      <FilterBar label="The world and its continents" className="mb-4">
-        {REGIONS.map(([key, label]) => (
-          <button key={key} type="button" onClick={() => setPlace(key)} aria-pressed={place === key} className={`${CHIP} ${place === key ? "chip-selected" : CHIP_OFF}`}>
-            {label}
-          </button>
-        ))}
-      </FilterBar>
-      <HistoryLine placeKey={place} onPlace={setPlace}>
-        <NewsHistory id="historic-accounts" initial={place} onPick={setPlace} under='[aria-label="The world and its continents"]' />
+      <HistoryLine
+        placeKey={place}
+        onPlace={setPlace}
+        bar={
+          <FilterBar label="The world and its continents" className="mb-4">
+            {REGIONS.map(([key, label]) => (
+              <button key={key} type="button" onClick={() => setPlace(key)} aria-pressed={place === key} className={`${CHIP} ${place === key ? "chip-selected" : CHIP_OFF}`}>
+                {label}
+              </button>
+            ))}
+          </FilterBar>
+        }
+      >
+        <NewsHistory id="historic-accounts" initial={place} onPick={setPlace} />
       </HistoryLine>
     </div>
   );

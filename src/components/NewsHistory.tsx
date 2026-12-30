@@ -356,7 +356,7 @@ export function NewsHistory({
     onPick?.(to);
   };
   // It stays where it is on the screen while the page above it changes length with the place, whether that is pressed here or above.
-  useStayPut(root, `${code}|${initial}`, { start: top, within: "page", tall: true, on: !!onPick });
+  useStayPut(root, `${code}|${initial}`, { start: top + 16, within: "page", tall: true, on: !!onPick });
   const region = isRegion(code);
   // The records are not read until the section is near the screen.
   const [near, setNear] = useState(false);
