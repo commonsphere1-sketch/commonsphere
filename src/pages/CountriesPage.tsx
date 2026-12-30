@@ -99,6 +99,7 @@ import { COUNTRY_PEERS, countryAverageRows } from "@/lib/placeAverages";
 import { COUNTRY_LEGAL_STATUS, LEGAL_STATUS_SOURCES, type CountryLegalStatus, type LegalItem } from "../data/countryLegalStatus";
 import { GoogleMap } from "../components/GoogleMap";
 import { Mark } from "../lib/quiet";
+import { csvCell } from "../lib/csv";
 
 // ── Source citation constants ────────────────────────────────────────────
 // ── Extended per-country data ────────────────────────────────────────────────
@@ -8681,8 +8682,8 @@ function exportCountriesToCSV(
     c.currency,
   ]);
   const csv = [headers, ...rows]
-    // Unpublished figures are NaN; export them as empty cells, not "NaN".
-    .map((r) => r.map((v: any) => `"${typeof v === "number" && !Number.isFinite(v) ? "" : v}"`).join(","))
+    // Unpublished figures are NaN; csvCell exports them as empty cells, not "NaN".
+    .map((r) => r.map(csvCell).join(","))
     .join("\n");
   const blob = new Blob([csv], { type: "text/csv" });
   const url = URL.createObjectURL(blob);

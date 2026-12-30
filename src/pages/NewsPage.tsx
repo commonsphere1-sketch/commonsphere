@@ -27,6 +27,7 @@ import {
   windowWords,
 } from "../components/HeadlinesBanner";
 import { CONTINENTS, EVENTS, SUBJECTS, inWhere, isWhere, labelOf, wordsOf, type SubjectId, type Where } from "../lib/newsSubjects";
+import { parseStored } from "../lib/security";
 
 /**
  * The News page, as asked: every headline the news job has read from the
@@ -63,7 +64,7 @@ function readSaved(): Saved {
 }
 function readKept(): Saved {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Saved> | null;
+    const s = parseStored(localStorage.getItem(KEY)) as Partial<Saved> | null;
     if (!s) return DEFAULTS;
     const where = isWhere(s.where) ? s.where : DEFAULTS.where;
     const subject = s.subject && wordsOf(s.subject) ? s.subject : "all";

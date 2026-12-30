@@ -5,6 +5,8 @@
  *   1. In-memory rate limiter  — max N attempts per window (ms)
  *   2. Input sanitizer         — strips dangerous HTML / control characters
  *   3. Payload validator       — enforces max field lengths / rejects oversized data
+ *   4. Plain text              — takes out characters that hide or reorder text
+ *   5. Stored data             — read back without the keys that reach into every object
  *
  * NOTE: This is a static front end (React + Vite). Accounts and saved data
  * go to Supabase, whose Auth server enforces its own rate limits and whose
@@ -75,16 +77,35 @@ export function resetRateLimit(key: string): void {
 
 // ─── 2. Input Sanitizer ───────────────────────────────────────────────────────
 
+/** As much as is ever read of one text field: every limit below is far under it. */
+const TEXT_MAX = 100_000;
+
 /**
- * Strips HTML tags, null bytes, and trims whitespace.
- * Safe for use on any text field before display or SDK submission.
+ * Text as it reads, and nothing that hides in it: characters that turn the order of what follows round (so that "gpj.exe"
+ * shows as "exe.jpg"), that show as nothing at all, or that are half of a character are taken out, and letters written in
+ * two ways are made one (NFC). Kept: line ends and tabs, the joiners Persian and emoji need, the marks Arabic and Hebrew
+ * use among Latin words, and the flags of England, Scotland and Wales, which are spelled in otherwise hidden letters.
+ */
+export function plainText(input: string): string {
+  return input
+    .slice(0, TEXT_MAX)
+    .normalize("NFC")
+    .replace(/\p{Surrogate}/gu, "\uFFFD")
+    .replace(/(\u{1F3F4}[\u{E0020}-\u{E007E}]{2,8}\u{E007F})|[\u{E0000}-\u{E007F}]/gu, (_, flag: string | undefined) => flag ?? "")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u180E\u200B\u202A-\u202E\u2060-\u2069\uFEFF]/g, "");
+}
+
+/**
+ * Strips HTML tags, hidden characters, and trims whitespace.
+ * Safe for use on any text field before display or SDK submission. Each pattern looks at each character a fixed number of
+ * times at most, however the text is made up: none can be made to hang the page (ReDoS).
  */
 export function sanitizeText(input: string): string {
-  return input
-    .replace(/\0/g, "")                         // null bytes
-    .replace(/<[^>]*>/g, "")                    // HTML tags
+  return plainText(input)
+    .replace(/<[^<>]*>/g, "")                   // HTML tags
     .replace(/javascript:/gi, "")              // inline JS URIs
-    .replace(/on\w+\s*=/gi, "")               // inline event handlers
+    .replace(/\bon[a-z]{2,30}\s{0,10}=/gi, "") // inline event handlers
     .trim();
 }
 
@@ -98,6 +119,9 @@ export function sanitizeUrl(input: string): string | null {
   try {
     const url = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
     if (!["http:", "https:"].includes(url.protocol)) return null;
+    // "https://bank.example@other.example" goes to other.example: a name and password before the address are taken out.
+    url.username = "";
+    url.password = "";
     return url.toString();
   } catch {
     return null;
@@ -134,6 +158,26 @@ export function decodeEntities(input: string | null | undefined): string {
     return NAMED_ENTITIES[ref.toLowerCase()] ?? whole;
   });
 }
+
+/**
+ * What the browser kept, or a link carries, read back. Anything a reader or another script can write to is untrusted: the
+ * three keys by which a value can reach into every object on the page (prototype pollution) are dropped wherever they are.
+ * Throws on what is not JSON, as JSON.parse does.
+ */
+const REACHING = /__proto__|constructor|prototype|\\u/;
+export function parseStored(raw: string | null | undefined, otherwise = "null"): unknown {
+  const text = raw ?? otherwise;
+  if (text.length > 10_000_000) return JSON.parse(otherwise);
+  return REACHING.test(text) ? JSON.parse(text, (key, value) => (key === "__proto__" || key === "constructor" || key === "prototype" ? undefined : value)) : JSON.parse(text);
+}
+
+/**
+ * A password in the one form it is sent in, at every sign-in, sign-up and change: "é" typed on one keyboard as one
+ * character and on another as two is the same password (NFKC, as NIST SP 800-63B advises).
+ */
+export const passwordForm = (pw: string): string => pw.normalize("NFKC");
+/** Its length as it is counted where it is checked: in bytes, of which only 72 are read (bcrypt). A letter with an accent is two, an emoji four or more. */
+export const passwordBytes = (pw: string): number => new TextEncoder().encode(passwordForm(pw)).length;
 
 // ─── 3. Payload Validator ─────────────────────────────────────────────────────
 

@@ -9,6 +9,7 @@ import {
   checkRateLimit,
   getRateLimitCooldown,
   resetRateLimit,
+  passwordBytes,
   sanitizeText,
   validateEmail,
   LIMITS,
@@ -28,6 +29,7 @@ const PROVIDER_LABEL: Record<OAuthProvider, string> = {
 export function passwordProblem(pw: string): string | null {
   if (pw.length < 10) return "Use at least 10 characters.";
   if (pw.length > 72) return "Use 72 characters or fewer.";
+  if (passwordBytes(pw) > 72) return "That is too long: accents and emoji count as more than one character. Use a shorter one.";
   if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "Use both letters and numbers.";
   return null;
 }

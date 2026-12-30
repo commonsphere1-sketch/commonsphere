@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { createNote, deleteNote, fetchNotes, updateNote, type AccountNote } from "./supabaseData";
 import { noteMoved } from "./dashboardLayout";
 import { deleteImages, moveImages } from "./noteImages";
-import { sanitizeText, sanitizeUrl, LIMITS } from "./security";
+import { parseStored, sanitizeText, sanitizeUrl, LIMITS } from "./security";
 
 /**
  * Notes, from wherever they live.
@@ -36,7 +36,7 @@ const DEVICE_MAX = 500;
 
 function readDevice(): Note[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? "[]");
+    const parsed: unknown = parseStored(localStorage.getItem(DEVICE_KEY), "[]");
     if (!Array.isArray(parsed)) return [];
     // Storage is user-writable, so every field is re-checked on the way out.
     return parsed

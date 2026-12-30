@@ -1,3 +1,5 @@
+// A tab left open over a new release asks for a part of the site that is no longer there: it takes up the new release, once.
+import "@/lib/newRelease";
 // Before anything draws a picture: Wikimedia's are loaded without its cookies (see lib/imageCookies.ts).
 import "@/lib/imageCookies";
 // Every window behaves as a dialog for the keyboard: focus in, kept in, Escape, focus back (see lib/windowKeys.ts).

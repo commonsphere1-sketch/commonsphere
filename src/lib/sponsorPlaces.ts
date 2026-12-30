@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFollowedTags } from "../components/HeadlinesBanner";
 import { isLive, sponsorDay, type Sponsor } from "../components/SponsorBanner";
+import { parseStored } from "./security";
 
 const KEY = "cs-place-opens";
 const CHANGED = "cs-place-opens";
@@ -24,7 +25,7 @@ export const PER_PLACE = 3;
 type Opens = Record<string, { n: number; last: number }>;
 const read = (): Opens => {
   try {
-    const o = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const o = parseStored(localStorage.getItem(KEY), "{}");
     return o && typeof o === "object" ? (o as Opens) : {};
   } catch {
     return {};

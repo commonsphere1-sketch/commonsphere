@@ -4,6 +4,7 @@ import { useNoteActions, type Note } from "../lib/notesStore";
 import { NOTE_IMAGES_MAX, prepareImage, readImages, writeImages, type NoteImage } from "../lib/noteImages";
 import { VOICE_MAX_BYTES } from "../lib/supabaseData";
 import {
+  parseStored,
   sanitizeText,
   sanitizeUrl,
   validateNotePayload,
@@ -54,7 +55,7 @@ export function NotesPopup() {
     const read = (key: string): string[] => {
       try {
         const raw = localStorage.getItem(key);
-        const ids = raw ? JSON.parse(raw) : [];
+        const ids = parseStored(raw, "[]") as string[];
         return Array.isArray(ids) ? ids : [];
       } catch {
         return [];
@@ -62,7 +63,7 @@ export function NotesPopup() {
     };
     let focus: { kind?: string; id?: string } = {};
     try {
-      focus = JSON.parse(localStorage.getItem("cs_focus") ?? "{}") ?? {};
+      focus = (parseStored(localStorage.getItem("cs_focus"), "{}") as typeof focus) ?? {};
     } catch {
       focus = {};
     }

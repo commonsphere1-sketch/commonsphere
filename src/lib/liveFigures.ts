@@ -34,6 +34,7 @@ import { economiesData, economyForCountry, ECONOMY_FIGURE_SOURCES, type Economy 
 import { COUNTRY_INDICATORS, COUNTRY_INDICATORS_SOURCE } from "@/data/countryIndicators";
 import { ECONOMY_INDICATORS_SOURCE } from "@/data/economyIndicators";
 import { STATE_INDICATORS } from "@/data/stateIndicators";
+import { parseStored } from "./security";
 
 export type LiveRow = {
   source: "wb" | "bls" | "wikidata";
@@ -308,7 +309,7 @@ type Cached = { at: string; checked: string | null; rows: LiveRow[]; events: Upc
 
 function readCache(): Cached | null {
   try {
-    const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null") as Cached | null;
+    const c = parseStored(localStorage.getItem(CACHE_KEY)) as Cached | null;
     return c && Array.isArray(c.rows) && Array.isArray(c.events) ? c : null;
   } catch {
     return null;

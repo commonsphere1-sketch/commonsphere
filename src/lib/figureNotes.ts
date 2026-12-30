@@ -1,3 +1,4 @@
+import { parseStored } from "./security";
 /**
  * Notes on a figure, as asked: a reader picks a figure on a page or in a window, writes a note on it, and from then on
  * the figure is marked, and the pointer on it shows the note (lib/hoverTips.ts draws it, in the site's glass).
@@ -40,7 +41,7 @@ export function anchorOf(link: string): FigureAnchor | null {
   try {
     const u = new URL(link);
     if (u.origin !== window.location.origin || !u.hash.startsWith(`#${HASH}`)) return null;
-    const d = JSON.parse(decodeURIComponent(u.hash.slice(HASH.length + 1))) as Record<string, unknown>;
+    const d = parseStored(decodeURIComponent(u.hash.slice(HASH.length + 1))) as Record<string, unknown>;
     const s = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
     const i = (v: unknown, max: number) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max ? v : null);
     const label = s(d.l, 120);

@@ -1,4 +1,5 @@
 import { addPins, fetchPins, removePins, type PinnedType } from "./supabaseData";
+import { parseStored } from "./security";
 
 /**
  * Pinned countries and states.
@@ -34,7 +35,7 @@ export function readPins(type: PinnedType): string[] | null {
     if (raw === null) return null;
     /* Anything but a list of strings - a hand-edited value, another app on
        the same origin - is treated as no saved pins. */
-    const parsed: unknown = JSON.parse(raw);
+    const parsed: unknown = parseStored(raw);
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
   } catch {
     return null;

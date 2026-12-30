@@ -63,6 +63,7 @@ import { SLIM_TRACK, slimFill } from "../components/SlimBars";
 import { figureText } from "../components/FigureText";
 import { GoogleMap } from "../components/GoogleMap";
 import { quiet } from "../lib/quiet";
+import { csvCell } from "../lib/csv";
 
 /* Water, energy, transport, safety, business and the economy for the city's country. Loaded when a window opens:
    the figures it reads are the Countries page's, and large. */
@@ -790,7 +791,7 @@ export function exportCitiesToCSV(rows: Row[]) {
     r.f.admin?.population ?? "",
     r.f.admin?.year ?? "",
   ]);
-  const csv = [headers, ...lines].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const csv = [headers, ...lines].map((r) => r.map(csvCell).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

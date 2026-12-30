@@ -19,12 +19,13 @@
  * before names were kept has none, and is listed by its kind.
  */
 import { useSyncExternalStore } from "react";
+import { parseStored } from "./security";
 
 const KEY = "cs-followed-cities";
 
 function read(): string[] {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const raw: unknown = parseStored(localStorage.getItem(KEY), "[]");
     return Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 120))].slice(0, 200) : [];
   } catch {
     return [];
@@ -37,7 +38,7 @@ const NAMES = "cs-followed-names";
 export type FollowedAbout = { name: string; to?: string; sub?: string; flag?: string };
 function readNames(): Record<string, FollowedAbout> {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(NAMES) ?? "{}");
+    const raw: unknown = parseStored(localStorage.getItem(NAMES), "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
     const out: Record<string, FollowedAbout> = {};
     for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {

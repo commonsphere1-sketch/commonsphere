@@ -105,15 +105,24 @@ export const siteUrl = (path: string): string =>
  * Each must also be enabled, with its client id and secret, under
  * Authentication > Providers in the dashboard; a button for a provider that is
  * not would only lead to an error page, so none shows unless it is listed.
+ *
+ * Microsoft ("azure") is held back even if listed. Anyone who runs a Microsoft
+ * tenant can give one of its people any email address, unproved, and a site
+ * that takes that address as theirs lets them into its owner's account
+ * ("nOAuth"). Before it is taken off HELD_BACK, the app registration must send
+ * the xms_edov claim, by which Supabase tells a proved address from one that
+ * is not: https://supabase.com/docs/guides/auth/social-login/auth-azure
  */
 const KNOWN_PROVIDERS = ["google", "github", "azure", "apple"] as const;
 export type OAuthProvider = (typeof KNOWN_PROVIDERS)[number];
+const HELD_BACK: readonly OAuthProvider[] = ["azure"];
 export const oauthProviders: OAuthProvider[] = String(
   import.meta.env.VITE_SUPABASE_OAUTH_PROVIDERS ?? "",
 )
   .split(",")
   .map((p) => p.trim().toLowerCase())
-  .filter((p): p is OAuthProvider => (KNOWN_PROVIDERS as readonly string[]).includes(p));
+  .filter((p): p is OAuthProvider => (KNOWN_PROVIDERS as readonly string[]).includes(p))
+  .filter((p) => !HELD_BACK.includes(p));
 
 if (!isSupabaseConfigured && import.meta.env.DEV) {
   // Dev-only, so a contributor without keys understands why nothing syncs

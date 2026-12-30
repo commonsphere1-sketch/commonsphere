@@ -21,6 +21,7 @@ import {
   type Snapshot,
   type Topic,
 } from "@/lib/watchlist";
+import { parseStored } from "@/lib/security";
 
 /**
  * The watch list behind Settings' alerts and the bell in the header.
@@ -72,7 +73,7 @@ const DEVICE_KEY = "cs-watchlist";
 
 function readDevice(): Stored[] {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? "[]");
+    const raw: unknown = parseStored(localStorage.getItem(DEVICE_KEY), "[]");
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((r): r is Record<string, unknown> => !!r && typeof r === "object")

@@ -15,10 +15,12 @@
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; media-src 'self' blob: https://diplptvvvibnrrntyrap.supabase.co; connect-src 'self' https://diplptvvvibnrrntyrap.supabase.co https://en.wikipedia.org https://www.wikidata.org https://query.wikidata.org https://api.worldbank.org https://api.usaspending.gov https://data-api.ecb.europa.eu https://www.gdacs.org https://results.enr.clarityelections.com; worker-src 'none'; manifest-src 'self'; frame-src https://maps.google.com https://www.google.com; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-site
+  X-Permitted-Cross-Domain-Policies: none
   Strict-Transport-Security: max-age=31536000
 
 # The saved histories (static/wiki), the map shapes (static/geo) and the

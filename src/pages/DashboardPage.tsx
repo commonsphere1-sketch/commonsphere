@@ -45,6 +45,7 @@ import { figureText } from "../components/FigureText";
 const EnergyOutlook = lazy(() => import("../components/EnergyOutlook"));
 const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 import { cardAccent } from "../lib/cardTokens";
+import { parseStored } from "../lib/security";
 
 /** The accent of a card's furniture: the headings' ink, black and white, as asked (lib/cardTokens). */
 const ACCENT = cardAccent;
@@ -1946,7 +1947,7 @@ function readFocus(): Focus | null {
   try {
     const raw = localStorage.getItem(LS_FOCUS);
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
+    const parsed = parseStored(raw) as Partial<Focus> | null;
     return parsed?.id && (parsed.kind === "country" || parsed.kind === "state")
       ? (parsed as Focus)
       : null;

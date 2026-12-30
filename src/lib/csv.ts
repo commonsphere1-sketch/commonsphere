@@ -11,8 +11,17 @@ export const numberOf = (s: string): number | null => {
   return m ? Number(m[0]) : null;
 };
 
-/** A cell as CSV writes it: quoted, its quotes doubled. */
-const cell = (v: CsvCell) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+/**
+ * A cell as CSV writes it: quoted, its quotes doubled, a figure that is not held left empty. Text a spreadsheet would run as
+ * a formula - it begins with = or @, or with + or - and goes on to more than a figure - is given an apostrophe before it,
+ * which spreadsheets read as "this is text": names here come from open records anyone can edit.
+ */
+export const csvCell = (v: unknown) => {
+  const s = typeof v === "number" && !Number.isFinite(v) ? "" : String(v ?? "");
+  const runs = /^\s*[=@]/.test(s) || /^[\t\r\n]/.test(s) || (typeof v !== "number" && /^\s*[+-]/.test(s) && /[|(!=@]|[a-z]+\d/i.test(s));
+  return `"${(runs ? `'${s}` : s).replace(/"/g, '""')}"`;
+};
+const cell = csvCell;
 
 /** A file's name from what the chart shows: plain letters and dashes, and the day. */
 export const csvName = (what: string) =>

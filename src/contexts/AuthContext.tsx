@@ -22,6 +22,7 @@ import { AuthModal, type AuthMode, type AuthPrefill } from "@/components/AuthMod
 import { TwoStepGate } from "@/components/TwoStepGate";
 import { LeavingImages, type Leaving } from "@/components/LeavingImages";
 import { codeStillNeeded } from "@/lib/twoStep";
+import { passwordForm } from "@/lib/security";
 
 /**
  * Accounts, on Supabase Auth.
@@ -279,13 +280,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true;
       },
       signIn: async (email, password) => {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
+        const { error } = await sb.auth.signInWithPassword({ email, password: passwordForm(password) });
         return error ? explain(error) : { ok: true };
       },
       signUp: async (email, password, profile) => {
         const { data, error } = await sb.auth.signUp({
           email,
-          password,
+          password: passwordForm(password),
           options: {
             emailRedirectTo: callback,
             // Display only. The database trims these and never uses them to
@@ -344,7 +345,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : { ok: true, message: `A confirmation code was sent to ${user?.email ?? "your email"}.` };
       },
       updatePassword: async (password, nonce) => {
-        const { error } = await sb.auth.updateUser(nonce ? { password, nonce } : { password });
+        const { error } = await sb.auth.updateUser({ password: passwordForm(password), ...(nonce ? { nonce } : {}) });
         if (error) return explain(error);
         setRecovery(false);
         return { ok: true, message: "Your password has been changed." };

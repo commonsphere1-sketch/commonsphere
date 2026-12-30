@@ -11,6 +11,7 @@
  * The standard page is the default, and signing out sets the page back to it.
  */
 import { useCallback, useEffect, useState } from "react";
+import { parseStored } from "./security";
 
 /** The widths a card can have, in twelfths of the page: a quarter, a third, a half, two thirds, the whole. */
 export const WIDTHS = [3, 4, 6, 8, 12] as const;
@@ -151,7 +152,7 @@ const changed = () => window.dispatchEvent(new Event(CHANGED));
 function load(uid: string | null): Block[] | null {
   try {
     const raw = keep(uid).getItem(key(uid));
-    return raw ? readLayout(JSON.parse(raw)) : null;
+    return raw ? readLayout(parseStored(raw)) : null;
   } catch {
     return null;
   }

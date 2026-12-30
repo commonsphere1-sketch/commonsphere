@@ -9,6 +9,7 @@ import { countriesData } from "@/data/countriesData";
 import { usStatesData } from "@/data/statesData";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { NEWS_SOURCES } from "@/data/newsSources";
+import { plainText } from "../lib/security";
 
 /**
  * A page's news as a moving banner: the latest headlines from the desks of
@@ -166,7 +167,8 @@ export function useHeadlineRead(
         const want = Math.min(PAGE, n - from);
         const { data, error } = await page(byTopic, from, from + want - 1);
         if (error || !data) return from === 0 ? null : { rows: out, whole: false };
-        out.push(...(data as Headline[]));
+        // Shown as the outlet wrote it, but for characters that hide or turn text round.
+        out.push(...(data as Headline[]).map((h) => ({ ...h, title: plainText(h.title), outlet: plainText(h.outlet) })));
         if (data.length < want) return { rows: out, whole: true };
       }
       return { rows: out, whole: false };
