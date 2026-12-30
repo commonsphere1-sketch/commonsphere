@@ -1,0 +1,44 @@
+/**
+ * History (which was Polls & Elections): the world's, a continent's, a country's or a US state's, on a line with pins to
+ * press, from its first societies to today (components/HistoryLine).
+ *
+ * The bar under the page's head holds the world and its continents; a country or a state is found by its name. Its two
+ * other views, the elections and leaders and the example polls, were taken off as asked: the leaders and elections most
+ * widely known are on the line. A country's elections, its political timeline and the polls are still cards for a
+ * reader's Dashboard (components/ElectionsPlaced, components/PollsView).
+ */
+import { useEffect, useState } from "react";
+import { PageHeader } from "../components/PageHeader";
+import { FilterBar } from "../components/FilterBar";
+import { HistoryLine, REGIONS, historyPlace } from "../components/HistoryLine";
+
+const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 flex items-center gap-1";
+const CHIP_OFF = "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60";
+
+export default function HistoryPage() {
+  // Whose history it is, is kept in the address (?place=EG) so that a link can open it; one to the elections view that was (?country=FR) opens that country's.
+  const [place, setPlace] = useState<string>(() => {
+    const asked = new URLSearchParams(window.location.search);
+    return historyPlace(asked.get("place") ?? asked.get("country"))?.key ?? "world";
+  });
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    for (const k of ["view", "country", "place"]) u.searchParams.delete(k);
+    if (place !== "world") u.searchParams.set("place", place);
+    if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u);
+  }, [place]);
+
+  return (
+    <div className="px-6 py-6 max-w-screen-xl mx-auto">
+      <PageHeader title="History" className="mb-6" />
+      <FilterBar label="The world and its continents" className="mb-4">
+        {REGIONS.map(([key, label]) => (
+          <button key={key} type="button" onClick={() => setPlace(key)} aria-pressed={place === key} className={`${CHIP} ${place === key ? "chip-selected" : CHIP_OFF}`}>
+            {label}
+          </button>
+        ))}
+      </FilterBar>
+      <HistoryLine placeKey={place} onPlace={setPlace} />
+    </div>
+  );
+}

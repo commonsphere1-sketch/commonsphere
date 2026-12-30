@@ -1,48 +1,28 @@
 /**
- * The elections view: one country at a time, its history on a timeline - its political regime year by year since
- * 1789 (V-Dem), its national elections (Wikidata) with their results where ParlGov has them, and its changes of
- * government (ParlGov's cabinets), its heads of state and of government (Wikidata, each term kept where the country's record
- * and the person's agree) and its turning points - revolutions, coups and wars, from the site's record of events - with,
- * under each regime, the leaders and turning points of its years; and the same, year by year, newest first, each with its
- * source. The CIA World Factbook's most recent election for each chamber stands beside it.
+ * On a reader's Dashboard: a country's elections, and its political timeline - its political regime year by year since
+ * 1789 (V-Dem), its national elections (Wikidata) with their results where ParlGov has them, its changes of government
+ * (ParlGov's cabinets), its heads of state and of government (Wikidata, each term kept where the country's record and the
+ * person's agree) and its turning points - revolutions, coups and wars, from the site's record of events.
  *
- * The page is now History, as asked: it opens on each place's history - the world's, a continent's, a country's or a US
- * state's - on a line with pins to press, its laws, politics and culture from its first societies to today
- * (components/HistoryLine). The elections view above, and the example polls, are its other two tabs.
- *
- * Opinion polls are not held: no open record of them is published that the site may use. Nothing here is estimated.
- *
- * A bar under the page's head, as the Policy page has, toggles between the History view - first, and the one the page opens
- * on - the Elections view, and the Polls view: the site's own polls on the world's most pressing issues, for readers to
- * answer (components/PollsView), with chips for their topics and a search.
+ * These were the History page's Elections & leaders view, taken off that page as asked: the leaders and elections most
+ * widely known are on its line instead (components/HistoryLine). Opinion polls are not held: no open record of them is
+ * published that the site may use. Nothing here is estimated.
  */
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { PageHeader } from "../components/PageHeader";
-import { SourceLink } from "../components/SourceLink";
-import { CountryFind } from "../components/OccurrencePanel";
+import { SourceLink } from "./SourceLink";
 import { countriesData } from "../data/countriesData";
-import { ELECTION_HISTORY_INDEX, ELECTION_HISTORY_RETRIEVED, ELECTION_HISTORY_SOURCES } from "../data/electionHistory";
+import { ELECTION_HISTORY_INDEX, ELECTION_HISTORY_SOURCES } from "../data/electionHistory";
 import { REGIME_TYPES } from "../data/regimes";
-import { COUNTRY_POLITICS, COUNTRY_POLITICS_SOURCE } from "../data/countryPolitics";
 import { LIVING_DARK, LIVING_LIGHT } from "../lib/livingScore";
 import { useTheme } from "../contexts/ThemeContext";
 import { downloadCsv, type CsvCell } from "../lib/csv";
 import { legible } from "../lib/legible";
 import { lockScroll } from "../lib/scrollLock";
-import { WindowTitle } from "../components/WindowTitle";
-import { type Tip, TipCard } from "../components/TipCard";
-import { CompassPlot, CompassPositions, inQuarter, type CompassDot, type Quarter } from "../components/PoliticalCompass";
-import { ArrowsIn, ArrowsOut, CaretDown, CheckSquareOffset, ClockCounterClockwise, ListChecks, X } from "@phosphor-icons/react";
-import { FilterBar } from "../components/FilterBar";
-import { HistoryLine, REGIONS, historyPlace } from "../components/HistoryLine";
-import { POLL_ICON, PollsView, pollsShown } from "../components/PollsView";
-import { POLL_TOPICS, type PollTopic } from "../data/polls";
-
-/** The page's three views, toggled from its bar: each place's history, its elections and leaders, and the site's polls. */
-type View = "history" | "elections" | "polls";
-const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 flex items-center gap-1";
-const CHIP_OFF = "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60";
+import { WindowTitle } from "./WindowTitle";
+import { type Tip, TipCard } from "./TipCard";
+import { CompassPlot, CompassPositions, inQuarter, type CompassDot, type Quarter } from "./PoliticalCompass";
+import { ArrowsIn, ArrowsOut, X } from "@phosphor-icons/react";
 
 /** A party's result: its share of the vote, its seats, and its place from left (0) to right (10) on ParlGov's scale. */
 type Party = [name: string, vote: number | null, seats: number | null, leftRight?: number | null];
@@ -171,7 +151,7 @@ export function ElectionsPlaced({ code, timeline = false, gone }: { code: string
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${timeline ? "modal-tile rounded-xl px-4 py-3 mb-4" : "pb-2 mb-1 border-b border-border"}`}>
         <img src={`https://flagcdn.com/w80/${code.toLowerCase()}.png`} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
         <h2 className="text-sm font-bold font-sans text-foreground min-w-0">{name}</h2>
-        <Link to={`/dashboard/elections?view=elections&country=${code}`} className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
+        <Link to={`/dashboard/elections?place=${code}`} className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
           History →
         </Link>
         <p className="w-full text-[10px] font-mono text-muted-foreground">{heldLine(code)}</p>
@@ -202,245 +182,11 @@ export function ElectionsPlaced({ code, timeline = false, gone }: { code: string
               ),
           )}
           {elections.length === 0 && <p className="text-[11px] font-sans text-muted-foreground py-2">No election is on record for {name}.</p>}
-          {held.length > last.length && <p className="text-[10px] font-sans text-muted-foreground pt-1">The last {last.length} of the {whole(held.length)} held; every one is on the History page.</p>}
+          {held.length > last.length && <p className="text-[10px] font-sans text-muted-foreground pt-1">The last {last.length} of the {whole(held.length)} held.</p>}
           <SourceLink sources={[ELECTION_HISTORY_SOURCES.wikidata, ELECTION_HISTORY_SOURCES.parlgov]} className="mt-2" />
         </>
       )}
     </section>
-  );
-}
-
-export default function ElectionsPage() {
-  const regimeInk = useRegimeInk();
-  // A link can name the country (?country=FR), as a card on a reader's Dashboard does: matched against the list only.
-  const [country, setCountry] = useState<{ code: string; name: string }>(() => {
-    const asked = new URLSearchParams(window.location.search).get("country") ?? "";
-    const code = NAME.has(asked) ? asked : "US";
-    return { code, name: NAME.get(code) ?? "United States" };
-  });
-  // The view the bar shows: the history first. Which view it is, and whose, are kept in the address
-  // (?place=EG, ?view=elections&country=FR, ?view=polls) so that a link can open them.
-  const [view, setView] = useState<View>(() => {
-    const asked = new URLSearchParams(window.location.search).get("view");
-    return asked === "elections" || asked === "polls" ? asked : "history";
-  });
-  const [place, setPlace] = useState<string>(() => historyPlace(new URLSearchParams(window.location.search).get("place"))?.key ?? "world");
-  const open = (to: View) => {
-    // The elections open on the country whose history was being read.
-    if (to === "elections" && view === "history") {
-      const code = place.slice(0, 2);
-      if (/^[A-Z]{2}(-|$)/.test(place) && NAME.has(code)) setCountry({ code, name: NAME.get(code)! });
-    }
-    setView(to);
-  };
-  const [pollTopic, setPollTopic] = useState<PollTopic | "all">("all");
-  const [pollQuery, setPollQuery] = useState("");
-  useEffect(() => {
-    const u = new URL(window.location.href);
-    for (const k of ["view", "country", "place"]) u.searchParams.delete(k);
-    if (view === "elections") {
-      u.searchParams.set("view", "elections");
-      u.searchParams.set("country", country.code);
-    } else if (view === "polls") u.searchParams.set("view", "polls");
-    else if (place !== "world") u.searchParams.set("place", place);
-    if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u);
-  }, [view, country.code, place]);
-  const { data, turning } = useCountryHistory(country.code);
-  const [show, setShow] = useState<"all" | "election" | "cabinet" | "regime" | "leader" | "turning">("all");
-  const [all, setAll] = useState(false);
-  useEffect(() => setAll(false), [country.code]);
-
-  const today = new Date().toISOString().slice(0, 10);
-  const events = useMemo<Event[]>(() => {
-    if (!data) return [];
-    const out: Event[] = [];
-    for (const e of data.elections) out.push({ date: e.date, what: "election", election: e });
-    for (const c of data.cabinets) out.push({ date: c.start, what: "cabinet", cabinet: c });
-    for (const l of data.leaders ?? []) out.push({ date: l.from.length > 4 ? l.from : `${l.from}-01-01`, what: "leader", leader: l });
-    for (const tp of turning) out.push({ date: `${tp.y}-01-01`, what: "turning", turning: tp });
-    data.regimes.forEach(([from, , type], i) => {
-      const prev = data.regimes[i - 1];
-      out.push({ date: `${from}-01-01`, what: "regime", regime: { type, ...(prev ? { prev: { type: prev[2], from: prev[0] } } : {}) } });
-    });
-    return out.sort((a, b) => b.date.localeCompare(a.date) || (a.what === "regime" ? 1 : -1));
-  }, [data, turning]);
-  const shown = events.filter((e) => show === "all" || e.what === show);
-  const politics = COUNTRY_POLITICS[country.code];
-  const idx = INDEX.get(country.code);
-
-  return (
-    <div className="px-6 py-6 max-w-screen-xl mx-auto">
-      <PageHeader title="History" className="mb-6" />
-
-      {/* The bar, as the Policy page's: the three views; with the history, the world and its continents; with the polls, their topics and a search. */}
-      <FilterBar
-        label="History, elections and polls"
-        className="mb-4"
-        search={view === "polls" ? { value: pollQuery, onChange: setPollQuery, placeholder: "Search the polls…" } : undefined}
-        status={view === "polls" ? <>{pollsShown(pollTopic, pollQuery).length === 1 ? "1 poll" : `${pollsShown(pollTopic, pollQuery).length} polls`} · examples</> : undefined}
-      >
-        {(
-          [
-            ["history", "History", <ClockCounterClockwise key="h" size={11} />],
-            ["elections", "Elections & leaders", <CheckSquareOffset key="e" size={11} />],
-            ["polls", "Polls", <ListChecks key="p" size={11} />],
-          ] as const
-        ).map(([id, label, icon]) => (
-          <button key={id} type="button" onClick={() => open(id)} aria-pressed={view === id} className={`${CHIP} ${view === id ? "chip-selected" : CHIP_OFF}`}>
-            {icon}
-            {label}
-          </button>
-        ))}
-        {view === "history" && (
-          <>
-            <div className="w-px h-4 bg-border shrink-0" />
-            {REGIONS.map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setPlace(key)} aria-pressed={place === key} className={`${CHIP} ${place === key ? "chip-selected" : CHIP_OFF}`}>
-                {label}
-              </button>
-            ))}
-          </>
-        )}
-        {view === "polls" && (
-          <>
-            <div className="w-px h-4 bg-border shrink-0" />
-            {POLL_TOPICS.map((t) => {
-              const on = pollTopic === t.id;
-              const Icon = POLL_ICON[t.id];
-              return (
-                <button key={t.id} type="button" onClick={() => setPollTopic(on ? "all" : t.id)} aria-pressed={on} className={`${CHIP} ${on ? "chip-selected" : CHIP_OFF}`}>
-                  <Icon size={11} />
-                  {t.label}
-                </button>
-              );
-            })}
-          </>
-        )}
-      </FilterBar>
-
-      {view === "history" ? (
-        <HistoryLine placeKey={place} onPlace={setPlace} />
-      ) : view === "polls" ? (
-        <PollsView topic={pollTopic} query={pollQuery} />
-      ) : (
-      <>
-      {/* The country, and what its history holds. */}
-      <section className="modal-tile rounded-xl px-4 py-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <CountryFind onPick={setCountry} label="Choose a country to see its elections, leaders and regimes" />
-        <h2 className="text-lg font-semibold font-sans text-foreground">{country.name}</h2>
-        {idx && (
-          <p className="text-[11px] font-mono text-muted-foreground">
-            {heldLine(country.code)}
-          </p>
-        )}
-      </section>
-
-      {data === undefined && <p className="text-[11px] font-sans text-muted-foreground px-1">Reading its history…</p>}
-      {data === null && <p className="text-[11px] font-sans text-muted-foreground px-1">No elections, governments or regimes are held for {country.name}.</p>}
-      {data && <Timeline key={country.code} data={data} today={today} regimeInk={regimeInk} turning={turning} country={country.name} />}
-      {/* Keyed apart from the timeline beside it: two siblings with the one key ("US") drew the timeline twice. */}
-      {data && data.regimes.length > 0 && <RegimeBreakdown key={`regimes-${data.cc}`} data={data} turning={turning} today={today} regimeInk={regimeInk} />}
-
-      {/* The Factbook's most recent election for each chamber, beside the history. */}
-      {politics && politics.chambers.some((c) => c.lastElection) && (
-        <section className="modal-tile rounded-xl px-4 py-3 mb-4">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-2">The most recent election, as the CIA World Factbook gives it</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {politics.chambers
-              .filter((c) => c.lastElection)
-              .map((c) => (
-                <div key={c.name} className="min-w-0">
-                  <p className="text-[12px] font-semibold font-sans text-foreground">{c.name}</p>
-                  <p className="text-[10px] font-mono text-muted-foreground">
-                    {/^\d{4}-\d{2}-\d{2}$/.test(c.lastElection!) ? day(c.lastElection!) : c.lastElection}
-                    {c.seats ? ` · ${c.seats}` : ""}
-                    {c.nextElection ? ` · next: ${c.nextElection}` : ""}
-                  </p>
-                  {/* A chamber renewed in part: the seats are those won at the election, not the whole chamber's. */}
-                  {c.scope === "partial renewal" && c.parties?.length ? <p className="text-[10px] font-sans text-muted-foreground">Seats won at that election, of those contested; the chamber is renewed in part.</p> : null}
-                  {c.parties?.length ? (
-                    <ul className="mt-1 space-y-0.5">
-                      {c.parties.map(([p, s]) => (
-                        <li key={p} className="flex justify-between gap-2 text-[11px] font-sans">
-                          <span className="text-foreground truncate">{p}</span>
-                          <span className="font-mono text-muted-foreground shrink-0">{s} seats</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : c.partiesText ? (
-                    <p className="text-[11px] font-sans text-muted-foreground mt-1">{c.partiesText}</p>
-                  ) : null}
-                </div>
-              ))}
-          </div>
-          <SourceLink sources={[{ label: COUNTRY_POLITICS_SOURCE.label, url: COUNTRY_POLITICS_SOURCE.url }]} className="mt-2" />
-        </section>
-      )}
-
-      {/* Year by year, newest first. */}
-      {data && (
-        <section className="modal-tile rounded-xl px-4 py-3 mb-4">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground flex-1">Its history, newest first</p>
-            {(
-              [
-                ["all", "All"],
-                ["election", "Elections"],
-                ["cabinet", "Governments"],
-                ["regime", "Regime changes"],
-                ["leader", "Leaders"],
-                ["turning", "Turning points"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setShow(id)}
-                aria-pressed={show === id}
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${show === id ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {shown.length ? (
-            <ul className="divide-y divide-border/50">
-              {(all ? shown : shown.slice(0, 40)).map((e, i) => (
-                <li key={`${e.what}-${e.date}-${i}`} className="py-2">
-                  <EventRow e={e} today={today} regimeInk={regimeInk} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[11px] font-sans text-muted-foreground">None held for {country.name}.</p>
-          )}
-          {!all && shown.length > 40 && (
-            <button type="button" onClick={() => setAll(true)} className="mt-2 text-[11px] font-sans text-muted-foreground hover:text-foreground cursor-pointer">
-              Show all {whole(shown.length)}
-            </button>
-          )}
-        </section>
-      )}
-
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-1">
-        <p className="text-[10px] font-sans text-muted-foreground leading-snug flex-1 min-w-[14rem]">
-          Elections are Wikidata's records of each national general, presidential and legislative election and referendum, dated to the day - read on {day(ELECTION_HISTORY_RETRIEVED)} - each linked to
-          its record, and marked where its date cites a source. Results and governments are ParlGov's, for the 37 European and OECD democracies it holds: each party's share of the vote and seats, and
-          each cabinet, its parties and the prime minister's party. Regimes are V-Dem's Regimes of the World, a research classification of each year since 1789: no government publishes a history of
-          its own regime. Leaders are Wikidata's heads of state and of government, each term kept only where the country's own record and the person's agree on who and the year it began; an end
-          is given where both give it alike, and a term is said to be current only where the site's checked list of heads names the same person. Turning points are the revolutions, coups and wars
-          of the site's record of events, each as a whole, with its sources. What a winner stood for is as the records give it: a person's party at the election, and that party's ideologies and political
-          alignment, from Wikidata; and each party's place from left (0) to right (10) on ParlGov's scale, from expert surveys. Neither is a platform: the records of parties' manifestos that exist may
-          not be used on a commercial site. Opinion polls and leaders' approval ratings are not held: they are published by polling firms under their own copyright, and no open record of them is
-          published that the site may use. Freedoms are V-Dem's yearly indices, 0 (none) to 1 (fullest), as Our World in Data publishes them: civil liberties,
-          freedom of expression, and women's political empowerment. A government's leaning is ParlGov's place for the prime minister's party, left (0) to right (10), where it holds the country,
-          and elsewhere the political alignment Wikidata records for the head of government's party at the start of the term.
-        </p>
-        <SourceLink sources={[ELECTION_HISTORY_SOURCES.wikidata, ELECTION_HISTORY_SOURCES.parlgov, ELECTION_HISTORY_SOURCES.vdem, { label: COUNTRY_POLITICS_SOURCE.label, url: COUNTRY_POLITICS_SOURCE.url }]} />
-      </div>
-      </>
-      )}
-    </div>
   );
 }
 
@@ -1132,187 +878,6 @@ function Timeline({ data, today, regimeInk, turning, country }: { data: History;
     {/* The political compass, as asked: where the country stood in each year of the period chosen above. */}
     <Compass data={data} from={y0} to={Math.min(year, y1)} country={country} today={today} />
     </>
-  );
-}
-
-/**
- * Each regime of the country's, newest first, as asked: its years and V-Dem's type, the heads of state and of government in
- * office in those years, and its turning points - revolutions, coups and wars - each with its source.
- *
- * Made quicker to read, as asked: each regime is one line - its type, its years, how long it lasted and how many leaders and
- * turning points it holds - that opens to its details; the newest is open to begin with. Opened: what the type means, V-Dem's
- * indices from its first year to its last as small figures, the parties of its heads of government in turn, and two columns,
- * its leaders and its turning points, eight of each until asked for all. A person who was head of state and of government
- * in the one term (a president) is one line, not two.
- */
-function RegimeBreakdown({ data, turning, today, regimeInk }: { data: History; turning: Turning[]; today: string; regimeInk: (r: number) => string }) {
-  const regimes = [...data.regimes].reverse();
-  const [opened, setOpened] = useState<Set<number>>(() => new Set(regimes.length ? [regimes[0][0]] : []));
-  const [more, setMore] = useState<Set<number>>(new Set());
-  const leaders = data.leaders ?? [];
-  const now = +today.slice(0, 4);
-  const latest = data.regimes[data.regimes.length - 1][1];
-  const allOpen = opened.size === regimes.length;
-  const flip = (set: Set<number>, k: number) => new Set(set.has(k) ? [...set].filter((x) => x !== k) : [...set, k]);
-  return (
-    <section className="modal-tile rounded-xl px-4 py-3 mb-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Its regimes, with their leaders and turning points</p>
-        {regimes.length > 1 && (
-          <button
-            type="button"
-            onClick={() => setOpened(allOpen ? new Set() : new Set(regimes.map((r) => r[0])))}
-            className="text-[10px] font-sans text-muted-foreground hover:text-foreground underline underline-offset-2 cursor-pointer"
-          >
-            {allOpen ? "Close all" : "Open all"}
-          </button>
-        )}
-      </div>
-      <ol className="divide-y divide-border/50">
-        {regimes.map(([from, to, type]) => {
-          const last = to >= latest;
-          // Newest first, as its turning points are; a person in both offices for the one term is one line.
-          const terms = [...leaders].reverse().filter((l) => {
-            const a = yearOf(l.from);
-            const b = l.to ? yearOf(l.to) : l.now ? now : a;
-            return a <= to && b >= from;
-          });
-          const inOffice = terms.reduce<{ l: Leader; roles: string[] }[]>((acc, l) => {
-            const same = acc.find((x) => x.l.id === l.id && x.l.from === l.from && x.l.to === l.to && x.l.now === l.now);
-            if (same) same.roles.push(l.role);
-            else acc.push({ l, roles: [l.role] });
-            return acc;
-          }, []);
-          const points = turning.filter((tp) => tp.y >= from && tp.y <= to).reverse();
-          const moved = FREEDOMS.flatMap((fr) => {
-            const a = indexAt(data.indices?.[fr.key], from);
-            const b = indexAt(data.indices?.[fr.key], to);
-            return a !== null && b !== null ? [{ name: fr.name, ink: fr.ink, a, b }] : [];
-          });
-          const leanings = terms
-            .filter((l) => l.role === "government" && l.align)
-            .reverse()
-            .reduce<string[]>((acc, l) => (acc[acc.length - 1] === l.align ? acc : [...acc, l.align!]), []);
-          const isOpen = opened.has(from);
-          const all = more.has(from);
-          const cut = (n: number) => (all ? n : Math.min(n, 8));
-          const years = to - from + 1;
-          return (
-            <li key={from}>
-              <button
-                type="button"
-                onClick={() => setOpened((s) => flip(s, from))}
-                aria-expanded={isOpen}
-                className="group w-full flex items-center gap-2 py-2 text-left cursor-pointer"
-              >
-                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: regimeInk(type), opacity: 0.85 }} aria-hidden />
-                <span className="text-[12px] font-semibold font-sans text-foreground group-hover:underline underline-offset-2">{REGIME_TYPES[type].name}</span>
-                <span className="text-[11px] font-mono text-muted-foreground">
-                  {from === to ? from : `${from}–${to}`}
-                  {last && <span className="font-sans"> · V-Dem's latest year</span>}
-                </span>
-                <span className="hidden sm:inline text-[10px] font-mono text-muted-foreground/80">
-                  · {years} year{years === 1 ? "" : "s"}
-                </span>
-                <span className="ml-auto flex items-center gap-3 shrink-0 text-[10px] font-sans text-muted-foreground">
-                  <span className="hidden sm:inline">
-                    <span className="font-mono text-foreground">{inOffice.length}</span> leader{inOffice.length === 1 ? "" : "s"}
-                  </span>
-                  <span className="hidden sm:inline">
-                    <span className="font-mono text-foreground">{points.length}</span> turning point{points.length === 1 ? "" : "s"}
-                  </span>
-                  <CaretDown size={11} weight="bold" className={`transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden />
-                </span>
-              </button>
-              {isOpen && (
-                <div className="pb-3 pl-[18px] flex flex-col gap-2">
-                  <p className="text-[10px] font-sans text-muted-foreground leading-snug">{REGIME_TYPES[type].said}.</p>
-                  {(moved.length > 0 || leanings.length > 0) && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {moved.map((m) => (
-                        <span
-                          key={m.name}
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-border text-[10px] font-sans text-muted-foreground"
-                          title={`V-Dem's ${m.name.toLowerCase()} index, 0 to 1: ${from === to ? `${m.b.toFixed(2)} in ${to}` : `${m.a.toFixed(2)} in ${from}, ${m.b.toFixed(2)} in ${to}`}`}
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: m.ink }} aria-hidden />
-                          {m.name}
-                          <span className="font-mono text-foreground">{from === to ? m.b.toFixed(2) : `${m.a.toFixed(2)} → ${m.b.toFixed(2)}`}</span>
-                        </span>
-                      ))}
-                      {moved.length > 0 && <span className="text-[9px] font-mono text-muted-foreground/80">V-Dem</span>}
-                      {leanings.length > 0 && (
-                        <span className="text-[10px] font-sans text-muted-foreground basis-full sm:basis-auto sm:ml-2">
-                          Heads of government's parties: <span className="text-foreground">{leanings.slice(-5).join(" → ")}</span>{" "}
-                          <span className="text-[9px] font-mono text-muted-foreground/80">Wikidata</span>
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground mb-0.5">Leaders in office</p>
-                      {inOffice.length ? (
-                        <ul className="space-y-0.5">
-                          {inOffice.slice(0, cut(inOffice.length)).map(({ l, roles }, i) => {
-                            const role = roles.includes("pope") ? "pope" : roles.length > 1 ? "state and government" : roles[0];
-                            return (
-                              <li key={`${l.id}-${l.from}-${i}`} className="flex items-baseline gap-2 text-[11px] font-sans min-w-0" title={`${roles.map((r) => ROLE[r as Leader["role"]]).join(" and ")} · ${termOf(l)}`}>
-                                <a href={`https://www.wikidata.org/wiki/${l.id}`} target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline truncate">
-                                  {l.name}
-                                </a>
-                                <span className="text-[10px] text-muted-foreground shrink-0">{role}</span>
-                                <span className="ml-auto text-[10px] font-mono text-muted-foreground shrink-0">{termOf(l)}</span>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : (
-                        <p className="text-[11px] font-sans text-muted-foreground">None whose two records agree.</p>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground mb-0.5">Turning points</p>
-                      {points.length ? (
-                        <ul className="space-y-0.5">
-                          {points.slice(0, cut(points.length)).map((tp, i) => (
-                            <li key={`${tp.y}-${i}`} className="flex items-baseline gap-2 text-[11px] font-sans min-w-0" title={tp.desc ?? tp.kind}>
-                              <span className="font-mono text-[10px] text-muted-foreground shrink-0 w-8">{tp.y}</span>
-                              {tp.sources[0] ? (
-                                <a href={tp.sources[0][1]} target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline truncate">
-                                  {tp.title}
-                                </a>
-                              ) : (
-                                <span className="text-foreground truncate">{tp.title}</span>
-                              )}
-                              <span className="ml-auto text-[10px] text-muted-foreground shrink-0">
-                                {tp.kind.toLowerCase()}
-                                {tp.abroad ? ", abroad" : ""}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-[11px] font-sans text-muted-foreground">None in the record.</p>
-                      )}
-                    </div>
-                  </div>
-                  {(inOffice.length > 8 || points.length > 8) && (
-                    <button
-                      type="button"
-                      onClick={() => setMore((m) => flip(m, from))}
-                      className="self-start text-[10px] font-sans text-muted-foreground hover:text-foreground underline underline-offset-2 cursor-pointer"
-                    >
-                      {all ? "Fewer" : `All ${inOffice.length} leaders and ${points.length} turning points`}
-                    </button>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 

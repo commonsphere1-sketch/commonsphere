@@ -7,7 +7,6 @@
  * and the way on to the History page's elections.
  */
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowsIn, ArrowsOut, X } from "@phosphor-icons/react";
 import { CompassPlot, inQuarter, QUARTERS, type CompassDot, type Quarter } from "./PoliticalCompass";
 import { SourceLink } from "./SourceLink";
@@ -86,7 +85,6 @@ export function CompassLedger() {
 /** All of it, in the site's window: its title bar, expanded or not, closed by Escape or a press beside it. */
 function CompassWindow({ onClose }: { onClose: () => void }) {
   const t = useTokens();
-  const navigate = useNavigate();
   const described = useDescriptions();
   const [expanded, setExpanded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -234,9 +232,6 @@ function CompassWindow({ onClose }: { onClose: () => void }) {
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-2">
               <SourceLink sources={COMPASS_MODEL_SOURCES} />
-              <button type="button" onClick={() => navigate("/dashboard/elections?view=elections")} className="px-2.5 py-1 rounded-full text-[10px] font-semibold font-sans cursor-pointer chip-selected">
-                A country's place on it, year by year
-              </button>
             </div>
           </section>
         </div>

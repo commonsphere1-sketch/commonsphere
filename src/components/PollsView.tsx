@@ -1,11 +1,11 @@
 /**
- * The Polls view of the History page, as asked: the site's polls on the world's most pressing issues, chosen
- * from the page's bar (data/polls.ts). An example for the owner to see before anything is stored, as they chose:
+ * A poll on a reader's Dashboard: one of the site's own on the world's most pressing issues (data/polls.ts). The page's view
+ * of them all was taken off as asked. An example for the owner to see before anything is stored, as they chose:
  * - each poll's question, what it rests on and its sources, and its answers;
  * - an answer chosen is shown here and saved nowhere; once live, voting needs an account, one vote each per poll, which
  *   the reader can change;
  * - the results, for the world and for a country, shown once the reader answers - with no votes yet, as none is held.
- *   Each voter's country is the one they give; until the profile holds it, it is chosen on this view and kept on it.
+ *   Each voter's country is to be the one they give in their profile.
  * The results will be counts of the votes cast here: what the site's voters think, not a sample of any population.
  */
 import { useState, type ReactNode } from "react";
@@ -15,18 +15,11 @@ import { countriesData } from "../data/countriesData";
 import { StyledSelect } from "./StyledSelect";
 import { SourceLink } from "./SourceLink";
 import { SLIM_TRACK } from "./SlimBars";
-import { useAuth } from "../contexts/AuthContext";
 
-export const POLL_ICON: Record<PollTopic, Icon> = { commentary: ChatCircleText, theory: Lightbulb, law: Gavel, conflict: Sword, governance: Bank, technology: Cpu, medicine: FirstAid };
+const POLL_ICON: Record<PollTopic, Icon> = { commentary: ChatCircleText, theory: Lightbulb, law: Gavel, conflict: Sword, governance: Bank, technology: Cpu, medicine: FirstAid };
 const LABEL = "text-[10px] font-mono uppercase tracking-widest text-muted-foreground";
 const NONE = "none";
 const WORLD = "world";
-
-/** The polls a topic and a search leave. */
-export function pollsShown(topic: PollTopic | "all", query: string): Poll[] {
-  const q = query.trim().toLowerCase();
-  return POLLS.filter((p) => (topic === "all" || p.topic === topic) && (!q || [p.question, p.context, ...p.options].some((s) => s.toLowerCase().includes(q))));
-}
 
 function PollCard({ poll, country, countries, nameOf }: { poll: Poll; country: string; countries: { value: string; label: string }[]; nameOf: (cc: string) => string }) {
   const [answer, setAnswer] = useState<number | null>(null);
@@ -109,51 +102,11 @@ function PollCard({ poll, country, countries, nameOf }: { poll: Poll; country: s
 const SORTED = [...countriesData].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.code, label: c.name }));
 const NAMES = new Map(SORTED.map((c) => [c.value, c.label]));
 const nameOf = (cc: string) => NAMES.get(cc) ?? cc;
-/** Whose answer, and whose results. */
-const MINE = [{ value: NONE, label: "Not given: counted in the world only" }, ...SORTED];
+/** Whose results. */
 const WHOSE = [{ value: WORLD, label: "The world" }, ...SORTED];
 
 /** A poll on a reader's Dashboard (DashboardPlaced), as asked: this page's own card. `gone` is what stands where it is no longer asked. */
 export function PollPlaced({ id, gone }: { id: string; gone: ReactNode }) {
   const poll = POLLS.find((p) => p.id === id);
   return poll ? <PollCard poll={poll} country={NONE} countries={WHOSE} nameOf={nameOf} /> : <>{gone}</>;
-}
-
-export function PollsView({ topic, query }: { topic: PollTopic | "all"; query: string }) {
-  const { user } = useAuth();
-  const [country, setCountry] = useState(NONE);
-  const polls = pollsShown(topic, query);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <section className="modal-tile rounded-xl px-4 py-3 flex flex-col gap-2">
-        <p className={LABEL}>The site's polls · examples, not yet live</p>
-        <p className="text-[11px] font-sans text-foreground leading-snug">
-          Questions on the world's most pressing issues, each written by the site on a fact, a law or an event its sources state, in wording that leans neither way. Once the polls are live,
-          voting needs an account: one vote each per poll, which you can change{user ? "" : " - sign in to vote then"}. The results are the tally of the votes cast here, for the world and by the
-          country each voter gives: what the site's voters think, not a sample of any country's people.
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-[11px] font-sans text-muted-foreground">Your country, for the results by country</span>
-          <StyledSelect value={country} onValueChange={setCountry} options={MINE} ariaLabel="Your country, for the results by country" triggerClassName="px-2.5 py-1 rounded-full border border-border text-foreground" />
-          <span className="text-[10px] font-sans text-muted-foreground">Once live it is set in your profile; here it is kept on this page only.</span>
-        </div>
-      </section>
-
-      {polls.length ? (
-        <div className="flex flex-col gap-3">
-          {polls.map((p) => (
-            <PollCard key={p.id} poll={p} country={country} countries={WHOSE} nameOf={nameOf} />
-          ))}
-        </div>
-      ) : (
-        <p className="text-[11px] font-sans text-muted-foreground px-1">No poll matches{query.trim() ? ` "${query.trim()}"` : ""}.</p>
-      )}
-
-      <p className="text-[10px] font-sans text-muted-foreground leading-snug px-1">
-        A vote is a political opinion, which the EU's data law counts among the most sensitive kinds: once the polls are live, it is kept with the voter's account only so that it counts once and can
-        be changed, never shown with a name, and the results show only totals. The privacy policy will say so before any vote is taken.
-      </p>
-    </div>
-  );
 }

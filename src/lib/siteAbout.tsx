@@ -297,7 +297,7 @@ export const SITE_PAGES = [
   { icon: <Buildings size={18} weight="fill" />, label: "Cities", to: "/dashboard/cities", desc: "The world's cities, with each one's laws", color: "text-sky-400", bg: "bg-sky-500/10" },
   { icon: <ChartBar size={18} weight="fill" />, label: "Economies", to: "/dashboard/economies", desc: "Output, tax, inflation, deficits and resources", color: "text-amber-400", bg: "bg-amber-500/10" },
   { icon: <Flag size={18} weight="fill" />, label: "World Leaders", to: "/dashboard/world-leaders", desc: "Who governs, and the royal houses", color: "text-indigo-400", bg: "bg-indigo-500/10" },
-  { icon: <ClockCounterClockwise size={18} weight="fill" />, label: "History", to: "/dashboard/elections", desc: "Politics, laws and culture from the first societies to today, with elections", color: "text-fuchsia-400", bg: "bg-fuchsia-500/10" },
+  { icon: <ClockCounterClockwise size={18} weight="fill" />, label: "History", to: "/dashboard/elections", desc: "Politics, leaders, people, economy, science, culture and more from the first societies to today", color: "text-fuchsia-400", bg: "bg-fuchsia-500/10" },
   { icon: <Article size={18} weight="fill" />, label: "Policy", to: "/dashboard/policy", desc: "What governments spend, with a calculator", color: "text-violet-400", bg: "bg-violet-500/10" },
   { icon: <Ranking size={18} weight="fill" />, label: "Compare", to: "/dashboard/rankings", desc: "Figures and systems of government, side by side", color: "text-secondary", bg: "bg-secondary/10" },
   { icon: <Newspaper size={18} weight="fill" />, label: "News", to: "/dashboard/news", desc: "Every headline, the events tracked by region and each country's historic accounts", color: "text-yellow-400", bg: "bg-yellow-500/10" },

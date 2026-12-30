@@ -107,7 +107,7 @@ const PAGES: [label: string, to: string, about: string][] = [
   ["Cities", "/dashboard/cities", "Every city the United Nations counts"],
   ["Economies", "/dashboard/economies", "Economies, markets and sectors"],
   ["World Leaders", "/dashboard/world-leaders", "Heads of state and government"],
-  ["History", "/dashboard/elections", "Politics, laws and culture through the ages, with elections and polls"],
+  ["History", "/dashboard/elections", "Politics, people, laws, science, culture and more through the ages"],
   ["Policy", "/dashboard/policy", "Policies, country by country"],
   ["Compare", "/dashboard/rankings", "Places side by side"],
   ["Worldview", "/dashboard/worldview", "The world's news and views"],
