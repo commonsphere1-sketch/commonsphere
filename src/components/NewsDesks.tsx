@@ -17,7 +17,7 @@ import {
 import { DESK_LABELS, type DeskKey } from "../lib/newsCategories";
 import { useStayPut } from "../lib/stayPut";
 import { CategoryMark } from "./NewsCustomize";
-import { DAYS, NoneFit, SECTION_TOP, SectionBar, pick, useNarrow } from "./NewsSectionBar";
+import { DAYS, NoneFit, SECTION_TOP, SectionBar, PICK, useNarrow } from "./NewsSectionBar";
 import { StyledSelect } from "./StyledSelect";
 
 /**
@@ -126,7 +126,7 @@ export function NewsDesks({ off, days, setDays }: { off: Set<string>; days: numb
             onValueChange={(v) => setAsked(v as DeskKey | "all")}
             options={[{ value: "all", label: "Every banner" }, ...on.map((d) => ({ value: d.key, label: d.label, icon: <CategoryMark label={d.label} /> }))]}
             ariaLabel="Banner"
-            triggerClassName={pick(desk !== "all")}
+            triggerClassName={PICK}
           />
         }
         narrow={narrow}

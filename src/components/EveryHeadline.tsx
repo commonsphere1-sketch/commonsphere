@@ -4,7 +4,7 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { StyledSelect } from "./StyledSelect";
 import { NewsStories, type StoriesView } from "./NewsStories";
 import { CategoryMark } from "./NewsCustomize";
-import { DAYS, DAY_OPTIONS, SectionBar, pick } from "./NewsSectionBar";
+import { DAYS, DAY_OPTIONS, SectionBar, PICK } from "./NewsSectionBar";
 import {
   ALL_READ,
   ALL_TOPICS,
@@ -158,7 +158,7 @@ export function PlacePick({ news: { where, setWhere, off, about, mine } }: { new
         ...PLACES,
       ].filter((g) => g.options.length > 0)}
       ariaLabel="Place"
-      triggerClassName={pick(where !== "global")}
+      triggerClassName={PICK}
     />
   );
 }

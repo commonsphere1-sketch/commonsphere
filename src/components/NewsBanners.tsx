@@ -7,7 +7,7 @@ import { CONTINENTS, inWhere, type Continent } from "../lib/newsSubjects";
 import { placeName } from "../lib/headlineBasics";
 import { useStayPut } from "../lib/stayPut";
 import { CategoryMark } from "./NewsCustomize";
-import { DAYS, NoneFit, SECTION_TOP, SectionBar, pick, useNarrow } from "./NewsSectionBar";
+import { DAYS, NoneFit, SECTION_TOP, SectionBar, PICK, useNarrow } from "./NewsSectionBar";
 import { StyledSelect } from "./StyledSelect";
 
 /**
@@ -227,7 +227,7 @@ export function RegionBanners({ rows, days, setDays, followed, off, onCondition 
                 .map((r) => ({ value: r.c, label: `${r.c} · ${r.rows.length.toLocaleString("en-US")}`, icon: <CategoryMark label={r.c} /> })),
             ]}
             ariaLabel="Region"
-            triggerClassName={pick(region !== "all")}
+            triggerClassName={PICK}
           />
         }
         rows={held}

@@ -13,10 +13,10 @@ import type { Headline } from "../lib/headlineBasics";
  * its own section is in view. The place and the days are the page's, the same in every bar; the rest is the section's own.
  */
 
-/* The bar's buttons are black and white, as asked: ink on the page's ground, and the two changed over once something is picked.
-   The icons in their lists keep their colours. */
-const PILL = "!text-[11px] font-semibold px-3 py-1 rounded-full border whitespace-nowrap";
-export const pick = (on: boolean) => `${PILL} ${on ? "chip-selected !text-background" : "!text-foreground bg-background border-foreground"}`;
+/* The bar's drop-downs are black with white writing, as asked: each says what is on show, as the button picked in the other pages'
+   bars does ("World"), and looks as that one does. The icons in their lists keep their colours. */
+const PILL = "!text-[11px] font-medium px-3 py-1 rounded-full border whitespace-nowrap";
+export const PICK = `${PILL} chip-selected !text-background`;
 
 export const DAY_OPTIONS = [
   { value: "1", label: "The last day" },
@@ -94,13 +94,13 @@ export function SectionBar({
             .map((c) => ({ value: c.id, label: count ? `${c.label} · ${fmt(count.get(c.id) ?? 0)}` : c.label, icon: <CategoryMark label={c.label} /> })),
         })).filter((g) => g.options.length > 0)}
         ariaLabel="Subject"
-        triggerClassName={pick(subject !== "all")}
+        triggerClassName={PICK}
       />
       {days !== undefined && setDays && (
-        <StyledSelect value={String(days)} onValueChange={(v) => setDays(Number(v))} options={DAY_OPTIONS} ariaLabel="How far back" triggerClassName={pick(days !== DAYS)} />
+        <StyledSelect value={String(days)} onValueChange={(v) => setDays(Number(v))} options={DAY_OPTIONS} ariaLabel="How far back" triggerClassName={PICK} />
       )}
       {changed && (
-        <button type="button" onClick={onClear} className={`inline-flex items-center gap-1 cursor-pointer font-sans ${pick(false)}`}>
+        <button type="button" onClick={onClear} className={`inline-flex items-center gap-1 cursor-pointer font-sans transition-colors border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 ${PILL}`}>
           <X size={10} weight="bold" aria-hidden /> Clear
         </button>
       )}
