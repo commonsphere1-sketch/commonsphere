@@ -1,16 +1,20 @@
 /**
- * Polls & Elections, as asked: one country at a time, its history on a timeline - its political regime year by year since
+ * The elections view: one country at a time, its history on a timeline - its political regime year by year since
  * 1789 (V-Dem), its national elections (Wikidata) with their results where ParlGov has them, and its changes of
  * government (ParlGov's cabinets), its heads of state and of government (Wikidata, each term kept where the country's record
  * and the person's agree) and its turning points - revolutions, coups and wars, from the site's record of events - with,
  * under each regime, the leaders and turning points of its years; and the same, year by year, newest first, each with its
  * source. The CIA World Factbook's most recent election for each chamber stands beside it.
  *
+ * The page is now History, as asked: it opens on each place's history - the world's, a continent's, a country's or a US
+ * state's - on a line with pins to press, its laws, politics and culture from its first societies to today
+ * (components/HistoryLine). The elections view above, and the example polls, are its other two tabs.
+ *
  * Opinion polls are not held: no open record of them is published that the site may use. Nothing here is estimated.
  *
- * A bar under the page's head, as the Policy page has, toggles between the Polls view - first, and the one the page opens
- * on, as asked - and the Elections view: the site's own polls on the world's most pressing issues, for readers to answer
- * (components/PollsView), with chips for their topics and a search.
+ * A bar under the page's head, as the Policy page has, toggles between the History view - first, and the one the page opens
+ * on - the Elections view, and the Polls view: the site's own polls on the world's most pressing issues, for readers to
+ * answer (components/PollsView), with chips for their topics and a search.
  */
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -29,13 +33,14 @@ import { lockScroll } from "../lib/scrollLock";
 import { WindowTitle } from "../components/WindowTitle";
 import { type Tip, TipCard } from "../components/TipCard";
 import { CompassPlot, CompassPositions, inQuarter, type CompassDot, type Quarter } from "../components/PoliticalCompass";
-import { ArrowsIn, ArrowsOut, CaretDown, ClockCounterClockwise, ListChecks, X } from "@phosphor-icons/react";
+import { ArrowsIn, ArrowsOut, CaretDown, CheckSquareOffset, ClockCounterClockwise, ListChecks, X } from "@phosphor-icons/react";
 import { FilterBar } from "../components/FilterBar";
+import { HistoryLine, REGIONS, historyPlace } from "../components/HistoryLine";
 import { POLL_ICON, PollsView, pollsShown } from "../components/PollsView";
 import { POLL_TOPICS, type PollTopic } from "../data/polls";
 
-/** The page's two views, toggled from its bar, as asked: the elections' history, and the site's polls. */
-type View = "elections" | "polls";
+/** The page's three views, toggled from its bar: each place's history, its elections and leaders, and the site's polls. */
+type View = "history" | "elections" | "polls";
 const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 flex items-center gap-1";
 const CHIP_OFF = "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60";
 
@@ -167,7 +172,7 @@ export function ElectionsPlaced({ code, timeline = false, gone }: { code: string
         <img src={`https://flagcdn.com/w80/${code.toLowerCase()}.png`} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
         <h2 className="text-sm font-bold font-sans text-foreground min-w-0">{name}</h2>
         <Link to={`/dashboard/elections?view=elections&country=${code}`} className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
-          Polls & Elections →
+          History →
         </Link>
         <p className="w-full text-[10px] font-mono text-muted-foreground">{heldLine(code)}</p>
       </div>
@@ -197,7 +202,7 @@ export function ElectionsPlaced({ code, timeline = false, gone }: { code: string
               ),
           )}
           {elections.length === 0 && <p className="text-[11px] font-sans text-muted-foreground py-2">No election is on record for {name}.</p>}
-          {held.length > last.length && <p className="text-[10px] font-sans text-muted-foreground pt-1">The last {last.length} of the {whole(held.length)} held; every one is on Polls & Elections.</p>}
+          {held.length > last.length && <p className="text-[10px] font-sans text-muted-foreground pt-1">The last {last.length} of the {whole(held.length)} held; every one is on the History page.</p>}
           <SourceLink sources={[ELECTION_HISTORY_SOURCES.wikidata, ELECTION_HISTORY_SOURCES.parlgov]} className="mt-2" />
         </>
       )}
@@ -213,22 +218,33 @@ export default function ElectionsPage() {
     const code = NAME.has(asked) ? asked : "US";
     return { code, name: NAME.get(code) ?? "United States" };
   });
-  // The view the bar shows: the polls first, by default, as asked; the elections, and whose, kept in the address
-  // (?view=elections&country=FR) so that a link can open them.
-  const [view, setView] = useState<View>(() => (new URLSearchParams(window.location.search).get("view") === "elections" ? "elections" : "polls"));
+  // The view the bar shows: the history first. Which view it is, and whose, are kept in the address
+  // (?place=EG, ?view=elections&country=FR, ?view=polls) so that a link can open them.
+  const [view, setView] = useState<View>(() => {
+    const asked = new URLSearchParams(window.location.search).get("view");
+    return asked === "elections" || asked === "polls" ? asked : "history";
+  });
+  const [place, setPlace] = useState<string>(() => historyPlace(new URLSearchParams(window.location.search).get("place"))?.key ?? "world");
+  const open = (to: View) => {
+    // The elections open on the country whose history was being read.
+    if (to === "elections" && view === "history") {
+      const code = place.slice(0, 2);
+      if (/^[A-Z]{2}(-|$)/.test(place) && NAME.has(code)) setCountry({ code, name: NAME.get(code)! });
+    }
+    setView(to);
+  };
   const [pollTopic, setPollTopic] = useState<PollTopic | "all">("all");
   const [pollQuery, setPollQuery] = useState("");
   useEffect(() => {
     const u = new URL(window.location.href);
+    for (const k of ["view", "country", "place"]) u.searchParams.delete(k);
     if (view === "elections") {
       u.searchParams.set("view", "elections");
       u.searchParams.set("country", country.code);
-    } else {
-      u.searchParams.delete("view");
-      u.searchParams.delete("country");
-    }
+    } else if (view === "polls") u.searchParams.set("view", "polls");
+    else if (place !== "world") u.searchParams.set("place", place);
     if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u);
-  }, [view, country.code]);
+  }, [view, country.code, place]);
   const { data, turning } = useCountryHistory(country.code);
   const [show, setShow] = useState<"all" | "election" | "cabinet" | "regime" | "leader" | "turning">("all");
   const [all, setAll] = useState(false);
@@ -254,26 +270,37 @@ export default function ElectionsPage() {
 
   return (
     <div className="px-6 py-6 max-w-screen-xl mx-auto">
-      <PageHeader title="Polls & Elections" className="mb-6" />
+      <PageHeader title="History" className="mb-6" />
 
-      {/* The bar, as the Policy page's: the two views, and while the polls are shown their topics and a search. */}
+      {/* The bar, as the Policy page's: the three views; with the history, the world and its continents; with the polls, their topics and a search. */}
       <FilterBar
-        label="Polls and elections"
+        label="History, elections and polls"
         className="mb-4"
         search={view === "polls" ? { value: pollQuery, onChange: setPollQuery, placeholder: "Search the polls…" } : undefined}
         status={view === "polls" ? <>{pollsShown(pollTopic, pollQuery).length === 1 ? "1 poll" : `${pollsShown(pollTopic, pollQuery).length} polls`} · examples</> : undefined}
       >
         {(
           [
+            ["history", "History", <ClockCounterClockwise key="h" size={11} />],
+            ["elections", "Elections & leaders", <CheckSquareOffset key="e" size={11} />],
             ["polls", "Polls", <ListChecks key="p" size={11} />],
-            ["elections", "Elections", <ClockCounterClockwise key="e" size={11} />],
           ] as const
         ).map(([id, label, icon]) => (
-          <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} className={`${CHIP} ${view === id ? "chip-selected" : CHIP_OFF}`}>
+          <button key={id} type="button" onClick={() => open(id)} aria-pressed={view === id} className={`${CHIP} ${view === id ? "chip-selected" : CHIP_OFF}`}>
             {icon}
             {label}
           </button>
         ))}
+        {view === "history" && (
+          <>
+            <div className="w-px h-4 bg-border shrink-0" />
+            {REGIONS.map(([key, label]) => (
+              <button key={key} type="button" onClick={() => setPlace(key)} aria-pressed={place === key} className={`${CHIP} ${place === key ? "chip-selected" : CHIP_OFF}`}>
+                {label}
+              </button>
+            ))}
+          </>
+        )}
         {view === "polls" && (
           <>
             <div className="w-px h-4 bg-border shrink-0" />
@@ -291,7 +318,9 @@ export default function ElectionsPage() {
         )}
       </FilterBar>
 
-      {view === "polls" ? (
+      {view === "history" ? (
+        <HistoryLine placeKey={place} onPlace={setPlace} />
+      ) : view === "polls" ? (
         <PollsView topic={pollTopic} query={pollQuery} />
       ) : (
       <>
@@ -1096,7 +1125,7 @@ function Timeline({ data, today, regimeInk, turning, country }: { data: History;
         <span className="text-[10px] font-sans text-muted-foreground">hollow: still to come · faint bar: end not agreed · faint diamond: taken part in abroad</span>
       </div>
       <p className="text-[10px] font-sans text-muted-foreground mt-1.5 leading-snug">
-        Point at anything for its details and source. To cite: CommonSphere, "Polls & Elections: {country}", read {day(today)} - from V-Dem's Regimes of the World, Wikidata, ParlGov and the records of events each row
+        Point at anything for its details and source. To cite: CommonSphere, "History: {country}", read {day(today)} - from V-Dem's Regimes of the World, Wikidata, ParlGov and the records of events each row
         names.
       </p>
     </section>

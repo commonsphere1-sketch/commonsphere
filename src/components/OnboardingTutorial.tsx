@@ -66,7 +66,7 @@ const STEPS: Step[] = [
     title: "The menu",
     target: ["[data-tour=side-menu]", "[data-tour=menu-button]"],
     body: ({ phone }) =>
-      `${phone ? "Every page is in the menu behind this button." : "Every page is on the menu at the left."} The first pages are places: the Dashboard, Worldview, US States, Countries, Municipalities, Cities and Economies. Under Analysis are World Leaders, Polls & Elections, Policy, Compare, News, My Notes and World Maps; under Account, Settings, Membership and Terms & Policies. About, at its foot, says what the site is for and where its figures come from.${phone ? "" : " The arrow on its edge folds it to its icons and opens it again."}`,
+      `${phone ? "Every page is in the menu behind this button." : "Every page is on the menu at the left."} The first pages are places: the Dashboard, Worldview, US States, Countries, Municipalities, Cities and Economies. Under Analysis are World Leaders, History, Policy, Compare, News, My Notes and World Maps; under Account, Settings, Membership and Terms & Policies. About, at its foot, says what the site is for and where its figures come from.${phone ? "" : " The arrow on its edge folds it to its icons and opens it again."}`,
   },
   {
     title: "Search",

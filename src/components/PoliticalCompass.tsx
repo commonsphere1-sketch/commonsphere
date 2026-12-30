@@ -1,5 +1,5 @@
 /**
- * The political compass, drawn once for the site, as asked: for Polls & Elections (a country through the years) and the
+ * The political compass, drawn once for the site, as asked: for the History page's elections (a country through the years) and the
  * Dashboard (every country in its latest year). Across, a government's leaning, left to right; up and down, how free its
  * people are - V-Dem's civil liberties index, 0 to 1 - authoritarian at the top, libertarian at the foot. Two records set
  * side by side: not The Political Compass's own test, which places a person by their answers.

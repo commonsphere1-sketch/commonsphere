@@ -95,8 +95,17 @@ export const SOURCES: Source[] = [
     },
   },
   {
+    id: "history",
+    label: "History",
+    note: "The world and its continents, then each country and US state, on a line of pins from the first record to today.",
+    later: async () => {
+      const { HISTORY_PLACES, historyFlag } = await import("./HistoryLine");
+      return HISTORY_PLACES.map((p) => row(placedBlock("history", p.key, `${p.name}: history`), p.name, p.kind, historyFlag(p.key), p.key));
+    },
+  },
+  {
     id: "elections",
-    label: "Polls & Elections",
+    label: "Elections & polls",
     note: "The polls, then each country's elections and its political timeline.",
     later: async () => {
       const [{ POLLS, POLL_TOPICS }, { ELECTION_HISTORY_INDEX }] = await Promise.all([import("../data/polls"), import("../data/electionHistory")]);

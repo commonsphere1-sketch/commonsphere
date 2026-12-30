@@ -38,6 +38,14 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
+    "what": "The line of history: the states, laws, culture, wars and disasters each country, continent and US state is told by, from the first societies to today",
+    "from": "Wikidata, CIA World Factbook, United Nations, V-Dem, Wikipedia",
+    "page": "/dashboard/elections",
+    "where": "History",
+    "read": "2026-12-30",
+    "files": 1
+  },
+  {
     "what": "What governments spend, by function",
     "from": "IMF",
     "page": "/dashboard/economies",
@@ -433,7 +441,7 @@ export const DATA_LOG: DataLogEntry[] = [
     "what": "Each country's history: its regime year by year, its national elections and their results, its changes of government and its heads of state and of government",
     "from": "Wikidata, ParlGov, V-Dem via Our World in Data",
     "page": "/dashboard/elections",
-    "where": "Polls & Elections",
+    "where": "History",
     "read": "2026-11-14",
     "files": 1
   },
@@ -744,4 +752,4 @@ export const DATA_LOG: DataLogEntry[] = [
 ];
 
 /** How many data files the log covers. */
-export const DATA_LOG_FILES = 111;
+export const DATA_LOG_FILES = 112;

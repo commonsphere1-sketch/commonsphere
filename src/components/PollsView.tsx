@@ -1,5 +1,5 @@
 /**
- * The Polls view of the Polls & Elections page, as asked: the site's polls on the world's most pressing issues, chosen
+ * The Polls view of the History page, as asked: the site's polls on the world's most pressing issues, chosen
  * from the page's bar (data/polls.ts). An example for the owner to see before anything is stored, as they chose:
  * - each poll's question, what it rests on and its sources, and its answers;
  * - an answer chosen is shown here and saved nowhere; once live, voting needs an account, one vote each per poll, which

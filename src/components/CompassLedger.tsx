@@ -1,10 +1,10 @@
 /**
  * The Dashboard's political compass, as asked: the legend of the grid - not where countries stand, but what each part of it
- * means and the political ideas it is read by. A slim bar, centred on the page, made as the compass bar on Polls & Elections
+ * means and the political ideas it is read by. A slim bar, centred on the page, made as the compass bar on the History page's elections
  * is (the compass small, and a line of what it holds), that opens the site's window: the grid - a true grid, each idea a
  * point where the two-axis model places it - with, beside it, what the point or quarter pointed at is (its name alone is
  * shown by the pointer, in a frosted card), and under it the legend: the two axes, what each quarter means, the sources,
- * and the way on to Polls & Elections.
+ * and the way on to the History page's elections.
  */
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";

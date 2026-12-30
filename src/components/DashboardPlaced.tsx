@@ -32,6 +32,7 @@ const CityPlaced = lazy(() => import("./AllCities").then((m) => ({ default: m.Ci
 const DivisionPlaced = lazy(() => import("../pages/SubnationsPage").then((m) => ({ default: m.DivisionPlaced })));
 const PolicyPlaced = lazy(() => import("../pages/countiresPolicyPage").then((m) => ({ default: m.PolicyPlaced })));
 const PollPlaced = lazy(() => import("./PollsView").then((m) => ({ default: m.PollPlaced })));
+const HistoryPlaced = lazy(() => import("./HistoryLine").then((m) => ({ default: m.HistoryPlaced })));
 const ElectionsPlaced = lazy(() => import("../pages/ElectionsPage").then((m) => ({ default: m.ElectionsPlaced })));
 const WorldPlaced = lazy(() => import("../pages/WorldviewPage").then((m) => ({ default: m.WorldPlaced })));
 const RankingPlaced = lazy(() => import("../pages/WorldviewPage").then((m) => ({ default: m.RankingPlaced })));
@@ -146,6 +147,7 @@ function Card({ b, note, notesKnown, notesFailed, editing }: Props) {
   if (b.kind === "division") return <DivisionPlaced id={b.ref} gone={gone} />;
   if (b.kind === "policy") return <PolicyPlaced of={b.ref} gone={gone} />;
   if (b.kind === "poll") return <PollPlaced id={b.ref} gone={gone} />;
+  if (b.kind === "history") return <HistoryPlaced placeKey={b.ref} gone={gone} />;
   if (b.kind === "elections") return <ElectionsPlaced code={b.ref} gone={gone} />;
   if (b.kind === "timeline") return <ElectionsPlaced code={b.ref} timeline gone={gone} />;
   if (b.kind === "world") return <WorldPlaced id={b.ref} gone={gone} />;

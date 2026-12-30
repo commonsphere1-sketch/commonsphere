@@ -1,6 +1,6 @@
 /**
  * The site's polls, as asked: questions on the world's most pressing issues - political commentary, political theory,
- * law, conflict, governance, technology and medicine - for readers to answer, on the Polls view of the Polls & Elections page.
+ * law, conflict, governance, technology and medicine - for readers to answer, on the Polls view of the History page.
  *
  * As the owner chose (5 Dec 2026):
  * - each is written by the site, in wording that leans neither way, on a fact, a law or an event its sources state,

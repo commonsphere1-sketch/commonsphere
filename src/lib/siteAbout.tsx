@@ -3,7 +3,7 @@
  * figures are drawn from and its pages - in one place, for the About page. The Dashboard drew its details from it too, until they were taken off, as asked.
  * Every count is read from the site's own data, not typed.
  */
-import { Article, Bank, BookOpen, Briefcase, Buildings, ChartBar, CheckSquareOffset, Clock, CurrencyEur, Flag, Gavel, Globe, Leaf, Lightning, MapPin, Newspaper, Ranking, Scales, ShieldCheck, Sword, Users } from "@phosphor-icons/react";
+import { Article, Bank, BookOpen, Briefcase, Buildings, ChartBar, Clock, ClockCounterClockwise, CurrencyEur, Flag, Gavel, Globe, Leaf, Lightning, MapPin, Newspaper, Ranking, Scales, ShieldCheck, Sword, Users } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { CITY_FIGURES_SOURCE } from "../data/cityFigures";
@@ -288,7 +288,7 @@ export const SITE_SOURCES = [
 ];
 
 /* The pages of the site, as the side menu names them and in its order, each with the address the menu gives it: Climate
-   and Crime are off the menu (Climate has no page of its own, Crime's goes to the Dashboard) and Polls & Elections on it. */
+   and Crime are off the menu (Climate has no page of its own, Crime's goes to the Dashboard) and History (which was Polls & Elections) on it. */
 export const SITE_PAGES = [
   { icon: <Globe size={18} weight="fill" />, label: "Worldview", to: "/dashboard/worldview", desc: "The world as a whole", color: "text-teal-400", bg: "bg-teal-500/10" },
   { icon: <Buildings size={18} weight="fill" />, label: "US States", to: "/dashboard/states", desc: "All fifty, with their counties", color: "text-blue-400", bg: "bg-blue-500/10" },
@@ -297,7 +297,7 @@ export const SITE_PAGES = [
   { icon: <Buildings size={18} weight="fill" />, label: "Cities", to: "/dashboard/cities", desc: "The world's cities, with each one's laws", color: "text-sky-400", bg: "bg-sky-500/10" },
   { icon: <ChartBar size={18} weight="fill" />, label: "Economies", to: "/dashboard/economies", desc: "Output, tax, inflation, deficits and resources", color: "text-amber-400", bg: "bg-amber-500/10" },
   { icon: <Flag size={18} weight="fill" />, label: "World Leaders", to: "/dashboard/world-leaders", desc: "Who governs, and the royal houses", color: "text-indigo-400", bg: "bg-indigo-500/10" },
-  { icon: <CheckSquareOffset size={18} weight="fill" />, label: "Polls & Elections", to: "/dashboard/elections", desc: "Each country's regimes, elections and changes of government, year by year", color: "text-fuchsia-400", bg: "bg-fuchsia-500/10" },
+  { icon: <ClockCounterClockwise size={18} weight="fill" />, label: "History", to: "/dashboard/elections", desc: "Politics, laws and culture from the first societies to today, with elections", color: "text-fuchsia-400", bg: "bg-fuchsia-500/10" },
   { icon: <Article size={18} weight="fill" />, label: "Policy", to: "/dashboard/policy", desc: "What governments spend, with a calculator", color: "text-violet-400", bg: "bg-violet-500/10" },
   { icon: <Ranking size={18} weight="fill" />, label: "Compare", to: "/dashboard/rankings", desc: "Figures and systems of government, side by side", color: "text-secondary", bg: "bg-secondary/10" },
   { icon: <Newspaper size={18} weight="fill" />, label: "News", to: "/dashboard/news", desc: "Every headline, the events tracked by region and each country's historic accounts", color: "text-yellow-400", bg: "bg-yellow-500/10" },

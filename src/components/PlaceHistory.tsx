@@ -1,6 +1,6 @@
 /**
  * A place's history, year by year, as asked for the Climate and Crime pages: one country at a time, chosen by name as on
- * Polls & Elections, and within it each of its divisions the records hold - its states, provinces or regions, and within
+ * the History page's elections, and within it each of its divisions the records hold - its states, provinces or regions, and within
  * those their counties and cities. Drawn with the site's own range of charts, as the Worldview page and the Countries
  * windows are (as asked): figure tiles of the latest year against ten years before; for each of the page's kinds of
  * figure (`groups`) the chart that suits it - an area, lines, bars by the year, a band from the days' lows to their

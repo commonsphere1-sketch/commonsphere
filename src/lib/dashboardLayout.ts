@@ -62,6 +62,7 @@ const PLACED = {
   monarch: { w: 4, min: 290, what: "A monarch" },
   alliance: { w: 6, min: 300, what: "An alliance" },
   poll: { w: 8, min: 560, what: "A poll" },
+  history: { w: 12, min: 560, what: "A place's history" },
   elections: { w: 6, min: 330, what: "A country's elections" },
   timeline: { w: 12, min: 720, what: "A country's political timeline" },
   policy: { w: 12, min: 560, what: "A place's policy" },
