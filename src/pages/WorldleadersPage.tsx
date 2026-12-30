@@ -17933,9 +17933,9 @@ function AllianceCard({ a, onOpen }: { a: Alliance; onOpen: () => void }) {
 }
 
 /** Alliances, blocs and international agencies (data/alliances.ts). */
-function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }) {
-  const [kind, setKind] = useState<"All" | AllianceKind>("All");
-  const [query, setQuery] = useState("");
+const ALLIANCE_KINDS: ("All" | AllianceKind)[] = ["All", "Security alliance", "Political & regional bloc", "Economic & trade bloc", "International agency", "Human rights body"];
+
+function AlliancesView({ kind, query, openAt }: { /** The sort and the words chosen on the page's bar. */ kind: "All" | AllianceKind; query: string; openAt?: { id: string; n: number } | null }) {
   const [detail, setDetail] = useState<Alliance | null>(null);
   // A link to one (?alliance=<id>, the bar of what is followed): its window opens. Matched against the list only.
   React.useEffect(() => {
@@ -17944,7 +17944,6 @@ function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }
     if (found) setDetail(found);
   }, [openAt]);
 
-  const kinds: ("All" | AllianceKind)[] = ["All", "Security alliance", "Political & regional bloc", "Economic & trade bloc", "International agency", "Human rights body"];
   const q = query.trim().toLowerCase();
   const shown = ALLIANCES.filter((a) => {
     if (kind !== "All" && a.kind !== kind) return false;
@@ -17959,25 +17958,6 @@ function AlliancesView({ openAt }: { openAt?: { id: string; n: number } | null }
 
   return (
     <div className="space-y-4">
-      <ChipRow>
-        {kinds.map((k) => (
-          <button
-                aria-pressed={kind === k}
-            key={k}
-            onClick={() => setKind(k)}
-            className={`px-3 py-1.5 rounded-full text-xs font-sans border transition-colors ${kind === k ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            {k === "All" ? "All" : ALLIANCE_KIND_PLURAL[k]}
-          </button>
-        ))}
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search an organisation or a country…"
-          className="ml-auto min-w-0 flex-1 sm:flex-none sm:w-64 bg-card border border-border rounded-lg px-3 py-1.5 text-xs font-sans text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-secondary/50"
-        />
-      </ChipRow>
-
       <p className="text-[11px] text-muted-foreground font-sans">
         Membership checked against each organisation's own list on {ALLIANCES_CHECKED}, except where
         a card says otherwise. Suspensions change often and are described rather than shown.
@@ -18180,6 +18160,7 @@ export const pickLeaders = (rows: Headline[], all = false): Shown[] => {
 export function WorldLeadersPage() {
   const [region, setRegion] = useState("All Regions");
   const [ideology, setIdeology] = useState("All");
+  const [allianceKind, setAllianceKind] = useState<"All" | AllianceKind>("All");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Leader | null>(null);
   const [viewMode, setViewMode] = useState<
@@ -18248,15 +18229,22 @@ export function WorldLeadersPage() {
     });
   }, [region, ideology, search]);
 
-  const [monarchyRegion, setMonarchyRegion] = useState("All Regions");
   const [selectedMonarch, setSelectedMonarch] = useState<RoyalMember | null>(
     null,
   );
 
   const filteredMonarchs = useMemo(() => {
-    if (monarchyRegion === "All Regions") return ROYAL_FAMILIES;
-    return ROYAL_FAMILIES.filter((r) => r.region === monarchyRegion);
-  }, [monarchyRegion]);
+    const q = search.trim().toLowerCase();
+    return ROYAL_FAMILIES.filter(
+      (r) => (region === "All Regions" || r.region === region) && (!q || [r.name, r.country, r.title, r.houseName].some((x) => x.toLowerCase().includes(q))),
+    );
+  }, [region, search]);
+
+  /* Each view has its own list to search: the words typed for one are not carried to the next. */
+  const show = (view: "list" | "monarchies" | "alliances") => {
+    if (view !== viewMode) setSearch("");
+    setViewMode(view);
+  };
 
   /* The UN's Secretary-General has a card, and the UN is not a country. */
   const countriesLed = CURRENT_LEADERS.filter((l) => l.countryCode !== "UN").length;
@@ -18305,32 +18293,58 @@ export function WorldLeadersPage() {
           ))}
         </div>
 
-        {/* Search and filters: one sticky row, like the section bars */}
+        {/* The three views, then the filters and the search of the one that is open: one sticky row, like the other pages' */}
         <FilterBar
           label="Leader filters"
           className="mb-6"
           search={{
             value: search,
             onChange: setSearch,
-            placeholder: "Search leaders…",
+            placeholder: viewMode === "list" ? "Search leaders…" : viewMode === "monarchies" ? "Search monarchs…" : "Search alliances or members…",
           }}
         >
-          {REGIONS.map((r) => (
+          {(
+            [
+              { id: "list", label: "Leaders", Icon: ListBullets },
+              { id: "monarchies", label: "Royal families", Icon: Crown },
+              { id: "alliances", label: "Alliances & agencies", Icon: Handshake },
+            ] as const
+          ).map(({ id, label, Icon }) => (
             <button
-                aria-pressed={region === r}
-              key={r}
-              onClick={() => setRegion(r)}
-              className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                region === r
-                  ? "chip-selected"
-                  : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              key={id}
+              type="button"
+              aria-pressed={viewMode === id}
+              onClick={() => show(id)}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                viewMode === id ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
               }`}
             >
-              {r === "All Regions" ? "All" : r}
+              <Icon size={13} weight={viewMode === id ? "fill" : "regular"} aria-hidden />
+              {label}
             </button>
           ))}
           <div className="w-px h-4 bg-border shrink-0" />
-          <FilterSelect label="Ideology" value={ideology} onChange={(v) => setIdeology(v)} options={ideologies.map((i) => ({ value: i, label: i === "All" ? "Filter: Ideology" : i }))} />
+          {viewMode === "alliances"
+            ? ALLIANCE_KINDS.map((k) => (
+                <button key={k} type="button" aria-pressed={allianceKind === k} onClick={() => setAllianceKind(k)} className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                allianceKind === k ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`}>
+                  {k === "All" ? "All" : ALLIANCE_KIND_PLURAL[k]}
+                </button>
+              ))
+            : REGIONS.map((r) => (
+                <button key={r} type="button" aria-pressed={region === r} onClick={() => setRegion(r)} className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                region === r ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`}>
+                  {r === "All Regions" ? "All" : r}
+                </button>
+              ))}
+          {viewMode === "list" && (
+            <>
+              <div className="w-px h-4 bg-border shrink-0" />
+              <FilterSelect label="Ideology" value={ideology} onChange={(v) => setIdeology(v)} options={ideologies.map((i) => ({ value: i, label: i === "All" ? "Filter: Ideology" : i }))} />
+            </>
+          )}
         </FilterBar>
 
         {/* Leaders in the news: headlines naming a leader profiled here */}
@@ -18353,45 +18367,8 @@ export function WorldLeadersPage() {
 
         {/* The explorer of leaders stood here; it was taken off as asked - only the Dashboard keeps its explorer. */}
 
-        {/* View Mode Toggle */}
-        <div className="flex flex-wrap items-center gap-2 mb-4">
-          <button
-            aria-pressed={viewMode === "list"}
-            onClick={() => setViewMode("list")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "list" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            <ListBullets
-              size={13}
-              weight={viewMode === "list" ? "fill" : "regular"}
-            />
-            Leader List
-          </button>
-          <button
-            aria-pressed={viewMode === "monarchies"}
-            onClick={() => setViewMode("monarchies")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "monarchies" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            <Crown
-              size={13}
-              weight={viewMode === "monarchies" ? "fill" : "regular"}
-            />
-            Royal Families &amp; Monarchies
-          </button>
-          <button
-            aria-pressed={viewMode === "alliances"}
-            onClick={() => setViewMode("alliances")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${viewMode === "alliances" ? "chip-selected" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            <Handshake
-              size={13}
-              weight={viewMode === "alliances" ? "fill" : "regular"}
-            />
-            Alliances &amp; International Agencies
-          </button>
-        </div>
-
         {/* ── Alliances & International Agencies View ── */}
-        {viewMode === "alliances" && <AlliancesView openAt={allianceAt} />}
+        {viewMode === "alliances" && <AlliancesView kind={allianceKind} query={search} openAt={allianceAt} />}
 
         {/* Monarchies View */}
         {viewMode === "monarchies" && (
@@ -18438,32 +18415,11 @@ export function WorldLeadersPage() {
                 </div>
               ))}
             </div>
-            {/* Region filter */}
-            <ChipRow>
-              {[
-                "All Regions",
-                "Europe",
-                "Middle East",
-                "Asia-Pacific",
-                "Africa",
-                "Americas",
-              ].map((r) => (
-                <button
-                aria-pressed={monarchyRegion === r}
-                  key={r}
-                  onClick={() => setMonarchyRegion(r)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer ${
-                    monarchyRegion === r
-                      ? "chip-selected"
-                      : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                  }`}
-                >
-                  {r === "All Regions" ? "All" : r}
-                </button>
-              ))}
-            </ChipRow>
             {/* Monarch cards grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredMonarchs.length === 0 && (
+                <p className="col-span-full bg-card border border-border rounded-xl p-8 text-center text-sm text-muted-foreground">No royal families match your filters</p>
+              )}
               {filteredMonarchs.map((m) => (
                 <MonarchCard
                   key={m.id}
