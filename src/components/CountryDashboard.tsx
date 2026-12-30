@@ -158,8 +158,8 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
                           </linearGradient>
                         ))}
                       </defs>
-                      <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={47} outerRadius={60} fill={t.gridLine} stroke="none" isAnimationActive={false} tooltipType="none" />
-                      <Pie name="Share of outlays" data={slices} dataKey="v" nameKey="name" innerRadius={47} outerRadius={60} paddingAngle={2.5} cornerRadius={3} stroke="none" isAnimationActive={false}>
+                      <Pie rootTabIndex={-1} data={[{ v: 1 }]} dataKey="v" innerRadius={47} outerRadius={60} fill={t.gridLine} stroke="none" isAnimationActive={false} tooltipType="none" />
+                      <Pie rootTabIndex={-1} name="Share of outlays" data={slices} dataKey="v" nameKey="name" innerRadius={47} outerRadius={60} paddingAngle={2.5} cornerRadius={3} stroke="none" isAnimationActive={false}>
                         {slices.map((s) => (
                           <Cell key={s.name} fill={`url(#${gradId(s.color)})`} />
                         ))}

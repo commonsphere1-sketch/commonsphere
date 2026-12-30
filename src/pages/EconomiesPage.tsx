@@ -601,8 +601,8 @@ function SectorPie({ sectors }: { sectors: EconomySectors }) {
                   </linearGradient>
                 ))}
               </defs>
-              <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={40} outerRadius={52} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
-              <Pie name={`Share ${basisLabel}`}
+              <Pie rootTabIndex={-1} data={[{ v: 1 }]} dataKey="v" innerRadius={40} outerRadius={52} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
+              <Pie rootTabIndex={-1} name={`Share ${basisLabel}`}
                 data={pieData}
                 cx="50%"
                 cy="50%"
@@ -763,8 +763,8 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
                   </linearGradient>
                 ))}
               </defs>
-              <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={60} outerRadius={76} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
-              <Pie name="Share of spending"
+              <Pie rootTabIndex={-1} data={[{ v: 1 }]} dataKey="v" innerRadius={60} outerRadius={76} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
+              <Pie rootTabIndex={-1} name="Share of spending"
                 data={ranked}
                 cx="50%"
                 cy="50%"
@@ -1625,8 +1625,8 @@ function EconomyModal({
                                     </linearGradient>
                                   ))}
                                 </defs>
-                                <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={42} outerRadius={54} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
-                                <Pie name={resources.every((r) => r.unit === resources[0].unit) ? `Rents, ${resources[0].unit}` : "Rents"}
+                                <Pie rootTabIndex={-1} data={[{ v: 1 }]} dataKey="v" innerRadius={42} outerRadius={54} fill={"rgba(127,127,127,0.12)"} stroke="none" isAnimationActive={false} tooltipType="none" />
+                                <Pie rootTabIndex={-1} name={resources.every((r) => r.unit === resources[0].unit) ? `Rents, ${resources[0].unit}` : "Rents"}
                                   data={pieData}
                                   cx="50%"
                                   cy="50%"
