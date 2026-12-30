@@ -6,6 +6,10 @@ export interface StyledSelectOption {
   label: string;
   /** An icon before the label, in the list and on the closed control. */
   icon?: React.ReactNode;
+  /** How many there are of it, small after the label, as the site's chips have it. */
+  count?: number;
+  /** Shown, but not to be picked. */
+  disabled?: boolean;
 }
 
 /** A heading and the options under it, as a native <optgroup> gives them. */
@@ -55,16 +59,18 @@ export function StyledSelect({
     <SelectPrimitive.Item
       key={o.value}
       value={o.value}
-      className="relative flex items-center gap-2 pl-7 pr-3 py-1.5 rounded-lg text-xs font-sans text-foreground cursor-pointer select-none outline-none data-[highlighted]:bg-secondary/20 data-[highlighted]:text-foreground data-[state=checked]:text-secondary transition-colors"
+      disabled={o.disabled}
+      className="data-[disabled]:opacity-40 data-[disabled]:cursor-default relative flex items-center gap-2 pl-7 pr-3 py-1.5 rounded-lg text-xs font-sans text-foreground cursor-pointer select-none outline-none data-[highlighted]:bg-secondary/20 data-[highlighted]:text-foreground data-[state=checked]:text-secondary transition-colors"
     >
       <SelectPrimitive.ItemIndicator className="absolute left-2 flex items-center">
         <Check size={11} weight="bold" />
       </SelectPrimitive.ItemIndicator>
       <SelectPrimitive.ItemText>
-        {o.icon ? (
+        {o.icon || o.count !== undefined ? (
           <span className="inline-flex items-center gap-1.5">
             {o.icon}
             {o.label}
+            {o.count !== undefined && <span className="font-mono text-[10px] opacity-75">{o.count}</span>}
           </span>
         ) : (
           o.label

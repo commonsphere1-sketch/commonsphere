@@ -13,13 +13,14 @@
  */
 import { type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretDown, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { HISTORY_INDEX, HISTORY_RETRIEVED } from "../data/historyIndex";
 import { useTheme } from "../contexts/ThemeContext";
 import { legible } from "../lib/legible";
 import { SourceLink } from "./SourceLink";
+import { StyledSelect } from "./StyledSelect";
 import { HistoryPanel } from "./HistoryPanel";
 import { type Tip, TipCard } from "./TipCard";
 
@@ -240,30 +241,91 @@ function StrandDot({ strand, size = 9 }: { strand: Strand; size?: number }) {
 
 const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer inline-flex items-center gap-1.5";
 const chip = (on: boolean) => `${CHIP} shrink-0 whitespace-nowrap disabled:opacity-40 disabled:cursor-default ${on ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`;
-/** What the line shows, one at a time as asked: every event, or those of one sort. */
+/** The caret of a drop-down's button and the space before it, over a chip of the same words. */
+const CARET = 16;
+/**
+ * How many of a row's chips there is room for on its one line, with the list of the others at its end. Measured on copies of
+ * them all, not seen, the last of them the list's own button: so that it is known however few are shown. `picked` is the place
+ * in the row of the one chosen, whose name the list's button takes when it is not among those shown.
+ */
+function useOneLine(count: number, picked: number) {
+  const row = useRef<HTMLDivElement>(null);
+  const copies = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(count);
+  useLayoutEffect(() => {
+    const el = row.current;
+    const all = copies.current;
+    if (!el || !all) return;
+    const measure = () => {
+      const widths = [...all.children].map((c) => c.getBoundingClientRect().width);
+      const gap = parseFloat(getComputedStyle(all).columnGap) || 0;
+      const room = el.getBoundingClientRect().width + 0.5;
+      const first = (n: number) => widths.slice(0, n).reduce((sum, w) => sum + w + gap, 0);
+      const beside = (button: number) => {
+        let n = count - 1;
+        while (n > 0 && first(n) + button > room) n--;
+        return n;
+      };
+      if (first(count) - gap <= room) return setFit(count);
+      const n = beside(widths[count]);
+      setFit(picked >= n ? beside(widths[picked] + CARET) : n);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(all);
+    return () => ro.disconnect();
+  }, [count, picked]);
+  return { row, copies, fit };
+}
+/** What the line shows, one at a time as asked: every event, or those of one sort. One row of them, and the rest in a list at its end, as asked. */
 function Kinds({ pins, marked, has, kind, onKind }: { pins: Pin[]; /** Whether the place has highlights. */ marked: boolean; /** The sorts it has events of, in any age. */ has: Set<Strand>; kind: Kind; onKind: (k: Kind) => void }) {
+  const kinds: { k: Kind; label: string; dot?: ReactNode; n: number }[] = [
+    // A place whose events are few enough to be taken in at once has no highlights apart.
+    ...(marked ? [{ k: "top" as const, label: "Highlights", n: pins.filter((p) => isOf(p, "top")).length }] : []),
+    { k: "all", label: "All", n: pins.filter((p) => isOf(p, "all")).length },
+    ...STRANDS.filter((s) => has.has(s.id)).map((s) => ({ k: s.id, label: s.label, dot: <StrandDot strand={s.id} />, n: pins.filter((p) => p.k === s.id).length })),
+  ];
+  const { row, copies, fit } = useOneLine(kinds.length, kinds.findIndex((o) => o.k === kind));
+  const rest = kinds.slice(fit);
+  const inRest = rest.some((o) => o.k === kind);
+  const face = (o: (typeof kinds)[number]) => (
+    <>
+      {o.dot}
+      {o.label}
+      <span className="font-mono text-[10px] opacity-75">{o.n}</span>
+    </>
+  );
   return (
-    <div className="cs-chip-row flex sm:flex-wrap items-center gap-1.5 mb-3 overflow-x-auto" role="group" aria-label="What the line shows">
-      {(["top", "all"] as const).map((k) => {
-        const n = pins.filter((p) => isOf(p, k)).length;
-        // A place whose events are few enough to be taken in at once has no highlights apart.
-        return k === "top" && !marked ? null : (
-          <button key={k} type="button" onClick={() => onKind(k)} aria-pressed={kind === k} disabled={!n} className={chip(kind === k)}>
-            {k === "top" ? "Highlights" : "All"}
-            <span className="font-mono text-[10px] opacity-75">{n}</span>
-          </button>
-        );
-      })}
-      {STRANDS.filter((s) => has.has(s.id)).map((s) => {
-        const n = pins.filter((p) => p.k === s.id).length;
-        return (
-          <button key={s.id} type="button" onClick={() => onKind(s.id)} aria-pressed={kind === s.id} disabled={!n} className={chip(kind === s.id)}>
-            <StrandDot strand={s.id} />
-            {s.label}
-            <span className="font-mono text-[10px] opacity-75">{n}</span>
-          </button>
-        );
-      })}
+    <div ref={row} className="relative flex items-center gap-1.5 mb-3 min-w-0" role="group" aria-label="What the line shows">
+      {kinds.slice(0, fit).map((o) => (
+        <button key={o.k} type="button" onClick={() => onKind(o.k)} aria-pressed={kind === o.k} disabled={!o.n} className={chip(kind === o.k)}>
+          {face(o)}
+        </button>
+      ))}
+      {rest.length > 0 && (
+        <StyledSelect
+          value={inRest ? kind : ""}
+          onValueChange={(v) => v && onKind(v as Kind)}
+          options={rest.map((o) => ({ value: o.k, label: o.label, icon: o.dot, count: o.n, disabled: !o.n }))}
+          placeholder={`${rest.length} more`}
+          ariaLabel={inRest ? `More to show: ${rest.find((o) => o.k === kind)!.label}` : "More to show"}
+          triggerClassName={`!text-[11px] font-medium px-3 py-1 rounded-full border shrink-0 whitespace-nowrap ${inRest ? "chip-selected !text-background" : "border-border"}`}
+        />
+      )}
+      <div className="absolute inset-x-0 top-0 h-0 overflow-hidden invisible" aria-hidden>
+        <div ref={copies} className="flex w-max gap-1.5">
+          {kinds.map((o) => (
+            <span key={o.k} className={chip(false)}>
+              {face(o)}
+            </span>
+          ))}
+          <span className={chip(false)}>
+            {kinds.length} more
+            <CaretDown size={10} weight="bold" />
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
