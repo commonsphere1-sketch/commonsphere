@@ -15,7 +15,7 @@ export interface LeaderRef {
 /** ISO 3166-1 alpha-2 code → the profiles held for that country, in the page's order. */
 export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   AE: [{"id":"mbz","name":"Mohammed bin Zayed Al Nahyan","title":"President"},{"id":"mbr","name":"Sheikh Mohammed bin Rashid Al Maktoum","title":"Vice President & PM of UAE / Ruler of Dubai"}],
-  AF: [{"id":"karzai","name":"Hamid Karzai","title":"Former President"}],
+  AF: [{"id":"akhundzada","name":"Hibatullah Akhundzada","title":"Supreme Leader"},{"id":"karzai","name":"Hamid Karzai","title":"Former President"}],
   AL: [{"id":"rama","name":"Edi Rama","title":"Prime Minister"}],
   AM: [{"id":"pashinyan","name":"Nikol Pashinyan","title":"Prime Minister"}],
   AO: [{"id":"lourenco","name":"João Lourenço","title":"President"}],
@@ -31,7 +31,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   BI: [{"id":"ndayishimiye","name":"Évariste Ndayishimiye","title":"President"}],
   BJ: [{"id":"talon","name":"Patrice Talon","title":"Former President"},{"id":"wadagni","name":"Romuald Wadagni","title":"President"}],
   BN: [{"id":"bolkiah","name":"Sultan Hassanal Bolkiah","title":"Sultan & Prime Minister"}],
-  BO: [{"id":"arce","name":"Luis Arce","title":"Former President"}],
+  BO: [{"id":"rodrigopaz","name":"Rodrigo Paz","title":"President"},{"id":"arce","name":"Luis Arce","title":"Former President"}],
   BR: [{"id":"lula","name":"Luiz Inácio Lula da Silva","title":"President"}],
   BW: [{"id":"boko","name":"Duma Boko","title":"President"}],
   BY: [{"id":"lukashenko","name":"Alexander Lukashenko","title":"President"}],
@@ -72,7 +72,7 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   GQ: [{"id":"obiang","name":"Teodoro Obiang Nguema Mbasogo","title":"President"}],
   GR: [{"id":"mitsotakis","name":"Kyriakos Mitsotakis","title":"Prime Minister"},{"id":"sakellaropoulou","name":"Katerina Sakellaropoulou","title":"Former President"},{"id":"tasoulas","name":"Konstantinos Tasoulas","title":"President"}],
   GT: [{"id":"arevalo","name":"Bernardo Arévalo","title":"President"}],
-  GW: [{"id":"embalo","name":"Umaro Sissoco Embaló","title":"Former President"}],
+  GW: [{"id":"intaa","name":"Horta Inta-A Na Man","title":"Transitional President"},{"id":"embalo","name":"Umaro Sissoco Embaló","title":"Former President"}],
   GY: [{"id":"ali","name":"Irfaan Ali","title":"President"}],
   HN: [{"id":"castro-z","name":"Xiomara Castro","title":"Former President"},{"id":"asfura","name":"Nasry Asfura","title":"President"}],
   HR: [{"id":"plenkovic","name":"Andrej Plenković","title":"Prime Minister"}],
@@ -168,11 +168,11 @@ export const LEADERS_BY_COUNTRY: Record<string, LeaderRef[]> = {
   VA: [{"id":"francis","name":"Pope Francis (Jorge Bergoglio)","title":"Former Pope (died April 2025)"},{"id":"leo14","name":"Pope Leo XIV","title":"Pope & Head of State, Vatican City"}],
   VE: [{"id":"maduro","name":"Nicolás Maduro","title":"Former President (captured January 2026; still claims the office)"},{"id":"delcyrodriguez","name":"Delcy Rodríguez","title":"Acting President"}],
   VN: [{"id":"phamminchinh","name":"Pham Minh Chinh","title":"Former Prime Minister"},{"id":"leminhhung","name":"Lê Minh Hưng","title":"Prime Minister"},{"id":"to-lam","name":"Tô Lâm","title":"General Secretary of the Communist Party of Vietnam and President"}],
-  WS: [{"id":"fiame","name":"Fiamē Naomi Mataʻafa (former PM)","title":"Former Prime Minister"}],
+  WS: [{"id":"schmidt","name":"Laʻauli Leuatea Schmidt","title":"Prime Minister"},{"id":"fiame","name":"Fiamē Naomi Mataʻafa (former PM)","title":"Former Prime Minister"}],
   XK: [{"id":"kurti","name":"Albin Kurti","title":"Prime Minister"}],
   ZA: [{"id":"ramaphosa","name":"Cyril Ramaphosa","title":"President"},{"id":"zuma","name":"Jacob Zuma","title":"Former President"}],
   ZM: [{"id":"hichilema","name":"Hakainde Hichilema","title":"President"}],
   ZW: [{"id":"mnangagwa","name":"Emmerson Mnangagwa","title":"President"}],
 };
 
-export const LEADER_COUNT = 232;
+export const LEADER_COUNT = 236;

@@ -3998,7 +3998,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 3.3,
     currency: "IRR",
     governmentType: "Islamic Republic",
-    headOfState: "Masoud Pezeshkian (President, since Jul 2024)",
+    headOfState: "Mojtaba Khamenei (Supreme Leader, since Mar 2026)",
     officialLanguages: ["Persian"],
     keyIndustries: [
       { name: "Oil & Gas", gdpShare: 38, color: "hsl(45,90%,55%)" },
@@ -4802,7 +4802,7 @@ export const countriesData: Country[] = [
     gdpGrowth: 9.4,
     currency: "GEL",
     governmentType: "Semi-Presidential Republic",
-    headOfState: "Mikheil Kavelashvili (President, since Dec 2024)",
+    headOfState: "Irakli Kobakhidze (PM, since Feb 2024)",
     officialLanguages: ["Georgian"],
     keyIndustries: [
       { name: "Tourism", gdpShare: 24, color: "hsl(150,60%,45%)" },

@@ -30,6 +30,7 @@ import {
   ClockCounterClockwise,
   Crown,
   CrownSimple,
+  UserList,
   UsersThree,
   ArrowsIn,
   ArrowsOut,
@@ -37,6 +38,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import LeaderCabinet from "../components/LeaderCabinet";
+import { LeaderPredecessors, type FormerProfile } from "../components/LeaderPredecessors";
 import LeaderElections from "../components/LeaderElections";
 import { ROYAL_FAMILIES, type RoyalMember } from "../data/royalFamiliesData";
 import { SourceLink } from "../components/SourceLink";
@@ -10940,6 +10942,36 @@ export const LEADERS: Leader[] = [
   },
   // ── BATCH 23: Pacific, Caribbean, East Africa, C. America ─────────────────
   {
+    id: "schmidt",
+    name: "Laʻauli Leuatea Schmidt",
+    country: "Samoa",
+    countryCode: "WS",
+    flag: "🇼🇸",
+    title: "Prime Minister",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/8/87/Penny_Wong_meets_La%CA%BBauli_Leuatea_Schmidt_%28cropped%29.jpg",
+    age: 60,
+    birthYear: 1966,
+    birthPlace: "",
+    education: [],
+    party: "Faʻatuatua i le Atua Samoa ua Tasi (FAST)",
+    ideology: "Conservative",
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Businessman and politician, first elected to the Legislative Assembly in 2006 for the Human Rights Protection Party. He was Deputy Speaker from 2006 to 2011 and Speaker from 2011 to 2016, then a minister. He left that party in 2020 and founded the FAST party, which he leads. He became Samoa's eighth Prime Minister on 16 September 2025, after FAST won 30 seats in the 2025 snap election.",
+    significantEvents: [
+      { year: 2006, event: "First elected to the Legislative Assembly; Deputy Speaker until 2011", impact: "neutral" },
+      { year: 2011, event: "Became Speaker, until 2016", impact: "neutral" },
+      { year: 2020, event: "Founded the FAST party after leaving the Human Rights Protection Party", impact: "neutral" },
+      { year: 2025, event: "Dismissed as a minister on 10 January, after being charged with criminal offences", impact: "neutral" },
+      { year: 2025, event: "Took office as the eighth Prime Minister of Samoa on 16 September", impact: "neutral" },
+    ],
+    achievements: [],
+    politicalViews: "Regularly presents Christianity as part of Samoa's national identity, and is described as socially conservative and Christian nationalist. He has tied his support for Israel to his faith, and Samoa has opened an embassy in Jerusalem.",
+    status: "In Office",
+    impact: "",
+    region: "Asia-Pacific",
+  },
+  {
     id: "fiame",
     name: "Fiamē Naomi Mataʻafa (former PM)",
     country: "Samoa",
@@ -13037,6 +13069,37 @@ export const LEADERS: Leader[] = [
     region: "Asia-Pacific",
   },
   {
+    id: "akhundzada",
+    name: "Hibatullah Akhundzada",
+    country: "Afghanistan",
+    countryCode: "AF",
+    flag: "🇦🇫",
+    title: "Supreme Leader",
+    photo: "",
+    age: 59,
+    birthYear: 1967,
+    birthPlace: "Panjwayi District, Kandahar Province, Afghanistan",
+    education: [],
+    party: "Taliban",
+    ideology: "Theocrat",
+    termsInOffice: [{ from: 2021, to: "present" }],
+    background:
+      "Cleric who has led the Taliban since May 2016 and has ruled Afghanistan as its Supreme Leader since they took Kabul in August 2021. He joined the Taliban in 1994, was a judge of its Sharia courts, and later headed its council of religious scholars. He governs from Kandahar and is seldom seen in public. Few governments recognise his.",
+    significantEvents: [
+      { year: 1994, event: "Joined the Taliban", impact: "neutral" },
+      { year: 2016, event: "Appointed leader of the Taliban on 25 May, after Akhtar Mansour was killed in a US drone strike", impact: "neutral" },
+      { year: 2020, event: "The Taliban and the United States signed the Doha Agreement on the withdrawal of US troops", impact: "neutral" },
+      { year: 2021, event: "The Taliban took Kabul in August, and he became Afghanistan's Supreme Leader", impact: "neutral" },
+      { year: 2022, event: "Banned the cultivation of opium on 3 April", impact: "neutral" },
+      { year: 2025, event: "The International Criminal Court issued an arrest warrant in July over the alleged persecution of women", impact: "neutral" },
+    ],
+    achievements: [],
+    politicalViews: "Rules by decree under the Taliban's reading of Sharia. On his orders most teenage girls are kept out of secondary school, and women's work, travel and access to public places are restricted.",
+    status: "Incumbent (Disputed)",
+    impact: "",
+    region: "Asia-Pacific",
+  },
+  {
     id: "karzai",
     name: "Hamid Karzai",
     country: "Afghanistan",
@@ -14423,6 +14486,38 @@ export const LEADERS: Leader[] = [
     region: "Africa",
   },
   {
+    id: "rodrigopaz",
+    name: "Rodrigo Paz",
+    country: "Bolivia",
+    countryCode: "BO",
+    flag: "🇧🇴",
+    title: "President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/b/ba/Rodrigo_Paz_enero_2026.jpg",
+    age: 59,
+    birthYear: 1967,
+    birthPlace: "Santiago de Compostela, Spain",
+    education: [
+      { institution: "American University, Washington, D.C.", degree: "BA International Relations; master's in Political Management" },
+    ],
+    party: "Christian Democratic Party (PDC)",
+    ideology: "Centrist",
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Eldest son of former president Jaime Paz Zamora, born in Spain while his father was in exile. He was a member of the Chamber of Deputies from 2002 to 2010, Mayor of Tarija from 2015 to 2020 and a senator for Tarija from 2020 to 2025. He won the 2025 presidential run-off against Jorge Quiroga with 54.5% of the vote and took office on 8 November 2025.",
+    significantEvents: [
+      { year: 2002, event: "First elected to the Chamber of Deputies", impact: "neutral" },
+      { year: 2015, event: "Became Mayor of Tarija", impact: "neutral" },
+      { year: 2020, event: "Elected senator for Tarija", impact: "neutral" },
+      { year: 2025, event: "Won the presidential run-off on 19 October with 54.5% of the vote", impact: "neutral" },
+      { year: 2025, event: "Took office as the 68th President of Bolivia on 8 November", impact: "neutral" },
+    ],
+    achievements: [],
+    politicalViews: "Described as centrist and populist. Favours warmer relations with the United States and Israel, and lower government spending.",
+    status: "In Office",
+    impact: "",
+    region: "Americas",
+  },
+  {
     id: "arce",
     name: "Luis Arce",
     country: "Bolivia",
@@ -14914,6 +15009,35 @@ export const LEADERS: Leader[] = [
     status: "In Office",
     impact:
       "Represents a cautious opening from one of Africa's most isolated post-2015 states. Burundi remains deeply poor and authoritarian, but Ndayishimiye's partial pragmatism distinguishes him from his predecessor's complete international isolation.",
+    region: "Africa",
+  },
+  {
+    id: "intaa",
+    name: "Horta Inta-A Na Man",
+    country: "Guinea-Bissau",
+    countryCode: "GW",
+    flag: "🇬🇼",
+    title: "Transitional President",
+    photo: "https://upload.wikimedia.org/wikipedia/commons/c/c1/Le_Tchad_c%C3%A9l%C3%A8bre_ce_mardi_11_ao%C3%BBt_2026_le_66%E1%B5%89_anniversaire_101_%28cropped%29.jpg",
+    age: 66,
+    birthYear: 1960,
+    birthPlace: "",
+    education: [],
+    party: "None (military)",
+    ideology: "Military Junta",
+    termsInOffice: [{ from: 2025, to: "present" }],
+    background:
+      "Army general, born about 1960, who has been Transitional President and Chief of the High Military Command since the coup of November 2025 that removed Umaro Sissoco Embaló. He had commanded the National Guard and then been chief of general staff of the armed forces. The election planned for 6 December 2026 has been put off to November 2028.",
+    significantEvents: [
+      { year: 2022, event: "Helped defend President Embaló against a coup attempt in February", impact: "neutral" },
+      { year: 2023, event: "Became chief of general staff of the armed forces", impact: "neutral" },
+      { year: 2025, event: "Sworn in as Transitional President on 27 November, the day after the coup", impact: "neutral" },
+      { year: 2026, event: "The junta put off the election planned for 6 December to 26 November 2028", impact: "neutral" },
+    ],
+    achievements: [],
+    politicalViews: "",
+    status: "Transitional",
+    impact: "",
     region: "Africa",
   },
   {
@@ -15431,6 +15555,68 @@ function royalRole(m: RoyalMember): { label: string; sub: string; short: string 
 /** Leaders of a part of a country: its cabinet and its elections are not theirs. */
 const PART_OF_A_COUNTRY = new Set(["barzani", "minic"]);
 
+/** The former leaders of a country the page profiles, for the Predecessors tab: everyone who has left office but the one the window is of. */
+const formerOf = (code: string, but: string): FormerProfile[] =>
+  LEADERS.filter((l) => l.countryCode === code && l.status === "Former" && l.id !== but && !/^(dodik|karan)$/.test(l.id)).map((l) => ({
+    id: l.id,
+    name: l.name,
+    title: l.title,
+    article: WIKI_ARTICLES[l.id]?.title,
+    terms: l.termsInOffice.flatMap((t) => (t.to === "present" ? [] : [{ from: t.from, to: t.to }])),
+  }));
+/** The year a leader's latest stay in office began: their last term's, or the first of those that ran on into it. */
+function stayBegan(l: Leader): number {
+  const terms = [...l.termsInOffice].sort((a, b) => a.from - b.from);
+  let i = terms.length - 1;
+  while (i > 0 && terms[i - 1].to !== "present" && (terms[i - 1].to as number) >= terms[i].from) i--;
+  return terms[i].from;
+}
+/** Whether a leader's office is the head of state's, by its title: a prime minister, a chancellor or a chief adviser heads the government. */
+const officeOf = (l: Leader): "state" | "government" => (/prime minister|chancellor|\bPM\b|chief adviser|head of government/i.test(l.title.split("(")[0]) ? "government" : "state");
+
+/**
+ * Where two of those profiled hold office in one country, the one its card is:
+ * whoever holds the executive power, by Wikipedia's list of current heads of
+ * state and government (the mark of it in data/representatives.ts) - a
+ * president in France or Rwanda, a prime minister in Poland or Denmark. In
+ * Vietnam, a one-party state, it is the Party's General Secretary, who is its
+ * President too.
+ */
+const THE_LEADER: Record<string, string> = {
+  AE: "mbz",
+  BG: "radev",
+  DK: "frederiksen",
+  FI: "orpo",
+  FR: "macron",
+  GB: "burnham",
+  GE: "kobakhidze",
+  GR: "mitsotakis",
+  IR: "mojtabakhamenei",
+  KH: "hunmanet",
+  LV: "kulbergs",
+  PL: "tusk",
+  RW: "kagame",
+  SK: "fico",
+  VN: "to-lam",
+};
+/**
+ * The page's list, as asked: each country once, by its current leader. Those
+ * who have left office, a country's second office-holder and the leaders of a
+ * part of one have no card of their own: they are in the window of their
+ * country's leader ("Predecessors", "See also"), and a search for their name
+ * finds them.
+ */
+const CURRENT_LEADERS: Leader[] = (() => {
+  const seats = new Map<string, Leader>();
+  for (const l of LEADERS) {
+    if (l.status === "Former" || PART_OF_A_COUNTRY.has(l.id)) continue;
+    const held = seats.get(l.countryCode);
+    if (!held || THE_LEADER[l.countryCode] === l.id) seats.set(l.countryCode, l);
+  }
+  const chosen = new Set(seats.values());
+  return LEADERS.filter((l) => chosen.has(l));
+})();
+
 function LeaderDetail({
   leader,
   onClose,
@@ -15438,7 +15624,7 @@ function LeaderDetail({
   leader: Leader;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "cabinet" | "views" | "history">("overview");
+  const [tab, setTab] = useState<"overview" | "cabinet" | "predecessors" | "views" | "history">("overview");
   const born = ageOf(leader.id, leader.birthYear);
   /* The politicians nearest to a leader, as asked: for whoever is in office at the head of a country, not of a part of one or of the UN. */
   const hasCabinet = leader.status !== "Former" && leader.countryCode !== "UN" && !PART_OF_A_COUNTRY.has(leader.id);
@@ -15452,6 +15638,8 @@ function LeaderDetail({
   const tabs = [
     { id: "overview" as const, label: "Overview", icon: <Globe size={13} /> },
     ...(hasCabinet ? [{ id: "cabinet" as const, label: "Cabinet", icon: <UsersThree size={13} /> }] : []),
+    // Who held the office before, and when, as asked: for a country's leaders, not a part of one's or the UN's.
+    ...(leader.countryCode !== "UN" && !PART_OF_A_COUNTRY.has(leader.id) ? [{ id: "predecessors" as const, label: "Predecessors", icon: <UserList size={13} /> }] : []),
     {
       id: "views" as const,
       label: "Political Views",
@@ -15778,6 +15966,17 @@ function LeaderDetail({
             )}
 
             {tab === "history" && <Story id={leader.id} name={leader.name} mode="life" />}
+
+            {tab === "predecessors" && (
+              <LeaderPredecessors
+                code={leader.countryCode}
+                country={leader.country}
+                role={officeOf(leader)}
+                leader={{ name: leader.name, article: WIKI_ARTICLES[leader.id]?.title, since: stayBegan(leader), former: leader.status === "Former" }}
+                profiles={formerOf(leader.countryCode, leader.id)}
+                onOpen={(id) => navigate(`/dashboard/world-leaders?open=${id}`)}
+              />
+            )}
 
             {tab === "cabinet" && <LeaderCabinet id={leader.id} name={leader.name} code={leader.countryCode} />}
 
@@ -18032,20 +18231,19 @@ export function WorldLeadersPage() {
 
   const ideologies = [
     "All",
-    ...Array.from(new Set(LEADERS.flatMap((l) => (l.ideology ? [l.ideology] : [])))).sort(),
+    ...Array.from(new Set(CURRENT_LEADERS.flatMap((l) => (l.ideology ? [l.ideology] : [])))).sort(),
   ];
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const listed = new Set(CURRENT_LEADERS);
     return LEADERS.filter((l) => {
       const matchRegion = region === "All Regions" || l.region === region;
       const matchIdeology = ideology === "All" || l.ideology === ideology;
-      const matchSearch =
-        !q ||
-        l.name.toLowerCase().includes(q) ||
-        l.country.toLowerCase().includes(q) ||
-        l.title.toLowerCase().includes(q) ||
-        l.party.toLowerCase().includes(q);
+      /* A country, a title or a party finds its current leader only; a name finds anyone profiled, in office or not. */
+      const matchSearch = listed.has(l)
+        ? !q || [l.name, l.country, l.title, l.party].some((x) => x.toLowerCase().includes(q))
+        : q.length > 2 && l.name.toLowerCase().includes(q);
       return matchRegion && matchIdeology && matchSearch;
     });
   }, [region, ideology, search]);
@@ -18060,10 +18258,8 @@ export function WorldLeadersPage() {
     return ROYAL_FAMILIES.filter((r) => r.region === monarchyRegion);
   }, [monarchyRegion]);
 
-  const inOffice = LEADERS.filter(
-    (l) => l.status === "In Office" || l.status === "Incumbent (Disputed)",
-  ).length;
-  const countriesLed = new Set(LEADERS.map((l) => l.countryCode)).size;
+  /* The UN's Secretary-General has a card, and the UN is not a country. */
+  const countriesLed = CURRENT_LEADERS.filter((l) => l.countryCode !== "UN").length;
 
   return (
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
@@ -18079,16 +18275,16 @@ export function WorldLeadersPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {[
             {
-              label: "Leaders Profiled",
-              value: String(LEADERS.length),
-            },
-            {
-              label: "Currently in Office",
-              value: String(inOffice),
+              label: "Current Leaders",
+              value: String(CURRENT_LEADERS.length),
             },
             {
               label: "Countries",
               value: String(countriesLed),
+            },
+            {
+              label: "Former & Other Office-Holders",
+              value: String(LEADERS.length - CURRENT_LEADERS.length),
             },
             {
               label: "Regions Covered",
@@ -18318,10 +18514,15 @@ export function WorldLeadersPage() {
 
         {/* Leader modal — overlay and width now owned by the component. */}
         {selected && (
-          <LeaderDetail leader={selected} onClose={() => setSelected(null)} />
+          <LeaderDetail key={selected.id} leader={selected} onClose={() => setSelected(null)} />
         )}
 
         <div className="mt-8 flex flex-col items-center gap-1">
+          <p className="text-xs text-muted-foreground font-sans text-center">
+            One card a country: its current leader, whoever holds the executive power. Those before them, with their dates, are
+            under Predecessors in the leader's window, a country's other office-holders beside "See also" there, and a search for
+            a name finds them all.
+          </p>
           <p className="text-xs text-muted-foreground font-sans text-center">
             Profiles compiled from public records, official biographies, and
             verified news sources.
