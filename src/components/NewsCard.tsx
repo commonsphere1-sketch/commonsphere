@@ -6,7 +6,6 @@
 import { useId, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Newspaper } from "@phosphor-icons/react";
-import { BLUE_HUE } from "../lib/blueHue";
 import { inWhere, isWhere } from "../lib/newsSubjects";
 import { ALL_READ, ALL_TOPICS, HeadlineCount, HeadlineList, backTo, headlineItem, outletList, placeName, placeTag, useFollowedTags, useHeadlineRead, windowWords } from "./HeadlinesBanner";
 
@@ -30,7 +29,7 @@ function NewsCard({ where }: { where: string }) {
   const reach = capped && rows.length ? backTo(rows[rows.length - 1].published_at) : null;
   const flag = where.startsWith("c:") ? where.slice(2).toLowerCase() : where.startsWith("s:") ? `us-${where.slice(2)}` : null;
   return (
-    <section aria-label={`News: ${name}`} className={`cs-on-hue bg-card ${BLUE_HUE} border border-border rounded-2xl p-4 min-w-0`}>
+    <section aria-label={`News: ${name}`} className="bg-card border border-border rounded-2xl p-4 min-w-0">
       <div className="flex items-center gap-2.5 min-w-0">
         {flag ? (
           <img src={`https://flagcdn.com/w80/${flag}.png`} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />

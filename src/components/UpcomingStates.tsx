@@ -270,6 +270,7 @@ export function UpcomingStates() {
           id={listId}
           label="US headlines"
           items={allItems}
+          cards
           summary={
             <>
               <HeadlineCount n={allItems.length} />: three days' stories naming a state and two days' national headlines, newest first.

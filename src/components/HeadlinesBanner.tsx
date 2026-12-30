@@ -1,16 +1,18 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { CaretDown, MagnifyingGlass, Pause, Play, Star, X } from "@phosphor-icons/react";
 import { supabase } from "@/lib/supabase";
-import { TONE } from "@/lib/chipTone";
-import { BLUE_HUE } from "@/lib/blueHue";
 import { ROW_GLOW } from "@/lib/rowGlow";
 import { createPortal } from "react-dom";
 import { countriesData } from "@/data/countriesData";
-import { usStatesData } from "@/data/statesData";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { NEWS_SOURCES } from "@/data/newsSources";
 import { plainText } from "../lib/security";
 import { headlineMark } from "../lib/headlineMarks";
+import { StoryCard, storyOf } from "./StoryCard";
+import { ago, dayLabel, flagOfPlace, placeName, placeTag, type Headline, type HeadlineTag, type Topic } from "../lib/headlineBasics";
+
+export { ALL_TOPICS, SUBJECT, ago, dayLabel, flagOfPlace, namesAbroad, namesTag, placeName, placeTag } from "../lib/headlineBasics";
+export type { Headline, HeadlineTag, Topic } from "../lib/headlineBasics";
 
 /**
  * A page's news as a moving banner: the latest headlines from the desks of
@@ -22,10 +24,11 @@ import { headlineMark } from "../lib/headlineMarks";
  * outlet. "All … news sources" under it lists the outlets it reads, each
  * linking to the outlet's site.
  *
- * The banner carries the site's blue hue (lib/blueHue.ts) and opens: "All
- * headlines" shows, under the moving row, every headline that belongs to the
- * page in the banner's window - not only the thirty the row carries - by
- * day, newest first, with a filter. They are read when the list is opened.
+ * The banner is a plain card of the site's, its subject's colour kept to the
+ * disc beside its title, and it opens: "All headlines" shows, under the moving row, every headline that belongs to the
+ * page in the banner's window - not only the thirty the row carries - newest
+ * first, as a row of story cards or, by day, as a list, with a filter. They
+ * are read when it is opened.
  *
  * The banner stops under the pointer or keyboard focus and has a pause
  * button; with reduced motion it stands still and scrolls by hand. When its
@@ -34,27 +37,6 @@ import { headlineMark } from "../lib/headlineMarks";
  * or with nothing to show, it is left out.
  */
 
-/** The pages a desk serves, as news.ts tags them. */
-export type Topic = "world" | "us" | "economy" | "policy" | "humanitarian" | "climate" | "crime";
-/** Every desk, for a banner that draws on all of them. */
-export const ALL_TOPICS: Topic[] = ["world", "us", "economy", "policy", "humanitarian", "climate", "crime"];
-/** `viaSubject` marks a headline from another desk, taken because its words are about the page's subject. */
-export type Headline = { url: string; title: string; outlet: string; published_at: string; places: string[]; viaSubject?: boolean };
-
-/**
- * The words that make a headline about a page's subject, for topping up a
- * banner whose own desks are quiet. Whole words, any case; the ambiguous are
- * left out ("relief" is also tax relief, "shares" also a verb).
- */
-export const SUBJECT = {
-  humanitarian:
-    /\b(humanitarian|refugees?|asylum|displaced|displacement|famine|starvation|hunger|malnutrition|aid (workers?|convoys?|agencies)|food aid|evacuat(e|ed|ion|ions)|cholera|UNHCR|UNICEF|WFP|OCHA|Red Cross|Red Crescent|MSF|civilians?|human rights|rights (groups?|abuses?|violations?|defenders?)|war crimes?|crimes against humanity|genocide|torture|political prisoners?|death penalty)\b/i,
-  economy:
-    /\b(econom(y|ic|ies|ists?)|inflation|recession|GDP|tariffs?|trade (war|deal|talks|deficit|surplus)|stock markets?|stocks|central bank|interest rates?|Federal Reserve|ECB|budget|debt|unemployment|jobs report|wages?|oil prices?|currency|exports?|imports?|investment|bonds?|markets)\b/i,
-  climate:
-    /\b(climate|emissions?|carbon|CO2|greenhouse|heatwaves?|heat wave|wildfires?|bushfires?|droughts?|floods?|flooding|glaciers?|sea[- ]level|global warming|renewables?|solar (power|energy|farms?)|wind (power|farms?|energy)|fossil fuels?|coal|net[- ]zero|COP\d+|El Niño|La Niña|hurricanes?|typhoons?|cyclones?)\b/i,
-} as const;
-export type HeadlineTag = { text: string; tone: string };
 /** A headline as the banner shows it; `star` marks one about a place the reader follows. */
 export type Shown = { h: Headline; tag: HeadlineTag | null; star?: boolean };
 /**
@@ -63,31 +45,6 @@ export type Shown = { h: Headline; tag: HeadlineTag | null; star?: boolean };
  * with none of the caps that keep the moving row short and varied.
  */
 export type HeadlinePick = (rows: Headline[], all?: boolean) => Shown[];
-
-const COUNTRY_NAME = new Map(countriesData.map((c) => [`c:${c.code}`, c.name]));
-const STATE_NAME = new Map(usStatesData.map((s) => [`s:${s.id}`, s.name]));
-/** "c:JP" is Japan, "s:tx" is Texas. */
-export const placeName = (p: string): string | null => COUNTRY_NAME.get(p) ?? STATE_NAME.get(p) ?? null;
-
-/** A chip naming places: blue for one, cyan for more than one (a story about their relations) - the two of the headlines' own wash. */
-export function namesTag(names: string[]): HeadlineTag | null {
-  if (!names.length) return null;
-  const text = names.length > 2 ? `${names.slice(0, 2).join(" · ")} +${names.length - 2}` : names.join(" · ");
-  return { text, tone: names.length > 1 ? TONE.cyan : TONE.blue };
-}
-
-/** The places a headline names or its desk covers; no chip when it names none. */
-export const placeTag = (places: string[]): HeadlineTag | null =>
-  namesTag(places.map(placeName).filter((n): n is string => !!n));
-
-export function ago(iso: string): string {
-  const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
-  if (mins < 60) return `${mins} min ago`;
-  const h = Math.round(mins / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? "yesterday" : `${d} days ago`;
-}
 
 /** "BBC News, DW and The Guardian": the outlets of these headlines, the most frequent first. */
 export function outletList(rows: { outlet: string }[], max = 5): string {
@@ -254,8 +211,6 @@ const newestSpread: HeadlinePick = (rows, all) => (all ? rows : spread(rows)).ma
 
 /** Names a country or US state the site knows. */
 export const namesPlace = (h: Headline) => h.places.some((p) => placeName(p) !== null);
-/** Names a country other than the United States - the US desks tag every story with the US. */
-export const namesAbroad = (h: Headline) => h.places.some((p) => p.startsWith("c:") && p !== "c:US" && placeName(p) !== null);
 /** Names two places or more: a story about their relations. */
 export const namesTwo = (h: Headline) => h.places.filter((p) => placeName(p) !== null).length >= 2;
 
@@ -359,7 +314,7 @@ export function SourcesList({
   othersLabel = "Also in the banner now, from other desks:",
 }: BannerSources & { othersLabel?: string }) {
   return (
-    <div className="mt-3 space-y-2">
+    <div data-quiet className="mt-3 space-y-2 cursor-auto">
       <div className="flex flex-wrap gap-1.5">
         {own.map((s) => (
           <SourceChip key={s.outlet} s={s} />
@@ -398,11 +353,36 @@ export function ListToggle({ open, onToggle, show, hide }: { open: boolean; onTo
  * linking to its source. `at` is when a headline was published, for the full
  * list to set it under its day.
  */
-export type TickerItem = { key: string; href: string; title: string; tag: HeadlineTag | null; text: string; meta?: string; star?: boolean; at?: string };
+export type TickerItem = {
+  key: string;
+  href: string;
+  title: string;
+  tag: HeadlineTag | null;
+  text: string;
+  meta?: string;
+  star?: boolean;
+  at?: string;
+  /** The flag of the place the chip names first. */
+  flag?: string;
+  /** The headline itself, for its card in the full list. */
+  h?: Headline;
+};
+
+/** The flag to stand in a headline's chip: its first place's, where that is the place the chip names - a chip can name a city or a leader's country instead. */
+function chipFlag(h: Headline, tag: HeadlineTag | null): string | undefined {
+  const first = h.places.find((p) => placeName(p) !== null);
+  return first && tag?.text.startsWith(placeName(first)!) ? flagOfPlace(first) : undefined;
+}
+const ChipFlag = ({ code }: { code?: string }) =>
+  code ? (
+    <img src={`https://flagcdn.com/w40/${code}.png`} alt="" loading="lazy" decoding="async" className="w-4 h-[11px] rounded-[2px] object-cover shrink-0" onError={(e) => (e.currentTarget.style.display = "none")} />
+  ) : null;
 
 /** A headline as a banner item. */
 export const headlineItem = ({ h, tag, star }: Shown): TickerItem => ({
   key: h.url,
+  h,
+  flag: chipFlag(h, tag),
   href: h.url,
   title: `${h.title} - ${h.outlet}`,
   tag,
@@ -413,7 +393,7 @@ export const headlineItem = ({ h, tag, star }: Shown): TickerItem => ({
 });
 
 /**
- * The banner itself, in the site's blue hue: its title and pause button on a
+ * The banner itself: its title and pause button on a
  * line of their own - the title large and in full ink, with its subject's icon
  * and colour (lib/headlineMarks.ts), as asked, so that one banner is told from
  * the next - the items looping round under it at a steady reading speed, and
@@ -473,7 +453,7 @@ export function Ticker({
       >
         {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />}
         {/* Unseen stops between the parts, so a screen reader says "China: Trump signals…, PBS NewsHour", not "China Trump signals… PBS NewsHour". */}
-        {it.tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}>{it.tag.text}<span className="sr-only">:</span></span>}
+        {it.tag && <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}><ChipFlag code={it.flag} />{it.tag.text}<span className="sr-only">:</span></span>}
         <span className="group-hover:underline">{it.text}</span>
         {it.meta && <span className="text-[10px] text-muted-foreground"><span className="sr-only">, </span>{it.meta}</span>}
         <span aria-hidden className="text-muted-foreground/60 pl-4">
@@ -482,8 +462,23 @@ export function Ticker({
       </a>
     ));
 
+  /*
+   * The whole card opens the stories, as asked, not the button alone. What has a use of its own keeps it - a headline leads to
+   * its outlet, the pause button pauses - and a press inside the open stories (`data-quiet`) does not shut them, nor does one
+   * that ends a selection of text. The button is the switch the keyboard and a screen reader use.
+   */
+  const press = (e: MouseEvent<HTMLElement>) => {
+    const at = e.target as Element;
+    if (!expand || !e.currentTarget.contains(at) || at.closest("a, button, input, select, label, [data-quiet]") || window.getSelection()?.toString()) return;
+    expand.onToggle();
+  };
+
   return (
-    <section aria-label={label} className={`cs-on-hue bg-card ${BLUE_HUE} border border-border rounded-2xl p-4 ${className}`}>
+    <section
+      aria-label={label}
+      onClick={press}
+      className={`bg-card border border-border rounded-2xl p-4 ${expand ? "cursor-pointer transition-[border-color,box-shadow] duration-200 hover:border-secondary/40 hover:shadow-lg" : ""} ${className}`}
+    >
       {/* The title and the switch, then the moving row the width of the banner: the keyboard reaches the switch without passing every headline. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex flex-1 items-center gap-2.5 min-w-0">
@@ -512,7 +507,7 @@ export function Ticker({
             aria-controls={expand.controls}
             className="ml-auto inline-flex items-center gap-1 shrink-0 text-[10px] font-semibold font-sans px-2.5 py-1 rounded-full border border-border text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
-            {open ? "Hide the list" : "All headlines"}
+            {open ? "Hide the stories" : "All headlines"}
             <CaretDown size={10} weight="bold" className={`transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
           </button>
         )}
@@ -535,23 +530,15 @@ export function Ticker({
 
 // ─── The full list ────────────────────────────────────────────────────────────
 
-/** "Today", "Yesterday", "Mon 28 Sept": the reader's own day. */
-function dayLabel(d: Date): string {
-  const now = new Date();
-  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-}
-
 /**
  * A headline in the list when pointed at, as asked: light blue in the light theme, and the site's row highlight in both - a
- * tint, a fine edge and a soft glow (ROW_GLOW), in the banners' blue. It was the muted ground: a beige, in the light theme.
+ * tint, a fine edge and a soft glow (ROW_GLOW), in blue. It was the muted ground: a beige, in the light theme.
  */
 const LIST_ROW = `[--row:#2563eb] dark:[--row:#93c5fd] ${ROW_GLOW}`;
 
-/** How many headlines the full list draws at a time: a list can run past a thousand. */
+/** How many headlines the full list draws at a time: a list can run past a thousand. A row of cards, with their pictures, takes fewer. */
 const LIST_STEP = 100;
+const CARD_STEP = 24;
 
 /**
  * A banner's full list, under its moving row: every headline, set under its
@@ -559,6 +546,10 @@ const LIST_STEP = 100;
  * list can be narrowed by typing, and is drawn a hundred at a time - each
  * day's count is of the whole list, not of what is drawn. It scrolls within
  * itself, so opening it does not push the page away.
+ *
+ * With `cards`, as a banner opens, the stories are first a row of cards
+ * running sideways, as the Policy page's areas are, as asked, and the list is
+ * a press away.
  */
 export function HeadlineList({
   id,
@@ -567,6 +558,7 @@ export function HeadlineList({
   summary,
   scrollClass = "max-h-[min(26rem,60vh)]",
   panelClass = "bg-background dark:bg-black/40",
+  cards = false,
 }: {
   /** The id the banner's switch points at. */
   id: string;
@@ -577,16 +569,20 @@ export function HeadlineList({
   summary: ReactNode;
   /** How tall the list scrolls: short under a banner, taller on the News page, which is the list. */
   scrollClass?: string;
-  /** The list's own fill: a banner's dark panel, or clear on the News page so its blue hue runs through the list. */
+  /** The list's own fill: a banner's darker panel, or clear on the News page, whose card it already stands in. */
   panelClass?: string;
+  /** Opens as a row of story cards, the list a press away. */
+  cards?: boolean;
 }) {
+  const [asCards, setAsCards] = useState(cards);
   const [q, setQ] = useState("");
-  const [drawn, setDrawn] = useState(LIST_STEP);
+  const [drawn, setDrawn] = useState(cards ? CARD_STEP : LIST_STEP);
   const filter = (text: string) => {
     setQ(text);
-    setDrawn(LIST_STEP);
+    setDrawn(asCards ? CARD_STEP : LIST_STEP);
   };
   const needle = q.trim().toLowerCase();
+  const step = asCards ? CARD_STEP : LIST_STEP;
   const shown = needle ? items.filter((it) => `${it.text} ${it.tag?.text ?? ""} ${it.meta ?? ""}`.toLowerCase().includes(needle)) : items;
   // The days in order, each with the count of all its headlines and those of them drawn so far.
   const groups: { key: string; label: string; count: number; items: TickerItem[] }[] = [];
@@ -600,7 +596,7 @@ export function HeadlineList({
   });
   const left = shown.length - Math.min(drawn, shown.length);
   return (
-    <div id={id} role="region" aria-label={`All ${label.toLowerCase()}`} className={`mt-3 rounded-xl overflow-hidden border border-border ${panelClass}`}>
+    <div id={id} data-quiet role="region" aria-label={`All ${label.toLowerCase()}`} className={`mt-3 cursor-auto rounded-xl overflow-hidden border border-border ${panelClass}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 border-b border-border">
         <p className="text-[10px] font-sans text-muted-foreground leading-snug">
           {summary}
@@ -624,9 +620,52 @@ export function HeadlineList({
             )}
           </label>
         )}
+        {cards && (
+          <div role="group" aria-label={`How ${label.toLowerCase()} are set out`} className="inline-flex shrink-0 rounded-full border border-border p-0.5">
+            {([[true, "Cards"], [false, "List"]] as const).map(([v, name]) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={asCards === v}
+                onClick={() => {
+                  setAsCards(v);
+                  setDrawn(v ? CARD_STEP : LIST_STEP);
+                }}
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-sans transition-colors cursor-pointer ${asCards === v ? "chip-selected" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      <div className={`${scrollClass} overflow-y-auto`}>
-        {groups
+      {asCards && shown.length > 0 && (
+        <div className="relative overflow-x-auto snap-x scroll-px-3 px-3 py-3" tabIndex={0} role="group" aria-label={`${label} as cards - scrolls sideways`}>
+          <ul className="flex items-stretch gap-3 w-max">
+            {shown.slice(0, drawn).map((it) =>
+              it.h ? (
+                <li key={it.key} className="w-64 shrink-0 snap-start">
+                  <StoryCard story={storyOf(it.h, !!it.star, it.tag)} />
+                </li>
+              ) : null,
+            )}
+            {left > 0 && (
+              <li className="w-40 shrink-0 snap-start">
+                <button
+                  type="button"
+                  onClick={() => setDrawn((n) => n + CARD_STEP)}
+                  className="w-full h-full rounded-xl border border-border bg-background/40 hover:bg-background/70 p-3 text-[11px] font-semibold font-sans text-foreground transition-colors cursor-pointer"
+                >
+                  Show {Math.min(CARD_STEP, left)} more
+                  <span className="block mt-1 font-normal text-[10px] text-muted-foreground">{left.toLocaleString("en-US")} still to show</span>
+                </button>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+      <div className={`${scrollClass} overflow-y-auto ${asCards && shown.length > 0 ? "hidden" : ""}`}>
+        {(asCards ? [] : groups)
           .filter((g) => g.items.length > 0)
           .map((g) => (
             <div key={g.key}>
@@ -642,7 +681,7 @@ export function HeadlineList({
                       <span className="text-xs font-sans text-foreground leading-snug group-hover:underline">{it.text}<span className="sr-only">.</span></span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />}
-                        {it.tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}>{it.tag.text}</span>}
+                        {it.tag && <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.tag.tone}`}><ChipFlag code={it.flag} />{it.tag.text}</span>}
                         {it.meta && <span className="text-[10px] text-muted-foreground">{it.tag && <span className="sr-only">, </span>}{it.meta}</span>}
                       </span>
                     </a>
@@ -651,13 +690,13 @@ export function HeadlineList({
               </ul>
             </div>
           ))}
-        {left > 0 && (
+        {!asCards && left > 0 && (
           <button
             type="button"
-            onClick={() => setDrawn((n) => n + LIST_STEP)}
+            onClick={() => setDrawn((n) => n + step)}
             className={`w-full px-3 py-2.5 border-t border-border text-[11px] font-semibold font-sans text-foreground cursor-pointer ${LIST_ROW}`}
           >
-            Show {Math.min(LIST_STEP, left)} more · {left.toLocaleString("en-US")} still to show
+            Show {Math.min(step, left)} more · {left.toLocaleString("en-US")} still to show
           </button>
         )}
         {shown.length === 0 && <p className="px-3 py-6 text-center text-[11px] font-sans text-muted-foreground">{needle ? "No headline matches." : "No headlines to list."}</p>}
@@ -726,7 +765,7 @@ export function HeadlinesBanner({
   plain?: boolean;
   /**
    * Where the sources go instead of under the moving row, as the Data Explorer has them, as asked: an oval button in the
-   * banner's blue, lit when pointed at as the explorer's rows are, beside the banner at the foot of the explorer's card
+   * site's card, lit when pointed at as the explorer's rows are, beside the banner at the foot of the explorer's card
    * (`button`), and the list of outlets it opens under them there (`list`).
    */
   sourcesAt?: { button: HTMLElement | null; list: HTMLElement | null };
@@ -768,6 +807,7 @@ export function HeadlinesBanner({
           id={listId}
           label={label}
           items={all}
+          cards
           summary={
             <>
               <HeadlineCount n={all.length} />{" "}
@@ -786,8 +826,8 @@ export function HeadlinesBanner({
                 type="button"
                 onClick={() => setShowSources((v) => !v)}
                 aria-expanded={showSources}
-                className={`cs-on-hue ${BLUE_HUE} border border-border rounded-full px-3.5 py-1.5 text-[11px] font-semibold font-sans text-foreground whitespace-nowrap cursor-pointer ${ROW_GLOW}`}
-                style={{ "--row": "#3b82f6" } as React.CSSProperties}
+                className={`bg-card border border-border rounded-full px-3.5 py-1.5 text-[11px] font-semibold font-sans text-foreground whitespace-nowrap cursor-pointer ${ROW_GLOW}`}
+                style={{ "--row": "var(--color-foreground)" } as React.CSSProperties}
               >
                 {showSources ? "Hide the sources" : allSourcesLabel(sources)}
               </button>,

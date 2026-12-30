@@ -1,8 +1,8 @@
 import { countriesData } from "@/data/countriesData";
-import { SUBJECT, namesAbroad, placeName, type Headline } from "@/components/HeadlinesBanner";
+import { SUBJECT, namesAbroad, placeName, type Headline } from "@/lib/headlineBasics";
 
 /**
- * The News page's places and subjects, shared by its list and its tracker.
+ * The News page's places and subjects, shared by its stories, its banners and its history.
  * The places are those the news job tags a headline with; a subject or an
  * event is a match of the headline's words, so one headline can sit under
  * several, or none.
@@ -63,7 +63,7 @@ export const SUBJECTS = [
   {
     id: "security",
     label: "Security",
-    re: /\b(wars?|warfare|military|militaries|troops|soldiers?|army|armies|navy|naval|air force|missiles?|drones?|air ?strikes?|shelling|bomb(s|ing|ings|ed)?|explosions?|attacks?|attacked|shootings?|gunman|gunmen|gunfire|terror(ism|ist|ists)?|ceasefire|truce|hostages?|invasion|invade[ds]?|rebels?|militants?|insurgents?|jihadists?|NATO|defen[cs]e|weapons?|cyber ?attacks?|hack(s|ers?|ed|ing)?|police|arrest(s|ed)?|crimes?|criminals?|murders?|gangs?|cartels?|security forces|national security|Security Council|border (guards?|patrol)|conflicts?|clashes|violence|coup)\b/i,
+    re: /\b((?<!(trade|price|culture|tariff|bidding|turf|format|talent|streaming|console|flame|word|chip) )wars?|warfare|military|militaries|troops|soldiers?|army|armies|navy|naval|air force|missiles?|drones?|air ?strikes?|shelling|bomb(s|ing|ings|ed)?|explosions?|attacks?|attacked|shootings?|gunman|gunmen|gunfire|terror(ism|ist|ists)?|ceasefire|truce|hostages?|invasion|invade[ds]?|rebels?|militants?|insurgents?|jihadists?|NATO|defen[cs]e|weapons?|cyber ?attacks?|hack(s|ers?|ed|ing)?|police|arrest(s|ed)?|crimes?|criminals?|murders?|gangs?|cartels?|security forces|national security|Security Council|border (guards?|patrol)|conflicts?|clashes|violence|coup)\b/i,
   },
   {
     id: "industrial",
@@ -73,7 +73,7 @@ export const SUBJECTS = [
 ] as const;
 
 /*
- * Events, as asked: the kinds of occurrence the tracker follows by region.
+ * Events, as asked: the kinds of occurrence the page has a banner and a history of.
  * Narrower than the subjects, and the words that mean something else are
  * kept out: a "trade war" or "culture war" is not a war, an "outbreak of
  * fighting" is not an epidemic, and "revolution" alone is as often an AI

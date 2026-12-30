@@ -2,26 +2,23 @@ import { useEffect, useMemo, useState } from "react";
 import { PageName } from "../components/PageName";
 import { FilterBar } from "../components/FilterBar";
 import { StyledSelect } from "../components/StyledSelect";
-import { NewsTracker } from "../components/NewsTracker";
 import { NewsDesks } from "../components/NewsDesks";
 import { NewsHistory } from "../components/NewsHistory";
-import { BLUE_HUE } from "../lib/blueHue";
+import { NewsStories, type StoriesView } from "../components/NewsStories";
+import { NewsBanners } from "../components/NewsBanners";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import {
   ALL_READ,
   ALL_TOPICS,
   HeadlineCount,
-  HeadlineList,
   ListToggle,
   SourcesList,
   allSourcesLabel,
   backTo,
   bannerSources,
-  headlineItem,
   outletList,
   placeName,
-  placeTag,
   useFollowedTags,
   useHeadlineRead,
   windowWords,
@@ -33,10 +30,11 @@ import { parseStored } from "../lib/security";
  * The News page, as asked: every headline the news job has read from the
  * outlets' public feeds (supabase/functions/refresh-data/news.ts), for the
  * whole world, for stories between countries, or for one continent, country
- * or US state - by subject, or by the kind of event it reports - and, below
- * the list, the historic accounts of those events by country (NewsHistory)
- * and the events tracked by region (NewsTracker). Nothing here is
- * written by the site: each headline is the outlet's own, linking to it.
+ * or US state - by subject, or by the kind of event it reports - set out as
+ * news stories (NewsStories), then moving by region, event and subject
+ * (NewsBanners), and, below them, the historic accounts of those events by
+ * country (NewsHistory) and every banner on the site (NewsDesks). Nothing here
+ * is written by the site: each headline is the outlet's own, linking to it.
  * The places and subjects are set out in lib/newsSubjects.ts.
  */
 
@@ -54,8 +52,8 @@ const PLACE_OPTIONS = [
 
 /* The reader's last picks, kept in this browser only, so the page opens where they left it. */
 const KEY = "cs.news";
-type Saved = { where: Where; subject: SubjectId; days: number };
-const DEFAULTS: Saved = { where: "global", subject: "all", days: 2 };
+type Saved = { where: Where; subject: SubjectId; days: number; view: StoriesView };
+const DEFAULTS: Saved = { where: "global", subject: "all", days: 2, view: "stories" };
 /** A link can name the place (?where=c:FR), as a card on a reader's Dashboard does: all of its news then, over what was last picked. */
 function readSaved(): Saved {
   const kept = readKept();
@@ -69,7 +67,7 @@ function readKept(): Saved {
     const where = isWhere(s.where) ? s.where : DEFAULTS.where;
     const subject = s.subject && wordsOf(s.subject) ? s.subject : "all";
     const days = s.days === 1 || s.days === 2 || s.days === 7 ? s.days : DEFAULTS.days;
-    return { where, subject, days };
+    return { where, subject, days, view: s.view === "list" ? "list" : "stories" };
   } catch {
     return DEFAULTS;
   }
@@ -92,13 +90,14 @@ export function NewsPage() {
   const [where, setWhere] = useState<Where>(saved.where);
   const [subject, setSubject] = useState<SubjectId>(saved.subject);
   const [days, setDays] = useState(saved.days);
+  const [view, setView] = useState<StoriesView>(saved.view);
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ where, subject, days }));
+      localStorage.setItem(KEY, JSON.stringify({ where, subject, days, view }));
     } catch {
       /* A browser that keeps nothing opens the page on its defaults. */
     }
-  }, [where, subject, days]);
+  }, [where, subject, days, view]);
   // Once another place is picked, the address no longer names the one a link opened.
   useEffect(() => {
     const u = new URL(window.location.href);
@@ -119,11 +118,6 @@ export function NewsPage() {
     const re = wordsOf(subject);
     return re ? here.filter((h) => re.test(h.title)) : here;
   }, [here, subject]);
-  const items = useMemo(
-    () => shown.map((h) => headlineItem({ h, tag: placeTag(h.places), star: h.places.some((p) => followed.has(p)) })),
-    [shown, followed],
-  );
-
   const sources = useMemo(() => bannerSources(ALL_TOPICS, shown.map((h) => h.outlet)), [shown]);
   const [showSources, setShowSources] = useState(false);
   // A read that stopped short does not reach the start of the window: the list says how far back it goes.
@@ -138,13 +132,6 @@ export function NewsPage() {
           ? `about ${where.slice(5)}`
           : `about ${placeName(where) ?? where}`;
   const subjectWords = subject === "all" ? "" : ` on ${labelOf(subject)?.toLowerCase()}`;
-
-  // A count pressed in the tracker lists those headlines.
-  const pick = (w: Where, event: SubjectId) => {
-    setWhere(w);
-    setSubject(event);
-    requestAnimationFrame(() => document.getElementById("news-list")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
 
   return (
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
@@ -207,17 +194,17 @@ export function NewsPage() {
           ))}
         </div>
 
-        {/* The headlines in the blue hue of the site's banners, as asked. */}
-        <section aria-label="Every headline" className={`cs-on-hue bg-card ${BLUE_HUE} border border-border rounded-2xl px-4 pb-4 pt-1`}>
-        <HeadlineList
+        {/* The headlines set out as news stories: a carousel, then a card each, as asked. */}
+        <section aria-label="Every headline" className="bg-card border border-border rounded-2xl px-4 pb-4 pt-1">
+        <NewsStories
           id="news-list"
-          label="News"
-          items={items}
-          scrollClass="max-h-[min(48rem,75vh)]"
-          panelClass="bg-transparent"
+          rows={shown}
+          followed={followed}
+          view={view}
+          onView={setView}
           summary={
             <>
-              <HeadlineCount n={items.length} /> {whereWords}
+              <HeadlineCount n={shown.length} /> {whereWords}
               {subjectWords}{" "}
               {reach ? `among the newest ${fmt(rows.length)} read, which go back to ${reach}` : `from ${windowWords(days)}`}, newest first.
               {!done && " Reading…"}
@@ -235,18 +222,17 @@ export function NewsPage() {
           headline naming two countries or more, one of them not the United States, whose desks tag every story with it. A subject
           or an event is a match of the headline's words - "election", "tariffs", "riot", "coup", "earthquake", "outbreak" - so a
           headline can sit under more than one, or under none; words that mean something else, such as a trade war or an AI
-          revolution, are kept out. ★ marks a place you follow.
+          revolution, are kept out. ★ marks a place you follow. A story's picture is the flag of the place it names, or its
+          subject's icon: the outlets' photographs are theirs.
         </p>
         </section>
         </div>
 
+        {/* The same headlines moving, a banner to each region, event and subject, as asked. */}
+        <NewsBanners rows={rows} days={days} followed={followed} />
+
         {/* The historic accounts of these events, country by country, under the headline list, as asked. */}
         <NewsHistory initial={where.startsWith("c:") ? where.slice(2) : where.startsWith("s:") ? "US" : undefined} />
-
-        {/* The events tracked by region, below the news, as asked: the public bodies' records beside the headlines. */}
-        <div className="mt-8">
-          <NewsTracker rows={rows} days={days} where={where} onPick={pick} />
-        </div>
 
         {/* Every headline banner on the site, each as its own page shows it, with a link to that page - at the foot of the page, as asked. */}
         <div className="mt-8">

@@ -1541,19 +1541,6 @@ html.light .avatar-glass {
   .cs-ticker-copy { display: none; }
 }
 
-/* A panel carrying the blue hue (lib/blueHue.ts): the headline banners.
-   The wash is lighter than the page in dark mode and darker than it in
-   light, so the site's muted grey and its hairline border lose contrast on
-   it; inside such a panel both are set a step stronger. */
-.cs-on-hue {
-  --color-muted-foreground: rgba(255, 255, 255, 0.8);
-  --color-border: rgba(255, 255, 255, 0.2);
-}
-html.light .cs-on-hue {
-  --color-muted-foreground: hsl(38, 12%, 30%);
-  --color-border: hsl(214, 30%, 74%);
-}
-
 /* ── Chart hover cards ──
    The box a chart shows under the pointer, on every page: recharts' own
    (.recharts-default-tooltip) and the few the pages draw themselves
