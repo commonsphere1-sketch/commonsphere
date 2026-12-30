@@ -10,6 +10,7 @@ import { usStatesData } from "@/data/statesData";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { NEWS_SOURCES } from "@/data/newsSources";
 import { plainText } from "../lib/security";
+import { headlineMark } from "../lib/headlineMarks";
 
 /**
  * A page's news as a moving banner: the latest headlines from the desks of
@@ -412,9 +413,11 @@ export const headlineItem = ({ h, tag, star }: Shown): TickerItem => ({
 });
 
 /**
- * The banner itself, in the site's blue hue: its label and pause button, the
- * items looping round at a steady reading speed, and whatever goes under it
- * (`children`). With `expand` it has an "All headlines" switch for a full
+ * The banner itself, in the site's blue hue: its title and pause button on a
+ * line of their own - the title large and in full ink, with its subject's icon
+ * and colour (lib/headlineMarks.ts), as asked, so that one banner is told from
+ * the next - the items looping round under it at a steady reading speed, and
+ * whatever goes under them (`children`). With `expand` it has an "All headlines" switch for a full
  * list the caller puts among the children, and stands still while that list
  * is open. With no items it is left out.
  */
@@ -454,6 +457,8 @@ export function Ticker({
   }, [items.length]);
   if (!items.length) return null;
   const open = !!expand?.open;
+  const mark = headlineMark(label);
+  const Mark = mark.icon;
 
   const renderItems = (copy: boolean): ReactNode =>
     items.map((it) => (
@@ -479,11 +484,13 @@ export function Ticker({
 
   return (
     <section aria-label={label} className={`cs-on-hue bg-card ${BLUE_HUE} border border-border rounded-2xl p-4 ${className}`}>
-      {/* In the page's order the switch comes before the moving row, so the keyboard reaches it without passing every
-          headline; on a wide screen it is set after the row, at the banner's end. */}
+      {/* The title and the switch, then the moving row the width of the banner: the keyboard reaches the switch without passing every headline. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="order-1 flex items-center gap-2 shrink-0">
-          <p className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">{label}</p>
+        <div className="flex flex-1 items-center gap-2.5 min-w-0">
+          <span className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-white border border-white/25" style={{ background: mark.color }} aria-hidden>
+            <Mark size={15} weight="fill" />
+          </span>
+          <p className="text-base font-bold font-sans text-foreground leading-tight min-w-0">{label}</p>
           {!still && !open && (
             <button
               type="button"
@@ -491,7 +498,7 @@ export function Ticker({
               // Its name says what it will do; it is not also marked pressed, which would read "Play the banner, pressed".
               aria-label={paused ? "Play the banner" : "Pause the banner"}
               title={paused ? "Play" : "Pause"}
-              className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              className="p-1.5 -ml-1 shrink-0 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
             >
               {paused ? <Play size={12} weight="fill" /> : <Pause size={12} weight="fill" />}
             </button>
@@ -503,13 +510,13 @@ export function Ticker({
             onClick={expand.onToggle}
             aria-expanded={open}
             aria-controls={expand.controls}
-            className="order-2 ml-auto sm:order-3 sm:ml-0 inline-flex items-center gap-1 shrink-0 text-[10px] font-semibold font-sans px-2.5 py-1 rounded-full border border-border text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 shrink-0 text-[10px] font-semibold font-sans px-2.5 py-1 rounded-full border border-border text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             {open ? "Hide the list" : "All headlines"}
             <CaretDown size={10} weight="bold" className={`transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
           </button>
         )}
-        <div ref={viewRef} className="cs-ticker-viewport order-3 basis-full sm:order-2 sm:flex-1 min-w-0 py-1" data-paused={paused || open} data-still={still}>
+        <div ref={viewRef} className="cs-ticker-viewport basis-full min-w-0 py-1" data-paused={paused || open} data-still={still}>
           <div className="cs-ticker-track flex w-max" style={{ ["--cs-ticker-duration" as string]: `${duration}s` }}>
             <div ref={copyRef} className="flex">
               {renderItems(false)}
