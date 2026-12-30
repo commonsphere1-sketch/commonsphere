@@ -1273,7 +1273,7 @@ export function WorldColumn({ overviewFoot }: { overviewFoot?: ReactNode } = {})
   );
   const label = "text-[9px] font-mono uppercase tracking-widest text-muted-foreground";
   return (
-    <div className="flex flex-col gap-2 p-4 border-t lg:border-t-0 lg:border-l border-border">
+    <div className="flex flex-col gap-2 p-4">
       <div className="flex items-center gap-2.5">
         <img src={FLAG} alt="" className="w-9 h-6 rounded object-cover shrink-0 border border-border" />
         <div className="min-w-0">
@@ -1281,6 +1281,7 @@ export function WorldColumn({ overviewFoot }: { overviewFoot?: ReactNode } = {})
           <p className="text-[10px] font-sans text-muted-foreground">every country together · press one on the map for its own</p>
         </div>
       </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
       <div className="flex flex-col gap-1 py-2 border-b border-border">
         <p className={label}>Its figures</p>
         {rows.map(({ ind, last }) => {
@@ -1301,6 +1302,7 @@ export function WorldColumn({ overviewFoot }: { overviewFoot?: ReactNode } = {})
         <p className="text-[11px] font-sans text-foreground">
           <span className="font-mono font-semibold">{members}</span> members of the United Nations, and {observers} observer states
         </p>
+      </div>
       </div>
       <button
         type="button"

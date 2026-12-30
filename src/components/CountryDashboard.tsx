@@ -97,7 +97,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
           {name}
         </h2>
         <span className="text-[11px] font-sans" style={{ color: t.mutedText }}>
-          its own figures, picked on the map - its headline figures are beside the map · pick another country to fill the panels with its own
+          its own figures, picked on the map - its headline figures are just under the map · pick another country to fill the panels with its own
         </span>
       </div>
 
