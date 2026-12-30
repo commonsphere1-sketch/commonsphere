@@ -14,6 +14,8 @@
  *
  *   node build-subnations.cjs                (first: this reads what it writes)
  *   node build-subnation-flag-colors.cjs     (cached between runs in the system's temp folder)
+ *   node build-subnation-flag-colors.cjs --only=BD-D,CZ-ZL
+ *                                            (those divisions alone, whose record build-subnation-records.cjs has changed)
  */
 const fs = require("fs");
 const os = require("os");
@@ -56,11 +58,21 @@ async function thumb(file) {
     .filter((l) => /^  "\{/.test(l))
     .map((l) => JSON.parse(JSON.parse(l.trim().replace(/,$/, ""))))
     .filter((r) => r.flag);
+  const only = new Set((process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean));
+  // The colours as they stand, for the divisions not to be read again.
+  const was = {};
+  if (only.size) for (const m of fs.readFileSync(OUT, "utf8").matchAll(/^  ([A-Z]{2}): (\{.*\}),$/gm)) was[m[1]] = JSON.parse(m[2]);
   const out = {};
   let read = 0;
   let none = 0;
   let done = 0;
   for (const r of rows) {
+    if (only.size && !only.has(r.id)) {
+      const c = was[r.cc]?.[r.name];
+      if (c) ((out[r.cc] ??= {})[r.name] = c), read++;
+      else none++;
+      continue;
+    }
     const buf = await thumb(r.flag);
     let colour = null;
     try {

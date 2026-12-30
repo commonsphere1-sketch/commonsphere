@@ -60,7 +60,10 @@
  * Saint John in Antigua. So a record is dropped where its own ISO 3166-2
  * code is another country's, and where two divisions are given one record
  * it is kept only by the division whose code the record carries. A division
- * left without a record has only what Natural Earth says of it.
+ * left without a record has only what Natural Earth says of it. That finds
+ * the plain cases; the record of a district, a city or a region of the same
+ * name in the same country is found, and put right, by
+ * build-subnation-records.cjs, to be run after this.
  *
  * Nothing is estimated or filled in: a field no record holds is left out,
  * and the page says it is not held.
@@ -309,8 +312,8 @@ const slug = (s) =>
     .replace(/^-|-$/g, "");
 const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0)));
 
-(async () => {
-  // ── 1. The divisions the maps draw ────────────────────────────────────────
+/** 1. The divisions the maps draw, and what Natural Earth says of each. */
+async function divisions() {
   const ne = JSON.parse((await download("admin1-10m-raw.geojson", NE_URL)).toString("utf8")).features;
   const base = [];
   const taken = new Set();
@@ -340,8 +343,27 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
     });
   }
   console.log(`Natural Earth: ${ne.length} shapes, ${base.length} divisions, ${base.filter((b) => b.qid).length} with a Wikidata record`);
+  return base;
+}
 
-  // ── 2. Each division's Wikidata record, by id ─────────────────────────────
+/** Wikidata records by id, each as `read` reads it: { its id: the record, or null where there is none }. */
+async function recordsFor(qids) {
+  const records = {};
+  let done = 0;
+  for (const batch of batches(qids, 40)) {
+    const got = await cached(`wd3-${hash(batch.join(" "))}.json`, async () => {
+      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "claims|labels|sitelinks", languages: "en", sitefilter: "enwiki" });
+      return Object.fromEntries(Object.entries(res.entities).map(([q, e]) => [q, e.missing !== undefined ? null : read(e)]));
+    });
+    Object.assign(records, got);
+    done += batch.length;
+    if (done % 400 < 40) console.log(`  Wikidata records: ${done} of ${qids.length}`);
+  }
+  return records;
+}
+
+/** 2. Each division's Wikidata record, by id. A division whose record is not its own has it taken off. */
+async function recordsOf(base) {
   // A division Natural Earth gives no record for: the one record that carries its ISO 3166-2 code, where exactly one does and no other division has it.
   const coded = await cached("iso-items.json", () => sparql("SELECT ?item ?code WHERE { ?item wdt:P300 ?code . FILTER NOT EXISTS { ?item wdt:P576 ?gone } }"));
   const itemsOf = new Map();
@@ -354,18 +376,7 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
   }
   console.log(`records found by ISO code: ${byCode}`);
 
-  const qids = [...new Set(base.map((b) => b.qid).filter(Boolean))];
-  const records = {};
-  let done = 0;
-  for (const batch of batches(qids, 40)) {
-    const got = await cached(`wd3-${hash(batch.join(" "))}.json`, async () => {
-      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "claims|labels|sitelinks", languages: "en", sitefilter: "enwiki" });
-      return Object.fromEntries(Object.entries(res.entities).map(([q, e]) => [q, e.missing !== undefined ? null : read(e)]));
-    });
-    Object.assign(records, got);
-    done += batch.length;
-    if (done % 400 < 40) console.log(`  Wikidata records: ${done} of ${qids.length}`);
-  }
+  const records = await recordsFor([...new Set(base.map((b) => b.qid).filter(Boolean))]);
 
   // A record that is another place's is not used: one whose own code is another country's, or one two divisions share that does not carry this division's code.
   const sharers = new Map();
@@ -379,16 +390,23 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
     if (foreign || shared) mistaken.push(`${b.cc} ${b.name} (${b.qid})`), (b.qid = "");
   }
   console.log(`records dropped as another place's: ${mistaken.length}${mistaken.length ? " - " + mistaken.slice(0, 12).join(", ") : ""}`);
+  return records;
+}
 
-  // ── 3. The names of what they point at: capitals, legislatures, the places they sit in and border ──
-  const own = new Map(base.filter((b) => b.qid).map((b) => [b.qid, b.name]));
+/**
+ * 3. The rows of subnations.ts: what each division's record says of it, and what is looked for where that falls short.
+ * `own` is every division's name by its record's id. It is these divisions' own unless given: build-subnation-records.cjs
+ * describes a few, and gives it all of them, so a border with a division not among the few is still known.
+ */
+async function describe(base, records, own = new Map(base.filter((b) => b.qid).map((b) => [b.qid, b.name]))) {
+  // ── The names of what they point at: capitals, legislatures, the places they sit in and border ──
   const wanted = new Set();
   for (const r of Object.values(records)) {
     if (!r) continue;
     for (const q of [r.capital, r.legislature, r.within, ...(r.borders || [])]) if (q && !own.has(q)) wanted.add(q);
   }
   const names = new Map(own);
-  done = 0;
+  let done = 0;
   for (const batch of batches([...wanted], 50)) {
     const got = await cached(`labels-${hash(batch.join(" "))}.json`, async () => {
       const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "labels", languages: "en" });
@@ -464,7 +482,7 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
     return found && found.length === 1 ? found[0] : undefined;
   };
 
-  const rows = base.map((b) => {
+  return base.map((b) => {
     const r = (b.qid && records[b.qid]) || {};
     const latest = r.series?.[r.series.length - 1];
     // A code Natural Earth lacks, where the record has one for this country.
@@ -520,6 +538,13 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
       borders: [...new Set((r.borders || []).filter((q) => own.has(q)).map(named).filter(Boolean))].sort((x, y) => x.localeCompare(y)),
     });
   });
+}
+
+module.exports = { UA, api, batches, cached, describe, divisions, hash, infobox, read, recordsFor, standing, current, KM2 };
+
+if (require.main === module) (async () => {
+  const base = await divisions();
+  const rows = await describe(base, await recordsOf(base));
   rows.sort((a, b) => a.cc.localeCompare(b.cc) || a.name.localeCompare(b.name));
 
   // How many of the shapes the maps draw have a record under the same name.
@@ -551,7 +576,8 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
  *
  * Which divisions, their names, kinds, codes and label points: Natural Earth's
  * 1:10m admin-1 file, the one the maps are cut from. Everything else: each
- * division's own Wikidata record, read by the id Natural Earth gives. A
+ * division's own Wikidata record, read by the id Natural Earth gives or, where
+ * that is another place's, the one build-subnation-records.cjs finds for it. A
  * population is kept only where its statement is dated and cites a reference
  * of its own. A field that is not held is left out, not filled in. Heads of
  * divisions are not here: see representatives.ts.
@@ -702,7 +728,7 @@ ${counties.map((c) => "  " + JSON.stringify(c) + ",").join("\n")}
 ];
 `,
   );
-  console.log("wrote src/data/subnations.ts and src/data/usCounties.ts - now run build-subnation-areas.cjs, which checks each area against its outline");
+  console.log("wrote src/data/subnations.ts and src/data/usCounties.ts - now run build-subnation-records.cjs, which checks that each division's record is its own, and then build-subnation-areas.cjs, which checks each area against its outline");
 })().catch((e) => {
   console.error(e);
   process.exit(1);

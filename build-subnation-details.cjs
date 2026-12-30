@@ -6,6 +6,9 @@
  *
  *   node build-subnations.cjs            (first: this reads what it writes)
  *   node build-subnation-details.cjs     (cached between runs in the system's temp folder)
+ *   node build-subnation-details.cjs --only=BD-D,CZ-ZL
+ *                                        (those divisions alone, whose record build-subnation-records.cjs has changed: read
+ *                                        again from it, their postal codes as they were and every other division untouched)
  *
  * Two sources, each named beside what it gives:
  *
@@ -133,71 +136,80 @@ const holds = (d, pt) => d.polys.some((b) => pt[0] >= b.x0 && pt[0] <= b.x1 && p
     .split("\n")
     .filter((l) => /^  "\{/.test(l))
     .map((l) => JSON.parse(JSON.parse(l.trim().replace(/,$/, ""))));
+  const only = new Set((process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean));
+  for (const id of only) if (!rows.some((r) => r.id === id)) throw new Error(`no division ${id}`);
   const out = new Map(rows.map((r) => [r.id, {}]));
   const idOf = new Map(rows.map((r) => [`${r.cc}|${r.name}`, r.id]));
 
+  const savedAt = (cc) => path.join(OUT, `${cc}.json`);
+  const saved = (cc) => (fs.existsSync(savedAt(cc)) ? JSON.parse(fs.readFileSync(savedAt(cc), "utf8")) : {});
+  if (only.size) for (const r of rows) if (only.has(r.id) && saved(r.cc)[r.id]?.postal) out.get(r.id).postal = saved(r.cc)[r.id].postal;
+
   /* ── GeoNames' postal codes, each counted to the division whose outline holds its point ── */
-  const zipDir = path.join(CACHE, "geonames-postal");
-  const zipTxt = path.join(zipDir, "allCountries.txt");
-  if (!fs.existsSync(zipTxt)) {
-    fs.mkdirSync(zipDir, { recursive: true });
-    const zip = path.join(zipDir, "allCountries.zip");
-    execFileSync("curl", ["-sSfL", "-m", "1800", "-A", UA, "-o", zip, "https://download.geonames.org/export/zip/allCountries.zip"], { stdio: ["ignore", "ignore", "pipe"] });
-    // Unpacked where it was put, in a folder of its own; only the one text file is read.
-    // Run from inside the folder, by the file's bare name: a tar that reads "C:" as a host is not confused by it. unzip where there is one, and otherwise the system's own tar, which reads zip files.
-    try {
-      execFileSync("unzip", ["-o", "-q", "allCountries.zip"], { cwd: zipDir, stdio: ["ignore", "ignore", "pipe"] });
-    } catch {
-      execFileSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe"), ["-xf", "allCountries.zip"], { cwd: zipDir, stdio: ["ignore", "ignore", "pipe"] });
-    }
-  }
-  const outlines = new Map();
-  const outlinesOf = (cc) => {
-    if (!outlines.has(cc)) {
-      const at = path.join(ADMIN1, `${cc}.json`);
-      let list = [];
-      if (fs.existsSync(at)) {
-        const topo = JSON.parse(fs.readFileSync(at, "utf8"));
-        list = feature(topo, topo.objects[Object.keys(topo.objects)[0]]).features.filter((f) => f.properties.n).map(boxed);
+  if (!only.size) await postalCodes();
+  async function postalCodes() {
+    const zipDir = path.join(CACHE, "geonames-postal");
+    const zipTxt = path.join(zipDir, "allCountries.txt");
+    if (!fs.existsSync(zipTxt)) {
+      fs.mkdirSync(zipDir, { recursive: true });
+      const zip = path.join(zipDir, "allCountries.zip");
+      execFileSync("curl", ["-sSfL", "-m", "1800", "-A", UA, "-o", zip, "https://download.geonames.org/export/zip/allCountries.zip"], { stdio: ["ignore", "ignore", "pipe"] });
+      // Unpacked where it was put, in a folder of its own; only the one text file is read.
+      // Run from inside the folder, by the file's bare name: a tar that reads "C:" as a host is not confused by it. unzip where there is one, and otherwise the system's own tar, which reads zip files.
+      try {
+        execFileSync("unzip", ["-o", "-q", "allCountries.zip"], { cwd: zipDir, stdio: ["ignore", "ignore", "pipe"] });
+      } catch {
+        execFileSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe"), ["-xf", "allCountries.zip"], { cwd: zipDir, stdio: ["ignore", "ignore", "pipe"] });
       }
-      outlines.set(cc, list);
     }
-    return outlines.get(cc);
-  };
-  const postal = new Map(); // division id → { codes:Set, places:Set }
-  let read = 0;
-  let placed = 0;
-  await new Promise((resolve, reject) => {
-    const rl = readline.createInterface({ input: fs.createReadStream(zipTxt), crlfDelay: Infinity });
-    rl.on("line", (line) => {
-      const f = line.split("\t");
-      const cc = f[0];
-      const code = (f[1] ?? "").trim();
-      const lat = Number(f[9]);
-      const lon = Number(f[10]);
-      if (!cc || !code || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      read++;
-      const list = outlinesOf(cc);
-      const hit = list.find((d) => holds(d, [lon, lat]) || holds(d, [lon + 360, lat]));
-      const id = hit && idOf.get(`${cc}|${hit.n}`);
-      if (!id) return;
-      placed++;
-      if (!postal.has(id)) postal.set(id, { codes: new Set(), places: new Set() });
-      postal.get(id).codes.add(code);
-      if (f[2]) postal.get(id).places.add(f[2]);
+    const outlines = new Map();
+    const outlinesOf = (cc) => {
+      if (!outlines.has(cc)) {
+        const at = path.join(ADMIN1, `${cc}.json`);
+        let list = [];
+        if (fs.existsSync(at)) {
+          const topo = JSON.parse(fs.readFileSync(at, "utf8"));
+          list = feature(topo, topo.objects[Object.keys(topo.objects)[0]]).features.filter((f) => f.properties.n).map(boxed);
+        }
+        outlines.set(cc, list);
+      }
+      return outlines.get(cc);
+    };
+    const postal = new Map(); // division id → { codes:Set, places:Set }
+    let read = 0;
+    let placed = 0;
+    await new Promise((resolve, reject) => {
+      const rl = readline.createInterface({ input: fs.createReadStream(zipTxt), crlfDelay: Infinity });
+      rl.on("line", (line) => {
+        const f = line.split("\t");
+        const cc = f[0];
+        const code = (f[1] ?? "").trim();
+        const lat = Number(f[9]);
+        const lon = Number(f[10]);
+        if (!cc || !code || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        read++;
+        const list = outlinesOf(cc);
+        const hit = list.find((d) => holds(d, [lon, lat]) || holds(d, [lon + 360, lat]));
+        const id = hit && idOf.get(`${cc}|${hit.n}`);
+        if (!id) return;
+        placed++;
+        if (!postal.has(id)) postal.set(id, { codes: new Set(), places: new Set() });
+        postal.get(id).codes.add(code);
+        if (f[2]) postal.get(id).places.add(f[2]);
+      });
+      rl.on("close", resolve);
+      rl.on("error", reject);
     });
-    rl.on("close", resolve);
-    rl.on("error", reject);
-  });
-  console.log(`postal codes read: ${read}, placed in a division: ${placed}, divisions with any: ${postal.size}`);
-  if (read < 500000) throw new Error("GeoNames lists over a million postal codes");
-  for (const [id, p] of postal) {
-    const codes = [...p.codes].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-    out.get(id).postal = { n: codes.length, places: p.places.size, from: codes[0], to: codes[codes.length - 1] };
+    console.log(`postal codes read: ${read}, placed in a division: ${placed}, divisions with any: ${postal.size}`);
+    if (read < 500000) throw new Error("GeoNames lists over a million postal codes");
+    for (const [id, p] of postal) {
+      const codes = [...p.codes].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+      out.get(id).postal = { n: codes.length, places: p.places.size, from: codes[0], to: codes[codes.length - 1] };
+    }
   }
 
   /* ── Each division's own Wikidata record ── */
-  const withRecord = rows.filter((r) => r.qid);
+  const withRecord = rows.filter((r) => r.qid && (!only.size || only.has(r.id)));
   const entities = {};
   for (let i = 0; i < withRecord.length; i += 50) {
     const batch = withRecord.slice(i, i + 50).map((r) => r.qid);
@@ -285,6 +297,17 @@ const holds = (d, pt) => d.polys.some((b) => pt[0] >= b.x0 && pt[0] <= b.x1 && p
     for (const key of ["tz", "langs", "namedAfter", "twins"]) if (d[key]) (d[key] = named(d[key])), d[key].length || delete d[key];
     for (const key of ["highest", "headOffice"]) if (d[key]) (d[key] = named(d[key])[0]), d[key] || delete d[key];
     for (const key of ["gdp", "gdpPc", "income"]) if (d[key]) labels[d[key][2]] ? (d[key][2] = labels[d[key][2]]) : delete d[key];
+  }
+
+  if (only.size) {
+    for (const cc of new Set(rows.filter((r) => only.has(r.id)).map((r) => r.cc))) {
+      const was = saved(cc);
+      // In the order of the rows, as a full run writes them.
+      const now = Object.fromEntries(rows.filter((r) => r.cc === cc).map((r) => [r.id, only.has(r.id) ? out.get(r.id) : was[r.id]]).filter(([, d]) => d && Object.keys(d).length));
+      fs.writeFileSync(savedAt(cc), JSON.stringify(now));
+    }
+    console.log(`wrote ${only.size} divisions again: ${[...only].join(" ")}`);
+    return;
   }
 
   /* ── One file a country ── */

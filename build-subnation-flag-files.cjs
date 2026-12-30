@@ -16,6 +16,9 @@
  *
  *   node build-subnations.cjs               (first: this reads what it writes)
  *   node build-subnation-flag-files.cjs     (cached between runs in the system's temp folder)
+ *   node build-subnation-flag-files.cjs --only=BD-D,CZ-ZL
+ *                                           (those divisions alone, whose record build-subnation-records.cjs has changed;
+ *                                           one that has no flag now loses the file it had)
  */
 const fs = require("fs");
 const os = require("os");
@@ -69,16 +72,25 @@ async function thumb(file) {
     .filter((l) => /^  "\{/.test(l))
     .map((l) => JSON.parse(JSON.parse(l.trim().replace(/,$/, ""))))
     .filter((r) => r.flag);
-  fs.rmSync(DIR, { recursive: true, force: true });
-  fs.mkdirSync(DIR, { recursive: true });
+  const only = new Set((process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean));
   const saved = {};
   const names = new Set();
+  if (only.size) {
+    // The list as it stands, less those to be saved again, whose files go: a flag of the same name but another kind would be left behind.
+    const was = JSON.parse(fs.readFileSync(OUT, "utf8").match(/SUBNATION_FLAG_FILE: Record<string, string> = (\{.*\});/)[1]);
+    for (const [id, name] of Object.entries(was)) {
+      if (only.has(id)) fs.rmSync(path.join(DIR, name), { force: true });
+      else (saved[id] = name), names.add(name.toLowerCase());
+    }
+  } else fs.rmSync(DIR, { recursive: true, force: true });
+  fs.mkdirSync(DIR, { recursive: true });
+  const todo = only.size ? rows.filter((r) => only.has(r.id)) : rows;
   let bytes = 0;
   let missed = 0;
   let next = 0;
   const work = async () => {
-    while (next < rows.length) {
-      const r = rows[next++];
+    while (next < todo.length) {
+      const r = todo[next++];
       const buf = await thumb(r.flag);
       const kind = kindOf(buf);
       if (!kind) {
