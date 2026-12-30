@@ -32,7 +32,7 @@ import { parseStored } from "../lib/security";
  * whole world, for stories between countries, or for one continent, country
  * or US state - by subject, or by the kind of event it reports - set out as
  * news stories (NewsStories), then every banner on the site (NewsDesks), then
- * moving by region, event and subject (NewsBanners), and, below them, the
+ * moving by region, and by event and subject (NewsBanners), and, below them, the
  * historic accounts of those events by country (NewsHistory). Nothing here is
  * written by the site: each headline is the outlet's own, linking to it.
  * The places and subjects are set out in lib/newsSubjects.ts.
@@ -233,7 +233,7 @@ export function NewsPage() {
           <NewsDesks />
         </div>
 
-        {/* The same headlines moving, a banner to each region, event and subject, as asked. */}
+        {/* The same headlines moving: a section of banners by region, then one by event and subject, as asked. */}
         <NewsBanners rows={rows} days={days} followed={followed} />
 
         {/* The historic accounts of these events, country by country, under the headline list, as asked. */}
