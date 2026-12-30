@@ -31,10 +31,10 @@ import { parseStored } from "../lib/security";
  * outlets' public feeds (supabase/functions/refresh-data/news.ts), for the
  * whole world, for stories between countries, or for one continent, country
  * or US state - by subject, or by the kind of event it reports - set out as
- * news stories (NewsStories), then moving by region, event and subject
- * (NewsBanners), and, below them, the historic accounts of those events by
- * country (NewsHistory) and every banner on the site (NewsDesks). Nothing here
- * is written by the site: each headline is the outlet's own, linking to it.
+ * news stories (NewsStories), then every banner on the site (NewsDesks), then
+ * moving by region, event and subject (NewsBanners), and, below them, the
+ * historic accounts of those events by country (NewsHistory). Nothing here is
+ * written by the site: each headline is the outlet's own, linking to it.
  * The places and subjects are set out in lib/newsSubjects.ts.
  */
 
@@ -228,16 +228,16 @@ export function NewsPage() {
         </section>
         </div>
 
+        {/* Every headline banner on the site, each as its own page shows it, with a link to that page - above the banners by region, as asked. */}
+        <div className="mt-8">
+          <NewsDesks />
+        </div>
+
         {/* The same headlines moving, a banner to each region, event and subject, as asked. */}
         <NewsBanners rows={rows} days={days} followed={followed} />
 
         {/* The historic accounts of these events, country by country, under the headline list, as asked. */}
         <NewsHistory initial={where.startsWith("c:") ? where.slice(2) : where.startsWith("s:") ? "US" : undefined} />
-
-        {/* Every headline banner on the site, each as its own page shows it, with a link to that page - at the foot of the page, as asked. */}
-        <div className="mt-8">
-          <NewsDesks />
-        </div>
       </div>
     </div>
   );
