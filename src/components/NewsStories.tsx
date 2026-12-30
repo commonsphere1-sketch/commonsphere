@@ -139,6 +139,8 @@ export function NewsStories({
   q,
   view,
   onView,
+  first = FIRST,
+  reading = false,
 }: {
   id: string;
   /** The headlines picked by place and subject, newest first. */
@@ -151,12 +153,16 @@ export function NewsStories({
   q: string;
   view: StoriesView;
   onView: (v: StoriesView) => void;
+  /** Cards drawn at first. */
+  first?: number;
+  /** The headlines are still being read. */
+  reading?: boolean;
 }) {
-  const [drawn, setDrawn] = useState(FIRST);
+  const [drawn, setDrawn] = useState(first);
   const stories = useMemo(() => rows.map((h) => storyOf(h, h.places.some((p) => followed.has(p)), placeTag(h.places))), [rows, followed]);
   // Another place or subject starts from its newest again.
-  const first = rows[0]?.url;
-  useEffect(() => setDrawn(FIRST), [first, rows.length, q]);
+  const newest = rows[0]?.url;
+  useEffect(() => setDrawn(first), [first, newest, rows.length, q]);
   const needle = q.trim().toLowerCase();
   const shown = useMemo(
     () => (needle ? stories.filter(({ h, topic }) => `${h.title} ${h.outlet} ${h.places.map((p) => placeName(p) ?? "").join(" ")} ${topic?.label ?? ""}`.toLowerCase().includes(needle)) : stories),
@@ -251,7 +257,7 @@ export function NewsStories({
           Show {Math.min(MORE, left)} more · {left.toLocaleString("en-US")} still to show
         </button>
       )}
-      {shown.length === 0 && <p className="px-3 py-8 text-center text-[11px] font-sans text-muted-foreground">{needle ? "No headline matches." : "No headlines to list."}</p>}
+      {shown.length === 0 && <p className="px-3 py-8 text-center text-[11px] font-sans text-muted-foreground">{reading ? "Reading the headlines…" : needle ? "No headline matches." : "No headlines to list."}</p>}
     </div>
   );
 }

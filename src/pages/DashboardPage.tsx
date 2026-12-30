@@ -44,6 +44,7 @@ import { figureText } from "../components/FigureText";
 /** Energy to 2050, the panel kept of the Trends & Projections desk, with the projections it draws on: loaded after the page. */
 const EnergyOutlook = lazy(() => import("../components/EnergyOutlook"));
 const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
+const NewsSection = lazy(() => import("../components/EveryHeadline"));
 import { cardAccent } from "../lib/cardTokens";
 import { parseStored } from "../lib/security";
 
@@ -2442,6 +2443,18 @@ export function DashboardPage() {
     ),
     // Its headlines follow the tab that is open, as asked (ExplorerHeadlines).
     explorer: <DataExplorer />,
+    // The News page's own panel, as asked: its carousel, its stories, and its bar.
+    news: (
+      <Suspense
+        fallback={
+          <div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>
+            Loading the news…
+          </div>
+        }
+      >
+        <NewsSection />
+      </Suspense>
+    ),
     // The four drop-down cards, each the full width of the page, under the Data Explorer, as asked. They open on published series.
     industries: <DashboardDrops only={["industries"]} />,
     funding: <DashboardDrops only={["funding"]} />,

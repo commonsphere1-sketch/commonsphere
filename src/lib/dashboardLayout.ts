@@ -29,6 +29,7 @@ export type Block = { id: string; kind: BlockKind; ref: string; w: Width; h?: nu
 export const SECTIONS = [
   { ref: "focus", name: "Pick a place", w: 12, min: 340 },
   { ref: "explorer", name: "Data Explorer", w: 12, min: 860 },
+  { ref: "news", name: "News stories", w: 12, min: 580 },
   { ref: "industries", name: "Up-and-coming Industries", w: 12, min: 330 },
   { ref: "funding", name: "Funding Raised", w: 12, min: 330 },
   { ref: "alliances", name: "Alliances", w: 12, min: 330 },
