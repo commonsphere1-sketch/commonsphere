@@ -16,9 +16,6 @@ import { STATE_INDICATORS as STATE_FIGURES } from "../data/stateIndicators";
 import { COUNTRY_PANELS } from "../data/countryPanels";
 import {
   Buildings,
-  ArrowUp,
-  ArrowDown,
-  Minus,
   SortAscending,
   SortDescending,
   CaretDown,
@@ -485,7 +482,7 @@ function buildCountryRows(): RankRow[] {
       id: `country-${c.id}`,
       name: c.name,
       type: "country",
-      flag: `https://flagcdn.com/w40/${c.code.toLowerCase()}.png`,
+      flag: `https://flagcdn.com/w80/${c.code.toLowerCase()}.png`,
       hdi: c.humanDevelopmentIndex,
       gdpPerCapita: c.gdpPerCapita,
       gdpGrowth: c.gdpGrowth,
@@ -570,7 +567,7 @@ function buildStateRows(): RankRow[] {
       // and was never rendered anyway — the table only drew an <img> for
       // countries. State ids are the lowercase two-letter codes flagcdn
       // expects, and all 50 were confirmed to resolve.
-      flag: `https://flagcdn.com/w40/us-${s.id}.png`,
+      flag: `https://flagcdn.com/w80/us-${s.id}.png`,
       // States have no HDI. This used an unsourced "quality of living" score
       // scaled to 0–1 as a stand-in, which ranked states against countries'
       // real UNDP figures on a different measure entirely.
@@ -700,25 +697,6 @@ function computeComposite(row: RankRow, allRows: RankRow[]): number {
   return Math.round(score * 10) / 10;
 }
 
-// ─── Medal component ──────────────────────────────────────────────────────────
-/** Colour for a podium position: 1 green, 2 amber, 3 red, then muted. */
-function rankColor(rank: number): string {
-  if (rank === 1) return "text-success";
-  if (rank === 2) return "text-amber-400";
-  if (rank === 3) return "text-destructive";
-  return "text-muted-foreground";
-}
-
-function MedalCell({ rank }: { rank: number }) {
-  return (
-    <span
-      className={`font-mono text-sm w-6 inline-block text-center ${rankColor(rank)} ${rank <= 3 ? "font-bold" : ""}`}
-    >
-      {rank}
-    </span>
-  );
-}
-
 // The score bar under each figure in the table's columns (its placing among the places with the measure, a slim track) was
 // taken off, as asked; the placing is still said when the figure is pointed at.
 
@@ -762,6 +740,7 @@ function RowDetailPanel({
   row,
   allValuesMap,
   rank,
+  by,
   totalInPool,
   onClose,
   inCompare,
@@ -770,7 +749,10 @@ function RowDetailPanel({
 }: {
   row: RankRow;
   allValuesMap: Partial<Record<string, number[]>>;
-  rank: number;
+  /** Its place in the ranking; null where it does not publish the measure ranked by. */
+  rank: number | null;
+  /** The measure ranked by. */
+  by: string;
   totalInPool: number;
   onClose: () => void;
   inCompare: boolean;
@@ -778,7 +760,7 @@ function RowDetailPanel({
   onToggleCompare: () => void;
 }) {
   // The share of the other places it ranks ahead of. It read "Top 99th percentile", which is neither a top share nor a percentile.
-  const aheadOf = totalInPool > 1 ? Math.round(((totalInPool - rank) / (totalInPool - 1)) * 100) : null;
+  const aheadOf = rank !== null && totalInPool > 1 ? Math.round(((totalInPool - rank) / (totalInPool - 1)) * 100) : null;
 
   /* Its flag, name and rank; and its buttons. The strip sets them out with its bars, so that the details of a bar can
      stand under the buttons. */
@@ -792,7 +774,7 @@ function RowDetailPanel({
       <div>
         <h3 className="text-sm font-bold text-foreground">{row.name}</h3>
         <p className="text-[11px] text-muted-foreground">
-          Rank #{rank} of {totalInPool}
+          {rank === null ? `Not ranked: no ${by} published` : `${ordinal(rank)} of ${totalInPool} by ${by}`}
           {aheadOf !== null ? (rank === 1 ? " · none ranks above it" : ` · ahead of ${aheadOf}% of the others`) : ""}
         </p>
       </div>
@@ -1163,78 +1145,47 @@ function ProfileStrip({
   );
 }
 
-function MobileCard({
-  row,
-  rank,
-  allValuesMap,
-  isExpanded,
-  onClick,
-}: {
-  row: RankRow;
-  rank: number;
-  allValuesMap: Partial<Record<string, number[]>>;
-  isExpanded: boolean;
-  onClick: () => void;
-}) {
+/** A place's score as a ring filled to it, out of 100, with the figure in the middle: green, amber or red by the third of all scores it is in. */
+function ScoreRing({ score, thirds, size = 40 }: { score: number; thirds: readonly [number, number]; size?: number }) {
+  const r = size / 2 - 2.5, round = 2 * Math.PI * r;
+  const third = score >= thirds[1] ? ["top", "text-success"] : score >= thirds[0] ? ["middle", "text-amber-400"] : ["bottom", "text-destructive"];
   return (
-    <div
-      className={`border-b border-border/50 cursor-pointer select-none transition-colors ${isExpanded ? "bg-muted/20" : "hover:bg-muted/20"}`}
+    <span className="relative shrink-0 inline-flex items-center justify-center" style={{ width: size, height: size }} role="img" aria-label={`Score ${score.toFixed(1)} of 100, in the ${third[0]} third`} title={`Score ${score.toFixed(1)} of 100 · ${third[0]} third`}>
+      <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={3.5} className="stroke-muted" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeDasharray={`${(Math.min(100, Math.max(0, score)) / 100) * round} ${round}`} className={third[1]} />
+      </svg>
+      <span className="font-mono font-bold text-foreground tabular-nums" style={{ fontSize: size >= 52 ? 13 : 10.5 }}>
+        {score.toFixed(size >= 52 ? 1 : 0)}
+      </span>
+    </span>
+  );
+}
+
+/** One of the first three: its flag across the card, its rank, its name, the figure it is ranked by and its score. */
+function PodiumCard({ row, rank, kind, measure, thirds, open, onClick }: { row: RankRow; rank: number | null; kind: string; measure: CategoryMetric; thirds: readonly [number, number]; open: boolean; onClick: () => void }) {
+  const overall = measure.id === "composite";
+  return (
+    <button
+      type="button"
       onClick={onClick}
+      aria-expanded={open}
+      className={`group text-left rounded-xl border overflow-hidden cursor-pointer transition-colors bg-background/40 hover:bg-muted/30 flex sm:flex-col ${open ? "border-foreground/50" : "border-border"}`}
     >
-      <div className="flex items-center gap-3 px-4 py-3">
-        {/* Rank */}
-        <div className="w-6 shrink-0 flex items-center justify-center">
-          <MedalCell rank={rank} />
-        </div>
-        {/* Flag */}
-        <div className="w-12 h-8 rounded overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
-          <EntityFlag
-            row={row}
-            imgClassName="w-full h-full object-cover"
-            iconSize={10}
-          />
-        </div>
-        {/* Name */}
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-foreground truncate">
-            {/* The row opens on a click anywhere; for the keyboard and screen readers, on its name. */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onClick();
-              }}
-              aria-expanded={isExpanded}
-              className="text-left cursor-pointer max-w-full truncate"
-            >
-              {row.name}
-            </button>
-          </p>
-          <span
-            className={`text-[9px] font-semibold uppercase tracking-wide ${row.type === "country" ? "text-blue-400" : "text-emerald-400"}`}
-          >
-            {row.type === "country" ? "Country" : "State"}
-          </span>
-        </div>
-        {/* The whole profile at a glance, as on the policy rows. Not on a
-            phone: the strip and the name cannot both have the width, and it
-            was truncating "Luxembourg" to "Lu…" to make room. */}
-        <div className="shrink-0 hidden sm:block">
-          <ProfileStrip row={row} allValuesMap={allValuesMap} bare />
-        </div>
-        {/* The category's first measure stood here, as its column did in the wide table; both were taken off, as asked. */}
-        {/* Score */}
-        <div className="flex flex-col items-end gap-0.5 shrink-0 w-10">
-          <span className="text-xs font-bold text-yellow-400 font-mono">
-            {row.composite.toFixed(1)}
-          </span>
-          <span className="text-[9px] text-muted-foreground">score</span>
-        </div>
-        <div className="shrink-0 text-muted-foreground/40">
-          {isExpanded ? <CaretUp size={10} /> : <CaretDown size={10} />}
-        </div>
-      </div>
-    </div>
+      {/* The whole flag, not a crop of it, and a file large enough for the size it is drawn at. */}
+      <span className="relative flex items-center justify-center w-28 sm:w-full sm:h-28 shrink-0 bg-muted/60 p-3">
+        <EntityFlag row={{ ...row, flag: row.flag.replace(/\/w\d+\//, "/w320/") }} imgClassName="max-w-full max-h-full sm:h-full rounded-[4px] border border-border shadow-md object-contain" iconSize={22} />
+        <span className="absolute left-2 top-2 min-w-7 h-7 px-1.5 rounded-full bg-background text-foreground border border-border flex items-center justify-center font-mono text-[13px] font-bold">{rank ?? "–"}</span>
+      </span>
+      <span className="flex-1 min-w-0 flex items-center gap-3 p-3">
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-bold text-foreground leading-tight truncate">{row.name}</span>
+          <span className="block text-[10px] text-muted-foreground leading-tight mt-0.5">{kind}</span>
+          {!overall && <span className="block font-mono text-lg font-bold text-foreground leading-tight mt-1.5 tabular-nums">{fmtMetric(measure, measure.accessor(row))}</span>}
+        </span>
+        <ScoreRing score={row.composite} thirds={thirds} size={52} />
+      </span>
+    </button>
   );
 }
 
@@ -1248,7 +1199,6 @@ type ContinentFilter =
   | "Asia"
   | "Africa"
   | "Oceania";
-type SortDir = "asc" | "desc";
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 // ─── Comparison ──────────────────────────────────────────────────────────────
@@ -1866,8 +1816,9 @@ export function RankingsPage() {
   const [entityFilter, setEntityFilter] = useState<EntityFilter>("all");
   const [continentFilter, setContinentFilter] =
     useState<ContinentFilter>("all");
-  const [sortMetric, setSortMetric] = useState<MetricId>("composite");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  /** The measure the list is ranked by - the category's own until another is chosen - and whether it is read from the last up. */
+  const [rankBy, setRankBy] = useState<string>("gdpPerCapita");
+  const [fromLast, setFromLast] = useState(false);
   const [searchQ, setSearchQ] = useState("");
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   /**
@@ -1941,24 +1892,6 @@ export function RankingsPage() {
     [compareIds, allRows],
   );
 
-  // Filter + sort
-  // Active category metrics
-  const activeCategoryMetrics = CATEGORY_METRICS[activeCategory];
-
-  // Map from category tab → primary sort metric id + direction
-  const CATEGORY_PRIMARY_SORT: Record<
-    CategoryTab,
-    { metric: string; dir: SortDir }
-  > = {
-    economy: { metric: "gdpPerCapita", dir: "desc" },
-    hdi: { metric: "hdi", dir: "desc" },
-    housing: { metric: "homelessness", dir: "asc" },
-    justice: { metric: "incarceration", dir: "asc" },
-    health: { metric: "lifeExpectancy", dir: "desc" },
-    education: { metric: "educationRank", dir: "asc" },
-    infrastructure: { metric: "energyOutputTWh", dir: "desc" },
-  };
-
   /**
    * The ranking pool: entity and continent filters only.
    *
@@ -1990,75 +1923,70 @@ export function RankingsPage() {
     [searchTerm],
   );
 
-  const filteredRows = useMemo(() => {
-    let rows = scopedRows.filter(matchesSearch);
-    rows = [...rows].sort((a, b) => {
-      const av =
-        sortMetric === "composite" ? a.composite : (a[sortMetric] as number);
-      const bv =
-        sortMetric === "composite" ? b.composite : (b[sortMetric] as number);
-      // Rows missing the sort metric go last in either direction. Subtracting
-      // NaN yields NaN, which sort treats as 0, scattering them through the
-      // results instead of keeping them out of the ranking.
-      const aOk = isFinite(av);
-      const bOk = isFinite(bv);
-      if (aOk !== bOk) return aOk ? -1 : 1;
-      if (!aOk) return 0;
-      return sortDir === "desc" ? bv - av : av - bv;
-    });
-    return rows;
-  }, [scopedRows, matchesSearch, sortMetric, sortDir]);
+  /** The measures the pool can be ranked by: those at least two of its places publish. */
+  const measures = useMemo(() => {
+    const all: CategoryMetric[] = [
+      M_SCORE,
+      ...METRICS.filter((m) => m.id !== "composite").map((m) => ({ ...m, accessor: (r: RankRow) => r[m.id] as number })),
+      M_ENERGY_OUTPUT,
+      M_SELF_SUFFICIENCY,
+    ];
+    return all.filter((m) => scopedRows.filter((r) => isFinite(m.accessor(r))).length > 1);
+  }, [scopedRows]);
+  const measure = measures.find((m) => m.id === rankBy) ?? CATEGORY_METRICS[activeCategory][0];
 
   /**
-   * The full category ranking over the pool, before search. Ranks are read
-   * from here so a searched entity shows the position it actually holds.
+   * The full ranking over the pool, before search, best first. Ranks are read from here, so a searched entity shows the
+   * position it actually holds; places level on a figure share a rank, and one without the figure has none and comes last.
+   * The list was ordered by the category's own measure whatever the sort menu said, and showed only the score, so Bermuda's
+   * 58.5 stood above Ireland's 75.2: the menu orders it now, and the figure it is ordered by is the one shown.
    */
-  const categoryRankedAll = useMemo(() => {
-    const primarySort = CATEGORY_PRIMARY_SORT[activeCategory];
+  const rankedAll = useMemo(() => {
+    const up = measure.higherIsBetter ? -1 : 1;
     return [...scopedRows].sort((a, b) => {
-      const av = (r: RankRow) =>
-        r[primarySort.metric as keyof RankRow] as number;
-      const x = av(a);
-      const y = av(b);
-      const xOk = isFinite(x);
-      const yOk = isFinite(y);
-      if (xOk !== yOk) return xOk ? -1 : 1;
-      if (!xOk) return 0;
-      return primarySort.dir === "desc" ? y - x : x - y;
+      const x = measure.accessor(a), y = measure.accessor(b);
+      if (isFinite(x) !== isFinite(y)) return isFinite(x) ? -1 : 1;
+      return (isFinite(x) ? (x - y) * up : 0) || a.name.localeCompare(b.name);
     });
-  }, [scopedRows, activeCategory]);
-
-  const categoryRankById = useMemo(() => {
+  }, [scopedRows, measure]);
+  const rankById = useMemo(() => {
     const m = new Map<string, number>();
-    categoryRankedAll.forEach((r, i) => m.set(r.id, i + 1));
+    let rank = 0, last = NaN;
+    rankedAll.forEach((r, i) => {
+      const v = measure.accessor(r);
+      if (!isFinite(v)) return;
+      if (v !== last) rank = i + 1;
+      last = v;
+      m.set(r.id, rank);
+    });
     return m;
-  }, [categoryRankedAll]);
+  }, [rankedAll, measure]);
+  const ranked = rankById.size;
 
-  // Displayed table rows keep the ranked order and only drop non-matches.
-  const categoryTableRows = useMemo(
-    () => categoryRankedAll.filter(matchesSearch),
-    [categoryRankedAll, matchesSearch],
-  );
+  // The rows shown keep the ranked order, or its reverse, and only drop what the search does not match.
+  const listed = useMemo(() => {
+    const rows = rankedAll.filter(matchesSearch);
+    return fromLast ? [...rows.filter((r) => rankById.has(r.id)).reverse(), ...rows.filter((r) => !rankById.has(r.id))] : rows;
+  }, [rankedAll, matchesSearch, fromLast, rankById]);
+  /** The first three stand over the list while it is read from the top, and are not said again in it. */
+  const podium = useMemo(() => (page === 0 && !fromLast && !searchTerm && ranked > 5 ? listed.slice(0, 3) : []), [page, fromLast, searchTerm, ranked, listed]);
 
-  const totalPages = Math.ceil(categoryTableRows.length / PAGE_SIZE);
-  const pageRows = useMemo(
-    () => categoryTableRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
-    [categoryTableRows, page],
-  );
+  const totalPages = Math.ceil(listed.length / PAGE_SIZE);
+  const pageRows = useMemo(() => listed.slice(page * PAGE_SIZE + podium.length, (page + 1) * PAGE_SIZE), [listed, page, podium]);
 
-  // The table's figure columns: the score alone. Each category's own measures (GDP/cap and Unemploy. on Economy, HDI on
-  // Development...) stood beside it and were taken off, as asked - each place's every measure is in its profile and,
-  // opened, its line of bars; the sort menu still orders the table by any of them.
-  const tableColumns = activeCategoryMetrics.filter((m) => m.id === "composite");
+  /** Where the lower and the upper third of every place's score begin: what the rings' colours are told by. */
+  const thirds = useMemo(() => {
+    const v = allRows.map((r) => r.composite).filter((x) => x > 0).sort((a, b) => a - b);
+    return [v[Math.floor(v.length / 3)] ?? 0, v[Math.floor((v.length * 2) / 3)] ?? 0] as const;
+  }, [allRows]);
+  const continentOf = useMemo(() => new Map(countriesData.map((c) => [`country-${c.id}`, c.continent as string])), []);
+  /** What a place is, under its name. */
+  const kindOf = (r: RankRow) => (r.type === "state" ? "US state" : (continentOf.get(r.id) ?? "Country"));
 
-  function handleSortClick(metricId: MetricId) {
-    if (sortMetric === metricId) {
-      setSortDir((d) => (d === "desc" ? "asc" : "desc"));
-    } else {
-      setSortMetric(metricId);
-      const m = METRICS.find((x) => x.id === metricId);
-      setSortDir(m?.higherIsBetter ? "desc" : "asc");
-    }
+  function rankByMeasure(id: string) {
+    setRankBy(id);
+    setFromLast(false);
+    setExpandedRowId(null);
     setPage(0);
   }
 
@@ -2079,12 +2007,29 @@ export function RankingsPage() {
   function selectCategory(id: CategoryTab) {
     const pool = CATEGORY_TABS.find((t) => t.id === id)?.pool ?? "all";
     setActiveCategory(id);
+    setRankBy(CATEGORY_METRICS[id][0].id);
+    setFromLast(false);
     if (pool !== "all") {
       setEntityFilter(pool);
       setContinentFilter("all");
     }
     setPage(0);
   }
+
+  /** A place opened: its bars, its standing on each measure, and the button that pins it to the comparison. */
+  const details = (row: RankRow) => (
+    <RowDetailPanel
+      row={row}
+      allValuesMap={allValuesMap}
+      rank={rankById.get(row.id) ?? null}
+      by={measure.id === "composite" ? "overall score" : measure.label}
+      totalInPool={ranked}
+      onClose={() => setExpandedRowId(null)}
+      inCompare={compareIds.includes(row.id)}
+      compareFull={compareIds.length >= COMPARE_MAX}
+      onToggleCompare={() => toggleCompare(row.id)}
+    />
+  );
 
   const CONTINENTS: ContinentFilter[] = [
     "all",
@@ -2106,7 +2051,7 @@ export function RankingsPage() {
           </div>
         </div>
         <span className="text-xs text-muted-foreground font-mono bg-muted/50 border border-border rounded-lg px-2.5 py-1 shrink-0 self-start md:mr-10">
-          {filteredRows.length} entities
+          {listed.length} entities
         </span>
       </div>
 
@@ -2203,26 +2148,21 @@ export function RankingsPage() {
 
         {/* The site's own list, as Countries and Economies sort theirs: named for a screen reader, and drawn in the site's glass, not the browser's. */}
         <FilterSelect
-          label="Sort results"
-          value={sortMetric}
-          onChange={(v) => {
-            setSortMetric(v as MetricId);
-            setPage(0);
-          }}
-          options={METRICS.map((m) => ({ value: m.id, label: `Sort: ${m.shortLabel}` }))}
+          label="Rank by"
+          value={measure.id}
+          onChange={rankByMeasure}
+          options={measures.map((m) => ({ value: m.id, label: `Rank by: ${m.label}` }))}
         />
         <button
-          onClick={() => setSortDir((d) => (d === "desc" ? "asc" : "desc"))}
+          onClick={() => {
+            setFromLast((v) => !v);
+            setPage(0);
+          }}
           className="text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
-          aria-label={
-            sortDir === "desc" ? "Sort ascending" : "Sort descending"
-          }
+          aria-label={fromLast ? "Read from the first" : "Read from the last"}
+          title={fromLast ? "Read from the first" : "Read from the last"}
         >
-          {sortDir === "desc" ? (
-            <SortDescending size={13} />
-          ) : (
-            <SortAscending size={13} />
-          )}
+          {fromLast ? <SortAscending size={13} /> : <SortDescending size={13} />}
         </button>
       </FilterBar>
 
@@ -2271,231 +2211,109 @@ export function RankingsPage() {
         )}
       />
 
-      {/* ── Table / Card list ──────────────────────────────────────────── */}
+      {/* ── The ranking ────────────────────────────────────────────────── */}
+      {/* Drawn again as asked, in place of a table with a column for a bare score: what it is ranked by at its head, the
+          first three on cards of their own, then a row a place, with the figure it is ranked by and its score as a ring. */}
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
-        {/* Column header — category label */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-muted/20">
-          <span className="text-xs font-semibold text-foreground">
-            Pick from all entities · ranked by{" "}
-            {CATEGORY_TABS.find((t) => t.id === activeCategory)?.label.toLowerCase()}
-          </span>
-          <span className="text-[10px] text-muted-foreground font-mono">
-            {filteredRows.length} results
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 pt-4 pb-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-foreground leading-tight">{measure.id === "composite" ? "Overall score" : measure.label}</h2>
+            <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+              {measure.id === "composite" ? "Every measure held for a place, weighed together, 0 to 100" : measure.description} ·{" "}
+              {fromLast ? "from the last place up" : measure.higherIsBetter ? "highest first" : "lowest first"}
+            </p>
+          </div>
+          <span className="text-[11px] text-muted-foreground font-mono">
+            {ranked} ranked{scopedRows.length > ranked ? ` · ${scopedRows.length - ranked} without the figure` : ""}
           </span>
         </div>
 
-        {/* Desktop table — shows only active category columns */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border bg-muted/10">
-                <th className="text-left pl-4 pr-2 py-2.5 text-muted-foreground font-semibold w-10 whitespace-nowrap">
-                  #
-                </th>
-                <th className="text-left pr-3 py-2.5 text-muted-foreground font-semibold min-w-[150px]">
-                  Entity
-                </th>
-                <th className="text-center px-2 py-2.5 text-muted-foreground font-semibold w-14 whitespace-nowrap">
-                  Type
-                </th>
-                <th className="text-left px-2 py-2.5 text-muted-foreground font-semibold w-24 whitespace-nowrap">
-                  Profile
-                </th>
-                {tableColumns.map((m) => (
-                  <th
-                    key={m.id}
-                    onClick={() =>
-                      m.id !== "educationRank" &&
-                      m.id !== "healthcareRank" &&
-                      m.id !== "crimeIndex"
-                        ? handleSortClick(m.id as MetricId)
-                        : undefined
-                    }
-                    className={`text-right px-3 py-2.5 select-none transition-colors whitespace-nowrap cursor-pointer ${
-                      sortMetric === m.id
-                        ? "text-foreground bg-secondary/10"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
-                    } ${m.id === "composite" ? "border-l border-border/60" : ""}`}
-                  >
-                    <div className="flex items-center justify-end gap-1">
-                      <span className={m.id === "composite" ? m.color : ""}>
-                        {m.shortLabel}
-                      </span>
-                      {sortMetric === m.id ? (
-                        sortDir === "desc" ? (
-                          <ArrowDown size={10} weight="bold" />
-                        ) : (
-                          <ArrowUp size={10} weight="bold" />
-                        )
-                      ) : (
-                        <Minus size={10} className="opacity-0" />
-                      )}
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {pageRows.map((row) => {
-                const globalRank = categoryRankById.get(row.id) ?? 0;
-                const isExpanded = expandedRowId === row.id;
-                return (
-                  <React.Fragment key={row.id}>
-                    <tr
-                      onClick={() =>
-                        setExpandedRowId((prev) =>
-                          prev === row.id ? null : row.id,
-                        )
-                      }
-                      className={`border-b border-border/50 hover:bg-muted/20 transition-colors cursor-pointer select-none ${isExpanded ? "bg-muted/20" : ""}`}
-                    >
-                      {/* Rank */}
-                      <td className="pl-4 pr-2 py-2.5">
-                        <MedalCell rank={globalRank} />
-                      </td>
-                      {/* Name */}
-                      <td className="pr-3 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <div className="w-11 h-7 rounded overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
-                            <EntityFlag
-                              row={row}
-                              imgClassName="w-full h-full object-cover"
-                              iconSize={9}
-                            />
-                          </div>
-                          {/* The row opens on a click anywhere; for the keyboard and screen readers, on its name. */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpandedRowId((prev) => (prev === row.id ? null : row.id));
-                            }}
-                            aria-expanded={isExpanded}
-                            className="font-medium text-foreground leading-tight truncate text-left cursor-pointer"
-                          >
-                            {row.name}
-                          </button>
-                          <span className="ml-auto text-muted-foreground/40 shrink-0">
-                            {isExpanded ? (
-                              <CaretUp size={9} />
-                            ) : (
-                              <CaretDown size={9} />
-                            )}
-                          </span>
-                        </div>
-                      </td>
-                      {/* Type badge */}
-                      <td className="px-2 py-2.5 text-center">
-                        <span
-                          className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide ${
-                            row.type === "country"
-                              ? "bg-blue-500/15 text-blue-400"
-                              : "bg-emerald-500/15 text-emerald-400"
-                          }`}
-                        >
-                          {row.type === "country" ? "Ctry" : "State"}
-                        </span>
-                      </td>
-                      {/* Profile — every indicator this entity has, as a
-                          bar each, the way the policy rows carry theirs. */}
-                      <td className="px-2 py-2.5">
-                        <ProfileStrip row={row} allValuesMap={allValuesMap} bare />
-                      </td>
-                      {/* Category metric columns */}
-                      {tableColumns.map((m) => {
-                        const val = m.accessor(row);
-                        // The figure alone, in ink - the bar under it was taken off, as asked; its placing is said on pointing. Not
-                        // for the score: its pool is not the one the table ranks by (Monaco, first here, read "10th of 293"),
-                        // and the rank column already gives its place.
-                        const p =
-                          m.id !== "composite" && isFinite(val) ? placingOf(val, allValuesMap[m.id] ?? [], m.higherIsBetter) : null;
-                        return (
-                          <td
-                            key={m.id}
-                            className={`px-3 py-2.5 text-right ${m.id === "composite" ? "border-l border-border/40" : ""} ${sortMetric === m.id ? "bg-secondary/5" : ""}`}
-                          >
-                            <span
-                              className={`font-mono ${m.id === "composite" ? "text-yellow-400 font-bold" : "text-foreground"}`}
-                              title={p ? `${ordinal(p.rank)} of ${p.of}` : undefined}
-                            >
-                              {fmtMetric(m, val)}
-                            </span>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                    {/* Expanded detail row */}
-                    {isExpanded && (
-                      <tr className="border-b border-secondary/20 bg-secondary/5">
-                        <td
-                          // rank, entity, type, profile, then the metric columns
-                          colSpan={4 + tableColumns.length}
-                          className="px-4 py-4"
-                        >
-                          <RowDetailPanel
-                            row={row}
-                            allValuesMap={allValuesMap}
-                            rank={globalRank}
-                            totalInPool={scopedRows.length}
-                            onClose={() => setExpandedRowId(null)}
-                            inCompare={compareIds.includes(row.id)}
-                            compareFull={compareIds.length >= COMPARE_MAX}
-                            onToggleCompare={() => toggleCompare(row.id)}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Mobile card list */}
-        <div className="md:hidden">
-          {pageRows.map((row) => {
-            const globalRank = categoryRankById.get(row.id) ?? 0;
-            const isExpanded = expandedRowId === row.id;
-            return (
-              <React.Fragment key={row.id}>
-                <MobileCard
+        {podium.length > 0 && (
+          <div className="px-4 pb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {podium.map((row) => (
+                <PodiumCard
+                  key={row.id}
                   row={row}
-                  rank={globalRank}
-                  allValuesMap={allValuesMap}
-                  isExpanded={isExpanded}
-                  onClick={() =>
-                    setExpandedRowId((prev) =>
-                      prev === row.id ? null : row.id,
-                    )
-                  }
+                  rank={rankById.get(row.id) ?? null}
+                  kind={kindOf(row)}
+                  measure={measure}
+                  thirds={thirds}
+                  open={expandedRowId === row.id}
+                  onClick={() => setExpandedRowId((prev) => (prev === row.id ? null : row.id))}
                 />
-                {isExpanded && (
-                  <div className="px-4 py-4 bg-secondary/5 border-b border-secondary/20">
-                    <RowDetailPanel
-                      row={row}
-                      allValuesMap={allValuesMap}
-                      rank={globalRank}
-                      totalInPool={scopedRows.length}
-                      onClose={() => setExpandedRowId(null)}
-                      inCompare={compareIds.includes(row.id)}
-                      compareFull={compareIds.length >= COMPARE_MAX}
-                      onToggleCompare={() => toggleCompare(row.id)}
-                    />
+              ))}
+            </div>
+            {podium.map((row) => expandedRowId === row.id && <div key={row.id} className="mt-3 rounded-xl border border-border bg-muted/20 px-4 py-4">{details(row)}</div>)}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 sm:gap-4 px-3 sm:px-4 py-2 border-y border-border bg-muted/20 text-[10px] font-semibold text-muted-foreground" aria-hidden>
+          <span className="w-7 sm:w-8 text-center">Rank</span>
+          <span className="flex-1">Place</span>
+          <span className="hidden sm:block w-[9.5rem]">Every measure</span>
+          <span className="w-16 sm:w-24 text-right">{measure.id === "composite" ? "" : measure.shortLabel}</span>
+          <span className="w-10 text-center">Score</span>
+          <span className="w-3" />
+        </div>
+        <ol start={pageRows.length ? page * PAGE_SIZE + podium.length + 1 : undefined}>
+          {pageRows.map((row) => {
+            const isExpanded = expandedRowId === row.id;
+            const rank = rankById.get(row.id) ?? null;
+            const value = measure.accessor(row);
+            return (
+              <li key={row.id} className="border-b border-border/50 last:border-b-0">
+                <div
+                  onClick={() => setExpandedRowId((prev) => (prev === row.id ? null : row.id))}
+                  className={`flex items-center gap-2 sm:gap-4 px-3 sm:px-4 py-2.5 cursor-pointer select-none transition-colors hover:bg-muted/30 ${isExpanded ? "bg-muted/30" : ""}`}
+                >
+                  <span className={`w-7 sm:w-8 shrink-0 text-center font-mono text-sm tabular-nums ${rank !== null && rank <= 3 ? "font-bold text-foreground" : "text-muted-foreground"}`}>{rank ?? "–"}</span>
+                  <div className="flex-1 min-w-0 flex items-center gap-2 sm:gap-3">
+                    <div className="w-9 h-6 sm:w-12 sm:h-8 rounded-md overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
+                      <EntityFlag row={row} imgClassName="w-full h-full object-cover" iconSize={10} />
+                    </div>
+                    <div className="min-w-0">
+                      {/* The row opens on a click anywhere; for the keyboard and screen readers, on its name. */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedRowId((prev) => (prev === row.id ? null : row.id));
+                        }}
+                        aria-expanded={isExpanded}
+                        className="block max-w-full break-words sm:truncate text-left text-[13px] font-semibold text-foreground leading-tight cursor-pointer"
+                      >
+                        {row.name}
+                      </button>
+                      <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">{kindOf(row)}</p>
+                    </div>
                   </div>
-                )}
-              </React.Fragment>
+                  {/* Every indicator this entity has, as a bar each, the way the policy rows carry theirs. Not on a phone, where the name needs the width. */}
+                  <div className="hidden sm:block w-[9.5rem]">
+                    <ProfileStrip row={row} allValuesMap={allValuesMap} bare />
+                  </div>
+                  <span className="w-16 sm:w-24 shrink-0 text-right font-mono text-xs sm:text-[13px] font-semibold text-foreground tabular-nums">
+                    {measure.id === "composite" ? "" : isFinite(value) ? measure.format(value) : <span className="font-sans text-[10px] font-normal text-muted-foreground">Not published</span>}
+                  </span>
+                  <ScoreRing score={row.composite} thirds={thirds} />
+                  <span className="w-3 text-muted-foreground shrink-0" aria-hidden>
+                    {isExpanded ? <CaretUp size={11} /> : <CaretDown size={11} />}
+                  </span>
+                </div>
+                {isExpanded && <div className="px-4 py-4 bg-muted/20 border-t border-border/50">{details(row)}</div>}
+              </li>
             );
           })}
-        </div>
+        </ol>
+        {listed.length === 0 && <p className="px-4 py-6 text-[12px] text-muted-foreground">No place here by that name.</p>}
 
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/20 flex-wrap gap-2">
             <span className="text-[11px] text-muted-foreground">
               {page * PAGE_SIZE + 1}–
-              {Math.min((page + 1) * PAGE_SIZE, filteredRows.length)} of{" "}
-              {filteredRows.length}
+              {Math.min((page + 1) * PAGE_SIZE, listed.length)} of{" "}
+              {listed.length}
             </span>
             <div className="flex items-center gap-1 flex-wrap">
               <button
@@ -2543,13 +2361,10 @@ export function RankingsPage() {
       </div>
 
       {/* Footer note */}
-      <p className="text-[11px] text-muted-foreground text-center pb-2">
-        Composite scores are computed by normalizing each metric into a 0–100
-        percentile, then weighting by significance.{" "}
-        <span className="text-success font-semibold">Green</span> = top third,{" "}
-        <span className="text-amber-400 font-semibold">amber</span> = middle,{" "}
-        <span className="text-destructive font-semibold">red</span> = bottom
-        third.
+      <p className="text-[11px] text-muted-foreground text-center pb-2 max-w-[90ch] mx-auto leading-relaxed">
+        The score weighs every measure a place publishes, each as its standing among all the places that have it, from 0 to 100. A ring is{" "}
+        <span className="text-success font-semibold">green</span> for a score in the top third of them, <span className="text-amber-400 font-semibold">amber</span> in the middle third and{" "}
+        <span className="text-destructive font-semibold">red</span> in the bottom third. It is this site's own sum, not a published index.
       </p>
     </div>
   );

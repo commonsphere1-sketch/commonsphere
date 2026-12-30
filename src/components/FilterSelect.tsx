@@ -25,6 +25,12 @@ export function FilterSelect({ value, onChange, options, label }: { value: strin
     const width = Math.max(r.width, 176);
     setPlace({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: r.bottom + 6, minWidth: width });
   }, [open]);
+  // The list is as wide as its longest choice, known only once it is drawn: moved left by what would run off the right.
+  useLayoutEffect(() => {
+    if (!open || !place || !list.current) return;
+    const left = Math.max(8, Math.min(place.left, window.innerWidth - list.current.offsetWidth - 8));
+    if (left < place.left) setPlace({ ...place, left });
+  }, [open, place]);
   useEffect(() => {
     if (!open) return;
     setAt(Math.max(0, options.findIndex((o) => o.value === value)));
@@ -57,7 +63,7 @@ export function FilterSelect({ value, onChange, options, label }: { value: strin
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={`${label}: ${chosen?.label}`}
+        aria-label={chosen?.label.startsWith(label) ? chosen.label : `${label}: ${chosen?.label}`}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -82,7 +88,7 @@ export function FilterSelect({ value, onChange, options, label }: { value: strin
       {open &&
         place &&
         createPortal(
-          <ul ref={list} id={id} role="listbox" aria-label={label} className="fixed max-h-80 overflow-y-auto modal-glass border rounded-xl shadow-lg py-1 z-50" style={{ left: place.left, top: place.top, minWidth: place.minWidth }}>
+          <ul ref={list} id={id} role="listbox" aria-label={label} className="fixed max-h-80 max-w-[calc(100vw-16px)] overflow-y-auto modal-glass border rounded-xl shadow-lg py-1 z-50" style={{ left: place.left, top: place.top, minWidth: place.minWidth }}>
             {options.map((o, i) => (
               <li key={o.value} role="option" aria-selected={o.value === value} data-at={i}>
                 <button
