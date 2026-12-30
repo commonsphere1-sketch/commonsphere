@@ -350,7 +350,7 @@ async function main() {
       if (parts.length && !it[key]) it[`${key}Differ`] = true;
     }
   }
-  each("deaths", `SELECT DISTINCT ?i ?d WHERE { ${M} ?i wdt:P1120 ?d . }`, (it, r) => (it.deaths ??= new Set()).add(Math.round(+r.d)));
+  each("deaths", `SELECT DISTINCT ?i ?d WHERE { ${M} ?i wdt:P1120 ?d . }`, (it, r) => { if (Number.isFinite(+r.d)) (it.deaths ??= new Set()).add(Math.round(+r.d)); }); // "unknown" is no figure
   each("enwiki", `SELECT DISTINCT ?i ?a WHERE { ${M} ?a schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> . }`, (it, r) => (it.wiki ??= decodeURIComponent(r.a.replace("https://en.wikipedia.org/wiki/", "")).replace(/_/g, " ")));
   each("britannica", `SELECT DISTINCT ?i ?b WHERE { ${M} ?i wdt:P1417 ?b . }`, (it, r) => (it.brit ??= r.b));
   each("part-of", `SELECT DISTINCT ?i ?p ?l WHERE { ${M} ?i wdt:P361 ?p . OPTIONAL { ?p rdfs:label ?l . FILTER(LANG(?l) = "en") } }`, (it, r) => {
