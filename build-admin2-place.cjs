@@ -16,12 +16,30 @@
  * leaves it out of the country. Nothing is placed by distance: the nearest coast is not always the division's (Naoshima
  * lies nearer Okayama and is Kagawa's). What stays unplaced is listed.
  *
+ * DISTRICTS THAT HOLD SEVERAL DIVISIONS. In a few countries the district is the larger of the two: geoBoundaries has one for
+ * all of Palawan, where Natural Earth draws the province and the city of Puerto Princesa apart, and four for Metropolitan
+ * Manila's seventeen cities. The middle of such a district falls in one of the divisions it holds, and build-admin2.cjs filed
+ * it there - all of Palawan in Puerto Princesa - so that division was drawn over its neighbours' ground and took their press.
+ * In the countries named in SEVERAL, a district holding most of the ground of two or more divisions is therefore placed
+ *
+ *   in the one that has its name (Palawan; a province with its chartered city inside it);
+ *   or, where none has, in the one that has more than half of its ground (Quezon City, of Manila's second district);
+ *   or in none (Manila's third and fourth districts, the atoll around Malé, the Republika Srpska);
+ *
+ * and in the last two cases is marked `s`: no division's outline is put together from it (lib/secondOrder.ts), since it is
+ * more than any one's. Only the countries looked at are in the list; `--several=<CC,CC>` says what the rule would do in others.
+ *
  *   node build-admin2-place.cjs          (after build-admin2.cjs; then build-admin2-tiling.cjs and build-admin2-borders.cjs)
  *   node build-admin2-place.cjs --dry    (says what it would place, and writes nothing)
+ *   node build-admin2-place.cjs --only=PH,MV   (those countries' files alone)
  */
 const fs = require("fs");
 const path = require("path");
 const WRITE = !process.argv.includes("--dry");
+const listed = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3).split(",").filter(Boolean);
+const ONLY = listed("only");
+/** The countries whose districts are looked at for holding several divisions. */
+const SEVERAL = new Set(listed("several") ?? ["BA", "MV", "PH"]);
 const { feature } = require("topojson-client");
 const { geoContains, geoBounds, geoArea } = require("d3-geo");
 // As the app does it: a ring wound backwards is everything but itself to d3, so anything over a hemisphere is reversed.
@@ -59,17 +77,68 @@ function middleOf(geom) {
   return a ? [x / (3 * a), y / (3 * a)] : best[0];
 }
 
+/* ── Districts that hold several divisions ── */
+/** Points spread evenly over an outline: enough to say what share of it lies in another. */
+function spread(ft, n = 24) {
+  const [[x0, y0], [x1, y1]] = geoBounds(ft);
+  const out = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const p = [x0 + ((i + 0.5) / n) * (x1 - x0), y0 + ((j + 0.5) / n) * (y1 - y0)];
+    if (geoContains(ft, p)) out.push(p);
+  }
+  return out;
+}
+const shareIn = (pts, ft, box) => (pts.length ? pts.filter((p) => inBox(box, p) && geoContains(ft, p)).length / pts.length : 0);
+/** Each district holding most of the ground of two or more of the country's divisions, with where it is placed for it. */
+function severalOf(cc, geos, shapes) {
+  const out = [];
+  const divisions = admin1[cc].filter((p) => p.n).map((p) => ({ ...p, area: geoArea(p.ft), pts: null }));
+  shapes.map(rewound).forEach((ft, i) => {
+    const area = geoArea(ft), box = geoBounds(ft);
+    const held = divisions.filter((v) => {
+      if (area < v.area / 2) return false; // too small to hold most of it
+      v.pts ??= spread(v.ft);
+      return shareIn(v.pts, ft, box) >= 0.6;
+    });
+    if (new Set(held.map((v) => v.n)).size < 2) return;
+    // Of its own name, and the only district of that name: two are called Malé, and one of them is the atoll.
+    const name = fold(geos[i].properties?.n);
+    const same = geos.filter((g) => fold(g.properties?.n) === name).length === 1 ? held.filter((v) => fold(v.n) === name) : [];
+    if (same.length) return void out.push({ i, p: same[0].n, held, why: "its name" });
+    const pts = spread(ft);
+    const most = held.map((v) => ({ v, share: shareIn(pts, v.ft, v.box) })).sort((a, b) => b.share - a.share)[0];
+    out.push({ i, p: most.share > 0.5 ? most.v.n : undefined, s: "1", held, why: `${most.v.n} has ${(100 * most.share).toFixed(0)}% of it` });
+  });
+  return out;
+}
+
 const manifest = JSON.parse(fs.readFileSync(path.join(GEO, "admin2/manifest.json"), "utf8"));
 const report = [];
 let changed = 0;
 for (const cc of Object.keys(manifest).sort()) {
+  if (ONLY && !ONLY.includes(cc)) continue;
   const file = path.join(GEO, "admin2", `${cc}.json`);
   if (!fs.existsSync(file) || !admin1[cc]) continue;
   const topo = JSON.parse(fs.readFileSync(file, "utf8"));
   const geos = topo.objects.a.geometries;
-  const none = geos.map((g, i) => i).filter((i) => !geos[i].properties?.p && !geos[i].properties?.x);
-  if (!none.length) continue;
   const shapes = feature(topo, topo.objects.a).features;
+  if (SEVERAL.has(cc)) {
+    const moved = [];
+    for (const { i, p, s, held, why } of severalOf(cc, geos, shapes)) {
+      const was = geos[i].properties;
+      if (was.p === p && was.s === s) continue;
+      moved.push(`   ${was.n}: ${was.p ?? "none"} -> ${p ?? "none"}${s ? ", holds several" : ""} (${why}; it holds ${held.map((v) => v.n).join(", ")})`);
+      const { p: _p, s: _s, ...rest } = was;
+      geos[i].properties = { ...rest, ...(p ? { p } : {}), ...(s ? { s } : {}) };
+    }
+    if (moved.length) {
+      report.push(`${cc} ${moved.length}/${geos.length} that hold several divisions\n${moved.join("\n")}`);
+      changed += moved.length;
+      if (WRITE) fs.writeFileSync(file, JSON.stringify(topo));
+    }
+  }
+  const none = geos.map((g, i) => i).filter((i) => !geos[i].properties?.p && !geos[i].properties?.x && !geos[i].properties?.s);
+  if (!none.length) continue;
   const provinces = admin1[cc].filter((p) => p.n);
   const byName = new Map();
   for (const p of provinces) byName.set(fold(p.n), [...(byName.get(fold(p.n)) ?? []), p.n]);

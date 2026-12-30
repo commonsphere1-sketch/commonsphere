@@ -16,8 +16,8 @@ import type { Topology } from "topojson-specification";
 
 /** What is recorded of a country's boundaries: how many, the publisher's word for them, whose they are, the year they show and their licence. */
 export type Admin2Info = { n: number; kind?: string; by: string; licence: string; year: string };
-/** A division: its name, and the first-order division most of its outline lies in, where one was found. */
-export type Admin2Shape = { type: string; id?: string | number; properties: { n: string; p?: string }; geometry: { type: string; coordinates: unknown[] } };
+/** A division: its name, the first-order division most of its outline lies in, where one was found, and whether it holds several of those itself (build-admin2-place.cjs). */
+export type Admin2Shape = { type: string; id?: string | number; properties: { n: string; p?: string; s?: "1" }; geometry: { type: string; coordinates: unknown[] } };
 export type Admin2File = { topo: Topology; shapes: Admin2Shape[] };
 
 export const ADMIN2_SOURCE = {

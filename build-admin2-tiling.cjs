@@ -45,7 +45,10 @@ for (const f of fs.readdirSync(path.join(GEO, "admin2")).sort()) {
   const t1 = JSON.parse(fs.readFileSync(one, "utf8"));
   if (!t2.objects.a) continue;
   const parent = (g) => g.properties && g.properties.p;
-  const fromDistricts = length(mesh(t2, t2.objects.a, (a, b) => a !== b && parent(a) !== parent(b)));
+  // A district that holds several divisions (build-admin2-place.cjs) gives none of the borders between them - the Republika Srpska is
+  // one district and seven regions - so what it does give is not counted for it.
+  const several = (g) => Boolean(g.properties && g.properties.s);
+  const fromDistricts = length(mesh(t2, t2.objects.a, (a, b) => a !== b && parent(a) !== parent(b) && !several(a) && !several(b)));
   const fromDivisions = length(mesh(t1, t1.objects[Object.keys(t1.objects)[0]], (a, b) => a !== b));
   if (!fromDivisions) continue;
   measured++;

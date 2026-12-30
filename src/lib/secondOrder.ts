@@ -22,6 +22,12 @@
  * or some province, would be left out, and Natural Earth's outlines are kept,
  * with the districts' borders over them as before. A country with no
  * districts held draws none.
+ *
+ * A division with no district of its own - a chartered city inside its
+ * province, as Olongapo is in Zambales' district - keeps Natural Earth's
+ * outline, and is drawn over the ones put together from districts: under
+ * them, a press on it opened the province. A district that holds several
+ * divisions (properties.s, build-admin2-place.cjs) makes up none of them.
  */
 import { useEffect, useMemo, useState } from "react";
 import { feature, merge, mesh } from "topojson-client";
@@ -49,7 +55,7 @@ export type SecondOrder = {
   source: Source;
 };
 
-type Named = { id?: string | number; properties?: { n?: string; p?: string; name?: string } };
+type Named = { id?: string | number; properties?: { n?: string; p?: string; s?: "1"; name?: string } };
 const asOutline = (geometry: unknown, n: string): Outline => rewind({ type: "Feature", properties: { n }, geometry: geometry as Outline["geometry"] });
 
 /* The counties' file, whole, with each state's name by the two digits its counties' codes begin with: fetched once. */
@@ -85,7 +91,7 @@ function ofUnitedStates({ topo, state }: { topo: Topology; state: Map<string, st
 
 function ofCountry(cc: string, second: Admin2File, division?: string): SecondOrder | null {
   const all = (second.topo.objects.a as unknown as { geometries: Named[] }).geometries;
-  const at = all.map((g, i) => ({ g, i })).filter(({ g }) => !division || g.properties?.p === division);
+  const at = all.map((g, i) => ({ g, i })).filter(({ g }) => !division || (g.properties?.p === division && !g.properties.s));
   if (!at.length) return null;
   const kept = at.map((x) => x.g);
   const collection = { type: "GeometryCollection", geometries: kept };
@@ -100,13 +106,15 @@ function ofCountry(cc: string, second: Admin2File, division?: string): SecondOrd
      unplaced, too much would go: Natural Earth's outlines stand, with the districts' borders over them. */
   const unplaced = kept.filter((g) => !parent(g)).length;
   const whole = !loose && (Boolean(division) || unplaced <= kept.length / 20);
-  const names = division ? [division] : [...new Set(kept.map((g) => parent(g) ?? ""))].filter(Boolean);
+  /* A district that holds several divisions is more than any one's ground, so none is put together from it. */
+  const own = kept.filter((g) => !g.properties?.s);
+  const names = division ? [division] : [...new Set(own.map((g) => parent(g) ?? ""))].filter(Boolean);
   return {
     lines: at.map(({ i }) => second.shapes[i] as unknown as Outline),
     open: (i) => `/dashboard/subnations?open=district:${cc}:${at[i].i}`,
     inner: loose ? mesh(second.topo, collection as never) : mesh(second.topo, collection as never, (a, b) => a !== b && Boolean(parent(a as Named)) && parent(a as Named) === parent(b as Named)),
     innerAll: loose ? mesh(second.topo, collection as never) : mesh(second.topo, collection as never, (a, b) => a !== b),
-    outline: whole ? names.map((n) => asOutline(merge(second.topo, kept.filter((g) => parent(g) === n) as never), n)) : undefined,
+    outline: whole ? names.map((n) => asOutline(merge(second.topo, own.filter((g) => parent(g) === n) as never), n)) : undefined,
     are: "districts",
     source: ADMIN2_SOURCE,
   };
@@ -138,26 +146,28 @@ export function useSecondOrder(cc: string | null, division?: string): SecondOrde
 }
 
 /**
- * The outlines put together from the second order, where they can stand for the ones the site lists: every division
- * listed must be among them by name, or one would go missing from the map. Null where they cannot.
- */
-/**
  * The listed outlines with each division that the second order holds put together from its own districts, the rest as
  * listed: where not every division can be, those that can still meet their districts' borders. Null where none can.
+ * The rest come last, so that they are drawn over the others: such a division has no district of its own because it lies
+ * inside another's, and under that one it could be neither seen nor pressed.
  */
 export function matchedTo(second: SecondOrder | null | undefined, listed: Outline[] | null | undefined): Outline[] | null {
   if (!second?.outline?.length || !listed?.length) return null;
   const by = new Map(second.outline.map((o) => [o.properties.n, o]));
-  let hit = 0;
-  const out = listed.map((f) => {
+  const made: Outline[] = [];
+  const rest: Outline[] = [];
+  for (const f of listed) {
     const own = f.properties.n ? by.get(f.properties.n) : undefined;
-    if (!own) return f;
-    hit++;
-    return own;
-  });
-  return hit ? out : null;
+    if (own) made.push(own);
+    else rest.push(f);
+  }
+  return made.length ? [...made, ...rest] : null;
 }
 
+/**
+ * The outlines put together from the second order, where they can stand for the ones the site lists: every division
+ * listed must be among them by name, or one would go missing from the map. Null where they cannot.
+ */
 export function alignedTo(second: SecondOrder | null | undefined, listed: Outline[] | null | undefined): Outline[] | null {
   if (!second?.outline?.length || !listed?.length) return null;
   const have = new Set(second.outline.map((o) => o.properties.n));

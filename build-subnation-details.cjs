@@ -8,7 +8,8 @@
  *   node build-subnation-details.cjs     (cached between runs in the system's temp folder)
  *   node build-subnation-details.cjs --only=BD-D,CZ-ZL
  *                                        (those divisions alone, whose record build-subnation-records.cjs has changed: read
- *                                        again from it, their postal codes as they were and every other division untouched)
+ *                                        again from it, their postal codes as they were and every other division untouched.
+ *                                        One that is new, with nothing saved of it, has its postal codes counted too)
  *
  * Two sources, each named beside what it gives:
  *
@@ -143,10 +144,12 @@ const holds = (d, pt) => d.polys.some((b) => pt[0] >= b.x0 && pt[0] <= b.x1 && p
 
   const savedAt = (cc) => path.join(OUT, `${cc}.json`);
   const saved = (cc) => (fs.existsSync(savedAt(cc)) ? JSON.parse(fs.readFileSync(savedAt(cc), "utf8")) : {});
+  /** The divisions whose postal codes are to be counted: all, or of those asked for the ones nothing is saved of. */
+  const fresh = new Set(rows.filter((r) => !only.size || (only.has(r.id) && !saved(r.cc)[r.id])).map((r) => r.id));
   if (only.size) for (const r of rows) if (only.has(r.id) && saved(r.cc)[r.id]?.postal) out.get(r.id).postal = saved(r.cc)[r.id].postal;
 
   /* ── GeoNames' postal codes, each counted to the division whose outline holds its point ── */
-  if (!only.size) await postalCodes();
+  if (fresh.size) await postalCodes();
   async function postalCodes() {
     const zipDir = path.join(CACHE, "geonames-postal");
     const zipTxt = path.join(zipDir, "allCountries.txt");
@@ -203,6 +206,7 @@ const holds = (d, pt) => d.polys.some((b) => pt[0] >= b.x0 && pt[0] <= b.x1 && p
     console.log(`postal codes read: ${read}, placed in a division: ${placed}, divisions with any: ${postal.size}`);
     if (read < 500000) throw new Error("GeoNames lists over a million postal codes");
     for (const [id, p] of postal) {
+      if (!fresh.has(id)) continue;
       const codes = [...p.codes].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
       out.get(id).postal = { n: codes.length, places: p.places.size, from: codes[0], to: codes[codes.length - 1] };
     }
@@ -284,10 +288,10 @@ const holds = (d, pt) => d.polys.some((b) => pt[0] >= b.x0 && pt[0] <= b.x1 && p
   const need = [...wantLabel].sort();
   for (let i = 0; i < need.length; i += 50) {
     const batch = need.slice(i, i + 50);
-    const got = await cached(`labels-${hash(batch.join(" "))}.json`, async () => {
-      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "labels", languages: "en" });
+    const got = await cached(`labels2-${hash(batch.join(" "))}.json`, async () => {
+      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "labels", languages: "en|mul" });
       await sleep(250);
-      return Object.fromEntries(Object.entries(res.entities ?? {}).map(([q, e]) => [q, e.labels?.en?.value ?? null]));
+      return Object.fromEntries(Object.entries(res.entities ?? {}).map(([q, e]) => [q, e.labels?.en?.value ?? e.labels?.mul?.value ?? null]));
     });
     Object.assign(labels, got);
     if ((i / 50) % 40 === 0) console.log(`names ${Math.min(i + 50, need.length)} of ${need.length}…`);

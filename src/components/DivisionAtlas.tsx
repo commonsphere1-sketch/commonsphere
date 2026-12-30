@@ -27,8 +27,8 @@
  *
  * Every outline the maps hold for a country is in the menu. A division finds
  * its own under another spelling of its name where the two differ
- * (lib/outlines); an outline that is no division's - a city of the
- * Philippines, an atoll of the Marshall Islands - is listed after the
+ * (lib/outlines); an outline that is no division's - Lord Howe Island,
+ * an atoll of the Marshall Islands - is listed after the
  * divisions as an outline only, and drawn with the places that fall inside
  * it. A country with no divisions held, or a division the maps draw no
  * outline for, is told so.
@@ -87,7 +87,7 @@ function Atlas({ code: above, country: aboveName, division, color: aboveColor, c
   const [picked, setPicked] = useState<string | null>(null);
   // The division pointed at above is drawn; another country without one named is drawn by its own first division, not the last one picked.
   useEffect(() => setPicked((!own && division && divisions.find((d) => d.name === division)?.id) || null), [code, own, division, divisions]);
-  /* An outline the maps draw that is no division's - a city of the Philippines, an atoll of the Marshall Islands - is
+  /* An outline the maps draw that is no division's - Lord Howe Island, an atoll of the Marshall Islands - is
      offered all the same, so that every outline held can be drawn here: it stands in the menu as an outline only, with
      no record of its own behind it. */
   const bare = picked?.startsWith(OUTLINE) ? picked.slice(OUTLINE.length) : null;

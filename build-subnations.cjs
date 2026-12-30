@@ -2,7 +2,10 @@
  * Subnations: the first-order divisions of every country - states, provinces,
  * regions, departments - and the counties of the United States.
  *
- *   node build-subnations.cjs     (cached between runs in the system's temp folder)
+ *   node build-subnations.cjs           (cached between runs in the system's temp folder)
+ *   node build-subnations.cjs --add     (only the divisions src/data/subnations.ts has no row for: their rows are put in
+ *                                        their places, and every row there is left as it stands. It prints the
+ *                                        --only=<ids> to run build-subnation-records.cjs with next)
  *
  * Writes src/data/subnations.ts and src/data/usCounties.ts.
  *
@@ -12,6 +15,19 @@
  * Earth gives each its name, its country, its ISO 3166-2 code where it has
  * one, what kind of division it is, the region it sits in, a label point, and
  * the id of its Wikidata record.
+ *
+ * TWO DIVISIONS UNDER ONE CODE. Natural Earth gives some divisions the code of
+ * another: Alborz has Tehran's, from before the two were parted; Lanao del
+ * Norte and the city of Iligan, which is not under it, have one between them;
+ * 16 of Madagascar's 22 regions have that of the province each was once in.
+ * The first of them in the file has the code as its id, as links and saved
+ * notes already know it. Each other is a row of its own, its id made of its
+ * country and its name (IR~alborz) as for a division without a code, and is
+ * marked `apart` here: the code is not said to be its own unless its record
+ * carries it, and the record the first holds is never given to it. Every one
+ * of these has its record judged by build-subnation-records.cjs, Natural
+ * Earth's id for some being a whole region's. ONE_PLACE names those that are
+ * no division of their own, and stay one row.
  *
  * WHAT IS SAID OF EACH. From that Wikidata record (CC0), read by id and not
  * by name: its official name where the record gives one in English, its name
@@ -153,6 +169,8 @@ const yearOf = (time) => (time ? Number(time.slice(0, 1) === "-" ? "-" + time.sl
 const itemOf = (c) => c?.mainsnak.datavalue.value.id;
 /** A reference of its own: something other than "imported from a Wikimedia project", its import URL, or a bare retrieval date. */
 const sourced = (c) => (c.references || []).some((r) => Object.keys(r.snaks).some((p) => !["P143", "P4656", "P813"].includes(p)));
+/** Its name in English: where a record gives one name for every language alike ("mul"), that. */
+const labelOf = (e) => e.labels?.en?.value ?? e.labels?.mul?.value;
 const KM2 = { Q712226: 1, Q35852: 0.01, Q232291: 2.589988, Q25343: 1e-6 };
 
 function read(e) {
@@ -177,7 +195,9 @@ function read(e) {
   out.legislature = itemOf(current(c.P194)[0]);
   out.within = itemOf(current(c.P131)[0]);
   out.borders = current(c.P47).map(itemOf);
-  out.founded = yearOf(standing(c.P571)[0]?.mainsnak.datavalue.value.time);
+  // A year only where the record states one: Malé's "500" is the sixth century.
+  const since = standing(c.P571)[0]?.mainsnak.datavalue.value;
+  out.founded = since?.precision >= 9 ? yearOf(since.time) : null;
   out.site = standing(c.P856)[0]?.mainsnak.datavalue.value;
   // An official name is kept where the record gives one in English: one in another language is the native name's business.
   out.official = current(c.P1448)
@@ -185,7 +205,8 @@ function read(e) {
     .filter((v) => v.language === "en")
     .pop()?.text;
   out.native = standing(c.P1705)[0]?.mainsnak.datavalue.value.text;
-  out.iso = standing(c.P300)[0]?.mainsnak.datavalue.value;
+  // Not one that has ended: Bosnia and Herzegovina's cantons had codes until 2015.
+  out.iso = current(c.P300)[0]?.mainsnak.datavalue.value;
   out.gn = standing(c.P1566)[0]?.mainsnak.datavalue.value;
   out.flag = standing(c.P41)[0]?.mainsnak.datavalue.value;
   // The latest dated population whether or not its statement cites a reference: kept apart, and used only where a second record agrees.
@@ -195,7 +216,7 @@ function read(e) {
     const v = Number(s.mainsnak.datavalue.value.amount);
     if (year && Number.isFinite(v) && v > 0 && (!out.loose || year > out.loose[0])) out.loose = [year, Math.round(v)];
   }
-  out.label = e.labels?.en?.value;
+  out.label = labelOf(e);
   out.article = e.sitelinks?.enwiki?.title;
   return out;
 }
@@ -312,27 +333,48 @@ const slug = (s) =>
     .replace(/^-|-$/g, "");
 const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0)));
 
+/** Shapes with another's code and a name of their own that are no other division, by country and name. */
+const ONE_PLACE = new Set([
+  "AU|Lord Howe Island", // an island of New South Wales
+  "MD|Transnistria", // 17 km² of it: the rest is "Stîngă Nistrului", the left bank of the Dniester
+  "MU|Port Louis", // the city and the district that is the city
+  "SI|Krsko", // 7 km² of the municipality of Krško, spelt without its accent
+]);
+/**
+ * The kind of a division apart, where Natural Earth's word is not its record's: it has Madagascar's regions as the
+ * provinces they replaced (and says in a note that they are regions), and has mistyped or mistaken the others.
+ */
+const KINDS = {
+  MG: "Region",
+  "PE~lima-province": "Province",
+  "PH~mandaluyong-city": "Highly Urbanized City",
+  "PH~pateros": "Municipality",
+  "PH~naga": "Highly Urbanized City", // since 21 November 2026; an independent component city until then
+};
+
 /** 1. The divisions the maps draw, and what Natural Earth says of each. */
 async function divisions() {
   const ne = JSON.parse((await download("admin1-10m-raw.geojson", NE_URL)).toString("utf8")).features;
   const base = [];
-  const taken = new Set();
+  const taken = new Map();
   for (const f of ne) {
     const p = f.properties;
     const cc = p.iso_a2;
     const name = p.name || p.name_en || p.woe_name || p.gn_name || "";
     if (!/^[A-Z]{2}$/.test(cc || "") || !name) continue;
-    const code = /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(p.iso_3166_2 || "") && p.iso_3166_2.startsWith(cc + "-") ? p.iso_3166_2 : "";
+    let code = /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(p.iso_3166_2 || "") && p.iso_3166_2.startsWith(cc + "-") ? p.iso_3166_2 : "";
     let id = code || `${cc}~${slug(name)}`;
-    // Two shapes of one division (an island apart from its mainland) are one record.
+    // Two shapes of one division (an island apart from its mainland) are one record. Of another name, the second is another division.
+    const apart = Boolean(code) && taken.has(id) && taken.get(id) !== name && !ONE_PLACE.has(`${cc}|${name}`);
+    if (apart) (id = `${cc}~${slug(name)}`), (code = "");
     if (taken.has(id)) continue;
-    taken.add(id);
+    taken.set(id, name);
     base.push({
       id,
       cc,
       name,
       code,
-      kind: (p.type_en || p.type || "").trim(),
+      kind: (apart && (KINDS[id] ?? KINDS[cc])) || (p.type_en || p.type || "").trim(),
       region: (p.region || "").trim(),
       lat: Number(Number(p.latitude).toFixed(3)),
       lon: Number(Number(p.longitude).toFixed(3)),
@@ -340,9 +382,13 @@ async function divisions() {
       gnNe: Number(p.gn_id) > 0 ? Number(p.gn_id) : undefined,
       qid: /^Q\d+$/.test(p.wikidataid || "") ? p.wikidataid : "",
       local: (p.name_local || "").trim(),
+      ...(apart ? { apart } : {}),
     });
   }
-  console.log(`Natural Earth: ${ne.length} shapes, ${base.length} divisions, ${base.filter((b) => b.qid).length} with a Wikidata record`);
+  // The record of the division whose code it has been given is not its own: the province of Toamasina's, for three of the regions in it.
+  const firsts = new Set(base.filter((b) => !b.apart).map((b) => b.qid));
+  for (const b of base) if (b.apart && firsts.has(b.qid)) b.qid = "";
+  console.log(`Natural Earth: ${ne.length} shapes, ${base.length} divisions, ${base.filter((b) => b.qid).length} with a Wikidata record; ${base.filter((b) => b.apart).length} have another's code`);
   return base;
 }
 
@@ -351,8 +397,8 @@ async function recordsFor(qids) {
   const records = {};
   let done = 0;
   for (const batch of batches(qids, 40)) {
-    const got = await cached(`wd3-${hash(batch.join(" "))}.json`, async () => {
-      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "claims|labels|sitelinks", languages: "en", sitefilter: "enwiki" });
+    const got = await cached(`wd5-${hash(batch.join(" "))}.json`, async () => {
+      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "claims|labels|sitelinks", languages: "en|mul", sitefilter: "enwiki" });
       return Object.fromEntries(Object.entries(res.entities).map(([q, e]) => [q, e.missing !== undefined ? null : read(e)]));
     });
     Object.assign(records, got);
@@ -362,27 +408,27 @@ async function recordsFor(qids) {
   return records;
 }
 
-/** 2. Each division's Wikidata record, by id. A division whose record is not its own has it taken off. */
-async function recordsOf(base) {
+/** 2. The Wikidata record of each of `some` of the divisions, by id. A division whose record is not its own has it taken off. */
+async function recordsOf(base, some = base) {
   // A division Natural Earth gives no record for: the one record that carries its ISO 3166-2 code, where exactly one does and no other division has it.
-  const coded = await cached("iso-items.json", () => sparql("SELECT ?item ?code WHERE { ?item wdt:P300 ?code . FILTER NOT EXISTS { ?item wdt:P576 ?gone } }"));
+  const coded = !some.some((b) => !b.qid && b.code) ? [] : await cached("iso-items.json", () => sparql("SELECT ?item ?code WHERE { ?item wdt:P300 ?code . FILTER NOT EXISTS { ?item wdt:P576 ?gone } }"));
   const itemsOf = new Map();
   for (const r of coded) itemsOf.set(r.code, [...(itemsOf.get(r.code) ?? []), r.item.split("/").pop()]);
   const held = new Set(base.map((b) => b.qid).filter(Boolean));
   let byCode = 0;
-  for (const b of base) {
+  for (const b of some) {
     const items = b.qid || !b.code ? [] : (itemsOf.get(b.code) ?? []);
     if (items.length === 1 && !held.has(items[0])) (b.qid = items[0]), held.add(items[0]), byCode++;
   }
   console.log(`records found by ISO code: ${byCode}`);
 
-  const records = await recordsFor([...new Set(base.map((b) => b.qid).filter(Boolean))]);
+  const records = await recordsFor([...new Set(some.map((b) => b.qid).filter(Boolean))]);
 
   // A record that is another place's is not used: one whose own code is another country's, or one two divisions share that does not carry this division's code.
   const sharers = new Map();
   for (const b of base) if (b.qid) sharers.set(b.qid, (sharers.get(b.qid) ?? 0) + 1);
   const mistaken = [];
-  for (const b of base) {
+  for (const b of some) {
     const r = b.qid && records[b.qid];
     if (!r) continue;
     const foreign = r.iso && !r.iso.startsWith(b.cc + "-");
@@ -408,9 +454,9 @@ async function describe(base, records, own = new Map(base.filter((b) => b.qid).m
   const names = new Map(own);
   let done = 0;
   for (const batch of batches([...wanted], 50)) {
-    const got = await cached(`labels-${hash(batch.join(" "))}.json`, async () => {
-      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "labels", languages: "en" });
-      return Object.fromEntries(Object.entries(res.entities).map(([q, e]) => [q, e.labels?.en?.value ?? null]));
+    const got = await cached(`labels2-${hash(batch.join(" "))}.json`, async () => {
+      const res = await wikidata({ action: "wbgetentities", ids: batch.join("|"), props: "labels", languages: "en|mul" });
+      return Object.fromEntries(Object.entries(res.entities).map(([q, e]) => [q, labelOf(e) ?? null]));
     });
     for (const [q, label] of Object.entries(got)) if (label) names.set(q, label);
     done += batch.length;
@@ -540,12 +586,38 @@ async function describe(base, records, own = new Map(base.filter((b) => b.qid).m
   });
 }
 
+const inOrder = (a, b) => a.cc.localeCompare(b.cc) || a.name.localeCompare(b.name);
+const lineOf = (r) => "  " + JSON.stringify(JSON.stringify(r)) + ",";
+
+/** --add: a row for each division the file has none for, in its place among those it has, which are not touched. */
+async function addMissing() {
+  const at = path.join(__dirname, "src/data/subnations.ts");
+  const lines = fs.readFileSync(at, "utf8").split("\n");
+  const from = lines.findIndex((l) => l.startsWith('  "{'));
+  const held = lines.filter((l) => l.startsWith('  "{')).map((l) => ({ l, r: JSON.parse(JSON.parse(l.trim().replace(/,$/, ""))) }));
+  const have = new Set(held.map((x) => x.r.id));
+  const base = await divisions();
+  const missing = base.filter((b) => !have.has(b.id));
+  // The records already held are the file's, some of them since put right, and none of them is another's.
+  const own = new Map(held.filter((x) => x.r.qid).map((x) => [x.r.qid, x.r.name]));
+  for (const b of missing) if (own.has(b.qid)) b.qid = "";
+  const records = await recordsOf(base, missing);
+  for (const b of missing) if (b.qid) own.set(b.qid, b.name);
+  const rows = await describe(missing, records, own);
+  const all = [...held, ...rows.map((r) => ({ l: lineOf(r), r }))].sort((a, b) => inOrder(a.r, b.r));
+  lines.splice(from, held.length, ...all.map((x) => x.l));
+  fs.writeFileSync(at, lines.join("\n"));
+  for (const r of rows) console.log(`  ${r.id} ${r.name}${r.kind ? `, ${r.kind}` : ""} · ${r.qid ?? "no record yet"}`);
+  console.log(`${held.length} rows kept, ${rows.length} added - now run build-subnation-records.cjs --only=${rows.map((r) => r.id).join(",")}`);
+}
+
 module.exports = { UA, api, batches, cached, describe, divisions, hash, infobox, read, recordsFor, standing, current, KM2 };
 
 if (require.main === module) (async () => {
+  if (process.argv.includes("--add")) return addMissing();
   const base = await divisions();
   const rows = await describe(base, await recordsOf(base));
-  rows.sort((a, b) => a.cc.localeCompare(b.cc) || a.name.localeCompare(b.name));
+  rows.sort(inOrder);
 
   // How many of the shapes the maps draw have a record under the same name.
   const key = new Set(rows.map((r) => `${r.cc}|${r.name}`));
@@ -593,14 +665,14 @@ export const SUBNATIONS_SOURCES = {
 };
 
 export interface Subnation {
-  /** Its ISO 3166-2 code where it has one, and otherwise its country's code and its name: what a link to it carries. */
+  /** The ISO 3166-2 code Natural Earth gives it, where no division before it has that one, and otherwise its country's code and its name: what a link to it carries. */
   id: string;
   /** Its country's ISO code. */
   cc: string;
   name: string;
   /** ISO 3166-2. */
   code?: string;
-  /** What kind of division it is, as Natural Earth names it. */
+  /** What kind of division it is, as Natural Earth names it; for some that share a code with another, as their own record does. */
   kind?: string;
   /** The larger region of its country it sits in, where Natural Earth gives one. */
   region?: string;
@@ -645,7 +717,7 @@ export interface Subnation {
 
 /* A record a line, as text: four thousand object literals of differing shapes are more than the compiler will type as one array. */
 export const SUBNATIONS: Subnation[] = [
-${rows.map((r) => "  " + JSON.stringify(JSON.stringify(r)) + ",").join("\n")}
+${rows.map(lineOf).join("\n")}
 ].map((line) => JSON.parse(line) as Subnation);
 
 `,
