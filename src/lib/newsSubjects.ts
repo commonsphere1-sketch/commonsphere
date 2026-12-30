@@ -2,10 +2,9 @@ import { countriesData } from "@/data/countriesData";
 import { SUBJECT, namesAbroad, placeName, type Headline } from "@/lib/headlineBasics";
 
 /**
- * The News page's places and subjects, shared by its stories, its banners and its history.
- * The places are those the news job tags a headline with; a subject or an
- * event is a match of the headline's words, so one headline can sit under
- * several, or none.
+ * The places the News page picks its headlines by, as the news job tags a headline with them; and the subjects and events a
+ * place's Current Status reads its news by (lib/placeStatus.ts), each a match of the headline's words, so one headline can sit
+ * under several, or none. The News page's own subjects, one to a headline, are in lib/newsConditions.ts.
  */
 
 /* ─── Where ─────────────────────────────────────────────────────────────── */
@@ -73,7 +72,7 @@ export const SUBJECTS = [
 ] as const;
 
 /*
- * Events, as asked: the kinds of occurrence the page has a banner and a history of.
+ * Events, as asked: the kinds of occurrence.
  * Narrower than the subjects, and the words that mean something else are
  * kept out: a "trade war" or "culture war" is not a war, an "outbreak of
  * fighting" is not an epidemic, and "revolution" alone is as often an AI
@@ -114,7 +113,5 @@ export const EVENTS = [
 ] as const;
 
 export type SubjectId = (typeof SUBJECTS)[number]["id"] | (typeof EVENTS)[number]["id"] | "all";
-export type EventId = (typeof EVENTS)[number]["id"];
 /** A subject's or event's words, by its id. */
 export const wordsOf = (id: SubjectId): RegExp | undefined => [...SUBJECTS, ...EVENTS].find((s) => s.id === id)?.re;
-export const labelOf = (id: SubjectId): string | undefined => [...SUBJECTS, ...EVENTS].find((s) => s.id === id)?.label;

@@ -1,19 +1,21 @@
+import type { ReactNode } from "react";
 import { Star } from "@phosphor-icons/react";
 import { ago, flagOfPlace, placeName, type Headline, type HeadlineTag } from "../lib/headlineBasics";
 import { headlineMark, type HeadlineMark } from "../lib/headlineMarks";
-import { EVENTS, SUBJECTS } from "../lib/newsSubjects";
+import { CONDITIONS, conditionOf } from "../lib/newsConditions";
+import { SaveArticle } from "./SaveArticle";
 
 /**
  * A headline as a news story's card, as asked: on the News page's front, and in the row a headlines banner opens into.
  *
  * An outlet's photographs are its own: the site keeps a headline, its link, its outlet and its time and nothing else, so no
  * picture here is the story's. Each is the flag of the place the headline names - two, where it names two - or, where it names
- * none, its subject's icon on the subject's colour (lib/headlineMarks.ts). Which subject is a match of the headline's words
- * (lib/newsSubjects.ts), an event before a subject; a headline that matches none is given none.
+ * none, its subject's icon on the subject's colour (lib/headlineMarks.ts). Its subject is the condition of the place it is about
+ * (lib/newsConditions.ts); a headline about none of them is given none.
  */
 export type Story = { h: Headline; flags: string[]; topic: { label: string; mark: HeadlineMark } | null; star: boolean; tag: HeadlineTag | null };
 
-const TOPICS = [...EVENTS, ...SUBJECTS].map((s) => ({ re: s.re, topic: { label: s.label, mark: headlineMark(s.label) } }));
+const TOPICS = new Map(CONDITIONS.filter((c) => c.id !== "other").map((c) => [c.id, { label: c.label, mark: headlineMark(c.label) }]));
 const NO_TOPIC = headlineMark("");
 
 /** The flags of the places a headline names, two at most; a US state's stands before the country's its desk adds. */
@@ -26,7 +28,7 @@ function flagsOf(h: Headline): string[] {
 export const storyOf = (h: Headline, star: boolean, tag: HeadlineTag | null): Story => ({
   h,
   flags: flagsOf(h),
-  topic: TOPICS.find((t) => t.re.test(h.title))?.topic ?? null,
+  topic: TOPICS.get(conditionOf(h)) ?? null,
   star,
   tag,
 });
@@ -86,16 +88,20 @@ export function TopicChip({ story }: { story: Story }) {
 
 export const StarMark = () => <Star size={12} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />;
 
-/** One story as a card, linking to its outlet. */
-export function StoryCard({ story }: { story: Story }) {
+/**
+ * One story as a card, linking to its outlet, with a bookmark that saves it to the reader's notes. A saved one says its outlet
+ * and day as its note does (`said`), and has what can be done with it at its foot (`foot`).
+ */
+export function StoryCard({ story, said, foot }: { story: Story; said?: string; foot?: ReactNode }) {
   const { h, tag } = story;
   return (
+    <div className="relative h-full flex flex-col overflow-hidden rounded-xl border border-border bg-background/60 transition-[background-color,border-color,box-shadow] duration-200 hover:bg-background/80 hover:border-secondary/40 hover:shadow-lg">
     <a
       href={h.url}
       target="_blank"
       rel="noopener noreferrer"
       title={`${h.title} - ${h.outlet}`}
-      className="group relative h-full flex flex-col overflow-hidden rounded-xl border border-border bg-background/60 transition-[background-color,border-color,box-shadow] duration-200 hover:bg-background/80 hover:border-secondary/40 hover:shadow-lg"
+      className="group flex-1 flex flex-col min-w-0 focus-visible:outline-offset-[-3px]"
     >
       <span className="relative block shrink-0 overflow-hidden h-24">
         <StoryPicture story={story} width={320} />
@@ -113,10 +119,13 @@ export function StoryCard({ story }: { story: Story }) {
           {tag && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${tag.tone}`}>{tag.text}</span>}
           <span className="text-[10px] font-sans text-muted-foreground">
             {tag && <span className="sr-only">, </span>}
-            {h.outlet} · {ago(h.published_at)}
+            {said ?? `${h.outlet} · ${ago(h.published_at)}`}
           </span>
         </span>
       </span>
     </a>
+      <SaveArticle h={h} over className="absolute top-2 right-2" />
+      {foot}
+    </div>
   );
 }

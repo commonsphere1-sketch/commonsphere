@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowSquareOut, CaretLeft, CaretRight, ListBullets, MagnifyingGlass, Pause, Play, SquaresFour, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, CaretLeft, CaretRight, ListBullets, Pause, Play, SquaresFour } from "@phosphor-icons/react";
 import { HeadlineList, headlineItem } from "./HeadlinesBanner";
+import { SaveArticle } from "./SaveArticle";
 import { StarMark, StoryCard, StoryPicture, TopicChip, storyOf, type Story } from "./StoryCard";
 import { ago, dayLabel, placeName, placeTag, type Headline } from "../lib/headlineBasics";
 
@@ -95,6 +96,7 @@ function Carousel({ stories }: { stories: Story[] }) {
                   </span>
                 </span>
               </a>
+              <SaveArticle h={s.h} over className="absolute bottom-3 right-3" />
             </li>
           );
         })}
@@ -134,6 +136,7 @@ export function NewsStories({
   rows,
   followed,
   summary,
+  q,
   view,
   onView,
 }: {
@@ -144,22 +147,23 @@ export function NewsStories({
   followed: Set<string>;
   /** The line above them: how many, and from when. */
   summary: ReactNode;
+  /** The words typed in the page's bar, that narrow them. */
+  q: string;
   view: StoriesView;
   onView: (v: StoriesView) => void;
 }) {
-  const [q, setQ] = useState("");
   const [drawn, setDrawn] = useState(FIRST);
   const stories = useMemo(() => rows.map((h) => storyOf(h, h.places.some((p) => followed.has(p)), placeTag(h.places))), [rows, followed]);
   // Another place or subject starts from its newest again.
   const first = rows[0]?.url;
-  useEffect(() => setDrawn(FIRST), [first, rows.length]);
+  useEffect(() => setDrawn(FIRST), [first, rows.length, q]);
   const needle = q.trim().toLowerCase();
   const shown = useMemo(
     () => (needle ? stories.filter(({ h, topic }) => `${h.title} ${h.outlet} ${h.places.map((p) => placeName(p) ?? "").join(" ")} ${topic?.label ?? ""}`.toLowerCase().includes(needle)) : stories),
     [stories, needle],
   );
   const top = useMemo(() => leads(stories), [stories]);
-  const items = useMemo(() => (view === "list" ? stories.map(({ h, star, tag }) => headlineItem({ h, tag, star })) : []), [view, stories]);
+  const items = useMemo(() => (view === "list" ? shown.map(({ h, star, tag }) => headlineItem({ h, tag, star })) : []), [view, shown]);
 
   // The days in order, each with the count of all its stories and those of them drawn so far.
   const days: { label: string; count: number; stories: Story[] }[] = [];
@@ -193,44 +197,27 @@ export function NewsStories({
     </div>
   );
 
+  const head = (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-3 pb-3">
+      <p className="text-[11px] font-sans text-muted-foreground leading-snug flex-1 min-w-[12rem]">
+        {summary}
+        {needle && ` ${shown.length.toLocaleString("en-US")} match “${q.trim()}”.`}
+      </p>
+      {toggle}
+    </div>
+  );
+
   if (view === "list")
     return (
       <>
-        <div className="pt-3 flex justify-end">{toggle}</div>
-        <HeadlineList id={id} label="News" items={items} scrollClass="max-h-[min(48rem,75vh)]" panelClass="bg-transparent" summary={summary} />
+        {head}
+        <HeadlineList id={id} label="News" items={items} scrollClass="max-h-[min(48rem,75vh)]" panelClass="bg-transparent !mt-0" filterable={false} />
       </>
     );
 
   return (
-    <div id={id} role="region" aria-label="All news" className="pt-3 scroll-mt-32">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3">
-        <p className="text-[11px] font-sans text-muted-foreground leading-snug flex-1 min-w-[12rem]">
-          {summary}
-          {needle && ` ${shown.length.toLocaleString("en-US")} match.`}
-        </p>
-        {rows.length > FIRST && (
-          <label className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1">
-            <MagnifyingGlass size={11} className="text-muted-foreground shrink-0" aria-hidden />
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setDrawn(FIRST);
-              }}
-              aria-label="Filter news"
-              placeholder="Filter by word, place or outlet…"
-              className="w-44 bg-transparent text-[10px] font-sans text-foreground outline-none border-none placeholder:text-muted-foreground"
-            />
-            {q && (
-              <button type="button" onClick={() => setQ("")} aria-label="Clear the filter" className="text-muted-foreground hover:text-foreground cursor-pointer">
-                <X size={10} weight="bold" />
-              </button>
-            )}
-          </label>
-        )}
-        {toggle}
-      </div>
+    <div id={id} role="region" aria-label="All news" className="scroll-mt-32">
+      {head}
 
       {/* Not while the list is being narrowed: what was typed is what is wanted. */}
       {!needle && top.length > 2 && <Carousel key={`${top[0].h.url}|${top.length}`} stories={top} />}

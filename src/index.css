@@ -935,6 +935,15 @@ html.light .search-sticky {
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+/* A bar that pictures pass under, the News page's flags: nearly solid, so that
+   its words are not read off a red or a blue. */
+.search-sticky.over-pictures,
+html.light .search-sticky.over-pictures {
+  background: color-mix(in srgb, var(--color-background) 92%, transparent);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+
 /* The chip rows in the sticky bars (components/ChipRow): no scrollbar, so the
    row is the height of its chips; faded edges and arrows show there is more. */
 .cs-chip-row {

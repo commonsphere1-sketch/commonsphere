@@ -167,6 +167,8 @@ export function NotesPage() {
                   <p className="text-sm">
                     {filterType === "Comparison" && !notes.some((n: Note) => n.entityType === "Comparison")
                       ? "No comparison noted yet. Pin two places or more on the Compare page, or on the Dashboard's Compare card, and press Note: the comparison is kept here with its places and a link that opens it again."
+                      : filterType === "Article" && !notes.some((n: Note) => n.entityType === "Article")
+                        ? "No article saved yet. Press the bookmark on a story, on the News page or in any headline banner, and it is kept here with its link."
                       : notes.length === 0
                         ? "No notes yet. Use the popup button in the corner of any page, or a + below, to write your first."
                         : "No note matches."}

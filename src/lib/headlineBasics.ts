@@ -12,8 +12,8 @@ import { TONE } from "@/lib/chipTone";
 export type Topic = "world" | "us" | "economy" | "policy" | "humanitarian" | "climate" | "crime";
 /** Every desk, for a banner that draws on all of them. */
 export const ALL_TOPICS: Topic[] = ["world", "us", "economy", "policy", "humanitarian", "climate", "crime"];
-/** `viaSubject` marks a headline from another desk, taken because its words are about the page's subject. */
-export type Headline = { url: string; title: string; outlet: string; published_at: string; places: string[]; viaSubject?: boolean };
+/** `topics` are those of the desk it came from; `viaSubject` marks a headline from another desk, taken because its words are about the page's subject. */
+export type Headline = { url: string; title: string; outlet: string; published_at: string; places: string[]; topics?: string[]; viaSubject?: boolean };
 
 /**
  * The words that make a headline about a page's subject, for topping up a

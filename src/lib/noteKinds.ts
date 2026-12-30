@@ -17,8 +17,11 @@
 /* "Alliance": an alliance, bloc or international agency, followed from the World Leaders page, as asked. */
 /* "Figure": one figure on a page or in a window, picked by pointing at it, as asked; the figure is marked and shows the
    note under the pointer (lib/figureNotes.ts). It is picked, never typed, so the popup's list of kinds leaves it out. */
-export const NOTE_KINDS = ["Country", "State", "Municipality", "City", "Economy", "Leader", "Alliance", "Policy", "Comparison", "Page", "Figure"] as const;
+/* "Article": a news story saved from a headline with its bookmark, as asked (lib/savedArticles.ts). Saved, never typed, so the
+   popup's list leaves it out too. */
+export const NOTE_KINDS = ["Country", "State", "Municipality", "City", "Economy", "Leader", "Alliance", "Policy", "Comparison", "Page", "Figure", "Article"] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
+export const ARTICLE_KIND: NoteKind = "Article";
 
 /** A note's name holds at most this many characters, as the notes table allows. */
 const NAME_MAX = 120;

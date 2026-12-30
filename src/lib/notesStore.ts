@@ -87,7 +87,7 @@ const changed = () => window.dispatchEvent(new Event(NOTES_CHANGED));
 /** A note written while signed out, and still in this browser. */
 export const isDeviceNote = (id: string) => readDevice().some((n) => n.id === id);
 
-async function saveNote(uid: string | null, input: NoteInput): Promise<{ ok: boolean; message?: string; id?: string }> {
+export async function saveNote(uid: string | null, input: NoteInput): Promise<{ ok: boolean; message?: string; id?: string }> {
   if (uid) {
     const r = await createNote(uid, input);
     if (r.ok || r.id) changed();
@@ -159,6 +159,28 @@ export function useNoteActions() {
   return { create, update, mode: uid ? ("account" as const) : ("device" as const) };
 }
 
+/** Every note the reader has, newest first: the account's, or this browser's. */
+export async function readNotes(uid: string | null): Promise<Note[]> {
+  if (!uid) return readDevice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return (await fetchNotes(uid)).map((n) => ({ ...n, source: "account" as const }));
+}
+
+/** A note deleted for good, and its images, from where it lives. */
+export async function removeNote(note: Note): Promise<{ ok: boolean; message?: string }> {
+  if (note.source === "account") {
+    const r = await deleteNote(note);
+    if (r.ok) {
+      await deleteImages(note.id);
+      changed();
+    }
+    return r.ok ? { ok: true } : { ok: false, message: r.message };
+  }
+  writeDevice(readDevice().filter((n) => n.id !== note.id));
+  await deleteImages(note.id);
+  changed();
+  return { ok: true };
+}
+
 /** `wanted`: false where nothing on the page shows a note, so that none are read. */
 export function useNotesStore(wanted = true) {
   const { user, isConfigured, isPending: authPending } = useAuth();
@@ -170,17 +192,9 @@ export function useNotesStore(wanted = true) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const device = readDevice();
-    setDeviceCount(device.length);
-    if (!uid) {
-      setNotes(device.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-      setError(null);
-      setIsPending(false);
-      return;
-    }
+    setDeviceCount(readDevice().length);
     try {
-      const rows = await fetchNotes(uid);
-      setNotes(rows.map((n) => ({ ...n, source: "account" as const })));
+      setNotes(await readNotes(uid));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Your notes could not be loaded.");
@@ -197,21 +211,6 @@ export function useNotesStore(wanted = true) {
     window.addEventListener(NOTES_CHANGED, onChange);
     return () => window.removeEventListener(NOTES_CHANGED, onChange);
   }, [load, authPending, wanted]);
-
-  const remove = useCallback(async (note: Note): Promise<{ ok: boolean; message?: string }> => {
-    if (note.source === "account") {
-      const r = await deleteNote(note);
-      if (r.ok) {
-        await deleteImages(note.id);
-        changed();
-      }
-      return r.ok ? { ok: true } : { ok: false, message: r.message };
-    }
-    writeDevice(readDevice().filter((n) => n.id !== note.id));
-    await deleteImages(note.id);
-    changed();
-    return { ok: true };
-  }, []);
 
   /** Copies this browser's notes into the account, then clears them here. */
   const importDeviceNotes = useCallback(async (): Promise<{ moved: number; failed: number }> => {
@@ -251,7 +250,7 @@ export function useNotesStore(wanted = true) {
     mode: uid ? ("account" as const) : ("device" as const),
     deviceCount,
     create,
-    remove,
+    remove: removeNote,
     importDeviceNotes,
     reload: load,
   };

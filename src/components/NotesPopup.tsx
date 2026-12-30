@@ -13,7 +13,7 @@ import {
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { followedNow } from "../lib/followedCities";
-import { NOTE_KINDS, followedKind, sectionOf, type NoteKind } from "../lib/noteKinds";
+import { ARTICLE_KIND, NOTE_KINDS, followedKind, sectionOf, type NoteKind } from "../lib/noteKinds";
 import { useFloatingButton } from "../lib/floatingButtons";
 import { FIGURE_KIND, figureLink, figureName, isFigureLink, pickFigure } from "../lib/figureNotes";
 import { usePanelFocus } from "../lib/panelFocus";
@@ -582,7 +582,7 @@ export function NotesPopup() {
                   <StyledSelect
                     value={aboutKind}
                     onValueChange={(v) => setAboutKind(v as NoteKind)}
-                    options={NOTE_KINDS.filter((k) => k !== FIGURE_KIND).map((k) => ({ value: k, label: k }))}
+                    options={NOTE_KINDS.filter((k) => k !== FIGURE_KIND && k !== ARTICLE_KIND).map((k) => ({ value: k, label: k }))}
                     ariaLabel="What kind of thing the note is about"
                     triggerClassName="!text-[10px]"
                   />

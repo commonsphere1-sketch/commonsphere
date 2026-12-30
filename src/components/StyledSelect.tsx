@@ -99,12 +99,13 @@ export function StyledSelect({
       </SelectPrimitive.Trigger>
 
       <SelectPrimitive.Portal>
+        {/* No taller than the room above or below its control: on a short window its first options ran off the screen. */}
         <SelectPrimitive.Content
           position="popper"
           sideOffset={6}
           collisionPadding={12}
           className={`dropdown-glass z-50 overflow-hidden rounded-xl border animate-fade-in ${
-            field ? "w-[var(--radix-select-trigger-width)] max-h-80" : "min-w-[12rem] max-h-72"
+            field ? "w-[var(--radix-select-trigger-width)] max-h-[min(20rem,var(--radix-select-content-available-height))]" : "min-w-[12rem] max-h-[min(18rem,var(--radix-select-content-available-height))]"
           }`}
         >
           <SelectPrimitive.ScrollUpButton className="flex items-center justify-center py-1 text-muted-foreground">

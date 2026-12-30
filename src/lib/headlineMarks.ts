@@ -67,7 +67,14 @@ const MARKS: [RegExp, HeadlineMark][] = [
   [/^crime/i, { icon: Gavel, color: "#b91c1c" }],
   [/^world/i, { icon: GlobeStand, color: "#0369a1" }],
   [/^headlines by place/i, { icon: GlobeHemisphereWest, color: "#0369a1" }],
-  // ── The News page's subjects and events, in the hues of its history lists, and its continents ──
+  // ── The News page's conditions and events, in the hues of its history lists, and its continents ──
+  [/^defence/i, { icon: ShieldChevron, color: "#9f1239" }],
+  [/^government/i, { icon: Scales, color: "#a21caf" }],
+  [/^society/i, { icon: UsersThree, color: "#1d4ed8" }],
+  [/^migration/i, { icon: HandHeart, color: "#0e7490" }],
+  [/^health/i, { icon: Heartbeat, color: "#be185d" }],
+  [/^disasters/i, { icon: Tornado, color: "#0f766e" }],
+  [/^technology/i, { icon: Lightbulb, color: "#7c3aed" }],
   [/^sociological/i, { icon: UsersThree, color: "#1d4ed8" }],
   [/^security/i, { icon: ShieldChevron, color: "#9f1239" }],
   [/^civil unrest/i, { icon: Megaphone, color: "#b45309" }],

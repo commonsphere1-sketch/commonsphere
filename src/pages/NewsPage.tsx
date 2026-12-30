@@ -2,10 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { PageName } from "../components/PageName";
 import { FilterBar } from "../components/FilterBar";
 import { StyledSelect } from "../components/StyledSelect";
+import { SlidersHorizontal, X } from "@phosphor-icons/react";
 import { NewsDesks } from "../components/NewsDesks";
 import { NewsHistory } from "../components/NewsHistory";
 import { NewsStories, type StoriesView } from "../components/NewsStories";
-import { NewsBanners } from "../components/NewsBanners";
+import { ConditionBanners, RegionBanners } from "../components/NewsBanners";
+import { CategoryMark, NewsCustomize } from "../components/NewsCustomize";
+import { SavedArticles } from "../components/SavedArticles";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import {
@@ -23,37 +26,39 @@ import {
   useHeadlineRead,
   windowWords,
 } from "../components/HeadlinesBanner";
-import { CONTINENTS, EVENTS, SUBJECTS, inWhere, isWhere, labelOf, wordsOf, type SubjectId, type Where } from "../lib/newsSubjects";
+import { CONTINENTS, inWhere, isWhere, type Where } from "../lib/newsSubjects";
+import { CONDITION_GROUPS, conditionLabel, conditionOf, isCondition, type ConditionId } from "../lib/newsConditions";
+import { conditionOn, readOff, regionOn } from "../lib/newsCategories";
 import { parseStored } from "../lib/security";
 
 /**
  * The News page, as asked: every headline the news job has read from the
  * outlets' public feeds (supabase/functions/refresh-data/news.ts), for the
  * whole world, for stories between countries, or for one continent, country
- * or US state - by subject, or by the kind of event it reports - set out as
- * news stories (NewsStories), then every banner on the site (NewsDesks), then
- * moving by region, and by event and subject (NewsBanners), and, below them, the
- * historic accounts of those events by country (NewsHistory). Nothing here is
+ * or US state, by what it is about, set out as news stories (NewsStories);
+ * then the condition of the place picked, each headline under one side of it
+ * (ConditionBanners); the banners of leaders, cities and relations (NewsDesks);
+ * one for each region (RegionBanners); and the historic accounts of the events
+ * the news reports, by country (NewsHistory). Nothing here is
  * written by the site: each headline is the outlet's own, linking to it.
  * The places and subjects are set out in lib/newsSubjects.ts.
  */
 
-/* A country or a state, for the picker: the countries by name, then the fifty states. */
-const PLACE_OPTIONS = [
-  { value: "none", label: "A country or US state" },
-  ...countriesData
-    .filter((c) => !c.uninhabited)
-    .map((c) => ({ value: `c:${c.code}`, label: c.name }))
-    .sort((a, b) => a.label.localeCompare(b.label)),
-  ...usStatesData.map((s) => ({ value: `s:${s.id}`, label: `${s.name} (US state)` })).sort((a, b) => a.label.localeCompare(b.label)),
+/* A country or a state, for the bar's list of places: the countries by name, then the fifty states. */
+const byName = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
+/* Georgia is both: closed, the list still says which was picked. */
+const COUNTRIES = new Set(countriesData.map((c) => c.name));
+const PLACES = [
+  { label: "Countries", options: countriesData.filter((c) => !c.uninhabited).map((c) => ({ value: `c:${c.code}`, label: c.name })).sort(byName) },
+  { label: "US states", options: usStatesData.map((s) => ({ value: `s:${s.id}`, label: COUNTRIES.has(s.name) ? `${s.name} (US state)` : s.name })).sort(byName) },
 ];
 
 /* ─── Remembered picks ──────────────────────────────────────────────────── */
 
 /* The reader's last picks, kept in this browser only, so the page opens where they left it. */
 const KEY = "cs.news";
-type Saved = { where: Where; subject: SubjectId; days: number; view: StoriesView };
-const DEFAULTS: Saved = { where: "global", subject: "all", days: 2, view: "stories" };
+type Saved = { where: Where; subject: ConditionId | "all"; days: number; view: StoriesView; /** The categories turned off (lib/newsCategories.ts). */ off: string[] };
+const DEFAULTS: Saved = { where: "global", subject: "all", days: 2, view: "stories", off: [] };
 /** A link can name the place (?where=c:FR), as a card on a reader's Dashboard does: all of its news then, over what was last picked. */
 function readSaved(): Saved {
   const kept = readKept();
@@ -65,9 +70,9 @@ function readKept(): Saved {
     const s = parseStored(localStorage.getItem(KEY)) as Partial<Saved> | null;
     if (!s) return DEFAULTS;
     const where = isWhere(s.where) ? s.where : DEFAULTS.where;
-    const subject = s.subject && wordsOf(s.subject) ? s.subject : "all";
+    const subject = isCondition(s.subject) ? s.subject : "all";
     const days = s.days === 1 || s.days === 2 || s.days === 7 ? s.days : DEFAULTS.days;
-    return { where, subject, days, view: s.view === "list" ? "list" : "stories" };
+    return { where, subject, days, view: s.view === "list" ? "list" : "stories", off: readOff(s.off) };
   } catch {
     return DEFAULTS;
   }
@@ -78,26 +83,38 @@ const DAY_OPTIONS = [
   { value: "2", label: "The last two days" },
   { value: "7", label: "The last week" },
 ];
+const LONGEST = Math.max(...DAY_OPTIONS.map((o) => Number(o.value)));
 
 const chip = (on: boolean) =>
   `px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
     on ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
   }`;
+/** One of the bar's drop-downs: a pill as the chips are, its words dark once it narrows the page. */
+const pick = (on: boolean) => `!text-[11px] px-3 py-1 rounded-full border whitespace-nowrap ${on ? "!text-foreground font-semibold border-foreground/50" : "border-border"}`;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 export function NewsPage() {
   const [saved] = useState(readSaved);
   const [where, setWhere] = useState<Where>(saved.where);
-  const [subject, setSubject] = useState<SubjectId>(saved.subject);
+  const [subject, setSubject] = useState(saved.subject);
   const [days, setDays] = useState(saved.days);
   const [view, setView] = useState<StoriesView>(saved.view);
+  const [off, setOff] = useState(() => new Set(saved.off));
+  const [customizing, setCustomizing] = useState(false);
+  const [q, setQ] = useState("");
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ where, subject, days, view }));
+      localStorage.setItem(KEY, JSON.stringify({ where, subject, days, view, off: [...off] }));
     } catch {
       /* A browser that keeps nothing opens the page on its defaults. */
     }
-  }, [where, subject, days, view]);
+  }, [where, subject, days, view, off]);
+  /** The categories turned on and off. What is picked in the bars does not stay on one no longer shown. */
+  const choose = (next: Set<string>) => {
+    setOff(next);
+    if (where.startsWith("cont:") && next.has(`region:${where.slice(5)}`)) setWhere("global");
+    if (next.has(`condition:${subject}`)) setSubject("all");
+  };
   // Once another place is picked, the address no longer names the one a link opened.
   useEffect(() => {
     const u = new URL(window.location.href);
@@ -109,20 +126,29 @@ export function NewsPage() {
   const { rows, done, capped } = useHeadlineRead(ALL_TOPICS, days, ALL_READ, true);
   const followed = useFollowedTags();
 
-  // How many each place, subject and event holds, so a pick that would show nothing says so before it is pressed.
-  const continentCount = useMemo(() => new Map(CONTINENTS.map((c) => [c, rows.filter(inWhere(`cont:${c}`)).length])), [rows]);
-  const intlCount = useMemo(() => rows.filter(inWhere("intl")).length, [rows]);
-  const here = useMemo(() => rows.filter(inWhere(where)), [rows, where]);
-  const wordCount = useMemo(() => new Map([...SUBJECTS, ...EVENTS].map((s) => [s.id, here.filter((h) => s.re.test(h.title)).length])), [here]);
-  const shown = useMemo(() => {
-    const re = wordsOf(subject);
-    return re ? here.filter((h) => re.test(h.title)) : here;
-  }, [here, subject]);
+  // Those about a condition the reader has on; and of them, those in a region they have on. A place picked by name is shown whatever its region.
+  const about = useMemo(() => rows.filter(conditionOn(off)), [rows, off]);
+  const mine = useMemo(() => about.filter(regionOn(off)), [about, off]);
+  // How many each place and each condition holds, so a pick that would show nothing says so before it is pressed.
+  const continentCount = useMemo(() => new Map(CONTINENTS.map((c) => [c, about.filter(inWhere(`cont:${c}`)).length])), [about]);
+  const intlCount = useMemo(() => mine.filter(inWhere("intl")).length, [mine]);
+  const here = useMemo(() => (where === "global" || where === "intl" ? mine : about).filter(inWhere(where)), [mine, about, where]);
+  const count = useMemo(() => {
+    const m = new Map<ConditionId, number>();
+    for (const h of here) m.set(conditionOf(h), (m.get(conditionOf(h)) ?? 0) + 1);
+    return m;
+  }, [here]);
+  const shown = useMemo(() => (subject === "all" ? here : here.filter((h) => conditionOf(h) === subject)), [here, subject]);
   const sources = useMemo(() => bannerSources(ALL_TOPICS, shown.map((h) => h.outlet)), [shown]);
   const [showSources, setShowSources] = useState(false);
+  const showAll = () => {
+    setWhere(DEFAULTS.where);
+    setSubject(DEFAULTS.subject);
+    setDays(DEFAULTS.days);
+    setQ("");
+  };
   // A read that stopped short does not reach the start of the window: the list says how far back it goes.
   const reach = capped && rows.length ? backTo(rows[rows.length - 1].published_at) : null;
-  const picked = where.startsWith("c:") || where.startsWith("s:") ? where : "none";
   const whereWords =
     where === "global"
       ? "from anywhere"
@@ -131,7 +157,36 @@ export function NewsPage() {
         : where.startsWith("cont:")
           ? `about ${where.slice(5)}`
           : `about ${placeName(where) ?? where}`;
-  const subjectWords = subject === "all" ? "" : ` on ${labelOf(subject)?.toLowerCase()}`;
+  const subjectWords = subject === "all" ? "" : ` under “${conditionLabel(subject)}”`;
+  // The page that holds the figures of the place picked, and its Current Status.
+  const named = where.startsWith("c:") ? countriesData.find((c) => `c:${c.code}` === where) : where.startsWith("s:") ? usStatesData.find((s) => `s:${s.id}` === where) : undefined;
+  const figures = named
+    ? { to: `/dashboard/${where.startsWith("c:") ? "countries" : "states"}?open=${named.id}`, label: `${named.name}: figures and current status` }
+    : { to: "/dashboard/worldview", label: "The world's figures, on the Worldview page" };
+  /** The list of places, in the bar and in the heading of the conditions: one choice, wherever it is made. */
+  const placePick = (
+    <StyledSelect
+      value={where}
+      onValueChange={setWhere}
+      options={[
+        { value: "global", label: `Everywhere · ${fmt(mine.length)}` },
+        { value: "intl", label: `International · ${fmt(intlCount)}` },
+      ]}
+      groups={[
+        {
+          label: "Regions",
+          options: CONTINENTS.filter((c) => !off.has(`region:${c}`) || where === `cont:${c}`).map((c) => ({
+            value: `cont:${c}`,
+            label: `${c} · ${fmt(continentCount.get(c) ?? 0)}`,
+            icon: <CategoryMark label={c} />,
+          })),
+        },
+        ...PLACES,
+      ].filter((g) => g.options.length > 0)}
+      ariaLabel="Place"
+      triggerClassName={pick(where !== "global")}
+    />
+  );
 
   return (
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
@@ -140,59 +195,54 @@ export function NewsPage() {
           <PageName>News</PageName>
         </div>
 
-        {/* Every headline, by place, subject and event. The bar of places sticks only while this part of the page is in view, as asked. */}
+        {/* The reader's own, at the top of the page, as asked: the articles they have saved, and which categories of news they see. */}
+        <div className="mb-8">
+          <div className="flex items-center gap-3 px-1 pb-3">
+            <h2 className="text-sm font-bold font-sans text-foreground">Your news</h2>
+            <span className="text-[10px] font-sans text-muted-foreground">the articles you save, and the categories you see</span>
+            <span className="flex-1 h-px bg-border" aria-hidden />
+            <button
+              type="button"
+              onClick={() => setCustomizing((v) => !v)}
+              aria-expanded={customizing}
+              aria-controls="news-customize"
+              className={`inline-flex items-center gap-1.5 shrink-0 ${chip(customizing)}`}
+            >
+              <SlidersHorizontal size={13} weight="bold" aria-hidden /> Customize{off.size > 0 && ` · ${off.size} off`}
+            </button>
+          </div>
+          {customizing && <NewsCustomize id="news-customize" off={off} onChange={choose} />}
+          <SavedArticles />
+        </div>
+
+        {/* Every headline, and one bar for what is shown of them, as asked: the place, the subject, how far back, and words to
+            look for. It sticks only while this part of the page is in view. A category turned off above is not in its lists. */}
         <div>
         <div className="flex items-baseline gap-3 px-1 pb-3">
           <h2 className="text-sm font-bold font-sans text-foreground">Every headline</h2>
-          <span className="text-[10px] font-sans text-muted-foreground">by place, subject and event</span>
+          <span className="text-[10px] font-sans text-muted-foreground">by place and by what it is about</span>
           <span className="flex-1 h-px bg-border" aria-hidden />
         </div>
-        {/* Where: the whole world, between countries, a continent, or one country or US state. */}
-        <FilterBar label="News by place" className="mb-4" status={done ? `${fmt(rows.length)} headlines read` : "Reading…"}>
-          <button type="button" onClick={() => setWhere("global")} aria-pressed={where === "global"} className={chip(where === "global")}>
-            Global
-          </button>
-          <button type="button" onClick={() => setWhere("intl")} aria-pressed={where === "intl"} className={chip(where === "intl")}>
-            International · {fmt(intlCount)}
-          </button>
-          <div className="w-px h-4 bg-border shrink-0" />
-          {CONTINENTS.map((c) => (
-            <button key={c} type="button" onClick={() => setWhere(`cont:${c}`)} aria-pressed={where === `cont:${c}`} className={chip(where === `cont:${c}`)}>
-              {c} · {fmt(continentCount.get(c) ?? 0)}
-            </button>
-          ))}
-          <div className="w-px h-4 bg-border shrink-0" />
+        <FilterBar label="Which headlines are shown" className="over-pictures mb-3" search={{ value: q, onChange: setQ, placeholder: "Filter by word or outlet…" }}>
+          {placePick}
           <StyledSelect
-            value={picked}
-            onValueChange={(v) => setWhere(v === "none" ? "global" : v)}
-            options={PLACE_OPTIONS}
-            ariaLabel="A country or US state"
-            triggerClassName={picked !== "none" ? "text-foreground font-semibold" : ""}
+            value={subject}
+            onValueChange={(v) => setSubject(isCondition(v) ? v : "all")}
+            options={[{ value: "all", label: `Every subject · ${fmt(here.length)}` }]}
+            groups={CONDITION_GROUPS.map((g) => ({
+              label: g.label,
+              options: g.items.filter((c) => !off.has(`condition:${c.id}`)).map((c) => ({ value: c.id, label: `${c.label} · ${fmt(count.get(c.id) ?? 0)}`, icon: <CategoryMark label={c.label} /> })),
+            })).filter((g) => g.options.length > 0)}
+            ariaLabel="Subject"
+            triggerClassName={pick(subject !== "all")}
           />
-          <div className="w-px h-4 bg-border shrink-0" />
-          <StyledSelect value={String(days)} onValueChange={(v) => setDays(Number(v))} options={DAY_OPTIONS} ariaLabel="How far back" />
+          <StyledSelect value={String(days)} onValueChange={(v) => setDays(Number(v))} options={DAY_OPTIONS} ariaLabel="How far back" triggerClassName={pick(days !== DEFAULTS.days)} />
+          {(where !== "global" || subject !== "all" || days !== DEFAULTS.days || q) && (
+            <button type="button" onClick={showAll} className={`inline-flex items-center gap-1 ${chip(false)}`}>
+              <X size={10} weight="bold" aria-hidden /> Clear
+            </button>
+          )}
         </FilterBar>
-
-        {/* What: the subject, or the kind of event, by the words of the headline. */}
-        <div role="group" aria-label="News by subject" className="flex flex-wrap items-center gap-1.5 mb-1.5">
-          <span className="w-16 shrink-0 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Subject</span>
-          <button type="button" onClick={() => setSubject("all")} aria-pressed={subject === "all"} className={chip(subject === "all")}>
-            All · {fmt(here.length)}
-          </button>
-          {SUBJECTS.map((s) => (
-            <button key={s.id} type="button" onClick={() => setSubject(s.id)} aria-pressed={subject === s.id} className={chip(subject === s.id)}>
-              {s.label} · {fmt(wordCount.get(s.id) ?? 0)}
-            </button>
-          ))}
-        </div>
-        <div role="group" aria-label="News by event" className="flex flex-wrap items-center gap-1.5 mb-1">
-          <span className="w-16 shrink-0 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Events</span>
-          {EVENTS.map((s) => (
-            <button key={s.id} type="button" onClick={() => setSubject(s.id)} aria-pressed={subject === s.id} className={chip(subject === s.id)}>
-              {s.label} · {fmt(wordCount.get(s.id) ?? 0)}
-            </button>
-          ))}
-        </div>
 
         {/* The headlines set out as news stories: a carousel, then a card each, as asked. */}
         <section aria-label="Every headline" className="bg-card border border-border rounded-2xl px-4 pb-4 pt-1">
@@ -200,6 +250,7 @@ export function NewsPage() {
           id="news-list"
           rows={shown}
           followed={followed}
+          q={q}
           view={view}
           onView={setView}
           summary={
@@ -209,6 +260,7 @@ export function NewsPage() {
               {reach ? `among the newest ${fmt(rows.length)} read, which go back to ${reach}` : `from ${windowWords(days)}`}, newest first.
               {!done && " Reading…"}
               {done && !rows.length && " The news store gave nothing back just now."}
+              {off.size > 0 && ` You have ${off.size} ${off.size === 1 ? "category" : "categories"} turned off.`}
             </>
           }
         />
@@ -219,22 +271,29 @@ export function NewsPage() {
           {shown.length > 0 && <> · These are from {outletList(shown)}.</>} Each headline is the outlet's own and links to it; the site
           reads the outlets' public feeds every half hour and keeps only the headline, link, outlet and time. A wire story run by
           several outlets is listed once. The places are those a headline names, as the news job tags them; International is a
-          headline naming two countries or more, one of them not the United States, whose desks tag every story with it. A subject
-          or an event is a match of the headline's words - "election", "tariffs", "riot", "coup", "earthquake", "outbreak" - so a
-          headline can sit under more than one, or under none; words that mean something else, such as a trade war or an AI
-          revolution, are kept out. ★ marks a place you follow. A story's picture is the flag of the place it names, or its
+          headline naming two countries or more, one of them not the United States, whose desks tag every story with it. A headline
+          is under one subject, the one most of its words are about, or where they say none, its desk's. That is worked out from the
+          words alone, so some will be under the wrong one. ★ marks a place you follow. A story's picture is the flag of the place it names, or its
           subject's icon: the outlets' photographs are theirs.
         </p>
         </section>
         </div>
 
-        {/* Every headline banner on the site, each as its own page shows it, with a link to that page - above the banners by region, as asked. */}
-        <div className="mt-8">
-          <NewsDesks />
-        </div>
+        {/* The condition of the place picked, as asked: each headline once, under the side of it that it is about. */}
+        <ConditionBanners id="news-condition" rows={here} days={days} followed={followed} off={off} picker={placePick} figures={figures} done={done} onLonger={days < LONGEST ? { label: `Look back over ${windowWords(LONGEST)}`, go: () => setDays(LONGEST) } : undefined} />
 
-        {/* The same headlines moving: a section of banners by region, then one by event and subject, as asked. */}
-        <NewsBanners rows={rows} days={days} followed={followed} />
+        {/* By who and what a headline names; then by region, below them, as asked. */}
+        <NewsDesks off={off} />
+        <RegionBanners
+          rows={mine}
+          days={days}
+          followed={followed}
+          off={off}
+          onCondition={(w) => {
+            setWhere(w);
+            document.getElementById("news-condition")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
 
         {/* The historic accounts of these events, country by country, under the headline list, as asked. */}
         <NewsHistory initial={where.startsWith("c:") ? where.slice(2) : where.startsWith("s:") ? "US" : undefined} />

@@ -8,6 +8,7 @@ import { useWatchlist } from "@/contexts/WatchlistContext";
 import { NEWS_SOURCES } from "@/data/newsSources";
 import { plainText } from "../lib/security";
 import { headlineMark } from "../lib/headlineMarks";
+import { SaveArticle } from "./SaveArticle";
 import { StoryCard, storyOf } from "./StoryCard";
 import { ago, dayLabel, flagOfPlace, placeName, placeTag, type Headline, type HeadlineTag, type Topic } from "../lib/headlineBasics";
 
@@ -109,7 +110,7 @@ export function useHeadlineRead(
     let live = true;
     const since = new Date(Date.now() - days * 86_400_000).toISOString();
     const page = (byTopic: boolean, from: number, to: number) => {
-      let q = db.from("news_items").select("url, title, outlet, published_at, places").gte("published_at", since);
+      let q = db.from("news_items").select("url, title, outlet, published_at, places, topics").gte("published_at", since);
       if (byTopic) q = untagged ? q.or(`topics.ov.{${topics.join(",")}},topics.eq.{}`) : q.overlaps("topics", topics);
       // The link breaks ties, so the pages of a long read do not overlap.
       return q.order("published_at", { ascending: false }).order("url").range(from, to);
@@ -559,14 +560,17 @@ export function HeadlineList({
   scrollClass = "max-h-[min(26rem,60vh)]",
   panelClass = "bg-background dark:bg-black/40",
   cards = false,
+  filterable = true,
 }: {
   /** The id the banner's switch points at. */
   id: string;
   /** The banner's label: "City headlines". */
   label: string;
   items: TickerItem[];
-  /** The line above the list: how many, and from when. */
-  summary: ReactNode;
+  /** The line above the list: how many, and from when. The News page says it above its own list. */
+  summary?: ReactNode;
+  /** False where the page has a filter of its own over the list. */
+  filterable?: boolean;
   /** How tall the list scrolls: short under a banner, taller on the News page, which is the list. */
   scrollClass?: string;
   /** The list's own fill: a banner's darker panel, or clear on the News page, whose card it already stands in. */
@@ -597,12 +601,12 @@ export function HeadlineList({
   const left = shown.length - Math.min(drawn, shown.length);
   return (
     <div id={id} data-quiet role="region" aria-label={`All ${label.toLowerCase()}`} className={`mt-3 cursor-auto rounded-xl overflow-hidden border border-border ${panelClass}`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 border-b border-border">
+      <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 border-b border-border ${summary || filterable || cards ? "" : "hidden"}`}>
         <p className="text-[10px] font-sans text-muted-foreground leading-snug">
           {summary}
           {needle && ` ${shown.length.toLocaleString("en-US")} match.`}
         </p>
-        {items.length > 12 && (
+        {filterable && items.length > 12 && (
           <label className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1">
             <MagnifyingGlass size={11} className="text-muted-foreground shrink-0" aria-hidden />
             <input
@@ -676,8 +680,8 @@ export function HeadlineList({
               )}
               <ul>
                 {g.items.map((it) => (
-                  <li key={it.key} className="border-b border-border last:border-b-0">
-                    <a href={it.href} target="_blank" rel="noopener noreferrer" title={it.title} className={`group flex flex-col gap-1 px-3 py-2 ${LIST_ROW}`}>
+                  <li key={it.key} className="relative border-b border-border last:border-b-0">
+                    <a href={it.href} target="_blank" rel="noopener noreferrer" title={it.title} className={`group flex flex-col gap-1 pl-3 py-2 ${it.h ? "pr-12" : "pr-3"} ${LIST_ROW}`}>
                       <span className="text-xs font-sans text-foreground leading-snug group-hover:underline">{it.text}<span className="sr-only">.</span></span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {it.star && <Star size={11} weight="fill" className="text-amber-500 shrink-0" role="img" aria-hidden={false} aria-label="A place you follow" />}
@@ -685,6 +689,7 @@ export function HeadlineList({
                         {it.meta && <span className="text-[10px] text-muted-foreground">{it.tag && <span className="sr-only">, </span>}{it.meta}</span>}
                       </span>
                     </a>
+                    {it.h && <SaveArticle h={it.h} className="absolute right-2 top-1/2 -translate-y-1/2" />}
                   </li>
                 ))}
               </ul>

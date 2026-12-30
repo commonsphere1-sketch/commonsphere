@@ -4,10 +4,10 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CalendarBlank, Link, Microphone, Pause, PencilSimple, Play, Tag, Trash, X } from "@phosphor-icons/react";
+import { ArrowRight, ArrowSquareOut, CalendarBlank, Link, Microphone, Pause, PencilSimple, Play, Tag, Trash, X } from "@phosphor-icons/react";
 import { isFigureLink } from "../lib/figureNotes";
 import { useNoteImages } from "../lib/noteImages";
-import { COMPARISON_JOIN, sectionOf, sitePath } from "../lib/noteKinds";
+import { ARTICLE_KIND, COMPARISON_JOIN, sectionOf, sitePath } from "../lib/noteKinds";
 import type { Note } from "../lib/notesStore";
 import { voiceNoteUrl } from "../lib/supabaseData";
 
@@ -29,7 +29,10 @@ export function NoteCard({ note, formatDate, onDelete, isMutating = false }: {
   });
   const comparisonAt = isComparison ? onSite.find((l) => l.path.startsWith("/dashboard/rankings")) : undefined;
   const sitePages = onSite.filter((l) => l !== comparisonAt);
-  const noteLinks = note.links.filter((url) => !sitePath(url));
+  /* A saved article's note, as asked, leads to the article: by its headline, and by a button that names the outlet's site. */
+  const outside = note.links.filter((url) => !sitePath(url));
+  const article = note.entityType === ARTICLE_KIND ? outside[0] : undefined;
+  const noteLinks = outside.filter((url) => url !== article);
   const images = useNoteImages(note.id);
   const [large, setLarge] = useState<{ id: string; name: string; url: string } | null>(null);
   useEffect(() => {
@@ -106,7 +109,13 @@ export function NoteCard({ note, formatDate, onDelete, isMutating = false }: {
           <h3
             className={`text-sm font-semibold font-sans text-foreground leading-snug break-words ${expanded ? "" : "line-clamp-2"}`}
           >
-            {note.title || "Untitled Note"}
+            {article ? (
+              <a href={article} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">
+                {note.title || "Untitled article"}
+              </a>
+            ) : (
+              note.title || "Untitled Note"
+            )}
           </h3>
         </div>
         {/* Edit, as asked: the note opened in the Quick Note popup, its fields filled in, to change or add to - images too. */}
@@ -208,6 +217,17 @@ export function NoteCard({ note, formatDate, onDelete, isMutating = false }: {
             </button>
           ))}
         </div>
+      )}
+
+      {article && (
+        <a
+          href={article}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="self-start inline-flex items-center gap-1 px-2.5 h-7 rounded-full border border-border text-[11px] font-semibold font-sans text-foreground hover:bg-muted/60 transition-colors"
+        >
+          Read it at {new URL(article).hostname.replace(/^www\./, "")} <ArrowSquareOut size={11} weight="bold" aria-hidden />
+        </a>
       )}
 
       {/* Links */}

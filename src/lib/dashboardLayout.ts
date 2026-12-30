@@ -202,6 +202,15 @@ export function noteMoved(uid: string, from: string, to: string) {
   changed();
 }
 
+/** A saved article taken back out of the reader's notes: its note's card goes with it. */
+export function noteGone(uid: string | null, id: string) {
+  const blocks = read(uid);
+  const left = blocks?.filter((b) => !(b.kind === "note" && b.ref === id));
+  if (!blocks || !left || left.length === blocks.length) return;
+  store(uid, left);
+  changed();
+}
+
 /** What an account sees: its own, or what was arranged a moment ago as a visitor and is about to be its own (takeVisit). */
 const read = (uid: string | null) => load(uid) ?? (uid ? load(null) : null);
 

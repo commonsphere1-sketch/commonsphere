@@ -1,0 +1,50 @@
+import type { Headline } from "./headlineBasics";
+import { CONDITION_GROUPS, conditionOf } from "./newsConditions";
+import { CONTINENTS, inWhere } from "./newsSubjects";
+
+/**
+ * The categories of news a reader can turn off on the News page, as asked: regions, the conditions a headline can be about, and
+ * the banners of leaders, cities and relations. Those turned off are what is kept, so that a category the site gains later shows
+ * until it is turned off too.
+ *
+ * A headline is about one condition (lib/newsConditions.ts), but can be in several regions: it is shown while its condition is on
+ * and any one of its regions is. One that names no place has a switch of its own.
+ */
+
+/** The banners by who and what a headline names (NewsDesks), by key. */
+export const DESK_LABELS = {
+  leaders: "Leaders in the news",
+  cities: "City headlines",
+  relations: "Relations in the news",
+  yours: "Your places in the news",
+} as const;
+export type DeskKey = keyof typeof DESK_LABELS;
+
+const NO_PLACE = "region:none";
+export type Category = { id: string; label: string };
+const REGIONS: Category[] = CONTINENTS.map((c) => ({ id: `region:${c}`, label: c }));
+
+export const CATEGORY_GROUPS: { label: string; about: string; items: Category[] }[] = [
+  { label: "Regions", about: "by the places a headline names", items: [...REGIONS, { id: NO_PLACE, label: "No place named" }] },
+  ...CONDITION_GROUPS.map((g) => ({ label: g.label, about: "by what a headline is about", items: g.items.map((c) => ({ id: `condition:${c.id}`, label: c.label })) })),
+  { label: "Leaders, cities and relations", about: "the banners by who and what a headline names", items: Object.entries(DESK_LABELS).map(([k, label]) => ({ id: `desk:${k}`, label })) },
+];
+const KNOWN = new Set(CATEGORY_GROUPS.flatMap((g) => g.items.map((c) => c.id)));
+
+/** What was kept, made good: storage is the reader's to write to. */
+export const readOff = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((id): id is string => KNOWN.has(id as string)))] : []);
+
+/** Whether a headline is in a region that is on. */
+export function regionOn(off: Set<string>): (h: Headline) => boolean {
+  if (!off.has(NO_PLACE) && !REGIONS.some((r) => off.has(r.id))) return () => true;
+  const tests = CONTINENTS.map((c) => ({ on: !off.has(`region:${c}`), is: inWhere(`cont:${c}`) }));
+  return (h) => {
+    const its = tests.filter((t) => t.is(h));
+    return its.length ? its.some((t) => t.on) : !off.has(NO_PLACE);
+  };
+}
+/** Whether what a headline is about is on. */
+export const conditionOn =
+  (off: Set<string>) =>
+  (h: Headline): boolean =>
+    !off.has(`condition:${conditionOf(h)}`);
