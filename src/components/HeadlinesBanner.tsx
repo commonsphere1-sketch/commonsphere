@@ -506,7 +506,7 @@ export function Ticker({
             onClick={expand.onToggle}
             aria-expanded={open}
             aria-controls={expand.controls}
-            className="ml-auto inline-flex items-center gap-1 shrink-0 text-[10px] font-semibold font-sans px-2.5 py-1 rounded-full border border-border text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 shrink-0 text-[10px] font-semibold font-sans px-2.5 py-1 rounded-full border border-border text-foreground cursor-pointer"
           >
             {open ? "Hide the stories" : "All headlines"}
             <CaretDown size={10} weight="bold" className={`transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />

@@ -26,7 +26,7 @@ function Banner({ label, rows, days, followed, foot }: { label: string; rows: He
       items={moving}
       // Held to its column, the moving row being wider than any screen; and not drawn while it is out of sight.
       // Opened, it takes the page's whole width for its cards; so does the last of an odd number, that would leave a gap.
-      className={`min-w-0 [content-visibility:auto] [contain-intrinsic-size:auto_7rem] md:[&:last-child:nth-child(odd)]:col-span-2 ${open ? "md:col-span-2" : ""}`}
+      className={`min-w-0 [content-visibility:auto] [contain-intrinsic-size:auto_5.3rem] md:[&:last-child:nth-child(odd)]:col-span-2 ${open ? "md:col-span-2" : ""}`}
       expand={{ open, onToggle: () => setOpen((v) => !v), controls: id }}
     >
       {open && (

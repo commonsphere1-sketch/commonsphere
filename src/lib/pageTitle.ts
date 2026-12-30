@@ -62,7 +62,7 @@ const PAGE_ABOUT: Record<string, string> = {
     "Countries and US states side by side. Compare up to six by their figures or their systems of government, or read the full list ranked by economy, development, justice, health or infrastructure.",
   "/dashboard/comparisons": "Countries or US states side by side. Add the ones to compare, and their figures are set next to each other.",
   "/dashboard/news":
-    "Headlines from established outlets, each linking to the outlet. Save a story with its bookmark, and use Customize to choose the categories you see. Read down for the condition of a place as the news has it, headlines by region, and each country's historic accounts.",
+    "Headlines from established outlets, each linking to the outlet. Save a story with its bookmark, and use Customize to choose the categories you see. Read down for headlines by region, the condition of a place as the news has it, and each country's historic accounts.",
   "/dashboard/notes":
     "Your own notes, and the places you follow. A note can be about a place, a person, a page or a single figure, and the list can be filtered by kind.",
   "/dashboard/maps":

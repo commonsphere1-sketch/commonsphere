@@ -36,10 +36,10 @@ import { parseStored } from "../lib/security";
  * outlets' public feeds (supabase/functions/refresh-data/news.ts), for the
  * whole world, for stories between countries, or for one continent, country
  * or US state, by what it is about, set out as news stories (NewsStories);
- * then the condition of the place picked, each headline under one side of it
- * (ConditionBanners); the banners of leaders, cities and relations (NewsDesks);
- * one for each region (RegionBanners); and the historic accounts of the events
- * the news reports, by country (NewsHistory). Nothing here is
+ * then a banner for each region (RegionBanners); the condition of the place
+ * picked, each headline under one side of it (ConditionBanners); the banners of
+ * leaders, cities and relations (NewsDesks); and the historic accounts of the
+ * events the news reports, by country (NewsHistory). Nothing here is
  * written by the site: each headline is the outlet's own, linking to it.
  * The places and subjects are set out in lib/newsSubjects.ts.
  */
@@ -115,6 +115,16 @@ export function NewsPage() {
     if (where.startsWith("cont:") && next.has(`region:${where.slice(5)}`)) setWhere("global");
     if (next.has(`condition:${subject}`)) setSubject("all");
   };
+  // From a region's banner to its condition, once the page is laid out for it: the list of stories above is shorter by then,
+  // and the banners between are drawn, which is why it looks again.
+  const [toCondition, setToCondition] = useState(0);
+  useEffect(() => {
+    if (!toCondition) return;
+    const go = () => document.getElementById("news-condition")?.scrollIntoView({ behavior: "instant", block: "start" });
+    go();
+    const again = window.setTimeout(go, 120);
+    return () => window.clearTimeout(again);
+  }, [toCondition]);
   // Once another place is picked, the address no longer names the one a link opened.
   useEffect(() => {
     const u = new URL(window.location.href);
@@ -279,11 +289,7 @@ export function NewsPage() {
         </section>
         </div>
 
-        {/* The condition of the place picked, as asked: each headline once, under the side of it that it is about. */}
-        <ConditionBanners id="news-condition" rows={here} days={days} followed={followed} off={off} picker={placePick} figures={figures} done={done} onLonger={days < LONGEST ? { label: `Look back over ${windowWords(LONGEST)}`, go: () => setDays(LONGEST) } : undefined} />
-
-        {/* By who and what a headline names; then by region, below them, as asked. */}
-        <NewsDesks off={off} />
+        {/* By region, above the conditions, as asked. */}
         <RegionBanners
           rows={mine}
           days={days}
@@ -291,9 +297,15 @@ export function NewsPage() {
           off={off}
           onCondition={(w) => {
             setWhere(w);
-            document.getElementById("news-condition")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            setToCondition((n) => n + 1);
           }}
         />
+
+        {/* The condition of the place picked, as asked: each headline once, under the side of it that it is about. */}
+        <ConditionBanners id="news-condition" rows={here} days={days} followed={followed} off={off} picker={placePick} figures={figures} done={done} onLonger={days < LONGEST ? { label: `Look back over ${windowWords(LONGEST)}`, go: () => setDays(LONGEST) } : undefined} />
+
+        {/* By who and what a headline names. */}
+        <NewsDesks off={off} />
 
         {/* The historic accounts of these events, country by country, under the headline list, as asked. */}
         <NewsHistory initial={where.startsWith("c:") ? where.slice(2) : where.startsWith("s:") ? "US" : undefined} />
