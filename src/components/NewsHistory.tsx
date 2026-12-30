@@ -1,9 +1,10 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CaretDown, CaretRight, ListBullets, MagnifyingGlass, SealCheck, SquaresFour } from "@phosphor-icons/react";
 import { StyledSelect } from "./StyledSelect";
 import { ChipRow } from "./ChipRow";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
+import { useStayPut } from "@/lib/stayPut";
 
 /**
  * The historic accounts of a country, on the History page (they ended the News page until they were moved, as asked) and
@@ -354,52 +355,8 @@ export function NewsHistory({
     setCode(to);
     onPick?.(to);
   };
-  // Where the section stands on the screen as a place is pressed, here or above, is where it stays while the page above it
-  // changes length; one read far down is brought back to its start. A reader who moves the page meanwhile has their way.
-  const pressedAt = useRef<number | null>(null);
-  const linked = !!onPick;
-  useEffect(() => {
-    if (!linked) return;
-    const note = () => {
-      pressedAt.current = root.current?.getBoundingClientRect().top ?? null;
-    };
-    window.addEventListener("click", note, true);
-    window.addEventListener("keydown", note, true);
-    return () => {
-      window.removeEventListener("click", note, true);
-      window.removeEventListener("keydown", note, true);
-    };
-  }, [linked]);
-  const place = `${code}|${initial}`;
-  const wasAt = useRef(place);
-  useLayoutEffect(() => {
-    if (wasAt.current === place) return;
-    wasAt.current = place;
-    const from = pressedAt.current;
-    if (!linked || from == null || from > window.innerHeight * 0.6) return;
-    const stay = Math.max(from, top);
-    // While its new list loads it is kept a screen tall, or the page is too short to stay where it was.
-    const el = root.current;
-    if (el) el.style.minHeight = "100vh";
-    const hold = () => {
-      const off = (root.current?.getBoundingClientRect().top ?? stay) - stay;
-      if (Math.abs(off) > 1) window.scrollBy({ top: off, behavior: "instant" });
-    };
-    hold();
-    const ro = new ResizeObserver(hold);
-    ro.observe(document.body);
-    const moves = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
-    const done = () => {
-      ro.disconnect();
-      clearTimeout(timer);
-      if (el) el.style.minHeight = "";
-      for (const m of moves) window.removeEventListener(m, done);
-    };
-    const timer = setTimeout(done, 5000);
-    for (const m of moves) window.addEventListener(m, done, { passive: true });
-    return done;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [place]);
+  // It stays where it is on the screen while the page above it changes length with the place, whether that is pressed here or above.
+  useStayPut(root, `${code}|${initial}`, { start: top, within: "page", tall: true, on: !!onPick });
   const region = isRegion(code);
   // The records are not read until the section is near the screen.
   const [near, setNear] = useState(false);

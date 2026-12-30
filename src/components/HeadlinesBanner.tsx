@@ -742,6 +742,8 @@ export function HeadlinesBanner({
   note,
   plain = false,
   sourcesAt,
+  keep,
+  onFound,
   className = "",
 }: {
   /** The heading: "World headlines". */
@@ -774,11 +776,24 @@ export function HeadlinesBanner({
    * (`button`), and the list of outlets it opens under them there (`list`).
    */
   sourcesAt?: { button: HTMLElement | null; list: HTMLElement | null };
+  /** What a page's bar narrows it to: only these, looked for among all its desks carry in the window. Kept from one render to the next. */
+  keep?: (h: Headline) => boolean;
+  /** Told how many it shows, and whether it has finished reading. Kept from one render to the next. */
+  onFound?: (n: number, done: boolean) => void;
   className?: string;
 }) {
   const own = useHeadlineRead(topics, days, read, untagged, subject);
-  const rows = own.rows;
+  // The full list: everything the page's desks carry in the window, read when
+  // the list is opened, or the banner is narrowed. Until that read lands the banner's own stands in.
+  const [showAll, setShowAll] = useState(open);
+  const listId = useId();
+  const deep = useHeadlineRead(topics, days, ALL_READ, untagged, subject, showAll || !!keep);
+  const from = deep.rows.length ? deep : own;
+  const pool = useMemo(() => (keep ? from.rows.filter(keep) : from.rows), [keep, from.rows]);
+  const rows = keep ? pool : own.rows;
   const shown = useMemo(() => pick(rows), [pick, rows]);
+  const done = keep ? deep.done : own.done;
+  useEffect(() => onFound?.(shown.length, done), [onFound, shown.length, done]);
   const toppedUp = shown.some((s) => s.h.viaSubject);
   const topicKey = topics.join(",");
   const sources = useMemo(
@@ -789,16 +804,9 @@ export function HeadlinesBanner({
   );
   const [showSources, setShowSources] = useState(false);
 
-  // The full list: everything the page's desks carry in the window, read when
-  // the list is opened. Until that read lands the banner's own stands in.
-  const [showAll, setShowAll] = useState(open);
-  const listId = useId();
-  const deep = useHeadlineRead(topics, days, ALL_READ, untagged, subject, showAll);
-  const from = deep.rows.length ? deep : own;
-  const pool = from.rows;
   const all = useMemo(() => (showAll ? pick(pool, true).map(headlineItem) : []), [showAll, pick, pool]);
   // A read that stopped short does not reach the start of the window: the list says how far back it goes.
-  const reach = from.capped && pool.length ? backTo(pool[pool.length - 1].published_at) : null;
+  const reach = from.capped && from.rows.length ? backTo(from.rows[from.rows.length - 1].published_at) : null;
 
   return (
     <Ticker
@@ -816,7 +824,7 @@ export function HeadlinesBanner({
           summary={
             <>
               <HeadlineCount n={all.length} />{" "}
-              {reach ? `among the newest ${pool.length.toLocaleString("en-US")} read, which go back to ${reach}` : `from ${windowWords(days)}`}, newest first.
+              {reach ? `among the newest ${from.rows.length.toLocaleString("en-US")} read, which go back to ${reach}` : `from ${windowWords(days)}`}, newest first.
               {!deep.done && " Reading the rest…"}
             </>
           }

@@ -3,7 +3,8 @@ import { ArrowSquareOut, CaretLeft, CaretRight, ListBullets, Pause, Play, Square
 import { HeadlineList, headlineItem } from "./HeadlinesBanner";
 import { SaveArticle } from "./SaveArticle";
 import { StarMark, StoryCard, StoryPicture, TopicChip, storyOf, type Story } from "./StoryCard";
-import { ago, dayLabel, placeName, placeTag, type Headline } from "../lib/headlineBasics";
+import { ago, dayLabel, placeTag, type Headline } from "../lib/headlineBasics";
+import { fits } from "../lib/newsCategories";
 
 /**
  * The News page's headlines set out as a front page, as asked: a carousel of the newest story from each of ten places, then
@@ -164,10 +165,10 @@ export function NewsStories({
   const newest = rows[0]?.url;
   useEffect(() => setDrawn(first), [first, newest, rows.length, q]);
   const needle = q.trim().toLowerCase();
-  const shown = useMemo(
-    () => (needle ? stories.filter(({ h, topic }) => `${h.title} ${h.outlet} ${h.places.map((p) => placeName(p) ?? "").join(" ")} ${topic?.label ?? ""}`.toLowerCase().includes(needle)) : stories),
-    [stories, needle],
-  );
+  const shown = useMemo(() => {
+    const is = fits("all", needle);
+    return needle ? stories.filter(({ h }) => is(h)) : stories;
+  }, [stories, needle]);
   const top = useMemo(() => leads(stories), [stories]);
   const items = useMemo(() => (view === "list" ? shown.map(({ h, star, tag }) => headlineItem({ h, tag, star })) : []), [view, shown]);
 

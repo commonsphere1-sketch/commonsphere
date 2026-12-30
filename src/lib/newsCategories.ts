@@ -1,5 +1,5 @@
-import type { Headline } from "./headlineBasics";
-import { CONDITION_GROUPS, conditionOf } from "./newsConditions";
+import { placeName, type Headline } from "./headlineBasics";
+import { CONDITION_GROUPS, conditionLabel, conditionOf, type ConditionId } from "./newsConditions";
 import { CONTINENTS, inWhere } from "./newsSubjects";
 
 /**
@@ -41,6 +41,17 @@ export function regionOn(off: Set<string>): (h: Headline) => boolean {
   return (h) => {
     const its = tests.filter((t) => t.is(h));
     return its.length ? its.some((t) => t.on) : !off.has(NO_PLACE);
+  };
+}
+/** What a bar of the News page is narrowed to: one subject, or all. */
+export type Subject = ConditionId | "all";
+/** Whether a headline is about a subject and holds the words: its own, its outlet's, its places' and its subject's. */
+export function fits(subject: Subject, q: string): (h: Headline) => boolean {
+  const needle = q.trim().toLowerCase();
+  return (h) => {
+    const about = conditionOf(h);
+    if (subject !== "all" && about !== subject) return false;
+    return !needle || `${h.title} ${h.outlet} ${h.places.map((p) => placeName(p) ?? "").join(" ")} ${conditionLabel(about)}`.toLowerCase().includes(needle);
   };
 }
 /** Whether what a headline is about is on. */

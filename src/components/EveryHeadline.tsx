@@ -1,10 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, X } from "@phosphor-icons/react";
-import { FilterBar } from "./FilterBar";
+import { ArrowRight } from "@phosphor-icons/react";
 import { StyledSelect } from "./StyledSelect";
 import { NewsStories, type StoriesView } from "./NewsStories";
 import { CategoryMark } from "./NewsCustomize";
+import { DAYS, DAY_OPTIONS, SectionBar, pick } from "./NewsSectionBar";
 import {
   ALL_READ,
   ALL_TOPICS,
@@ -23,7 +23,7 @@ import {
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { CONTINENTS, inWhere, isWhere, type Where } from "../lib/newsSubjects";
-import { CONDITION_GROUPS, conditionLabel, conditionOf, isCondition, type ConditionId } from "../lib/newsConditions";
+import { conditionLabel, conditionOf, isCondition, type ConditionId } from "../lib/newsConditions";
 import { conditionOn, readOff, regionOn } from "../lib/newsCategories";
 import { parseStored } from "../lib/security";
 
@@ -47,7 +47,7 @@ const PLACES = [
 /* The reader's last picks, kept in this browser only, so the panel opens where they left it. */
 const KEY = "cs.news";
 type Saved = { where: Where; subject: ConditionId | "all"; days: number; view: StoriesView; /** The categories turned off (lib/newsCategories.ts). */ off: string[] };
-const DEFAULTS: Saved = { where: "global", subject: "all", days: 2, view: "stories", off: [] };
+const DEFAULTS: Saved = { where: "global", subject: "all", days: DAYS, view: "stories", off: [] };
 function readKept(): Saved {
   try {
     const s = parseStored(localStorage.getItem(KEY)) as Partial<Saved> | null;
@@ -67,19 +67,12 @@ function readAsked(kept: Saved): Saved {
 }
 const keptAs = ({ where, subject, days, view, off }: Omit<Saved, "off"> & { off: Iterable<string> }) => JSON.stringify({ where, subject, days, view, off: [...off] });
 
-const DAY_OPTIONS = [
-  { value: "1", label: "The last day" },
-  { value: "2", label: "The last two days" },
-  { value: "7", label: "The last week" },
-];
 export const LONGEST = Math.max(...DAY_OPTIONS.map((o) => Number(o.value)));
 
 export const chip = (on: boolean) =>
   `px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
     on ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
   }`;
-/** One of the bar's drop-downs: a pill as the chips are, its words dark once it narrows the page. */
-const pick = (on: boolean) => `!text-[11px] px-3 py-1 rounded-full border whitespace-nowrap ${on ? "!text-foreground font-semibold border-foreground/50" : "border-border"}`;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 /**
@@ -173,32 +166,19 @@ export function PlacePick({ news: { where, setWhere, off, about, mine } }: { new
 /** One bar for what is shown, as asked: the place, the subject, how far back, and words to look for. A category turned off is not in its lists. */
 export function NewsBar({ news, className = "" }: { news: News; className?: string }) {
   const { where, subject, setSubject, days, setDays, off, q, setQ, here, showAll } = news;
-  const count = useMemo(() => {
-    const m = new Map<ConditionId, number>();
-    for (const h of here) m.set(conditionOf(h), (m.get(conditionOf(h)) ?? 0) + 1);
-    return m;
-  }, [here]);
   return (
-    <FilterBar label="Which headlines are shown" className={`over-pictures mb-3 ${className}`} search={{ value: q, onChange: setQ, placeholder: "Filter by word or outlet…" }}>
-      <PlacePick news={news} />
-      <StyledSelect
-        value={subject}
-        onValueChange={(v) => setSubject(isCondition(v) ? v : "all")}
-        options={[{ value: "all", label: `Every subject · ${fmt(here.length)}` }]}
-        groups={CONDITION_GROUPS.map((g) => ({
-          label: g.label,
-          options: g.items.filter((c) => !off.has(`condition:${c.id}`)).map((c) => ({ value: c.id, label: `${c.label} · ${fmt(count.get(c.id) ?? 0)}`, icon: <CategoryMark label={c.label} /> })),
-        })).filter((g) => g.options.length > 0)}
-        ariaLabel="Subject"
-        triggerClassName={pick(subject !== "all")}
-      />
-      <StyledSelect value={String(days)} onValueChange={(v) => setDays(Number(v))} options={DAY_OPTIONS} ariaLabel="How far back" triggerClassName={pick(days !== DEFAULTS.days)} />
-      {(where !== "global" || subject !== "all" || days !== DEFAULTS.days || q) && (
-        <button type="button" onClick={showAll} className={`inline-flex items-center gap-1 ${chip(false)}`}>
-          <X size={10} weight="bold" aria-hidden /> Clear
-        </button>
-      )}
-    </FilterBar>
+    <SectionBar
+      label="Which headlines are shown"
+      lead={<PlacePick news={news} />}
+      rows={here}
+      narrow={{ subject, setSubject, q, setQ }}
+      days={days}
+      setDays={setDays}
+      off={off}
+      changed={where !== DEFAULTS.where || subject !== DEFAULTS.subject || days !== DEFAULTS.days || !!q}
+      onClear={showAll}
+      className={className}
+    />
   );
 }
 

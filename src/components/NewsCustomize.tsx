@@ -8,11 +8,12 @@ import { CATEGORY_GROUPS } from "../lib/newsCategories";
  */
 const SMALL = "text-[10px] font-semibold font-sans text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:no-underline disabled:opacity-40 disabled:cursor-default cursor-pointer";
 
-/** A category's icon, in black and white as the rest of the bar is, as asked. */
+/** A category's icon in its colour. */
 export function CategoryMark({ label, on = true }: { label: string; on?: boolean }) {
-  const { icon: Mark } = headlineMark(label);
+  const mark = headlineMark(label);
+  const Mark = mark.icon;
   return (
-    <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 bg-foreground text-background ${on ? "" : "opacity-40"}`} aria-hidden>
+    <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-white ${on ? "" : "grayscale opacity-50"}`} style={{ background: mark.color }} aria-hidden>
       <Mark size={11} weight="fill" />
     </span>
   );

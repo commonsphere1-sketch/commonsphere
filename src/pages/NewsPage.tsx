@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageName } from "../components/PageName";
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import { LONGEST, NewsBar, NewsPanel, PlacePick, chip, useNews } from "../components/EveryHeadline";
 import { NewsDesks } from "../components/NewsDesks";
 import { ConditionBanners, RegionBanners } from "../components/NewsBanners";
+import { SECTION_TOP } from "../components/NewsSectionBar";
 import { NewsCustomize } from "../components/NewsCustomize";
 import { SavedArticles } from "../components/SavedArticles";
 import { windowWords } from "../components/HeadlinesBanner";
+import { useStayPut } from "../lib/stayPut";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 
@@ -18,14 +20,18 @@ import { usStatesData } from "../data/statesData";
  * then a banner for each region (RegionBanners); the condition of the place
  * picked, each headline under one side of it (ConditionBanners); and the banners
  * of leaders, cities and relations (NewsDesks). The historic accounts that ended
- * the page were moved to the History page, as asked. Nothing here is written by
+ * the page were moved to the History page, as asked. Each section has a bar of
+ * its own that sticks while the section is in view (NewsSectionBar), as asked:
+ * the place and the days are one choice for the page. Nothing here is written by
  * the site: each headline is the outlet's own, linking to it.
  * The places and subjects are set out in lib/newsSubjects.ts.
  */
 
 export function NewsPage() {
   const news = useNews({ byLink: true });
-  const { where, setWhere, days, setDays, off, choose, done, followed, mine, here } = news;
+  const { where, setWhere, subject, days, setDays, view, q, off, choose, done, followed, mine, here } = news;
+  const every = useRef<HTMLDivElement>(null);
+  useStayPut(every, `${where}|${subject}|${days}|${view}|${q}`, { start: SECTION_TOP });
   const [customizing, setCustomizing] = useState(false);
   // From a region's banner to its condition, once the page is laid out for it: the list of stories above is shorter by then,
   // and the banners between are drawn, which is why it looks again.
@@ -72,7 +78,7 @@ export function NewsPage() {
 
         {/* Every headline, and one bar for what is shown of them, as asked: the place, the subject, how far back, and words to
             look for. It sticks only while this part of the page is in view. A category turned off above is not in its lists. */}
-        <div>
+        <div ref={every}>
         <div className="flex items-baseline gap-3 px-1 pb-3">
           <h2 className="text-sm font-bold font-sans text-foreground">Every headline</h2>
           <span className="text-[10px] font-sans text-muted-foreground">by place and by what it is about</span>
@@ -86,6 +92,7 @@ export function NewsPage() {
         <RegionBanners
           rows={mine}
           days={days}
+          setDays={setDays}
           followed={followed}
           off={off}
           onCondition={(w) => {
@@ -95,10 +102,10 @@ export function NewsPage() {
         />
 
         {/* The condition of the place picked, as asked: each headline once, under the side of it that it is about. */}
-        <ConditionBanners id="news-condition" rows={here} days={days} followed={followed} off={off} picker={<PlacePick news={news} />} figures={figures} done={done} onLonger={days < LONGEST ? { label: `Look back over ${windowWords(LONGEST)}`, go: () => setDays(LONGEST) } : undefined} />
+        <ConditionBanners id="news-condition" rows={here} days={days} setDays={setDays} where={where} setWhere={setWhere} followed={followed} off={off} picker={<PlacePick news={news} />} figures={figures} done={done} onLonger={days < LONGEST ? { label: `Look back over ${windowWords(LONGEST)}`, go: () => setDays(LONGEST) } : undefined} />
 
         {/* By who and what a headline names. */}
-        <NewsDesks off={off} />
+        <NewsDesks off={off} days={days} setDays={setDays} />
       </div>
     </div>
   );
