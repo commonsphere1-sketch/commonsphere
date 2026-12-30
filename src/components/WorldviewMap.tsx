@@ -76,6 +76,7 @@ import { CriticalZonesPanel } from "./CriticalZonesPanel";
 import { Link } from "react-router-dom";
 import { usStatesData } from "../data/statesData";
 import { citiesData } from "../data/citiesData";
+import { ChipRow } from "./ChipRow";
 import { MapLabels, anchorOf, placeLabels, type LabelCandidate } from "./MapLabels";
 import { CountryOutline, DivisionOutline } from "./PlaceOutlines";
 import { OutlineMap } from "./OutlineMap";
@@ -1457,8 +1458,10 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     <>
     <CountryHoverCard ref={card} />
     <section id="world-map" className="scroll-mt-36 rounded-2xl overflow-hidden" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }} aria-label="The world, country by country">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-b" style={{ borderColor: t.gridLine }}>
-        <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color: t.mutedText }}>
+      {/* One line, as asked: the whole world and what is drawn over it, then what a press on the map selects. Where it runs out of room it scrolls, as every row of chips does. */}
+      <div className="px-4 py-2.5 border-b" style={{ borderColor: t.gridLine }}>
+        <ChipRow label="The map">
+        <p className="hidden xl:block text-[10px] font-mono uppercase tracking-widest mr-2" style={{ color: t.mutedText }}>
           The world, country by country
         </p>
         {/* The whole world, as the page opens on it, as asked: pressed, it lets the country go and draws the whole map again. */}
@@ -1475,32 +1478,8 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         >
           The whole world
         </button>
-        {/* The way down gone so far, as asked: each step pressed goes back up to it. */}
-        {picked && (
-          <nav aria-label="Where the map is" className="flex flex-wrap items-center gap-1 text-[11px] font-sans" style={{ color: t.mutedText }}>
-            {[
-              { name: pickedName, go: () => pick(picked), on: !trail.state && !trail.county && pressed?.kind !== "city" },
-              ...(trail.state ? [{ name: trail.state, go: () => pressRegion(trail.state!), on: !trail.county && pressed?.kind !== "city" }] : []),
-              ...(trail.county ? [{ name: trail.county.full ?? trail.county.name, go: () => pressCounty(trail.county!), on: pressed?.kind !== "city" }] : []),
-              ...(pressed?.kind === "city" ? [{ name: pressed.name, go: undefined, on: true }] : []),
-            ].map((x, i) => (
-              <span key={`${i}-${x.name}`} className="inline-flex items-center gap-1">
-                <CaretRight size={10} aria-hidden />
-                {x.go && !x.on ? (
-                  <button type="button" onClick={x.go} className="underline decoration-dotted underline-offset-2 hover:text-foreground cursor-pointer" title={`Back to ${x.name}`}>
-                    {x.name}
-                  </button>
-                ) : (
-                  <span className="font-semibold" style={{ color: t.headText }} aria-current="location">
-                    {x.name}
-                  </span>
-                )}
-              </span>
-            ))}
-          </nav>
-        )}
         {/* The conflicts and the disasters going on, as asked: each switched on and off here, in the layers' own chip. */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5" role="group" aria-label="What is drawn over the map">
           {(
             [
               ["conflicts", "Conflicts", conflictInks(t.isLight)[0], conflictData, "Shade in red the counties, districts and provinces of the armed conflicts of the latest month: where someone was killed, as the Uppsala Conflict Data Program recorded it"],
@@ -1536,27 +1515,58 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
             </button>
           ))}
         </div>
+        <span aria-hidden className="w-px h-5 mx-1.5" style={{ background: t.gridLine }} />
+        {/* What a press on the map selects, as asked - the bar the Dashboard's Find a place has. */}
+        <div className="flex items-center gap-1.5" role="group" aria-label="What a press on the map selects">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mr-0.5" aria-hidden>
+            <span className="xl:hidden">Select</span>
+            <span className="hidden xl:inline">A press selects</span>
+          </span>
+          {PRESS_KINDS.map(([id, label, says]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={press === id}
+              onClick={() => choosePress(id)}
+              title={says}
+              aria-label={`${label}: ${says}`}
+              className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                press === id ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        </ChipRow>
       </div>
-      {/* What a press on the map selects, as asked - the bar the Dashboard's Find a place has: its chips, what a press does
-          now, and the search of every place the site holds (a place chosen is found on the map). */}
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b" style={{ borderColor: t.gridLine }} role="group" aria-label="What a press on the map selects">
-        <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mr-1">A press selects</span>
-        {PRESS_KINDS.map(([id, label, says]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={press === id}
-            onClick={() => choosePress(id)}
-            title={says}
-            aria-label={`${label}: ${says}`}
-            className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-              press === id ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-        <p className="order-last basis-full lg:order-none lg:basis-0 lg:flex-1 min-w-0 truncate text-[13px] font-sans h-5 leading-5 px-1" style={{ color: t.bodyText }} title={pressHint} aria-live="polite">
+      {/* Where the map has gone down to, what a press does now, and the search of every place the site holds (a place chosen is found on the map). */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 border-b" style={{ borderColor: t.gridLine }}>
+        {/* The way down gone so far, as asked: each step pressed goes back up to it. */}
+        {picked && (
+          <nav aria-label="Where the map is" className="flex flex-wrap items-center gap-1 text-[11px] font-sans" style={{ color: t.mutedText }}>
+            {[
+              { name: pickedName, go: () => pick(picked), on: !trail.state && !trail.county && pressed?.kind !== "city" },
+              ...(trail.state ? [{ name: trail.state, go: () => pressRegion(trail.state!), on: !trail.county && pressed?.kind !== "city" }] : []),
+              ...(trail.county ? [{ name: trail.county.full ?? trail.county.name, go: () => pressCounty(trail.county!), on: pressed?.kind !== "city" }] : []),
+              ...(pressed?.kind === "city" ? [{ name: pressed.name, go: undefined, on: true }] : []),
+            ].map((x, i) => (
+              <span key={`${i}-${x.name}`} className="inline-flex items-center gap-1">
+                {i > 0 && <CaretRight size={10} aria-hidden />}
+                {x.go && !x.on ? (
+                  <button type="button" onClick={x.go} className="underline decoration-dotted underline-offset-2 hover:text-foreground cursor-pointer" title={`Back to ${x.name}`}>
+                    {x.name}
+                  </button>
+                ) : (
+                  <span className="font-semibold" style={{ color: t.headText }} aria-current="location">
+                    {x.name}
+                  </span>
+                )}
+              </span>
+            ))}
+          </nav>
+        )}
+        <p className="order-last basis-full sm:order-none sm:basis-64 sm:flex-1 min-w-0 line-clamp-2 text-[12px] font-sans leading-snug" style={{ color: t.bodyText }} title={pressHint} aria-live="polite">
           {pressHint}
         </p>
         <PlaceSearch onPlace={findPlace} />
