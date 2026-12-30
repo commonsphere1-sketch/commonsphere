@@ -209,7 +209,9 @@ function timeParts(value, precision, calendar) {
   let d = +m[4] || 1;
   const p = +precision;
   if (calendar === JULIAN && p >= 10) [y, mo, d] = gregorianToJulian(y, mo, d);
-  else if (calendar === JULIAN && p === 9 && mo === 1 && d < 14) [y] = gregorianToJulian(y, mo, d);
+  // A year alone is given as its first of January, already in its own calendar: turned back like a day, it fell in the year
+  // before (the Second Crusade in 1146). Where it was turned into the other calendar, it falls in the last days of the year before.
+  else if (p === 9 && mo === 12 && d > 20) y += 1;
   return [y, mo, d, p];
 }
 const yearWords = (y) => (y <= 0 ? `${1 - y} BC` : `${y}`);
