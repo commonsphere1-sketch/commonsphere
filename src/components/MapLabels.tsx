@@ -133,7 +133,7 @@ export function placeLabels(cands: LabelCandidate[], view: { x0: number; y0: num
   }
 }
 
-/** The names set: in the map's ink, with a halo of the page behind them so that they read over lines and fills. */
+/** The names set, each at its size on the screen and scaled down to the map's own units: set at those units directly, a map drawn very close spaced its letters apart. In the map's ink, with a halo of the page behind them so that they read over lines and fills. */
 export function MapLabels({ labels, k, ink = "var(--color-foreground)", halo = "var(--color-background)", dotInk }: { labels: PlacedLabel[]; k: number; ink?: string; halo?: string; dotInk?: string }) {
   return (
     <g pointerEvents="none" aria-hidden>
@@ -141,7 +141,7 @@ export function MapLabels({ labels, k, ink = "var(--color-foreground)", halo = "
         l.town ? (
           <g key={l.key}>
             {l.dot && <circle cx={l.x} cy={l.y} r={1.8 / k} fill={dotInk ?? ink} stroke={halo} strokeWidth={0.6 / k} />}
-            <text x={l.x + 4 / k} y={l.y} dominantBaseline="middle" className="font-sans" style={{ fontSize: l.fs, fontWeight: l.weight ?? 500, fill: ink, stroke: halo, strokeWidth: 2.6 / k, strokeLinejoin: "round", paintOrder: "stroke" }}>
+            <text transform={`translate(${l.x + 4 / k} ${l.y}) scale(${1 / k})`} dominantBaseline="middle" className="font-sans" style={{ fontSize: l.fs * k, fontWeight: l.weight ?? 500, fill: ink, stroke: halo, strokeWidth: 2.6, strokeLinejoin: "round", paintOrder: "stroke" }}>
               {l.text}
             </text>
           </g>
@@ -150,7 +150,7 @@ export function MapLabels({ labels, k, ink = "var(--color-foreground)", halo = "
             {/* A name set beside the map: a fine line from it to its area's middle. */}
             {l.lead && <line x1={l.lead[0]} y1={l.lead[1]} x2={l.x - (l.text.length * l.fs * CHAR) / 2 - 1.5 / k} y2={l.y} stroke={ink} strokeOpacity={0.55} strokeWidth={0.6 / k} />}
             {l.lead && <circle cx={l.lead[0]} cy={l.lead[1]} r={1.2 / k} fill={ink} />}
-            <text x={l.x} y={l.y} textAnchor="middle" dominantBaseline="middle" className="font-sans" style={{ fontSize: l.fs, fontWeight: l.weight ?? 600, fill: ink, stroke: halo, strokeWidth: 2.6 / k, strokeLinejoin: "round", paintOrder: "stroke" }}>
+            <text transform={`translate(${l.x} ${l.y}) scale(${1 / k})`} textAnchor="middle" dominantBaseline="middle" className="font-sans" style={{ fontSize: l.fs * k, fontWeight: l.weight ?? 600, fill: ink, stroke: halo, strokeWidth: 2.6, strokeLinejoin: "round", paintOrder: "stroke" }}>
               {l.text}
             </text>
           </g>

@@ -38,7 +38,7 @@ import { WorldCard, WorldColumn, WorldFigures } from "./WorldCard";
 import { inSentence } from "../lib/inSentence";
 import { type ReactNode, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SiteLoading } from "./SiteLoading";
-import { ArrowCounterClockwise, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CaretRight, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import { CountryHoverCard, type CountryHoverHandle } from "./CountryHoverCard";
 import PlaceSearch, { type Hit, type Locate } from "./PlaceSearch";
 import { geoArea, geoBounds, geoContains, geoEqualEarth, geoGraticule10, geoPath } from "d3-geo";
@@ -62,7 +62,8 @@ import PlaceFigures, { type PressedPlace } from "./PlaceFigures";
 import { NewsHistory } from "./NewsHistory";
 import { MidtermsPanel, midtermFill } from "./MidtermsPanel";
 import { DIVISION_MEASURES, figureFill, partKeyOf, useDivisionFigures, yearsAndSources, type DivisionMeasureId } from "../lib/divisionFigures";
-import { useSecondOrder } from "../lib/secondOrder";
+import { matchedTo, useSecondOrder } from "../lib/secondOrder";
+import { boxesMeet, finenessAt, loadInner, loadLand, type Box, type InnerLines, type Land } from "../lib/mapEdges";
 import { useMidterms, type Office } from "../lib/elections2026";
 import { useElectionSeason } from "../lib/electionSeason";
 import { OccurrencePanel, type Occurrence } from "./OccurrencePanel";
@@ -193,7 +194,8 @@ const countryAt = (lon: number, lat: number) => {
   return c ? { code: c.code, name: c.name } : null;
 };
 /** As close as the map is drawn: twelve times the whole. */
-const MAX_K = 12;
+/** Close enough to press the towns of a small county; it was 12, while counties were as far as a press went. */
+const MAX_K = 300;
 /** How solid a country is drawn, and the one picked or pointed at: the World Maps page's middle neon step, and a step up. */
 const FILL = 0.42;
 const FILL_ON = 0.6;
@@ -209,8 +211,35 @@ const CITIES_FROM = 4;
 const REGIONS_FROM = 1.3;
 /** Drawn this close, the country picked is pressed by its counties, districts and municipalities instead, where their outlines are held. */
 const COUNTIES_PICK_FROM = 3;
+/** Drawn this close, the borders inside every country in view are drawn at their full fineness; further out, only the country picked's. */
+const FINE_LINES_FROM = 20;
+/** How far a place's light reaches past its own outline, in the map's units (about 12 km): to its country's edge, where that is another publisher's tracing. */
+const LIT_REACH = 0.3;
+/**
+ * A place lit on the map - a state, a county - right up to its country's edge. The country's edge and the place's own are two
+ * publishers' tracings of one border, a few kilometres apart, so the place's own shape alone would stop short of it or run
+ * over: its light reaches a little past its shape, is trimmed to the country, and is kept off every other place beside it.
+ */
+function Lit({ id, d, b, others, clip, ink, opacity }: { id: string; d: string; b: Box; others: { d: string; b: Box }[]; clip?: string; ink: string; opacity: number }) {
+  const [x, y] = [b[0][0] - LIT_REACH, b[0][1] - LIT_REACH];
+  return (
+    <g pointerEvents="none" aria-hidden clipPath={clip}>
+      <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={b[1][0] - b[0][0] + 2 * LIT_REACH} height={b[1][1] - b[0][1] + 2 * LIT_REACH}>
+        <path d={d} fill="#fff" stroke="#fff" strokeWidth={2 * LIT_REACH} strokeLinejoin="round" />
+        {others.filter((o) => o.d !== d && boxesMeet(o.b, b, LIT_REACH)).map((o, i) => (
+          <path key={i} d={o.d} fill="#000" />
+        ))}
+      </mask>
+      <rect x={x} y={y} width={b[1][0] - b[0][0] + 2 * LIT_REACH} height={b[1][1] - b[0][1] + 2 * LIT_REACH} fill={ink} fillOpacity={opacity} mask={`url(#${id})`} />
+    </g>
+  );
+}
 /** What a press on the map selects, and its chip on the bar over the map. */
 type PressKind = "country" | "state" | "county" | "city";
+/** How close the map has to be drawn for a press to select each. */
+const PRESS_NEEDS: Record<PressKind, number> = { country: 0, state: REGIONS_FROM, county: COUNTIES_PICK_FROM, city: CITIES_FROM };
+/** A county or district of the country picked, as the map draws it. */
+type County = { name: string; /** Its name in full, where the map's is short: "Baltimore County" beside "Baltimore city". */ full?: string; parent?: string; id: string; d: string; b: [[number, number], [number, number]]; geo: unknown; at?: number; a?: ReturnType<typeof anchorOf> };
 const PRESS_KINDS: [PressKind, string, string][] = [
   ["country", "Country", "A press picks the whole country"],
   ["state", "State", "A press picks a state, province or region of the country picked"],
@@ -218,8 +247,10 @@ const PRESS_KINDS: [PressKind, string, string][] = [
   ["city", "City / Town", "A press picks a city of the country picked"],
 ];
 type Src = { label: string; url: string };
+/** A town or village of the county gone into: GeoNames' row for it, and where the map has it. */
+type Town = { id: number; name: string; lat: number; lon: number; people: number; x: number; y: number; county: string; state?: string };
 /** A county or a city pressed on the map: what the column says of it, every line its publisher's. */
-type Pressed = { kind: "county" | "city"; key: string; name: string; sub: string; rows: [string, string][]; sources: Src[]; note?: string; parent?: string; people?: number; /** The windows other pages have for the same place. */ links?: { label: string; to: string }[] };
+type Pressed = { kind: "county" | "city"; key: string; name: string; sub: string; rows: [string, string][]; sources: Src[]; note?: string; parent?: string; people?: number; /** The town, where it is one of the county gone into. */ town?: Town; /** The windows other pages have for the same place. */ links?: { label: string; to: string }[] };
 const US_COUNTY_LINES: Src = { label: "US Census Bureau — cartographic boundary files, via us-atlas", url: "https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html" };
 const GEONAMES: Src = { label: "GeoNames — cities of 100,000 or more (CC BY 4.0)", url: "https://www.geonames.org/" };
 type Geo = { type: string; properties: { n?: string }; geometry: { type: string; coordinates: unknown } };
@@ -386,7 +417,7 @@ function PickedColumn({ code, name, t, region, onClearRegion, pressed, onClearPr
           {pressed.links?.length ? (
             <div className="flex flex-wrap gap-1.5">
               {pressed.links.map((l) => (
-                <Link key={l.to} to={l.to} className="inline-flex items-center px-2.5 h-6 rounded-full border border-border bg-background/70 text-[10px] font-sans text-muted-foreground hover:text-foreground transition-colors">
+                <Link key={l.to} to={l.to} className="inline-flex items-center px-2.5 py-1 rounded-full border border-border bg-background/70 text-[10px] leading-snug font-sans text-muted-foreground hover:text-foreground transition-colors">
                   {l.label} →
                 </Link>
               ))}
@@ -457,7 +488,7 @@ function PickedColumn({ code, name, t, region, onClearRegion, pressed, onClearPr
           {regionLinks?.length ? (
             <div className="flex flex-wrap gap-1.5">
               {regionLinks.map((l) => (
-                <Link key={l.to} to={l.to} className="inline-flex items-center px-2.5 h-6 rounded-full border border-border bg-background/70 text-[10px] font-sans text-muted-foreground hover:text-foreground transition-colors">
+                <Link key={l.to} to={l.to} className="inline-flex items-center px-2.5 py-1 rounded-full border border-border bg-background/70 text-[10px] leading-snug font-sans text-muted-foreground hover:text-foreground transition-colors">
                   {l.label} →
                 </Link>
               ))}
@@ -687,8 +718,42 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
   /** Every country drawn: the coarse world's, and the small ones from the finer tracing. */
   const shapes = useMemo(() => [...SHAPES, ...isles], [isles]);
   const shapeOf = (code: string | null) => (code ? shapes.find((s) => s.code === code) : undefined);
+  /* How close the map is drawn and where its middle is, in the map's own units - 1 is the whole of it - as the Dashboard's map does. */
+  const [view, setView] = useState({ k: 1, x: W / 2, y: H / 2 });
+  /* The countries as they are drawn at this scale, so that every border meets (lib/mapEdges): all from one file at a time, finer the
+     closer the map is, each fetched when it is first needed; until it is in, the one before it stands. Only those in view. */
+  const [lands, setLands] = useState<{ "50m"?: Land[]; "10m"?: Land[] }>({});
+  const fineness = finenessAt(view.k);
+  useEffect(() => {
+    if (fineness === "110m") return;
+    let off = false;
+    const get = (f: "50m" | "10m") => loadLand(f, PATH).then((l) => !off && l.length > 0 && setLands((was) => (was[f] ? was : { ...was, [f]: l })));
+    // The finest sets apart a few pieces of ground the others do not, told by their not being in the one before it.
+    void get("50m").then(() => fineness === "10m" && get("10m"));
+    return () => {
+      off = true;
+    };
+  }, [fineness]);
+  const seen: Box = [
+    [view.x - W / (2 * view.k), view.y - H / (2 * view.k)],
+    [view.x + W / (2 * view.k), view.y + H / (2 * view.k)],
+  ];
+  const finest = (fineness === "10m" ? (lands["10m"] ?? lands["50m"]) : fineness === "50m" ? lands["50m"] : undefined) ?? null;
+  const land: Land[] = finest ? finest.filter((s) => boxesMeet(s.b, seen, 4 / view.k)) : shapes.map((s, i) => ({ key: `${s.name}-${i}`, name: s.name, code: s.code, geo: null, b: s.b as Box, area: s.area, d: () => s.d }));
   /* The divisions of the country picked - its states, provinces, regions - as the World Maps page's files draw them; the one pressed, and the one pointed at. */
-  const [regions, setRegions] = useState<{ code: string; list: { name: string; d: string; geo: Geo; a?: ReturnType<typeof anchorOf> }[] } | null>(null);
+  type Region = { name: string; d: string; b: Box; geo: Geo; a?: ReturnType<typeof anchorOf> };
+  const [listed, setRegions] = useState<{ code: string; list: Region[] } | null>(null);
+  /* Each put together from its own counties or districts where they are held, so that its edge is theirs. */
+  const second = useSecondOrder(picked || null);
+  const regions = useMemo(() => {
+    const made = listed && listed.code === picked ? matchedTo(second, listed.list.map((r) => r.geo as unknown as Outline)) : null;
+    if (!listed || !made) return listed;
+    return { code: listed.code, list: listed.list.map((r, i): Region => {
+      const geo = made[i] as unknown as Geo;
+      const d = geo === r.geo ? r.d : PATH(geo as never);
+      return d ? { ...r, d, b: PATH.bounds(geo as never) as Box, geo } : r;
+    }) };
+  }, [listed, second, picked]);
   const [region, setRegion] = useState<string | null>(null);
   const [hoverRegion, setHoverRegion] = useState<string | null>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
@@ -734,6 +799,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     setRegion(null);
     setPressed(null);
     setHoverRegion(null);
+    setTrail({});
     let off = false;
     if (!picked) {
       setRegions(null);
@@ -746,7 +812,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         const key = Object.keys(topo.objects)[0];
         const list = (feature(topo, topo.objects[key] as never) as unknown as { features: Geo[] }).features.flatMap((f) => {
           const d = f.properties.n ? PATH(rewind(f) as never) : null;
-          return d ? [{ name: f.properties.n!, d, geo: f, a: anchorOf(PATH, f) }] : [];
+          return d ? [{ name: f.properties.n!, d, b: PATH.bounds(f as never) as Box, geo: f, a: anchorOf(PATH, f) }] : [];
         });
         setRegions({ code: picked, list });
       })
@@ -755,35 +821,55 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
       off = true;
     };
   }, [picked]);
-  /* How close the map is drawn and where its middle is, in the map's own units - 1 is the whole of it - as the Dashboard's map does. */
-  const [view, setView] = useState({ k: 1, x: W / 2, y: H / 2 });
+  /* The country picked, by the outline it is drawn by: what lies inside it is trimmed to this. */
+  const ownLand = picked ? land.filter((s) => s.code === picked) : [];
+  const ownClip = ownLand.length ? "url(#worldview-picked)" : undefined;
+  /* The borders inside the countries at their full fineness, each end met to its country's edge: the country picked's as soon as the
+     finest land is in, and every other in view once the map is drawn very close. */
+  const [innerFine, setInnerFine] = useState<Map<string, InnerLines>>(new Map());
+  const wantInner = lands["10m"] && fineness === "10m" ? [...new Set(land.flatMap((s) => (s.code && (s.code === picked || view.k >= FINE_LINES_FROM) ? [s.code] : [])))].sort().join(",") : "";
+  useEffect(() => {
+    if (!wantInner || !lands["10m"]) return;
+    let off = false;
+    for (const code of wantInner.split(",")) {
+      const own = lands["10m"].filter((s) => s.code === code).sort((a, b) => b.area - a.area)[0];
+      if (own) void loadInner(code, own, PATH, PROJECTION).then((l) => !off && setInnerFine((was) => (was.has(code) ? was : new Map(was).set(code, l))));
+    }
+    return () => {
+      off = true;
+    };
+  }, [wantInner, lands]);
   /* What a press on the map selects, as asked - the bar over the map, as the Dashboard's Find a place has it: a country, a
      state or province of the country picked, a county or district of it, or a city of it. Until one is chosen it follows
      how close the map is drawn, as it always did; once chosen it holds, and the map is drawn as close as that kind of place
      needs. A place found by the search chooses its own kind. */
   const [manualPress, setManualPress] = useState<PressKind | null>(null);
+  /* The way down, as asked: a country pressed, a press selects its states; a state pressed, its counties; a county pressed, its
+     towns - each drawn closer. What has been gone through is kept here, for the trail over the map, by which a reader goes back up. */
+  const [trail, setTrail] = useState<{ state?: string; county?: County }>({});
   const autoPress: PressKind = view.k >= CITIES_FROM ? "city" : view.k >= COUNTIES_PICK_FROM ? "county" : view.k >= REGIONS_FROM ? "state" : "country";
-  const press = manualPress ?? autoPress;
+  // What was chosen holds while the map is drawn close enough for it; further out, there is nothing of the kind to press.
+  const press = manualPress && view.k >= PRESS_NEEDS[manualPress] ? manualPress : autoPress;
   /* The counties, districts and municipalities of the country picked, fetched once it is drawn close enough to press them: the
      United States' are the Census Bureau's, by us-atlas; every other country's geoBoundaries', as the World Maps page draws them. */
-  type County = { name: string; parent?: string; id: string; d: string; b: [[number, number], [number, number]]; geo: unknown; at?: number; a?: ReturnType<typeof anchorOf> };
   const [counties, setCounties] = useState<{ code: string; list: County[] } | null>(null);
   const admin2 = useAdmin2Manifest();
   const wantCounties = view.k >= COUNTIES_PICK_FROM;
   useEffect(() => {
     if (!wantCounties || !picked || counties?.code === picked) return;
     let off = false;
-    const shape = (f: { id?: string | number; geometry: unknown }, name: string, parent?: string, at?: number): County[] => {
+    const shape = (f: { id?: string | number; geometry: unknown }, name: string, parent?: string, at?: number, full?: string): County[] => {
       const d = PATH(f as never);
-      return d ? [{ name, parent, id: String(f.id ?? name), d, b: PATH.bounds(f as never) as County["b"], geo: f, at, a: anchorOf(PATH, f) }] : [];
+      return d ? [{ name, full, parent, id: String(f.id ?? name), d, b: PATH.bounds(f as never) as County["b"], geo: f, at, a: anchorOf(PATH, f) }] : [];
     };
     if (picked === "US") {
-      import("us-atlas/counties-10m.json").then((m) => {
+      Promise.all([import("us-atlas/counties-10m.json"), import("../data/usCounties")]).then(([m, { US_COUNTIES }]) => {
         if (off) return;
+        const fulls = new Map(US_COUNTIES.map((c) => [c[0], c[1]]));
         const topo = (m.default ?? m) as unknown as Topology;
         type F = { id?: string | number; properties: { name: string }; geometry: unknown };
         const states = new Map((feature(topo, topo.objects.states as never) as unknown as { features: F[] }).features.map((f) => [String(f.id), f.properties.name]));
-        const list = (feature(topo, topo.objects.counties as never) as unknown as { features: F[] }).features.flatMap((f) => shape(f, f.properties.name, states.get(String(f.id).slice(0, 2))));
+        const list = (feature(topo, topo.objects.counties as never) as unknown as { features: F[] }).features.flatMap((f) => shape(f, f.properties.name, states.get(String(f.id).slice(0, 2)), undefined, fulls.get(String(f.id))));
         setCounties({ code: "US", list });
       });
     } else {
@@ -885,7 +971,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         sub: `${info?.kind ? `${info.kind.charAt(0).toUpperCase()}${info.kind.slice(1)}` : "A division"}${c.parent ? ` in ${c.parent}` : ""}, ${country}`,
         rows: [...rows, ...(info ? [["Boundaries", `${info.by}, ${info.year}`] as [string, string]] : [])],
         note: counted
-          ? "Measured and counted here from its outline: GeoNames' places inside it, each its own people. No body publishes this division's own figures. Below, all of it in depth."
+          ? "Measured and counted here from its outline: GeoNames' places inside it, each its own people. Below, all that is held of it."
           : "Measured here from its outline; counting its towns and villages…",
         sources: [ADMIN2_SOURCE, { label: "GeoNames — cities500 (CC BY 4.0)", url: "https://download.geonames.org/export/dump/" }],
       });
@@ -907,9 +993,13 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
       })
       .catch(() => card(base, true));
   };
+  /** A county pressed: its record, and what is pressed next is a town or city in it. */
   const pressCounty = (c: County) => {
     setRegion(null);
     countyRecord(c, toPressed());
+    setTrail({ state: c.parent, county: c });
+    setManualPress("city");
+    drawTo(c.b, CITIES_FROM, 0.6);
   };
   /** A city's record: GeoNames' count of its people, and the windows the other pages have for it. */
   const cityRecord = (c: { name: string; country: string; people: number }, emit: (p: Pressed) => void) => {
@@ -925,8 +1015,55 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
       })
       .catch(() => {});
   };
+  /* The towns and villages of the county gone into, as asked: GeoNames' places of more than 500 people inside its outline, the largest first. */
+  const [towns, setTowns] = useState<Town[]>([]);
+  useEffect(() => {
+    setTowns([]);
+    const c = trail.county;
+    if (!c || !picked) return;
+    let off = false;
+    placesOf(picked)
+      .then((file) => {
+        if (off || !file) return;
+        const [[w, s], [e, n]] = geoBounds(c.geo as never);
+        setTowns(
+          file.places
+            .filter((p) => p[1] >= s - 0.01 && p[1] <= n + 0.01 && (e - w >= 359 || w > e || (p[2] >= w - 0.01 && p[2] <= e + 0.01)) && geoContains(c.geo as never, [p[2], p[1]]))
+            .sort((a, b) => b[3] - a[3])
+            .flatMap((p) => {
+              const at = PROJECTION([p[2], p[1]]);
+              return at ? [{ id: p[6], name: p[0], lat: p[1], lon: p[2], people: p[3], x: at[0], y: at[1], county: c.full ?? c.name, state: c.parent }] : [];
+            }),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trail.county?.id, picked]);
+  /** A town's record: GeoNames' count of its people, where it lies, and its window on the Municipalities page. */
+  const townRecord = (c: Town, emit: (p: Pressed) => void) =>
+    emit({
+      kind: "city",
+      key: `town:${c.id}`,
+      name: c.name,
+      people: c.people,
+      town: c,
+      sub: [`In ${c.county}`, c.state, shapeOf(picked)?.name].filter(Boolean).join(", "),
+      rows: [["People", c.people ? c.people.toLocaleString("en-US") : "not counted"], ...(c.state ? [["In", `${c.county}, ${c.state}`] as [string, string]] : [])],
+      note: "GeoNames' record of the place; its count of the people is of the place itself, and carries no date.",
+      sources: [{ label: "GeoNames — cities500 (CC BY 4.0)", url: "https://download.geonames.org/export/dump/" }],
+      links: [{ label: "Its window on the Municipalities page", to: `/dashboard/subnations?open=place:${picked}:${c.id}` }],
+    });
+  const pressTown = (c: Town) => {
+    setRegion(null);
+    townRecord(c, toPressed());
+  };
   const pressCity = (c: { name: string; country: string; people: number }) => {
     setRegion(null);
+    // A large city outside the county gone into: the way down starts again from its country.
+    setTrail({});
     cityRecord(c, toPressed());
   };
   const keep = (k: number, x: number, y: number) => {
@@ -972,13 +1109,15 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     const cands: LabelCandidate[] = [];
     for (const s of SHAPES) if (s.code && s.a) cands.push({ key: `c-${s.name}`, text: s.name, ...s.a, size: 10, weight: 700, rank: 1 });
     if (!countiesShown && view.k >= REGIONS_FROM && regions?.code === picked)
-      for (const r of regions.list) if (r.a) cands.push({ key: `r-${r.name}`, text: r.name, ...r.a, size: 8.5, weight: 500, rank: 3 });
+      for (const [i, r] of regions.list.entries()) if (r.a) cands.push({ key: `r-${r.name}-${i}`, text: r.name, ...r.a, size: 8.5, weight: 500, rank: 3 });
     if (countiesShown) for (const c of counties!.list) if (c.a) cands.push({ key: `k-${c.id}`, text: c.name, ...c.a, size: 8, weight: 500, rank: 4 });
+    if (press === "city") for (const c of towns.slice(0, 80)) cands.push({ key: `w-${c.id}`, text: c.name, x: c.x + 3.4 / view.k, y: c.y, size: 8.5, rank: 2, town: true });
     if (view.k >= CITIES_FROM)
       for (const c of citiesByPeople)
+        if (!(press === "city" && towns.some((x) => x.name === c.name)))
         cands.push({ key: `t-${c.name}-${c.country}-${c.x}`, text: c.name, x: c.x + (c.people >= 1e6 ? 2.6 : 1.6) / view.k, y: c.y, size: 8.5, rank: 2, town: true });
     return placeLabels(cands, { x0: view.x - W / (2 * view.k), y0: view.y - H / (2 * view.k), x1: view.x + W / (2 * view.k), y1: view.y + H / (2 * view.k), k: view.k });
-  }, [view, regions, picked, counties, countiesShown, citiesByPeople]);
+  }, [view, regions, picked, counties, countiesShown, citiesByPeople, towns, press]);
   useEffect(() => {
     let off = false;
     const lines = (url: string) =>
@@ -993,7 +1132,8 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         .catch(() => [] as { c: string; o: number; d: string }[]);
     Promise.all([lines("/geo/admin1-borders.json"), lines("/geo/admin2-borders.json")]).then(([a, b]) => {
       // The counties' file carries its states' borders too (o 1): the Natural Earth ones stand for every country it does not.
-      if (!off) setInner({ one: a, two: b.filter((l) => l.o === 2) });
+      const own = new Set(b.flatMap((l) => (l.o === 1 ? [l.c] : [])));
+      if (!off) setInner({ one: [...a.filter((l) => !own.has(l.c)), ...b.filter((l) => l.o === 1)], two: b.filter((l) => l.o === 2) });
     });
     fetch("/geo/cities.json")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -1039,11 +1179,32 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
   /** Picks a country, and glides to it. */
   const pick = (code: string) => {
     setPicked(code);
+    setRegion(null);
+    setPressed(null);
+    setTrail({});
+    setManualPress("state");
     const s = shapeOf(code);
     if (!s) return;
     const [[x0, y0], [x1, y1]] = s.b;
     const k = Math.min(MAX_K, 0.8 * Math.min(W / Math.max(1, x1 - x0), H / Math.max(1, y1 - y0)));
     glideTo({ k: Math.max(1.4, k), x: (x0 + x1) / 2, y: (y0 + y1) / 2 });
+  };
+  /** Draws the map to an outline, at least so close, and never so close that nothing around it is seen. */
+  const drawTo = (b: County["b"], least: number, share: number) => {
+    const [[x0, y0], [x1, y1]] = b;
+    const k = Math.min(MAX_K, share * Math.min(W / Math.max(1e-6, x1 - x0), H / Math.max(1e-6, y1 - y0)));
+    const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    glideTo({ k: centred(Math.max(least + 0.05, k), x, y), x, y });
+  };
+  /** A state, province or region pressed: its record, and what is pressed next is its counties - or its cities, where no districts are held for the country. */
+  const pressRegion = (name: string, geo?: Geo) => {
+    setPressed(null);
+    setRegion(name);
+    setTrail({ state: name });
+    const next: PressKind = picked === "US" || !admin2 || admin2[picked] ? "county" : "city";
+    setManualPress(next);
+    const r = geo ?? regions?.list.find((x) => x.name === name)?.geo;
+    if (r) drawTo(PATH.bounds(r as never) as County["b"], PRESS_NEEDS[next], 0.85);
   };
   /* A place found by the search on the map's bar, as asked: the map drawn to it, centred - a country picked, as a press
      on it picks it; a state or province picked out in its country, its details beside the map; a county pressed once its
@@ -1070,7 +1231,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
       if (!s?.a) return false;
       setToFind(null);
       setPicked(a.cc);
-      setManualPress("country");
+      setManualPress("state");
       // Sized to the whole country, as a press on it draws it; centred on its mainland.
       const [[x0, y0], [x1, y1]] = s.b;
       glideOn(Math.max(1.4, Math.min(MAX_K, 0.8 * Math.min(W / Math.max(1, x1 - x0), H / Math.max(1, y1 - y0)))), s.a);
@@ -1137,7 +1298,9 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
             : counties.list.length
               ? `${here}: point at a county, district or municipality and the column beside the map gives its record; press it to keep it.`
               : `${here}: no county or district outlines are held.`
-          : `${here}: point at a city and the column beside the map gives its record; press it to keep it - those of 100,000 people or more, as GeoNames lists them.`;
+          : trail.county
+            ? `${trail.county.full ?? trail.county.name}: press one of its towns, or another county.`
+            : `${here}: point at a city and the column beside the map gives its record; press it to keep it - those of 100,000 people or more, as GeoNames lists them.`;
 
   /* A pin pressed, on the map or in the list under it: told under the map, and the map drawn to it when pressed in the list.
      Pressed on the map with the account out of sight below, the page moves just far enough to show the account's head. */
@@ -1213,11 +1376,8 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
       if (regions?.code !== toFind.cc) return;
       const r = regions.list.find((x) => fold(x.name) === fold(toFind.name ?? ""));
       if (r?.a) {
-        const k = Math.min(COUNTIES_PICK_FROM - 0.05, Math.max(REGIONS_FROM + 0.1, 0.6 * Math.min(W / Math.max(1e-6, r.a.w), H / Math.max(1e-6, r.a.h))));
-        glideTo({ k: centred(k, r.a.x, r.a.y), x: r.a.x, y: r.a.y });
         setFound({ x: r.a.x, y: r.a.y });
-        setPressed(null);
-        setRegion(r.name);
+        pressRegion(r.name, r.geo);
       }
       setToFind(null);
     } else if (countiesShown && counties?.code === "US") {
@@ -1234,11 +1394,13 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
      that one of the country picked before is never told as this one's). Settled a little after the pointer stops, so that
      crossing the map does not flicker the column; off the map, the column tells the place picked again. */
   const pointedNow = hoverRegion
-    ? hoverRegion.startsWith("city:")
+    ? hoverRegion.startsWith("town:")
+      ? `town:${picked}:${hoverRegion.slice(5)}`
+      : hoverRegion.startsWith("city:")
       ? press === "city"
         ? `city:${picked}:${hoverRegion.slice(5)}`
         : null
-      : press === "county" && countiesShown
+      : (press === "county" || press === "city") && countiesShown
         ? `county:${picked}:${hoverRegion}`
         : press === "state"
           ? `region:${picked}:${hoverRegion}`
@@ -1252,7 +1414,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     return () => window.clearTimeout(id);
   }, [pointedNow]);
   /** The name of the place of this kind pointed at in the country picked, or nothing. */
-  const pointedIn = (kind: "region" | "county" | "city") => (pointed?.startsWith(`${kind}:${picked}:`) ? pointed.slice(kind.length + picked.length + 2) : null);
+  const pointedIn = (kind: "region" | "county" | "city" | "town") => (pointed?.startsWith(`${kind}:${picked}:`) ? pointed.slice(kind.length + picked.length + 2) : null);
   /* The record of the county or city pointed at - the same a press gives - kept with what it is the record of. */
   const [pointedRecord, setPointedRecord] = useState<{ at: string; p: Pressed } | null>(null);
   const pointedRef = useRef<string | null>(null);
@@ -1264,7 +1426,9 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
     };
     const county = pointedIn("county");
     const city = pointedIn("city");
-    if (county !== null) {
+    const town = towns.find((x) => String(x.id) === pointedIn("town"));
+    if (town) townRecord(town, emit);
+    else if (county !== null) {
       const c = counties?.code === picked ? counties.list.find((x) => x.id === county) : undefined;
       if (c) countyRecord(c, emit);
     } else if (city !== null) {
@@ -1311,6 +1475,30 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
         >
           The whole world
         </button>
+        {/* The way down gone so far, as asked: each step pressed goes back up to it. */}
+        {picked && (
+          <nav aria-label="Where the map is" className="flex flex-wrap items-center gap-1 text-[11px] font-sans" style={{ color: t.mutedText }}>
+            {[
+              { name: pickedName, go: () => pick(picked), on: !trail.state && !trail.county && pressed?.kind !== "city" },
+              ...(trail.state ? [{ name: trail.state, go: () => pressRegion(trail.state!), on: !trail.county && pressed?.kind !== "city" }] : []),
+              ...(trail.county ? [{ name: trail.county.full ?? trail.county.name, go: () => pressCounty(trail.county!), on: pressed?.kind !== "city" }] : []),
+              ...(pressed?.kind === "city" ? [{ name: pressed.name, go: undefined, on: true }] : []),
+            ].map((x, i) => (
+              <span key={`${i}-${x.name}`} className="inline-flex items-center gap-1">
+                <CaretRight size={10} aria-hidden />
+                {x.go && !x.on ? (
+                  <button type="button" onClick={x.go} className="underline decoration-dotted underline-offset-2 hover:text-foreground cursor-pointer" title={`Back to ${x.name}`}>
+                    {x.name}
+                  </button>
+                ) : (
+                  <span className="font-semibold" style={{ color: t.headText }} aria-current="location">
+                    {x.name}
+                  </span>
+                )}
+              </span>
+            ))}
+          </nav>
+        )}
         {/* The conflicts and the disasters going on, as asked: each switched on and off here, in the layers' own chip. */}
         <div className="flex flex-wrap items-center gap-1.5">
           {(
@@ -1407,21 +1595,22 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
           >
             <path strokeWidth={1 / view.k} d={SPHERE} fill={t.isLight ? "rgba(0,0,0,0.02)" : "rgba(255,255,255,0.015)"} stroke={t.gridLine} />
             <path d={GRID} fill="none" stroke={t.isLight ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.07)"} strokeWidth={(0.6) / view.k} />
-            {shapes.map((s, i) => {
+            {land.map((s) => {
               const on = (hover !== null && hover === s.code) || s.code === picked;
               return (
                 <path
-                  key={`${s.name}-${i}`}
-                  d={s.d}
+                  key={s.key}
+                  d={s.d()}
                   className={s.code ? "cursor-pointer" : undefined}
                   onClick={() => {
                     if (dragged.current) return;
-                    if (s.code) pick(s.code);
+                    // Gone into the country, its own ground between two places is not a press on the country again.
+                    if (s.code && !(s.code === picked && press !== "country" && view.k >= REGIONS_FROM)) pick(s.code);
                   }}
                   // Translucent inside a bright edge of its own colour, as the World Maps page draws; a little more solid when picked or pointed at.
-                  fill={s.code ? inkOf(s.code) : t.isLight ? "#e5e7eb" : "#1a1a20"}
-                  fillOpacity={s.code ? (on ? FILL_ON : FILL) : 1}
-                  stroke={s.code ? inkOf(s.code) : t.isLight ? "#cbd5e1" : "#3a3a44"}
+                  fill={s.code || s.extra ? inkOf(s.code) : t.isLight ? "#e5e7eb" : "#1a1a20"}
+                  fillOpacity={s.code || s.extra ? (on ? FILL_ON : FILL) : 1}
+                  stroke={s.code || s.extra ? inkOf(s.code) : t.isLight ? "#cbd5e1" : "#3a3a44"}
                   // A country too small to see at this distance has a heavier edge, so that its islands' own shapes show; every other the usual.
                   strokeWidth={(s.area * view.k * view.k < 6 ? 1.6 : 0.7) / view.k}
                   onMouseEnter={() => s.code && setHover(s.code)}
@@ -1436,12 +1625,12 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
             {/* The critical zones, as asked: each country named drawn in red over its own colour - the more of the four that name it, the more solid - and not pressed itself. */}
             {live.critical && critical && (
               <g pointerEvents="none" aria-hidden>
-                {shapes.map((s, i) => {
+                {land.map((s) => {
                   const rs = s.code ? critical.zones.get(s.code) : undefined;
                   if (!rs) return null;
                   const n = namedBy(rs);
                   // Named by one of the four, a faint red; by each more, more solid and a heavier edge.
-                  return <path key={`crit-${i}`} d={s.d} fill={criticalInk(t.isLight)} fillOpacity={0.06 + 0.13 * (n - 1)} stroke={criticalInk(t.isLight)} strokeOpacity={0.45 + 0.18 * (n - 1)} strokeWidth={(0.6 + 0.5 * (n - 1)) / view.k} strokeLinejoin="round" />;
+                  return <path key={`crit-${s.key}`} d={s.d()} fill={criticalInk(t.isLight)} fillOpacity={0.06 + 0.13 * (n - 1)} stroke={criticalInk(t.isLight)} strokeOpacity={0.45 + 0.18 * (n - 1)} strokeWidth={(0.6 + 0.5 * (n - 1)) / view.k} strokeLinejoin="round" />;
                 })}
               </g>
             )}
@@ -1449,7 +1638,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
                 district is more solid, a province UCDP could place its events only in fainter. With no pins over them now, as
                 asked, each tells its own figures by the pointer, and pressed gives the account of its deadliest place. */}
             {live.conflicts && conflictAreaPaths && conflictData.data && (
-              <g>
+              <g clipPath="url(#worldview-land)">
                 {conflictAreaPaths.map((a) => (
                   <path
                     key={a.key}
@@ -1485,40 +1674,68 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
                 ))}
               </g>
             )}
-            {/* The borders inside each country, in its own colour and dimmer than its edge, kept inside the land as drawn here. */}
+            {/* The borders inside each country, in its own colour and dimmer than its edge, kept inside the land as drawn here: inside all
+                of it while the map is far out; drawn closer, each country's inside its own outline, so that none runs over a border. */}
             <defs>
               <clipPath id="worldview-land">
-                {shapes.map((s, i) => (
-                  <path key={i} d={s.d} />
+                {land.map((s) => (
+                  <path key={s.key} d={s.d()} />
                 ))}
               </clipPath>
+              <clipPath id="worldview-picked">
+                {ownLand.map((s) => (
+                  <path key={s.key} d={s.d()} />
+                ))}
+              </clipPath>
+              {finest &&
+                [...new Set(land.flatMap((s) => (s.code ? [s.code] : [])))].map((code) => (
+                  <clipPath key={code} id={`worldview-in-${code}`}>
+                    {land
+                      .filter((s) => s.code === code)
+                      .map((s) => (
+                        <path key={s.key} d={s.d()} />
+                      ))}
+                  </clipPath>
+                ))}
             </defs>
-            <g clipPath="url(#worldview-land)" fill="none" strokeLinejoin="round" pointerEvents="none">
-              {view.k >= COUNTIES_FROM &&
-                inner.two.map((l, i) => <path key={`b2-${i}`} d={l.d} stroke={inkOf(l.c)} strokeOpacity={Math.min(0.75, 0.3 + 0.05 * view.k)} strokeWidth={(0.35) / view.k} />)}
-              {inner.one.map((l, i) => (
-                <path key={`b1-${i}`} d={l.d} stroke={inkOf(l.c)} strokeOpacity={0.6} strokeWidth={(0.5) / view.k} />
-              ))}
-            </g>
+            {!finest ? (
+              <g clipPath="url(#worldview-land)" fill="none" strokeLinejoin="round" pointerEvents="none">
+                {inner.one.map((l, i) => (
+                  <path key={`b1-${i}`} d={l.d} stroke={inkOf(l.c)} strokeOpacity={0.6} strokeWidth={0.5 / view.k} />
+                ))}
+              </g>
+            ) : (
+              [...new Set(land.flatMap((s) => (s.code ? [s.code] : [])))].map((code) => {
+                const fine = fineness === "10m" ? innerFine.get(code) : undefined;
+                const two = fine ? fine.county.filter((c) => boxesMeet(c.b, seen)) : inner.two.filter((l) => l.c === code);
+                const one = fine ? fine.state.filter((c) => boxesMeet(c.b, seen)) : inner.one.filter((l) => l.c === code);
+                return (
+                  <g key={code} clipPath={`url(#worldview-in-${code})`} fill="none" stroke={inkOf(code)} strokeLinejoin="round" strokeLinecap="round" pointerEvents="none">
+                    {view.k >= COUNTIES_FROM && two.map((l, i) => <path key={`2-${i}`} d={l.d} strokeOpacity={Math.min(0.75, 0.3 + 0.05 * view.k)} strokeWidth={0.35 / view.k} />)}
+                    {/* The states' a little heavier than their counties', the two being lines of one tracing. */}
+                    {one.map((l, i) => (
+                      <path key={`1-${i}`} d={l.d} strokeOpacity={view.k >= COUNTIES_FROM ? 0.95 : 0.6} strokeWidth={(view.k >= COUNTIES_FROM ? 0.9 : 0.5) / view.k} />
+                    ))}
+                  </g>
+                );
+              })
+            )}
             {/* The country picked, by its divisions, once drawn closer: each lit when pointed at and pressed. */}
             {/* Closer still, the country picked by its counties, districts and municipalities, where they are held: those in view. */}
             {countiesShown && (
-              // Pressed only where a county is what a press selects; drawn all the same.
-              <g pointerEvents={press === "county" ? undefined : "none"}>
+              // Pressed where a county is what a press selects, and - so that a reader can go across to the next one - under the towns; drawn all the same.
+              <g pointerEvents={press === "county" || press === "city" ? undefined : "none"} clipPath={ownClip}>
                 {counties!.list.map((c) => {
                   const hw = W / (2 * view.k);
                   const hh = H / (2 * view.k);
                   if (c.b[1][0] < view.x - hw || c.b[0][0] > view.x + hw || c.b[1][1] < view.y - hh || c.b[0][1] > view.y + hh) return null;
-                  const on = pressed?.kind === "county" && pressed.key === c.id;
                   return (
                     <path
                       key={c.id}
                       d={c.d}
                       className="cursor-pointer"
                       fill={inkOf(picked)}
-                      fillOpacity={on ? 0.6 : hoverRegion === c.id ? 0.32 : 0}
-                      stroke={on ? inkOf(picked) : "none"}
-                      strokeWidth={(1.4) / view.k}
+                      fillOpacity={0}
                       onClick={() => {
                         if (!dragged.current) pressCounty(c);
                       }}
@@ -1543,20 +1760,16 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
             )}
             {/* Over the counties where a state is what a press selects, however close the map is drawn. */}
             {(press === "state" || !countiesShown) && view.k >= REGIONS_FROM && regions?.code === picked && (
-              <g pointerEvents={press === "state" ? undefined : "none"}>
+              <g pointerEvents={press === "state" ? undefined : "none"} clipPath={ownClip}>
                 {regions.list.map((r, i) => (
                   <path
                     key={`${r.name}-${i}`}
                     d={r.d}
                     className="cursor-pointer"
                     fill={inkOf(picked)}
-                    fillOpacity={region === r.name ? 0.6 : hoverRegion === r.name ? 0.32 : 0}
-                    stroke={region === r.name ? inkOf(picked) : "none"}
-                    strokeWidth={(1.4) / view.k}
+                    fillOpacity={0}
                     onClick={() => {
-                      if (dragged.current) return;
-                      setPressed(null);
-                      setRegion(r.name);
+                      if (!dragged.current) pressRegion(r.name, r.geo);
                     }}
                     onMouseEnter={() => setHoverRegion(r.name)}
                     onMouseMove={(e) => !drag.current?.moved && card.current?.show(e, { name: r.name, kicker: pickedName, zone: { kind: "division", cc: picked, name: r.name } }, PROJECTION)}
@@ -1568,9 +1781,54 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
                 ))}
               </g>
             )}
+            {/* What is lit: the state gone into, faintly, while its counties and towns are pressed; the state or county pressed; and the one pointed at. */}
+            {regions?.code === picked &&
+              view.k >= REGIONS_FROM &&
+              regions.list.flatMap((r, i) => {
+                const opacity = press === "state" ? (region === r.name ? 0.5 : hoverRegion === r.name ? 0.28 : 0) : trail.state === r.name ? 0.2 : 0;
+                return opacity ? [<Lit key={`lit-r-${i}`} id={`worldview-lit-r-${i}`} d={r.d} b={r.b} others={regions.list} clip={ownClip} ink={inkOf(picked)} opacity={opacity} />] : [];
+              })}
+            {countiesShown &&
+              press !== "state" &&
+              press !== "country" &&
+              counties!.list.flatMap((c) => {
+                const on = (pressed?.kind === "county" && pressed.key === c.id) || (press === "city" && trail.county?.id === c.id);
+                const opacity = on ? (press === "city" ? 0.42 : 0.6) : hoverRegion === c.id ? 0.32 : 0;
+                return opacity ? [<Lit key={`lit-c-${c.id}`} id={`worldview-lit-c-${c.at ?? c.id}`} d={c.d} b={c.b as Box} others={counties!.list as { d: string; b: Box }[]} clip={ownClip} ink={inkOf(picked)} opacity={opacity} />] : [];
+              })}
+            {/* The towns and villages of the county gone into, each pressed for its record. */}
+            {press === "city" &&
+              towns.map((c) => {
+                const on = pressed?.key === `town:${c.id}`;
+                return (
+                  <circle
+                    key={c.id}
+                    cx={c.x}
+                    cy={c.y}
+                    r={(on ? 5 : c.people >= 20000 ? 3.6 : 2.6) / view.k}
+                    className="cursor-pointer"
+                    fill={on ? inkOf(picked) : t.headText}
+                    fillOpacity={0.9}
+                    stroke={t.isLight ? "#ffffff" : "#000000"}
+                    strokeWidth={0.8 / view.k}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!dragged.current) pressTown(c);
+                    }}
+                    onMouseEnter={() => setHoverRegion(`town:${c.id}`)}
+                    onMouseMove={(e) => !drag.current?.moved && card.current?.show(e, { name: c.name, kicker: [c.county, c.state].filter(Boolean).join(", "), zone: { kind: "country", cc: picked }, figures: [["People", c.people ? c.people.toLocaleString("en-US") : "not counted"]] }, PROJECTION)}
+                    onMouseLeave={() => {
+                      setHoverRegion(null);
+                      card.current?.hide();
+                    }}
+                  />
+                );
+              })}
             {/* The cities, as points named on pointing at them, once the map is drawn close enough to tell them apart. */}
             {view.k >= CITIES_FROM &&
               cities.map((c) => {
+                // One of the county gone into is among its towns.
+                if (press === "city" && towns.some((x) => x.name === c.name && Math.hypot(x.x - c.x, x.y - c.y) < 0.6)) return null;
                 // Only those in view, so that a close map draws few.
                 const hw = W / (2 * view.k);
                 const hh = H / (2 * view.k);
@@ -1622,7 +1880,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
               </>
             ) : hoverRegion && view.k >= REGIONS_FROM ? (
               <>
-                <span className="font-sans font-semibold text-foreground truncate">{hoverRegion.startsWith("city:") ? (cityByKey.get(hoverRegion.slice(5))?.name ?? "") : countiesShown ? (counties!.list.find((c) => c.id === hoverRegion)?.name ?? hoverRegion) : hoverRegion}</span>
+                <span className="font-sans font-semibold text-foreground truncate">{hoverRegion.startsWith("town:") ? (towns.find((x) => `town:${x.id}` === hoverRegion)?.name ?? "") : hoverRegion.startsWith("city:") ? (cityByKey.get(hoverRegion.slice(5))?.name ?? "") : countiesShown ? (counties!.list.find((c) => c.id === hoverRegion)?.name ?? hoverRegion) : hoverRegion}</span>
                 <span>press for its record</span>
               </>
             ) : shown ? (
@@ -1631,7 +1889,7 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
                 <span>press for its figures</span>
               </>
             ) : (
-              <span className="truncate">Scroll to zoom, drag to move · press a country for its figures, then its states, counties and cities</span>
+              <span className="truncate">Scroll to zoom, drag to move · press a country, then its state, its county and its town</span>
             )}
           </div>
         </div>
@@ -1711,12 +1969,12 @@ export default function WorldviewMap({ onPlace, worldFoot }: { onPlace?: (where:
       const km2 = (geo: unknown) => Math.round(geoArea(geo as never) * 6371.0088 * 6371.0088);
       const countyShape = pressed?.kind === "county" ? counties?.list.find((c) => c.id === pressed.key) : undefined;
       const regionShape = region ? regions?.list.find((r) => r.name === region) : undefined;
-      const cityAt = pressed?.kind === "city" ? cities.find((c) => `${c.name}-${c.country}` === pressed.key) : undefined;
+      const cityAt = pressed?.kind === "city" ? (pressed.town ?? cities.find((c) => `${c.name}-${c.country}` === pressed.key)) : undefined;
       const cityRegion = cityAt && regions?.code === picked ? regions.list.find((r) => geoContains(r.geo as never, [cityAt.lon, cityAt.lat]))?.name : undefined;
       const place: PressedPlace | null = pressed
         ? pressed.kind === "county"
-          ? { kind: "county", cc: picked, id: pressed.key, name: pressed.name, parent: pressed.parent, sub: pressed.sub, cities: countyShape ? inside(countyShape.geo) : [], areaKm2: countyShape ? km2(countyShape.geo) : undefined, geo: countyShape?.geo }
-          : { kind: "city", cc: picked, name: pressed.name, people: pressed.people ?? 0, region: cityRegion }
+          ? { kind: "county", cc: picked, id: pressed.key, name: pressed.name, parent: pressed.parent, sub: pressed.sub, cities: countyShape ? inside(countyShape.geo) : [], areaKm2: countyShape ? km2(countyShape.geo) : undefined, geo: countyShape?.geo, at: countyShape?.at }
+          : { kind: "city", cc: picked, name: pressed.name, people: pressed.people ?? 0, region: pressed.town?.state ?? cityRegion, at: cityAt && [cityAt.lon, cityAt.lat], district: pressed.town?.county, id: pressed.town?.id }
         : region
           ? { kind: "region", cc: picked, name: region, cities: regionShape ? inside(regionShape.geo) : [], geo: regionShape?.geo }
           : null;

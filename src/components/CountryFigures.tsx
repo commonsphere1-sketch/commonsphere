@@ -88,6 +88,9 @@ function usePanelRows(rows: CsvCell[][]) {
   }, [panel, key, json]);
 }
 
+/** Whether the panels stand in one card, as those of a place pressed on the Worldview map do, as asked: each then has no card of its own, only its heading and the line under it. */
+export const InOneCard = createContext(false);
+
 /** The heading of the panel a chart is in: the name of its table of figures for screen readers (lib/charts). */
 export function usePanelTitle(): string | undefined {
   return useContext(PanelData)?.title;
@@ -111,13 +114,14 @@ export function Panel({ t, title, meta, children, className = "" }: { t: Tokens;
     return JSON.stringify(h[key]) === JSON.stringify(rows) ? h : { ...h, [key]: rows };
   }), []);
   const ctx = useMemo(() => ({ set, title }), [set, title]);
+  const one = useContext(InOneCard);
   // Nothing held: the panel is left out rather than left saying so, as asked - no gaps.
   if (empty(children)) return null;
   const rows = Object.values(held).flat();
   return (
-    <section className={`rounded-xl flex flex-col min-w-0 grow basis-full sm:basis-[calc(50%-0.375rem)] md:basis-[calc(33.333%-0.5rem)] ${className}`} style={{ background: t.cardBg, border: t.cardBorder }}>
+    <section className={`flex flex-col min-w-0 grow basis-full ${one ? "sm:basis-[calc(50%-0.75rem)] lg:basis-[calc(33.333%-1rem)]" : "rounded-xl sm:basis-[calc(50%-0.375rem)] md:basis-[calc(33.333%-0.5rem)]"} ${className}`} style={one ? undefined : { background: t.cardBg, border: t.cardBorder }}>
       {/* Where the heading and what is beside it do not fit on one line - three to a row - the line beside it drops under the heading, which is not cut short. */}
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-3.5 pt-3 pb-2 border-b" style={{ borderColor: t.gridLine }}>
+      <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pb-2 border-b ${one ? "pt-1" : "px-3.5 pt-3"}`} style={{ borderColor: t.gridLine }}>
         <h3 className="text-[10px] font-mono uppercase tracking-widest grow min-w-0 truncate" style={{ color: t.headText }}>
           {title}
         </h3>
@@ -129,7 +133,7 @@ export function Panel({ t, title, meta, children, className = "" }: { t: Tokens;
         {rows.length > 0 && <CsvButton name={`${title}${meta ? ` ${meta}` : ""}`} header={["what", "figure", "number", "year or unit"]} rows={rows} className="shrink-0 self-center" />}
       </div>
       <PanelData.Provider value={ctx}>
-        <div className="p-3.5 flex flex-col gap-2.5 flex-1">{children}</div>
+        <div className={`flex flex-col gap-2.5 flex-1 ${one ? "pt-3" : "p-3.5"}`}>{children}</div>
       </PanelData.Provider>
     </section>
   );
@@ -233,8 +237,8 @@ export function Ring({ t, slices, unit = "%" }: { t: Tokens; slices: { name: str
                 </linearGradient>
               ))}
             </defs>
-            <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={45} outerRadius={56} fill={t.gridLine} stroke="none" isAnimationActive={false} tooltipType="none" />
-            <Pie data={parts} dataKey="v" nameKey="name" name={unit === "%" ? "Share" : "Figure"} innerRadius={45} outerRadius={56} paddingAngle={parts.length > 1 ? 2.5 : 0} stroke="none" cornerRadius={3} isAnimationActive={false}>
+            <Pie rootTabIndex={-1} data={[{ v: 1 }]} dataKey="v" innerRadius={45} outerRadius={56} fill={t.gridLine} stroke="none" isAnimationActive={false} tooltipType="none" />
+            <Pie rootTabIndex={-1} data={parts} dataKey="v" nameKey="name" name={unit === "%" ? "Share" : "Figure"} innerRadius={45} outerRadius={56} paddingAngle={parts.length > 1 ? 2.5 : 0} stroke="none" cornerRadius={3} isAnimationActive={false}>
               {parts.map((s) => (
                 <Cell key={s.name} fill={`url(#${gradId(s.color)})`} />
               ))}
@@ -385,10 +389,11 @@ function Range({ t, label, v, lo, hi, text, color }: { t: Tokens; label: string;
 const holdsNothing = (c: ReactNode) => isValidElement(c) && c.type === Panel && empty((c as ReactElement<{ children: ReactNode }>).props.children);
 export function Section({ t, title, kicker, children, id }: { t: Tokens; title: string; kicker: string; children: ReactNode; /** Where the page's bar of sections takes a reader. */ id?: string }) {
   const held = Children.toArray(children).filter((c) => !holdsNothing(c));
+  const one = useContext(InOneCard);
   if (!held.length) return null;
   return (
     <div id={id} className="flex flex-col gap-3 scroll-mt-36">
-      <div className="flex items-baseline gap-3 px-1 pt-3">
+      <div className={`flex items-baseline gap-3 pt-3 ${one ? "" : "px-1"}`}>
         <h3 className="text-sm font-bold font-sans" style={{ color: t.headText }}>
           {title}
         </h3>
@@ -398,7 +403,7 @@ export function Section({ t, title, kicker, children, id }: { t: Tokens; title: 
         <span className="flex-1 h-px" style={{ background: t.gridLine }} aria-hidden />
       </div>
       {/* Three across on a wide screen, two on a middling one, every panel in a row as tall as the tallest; a row with fewer panels widens them to fill it, so that none is left with a hole. */}
-      <div className="flex flex-wrap gap-3 items-stretch">{held}</div>
+      <div className={`flex flex-wrap items-stretch ${one ? "gap-x-6 gap-y-6" : "gap-3"}`}>{held}</div>
     </div>
   );
 }

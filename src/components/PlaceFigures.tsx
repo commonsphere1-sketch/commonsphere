@@ -33,15 +33,18 @@ import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
 import { citiesData } from "../data/citiesData";
 import { CITY_FIGURES, CITY_FIGURES_SOURCE } from "../data/cityFigures";
 import { useTokens, type Tokens } from "./DataExplorer";
-import { INK, Panel, Note, Foot, Tiles, Stack, Ring, Section, usePanelTitle } from "./CountryFigures";
+import { INK, InOneCard, Panel, Note, Foot, Tiles, Stack, Ring, Section, usePanelTitle } from "./CountryFigures";
+import { BordersPanel, COUNTY_LINES, CrossingPanel, FightingPanel, LiesPanel, NearPanel, OpeningPanel, PostalPanel, districtSentence, useDistrict } from "./DistrictPanels";
+import { LocalTime, type ZoneOf } from "./LocalTime";
 import SlimBars, { SlimColumns } from "./SlimBars";
+import { ADMIN2_SOURCE } from "../lib/admin2";
 
 /** A city of 100,000 or more that lies in a place, by GeoNames' count. */
 type InCity = { name: string; people: number };
 export type PressedPlace =
   | { kind: "region"; cc: string; name: string; cities?: InCity[]; geo?: unknown }
-  | { kind: "county"; cc: string; id: string; name: string; parent?: string; sub?: string; cities?: InCity[]; areaKm2?: number; geo?: unknown }
-  | { kind: "city"; cc: string; name: string; people: number; region?: string };
+  | { kind: "county"; cc: string; id: string; name: string; parent?: string; sub?: string; cities?: InCity[]; areaKm2?: number; geo?: unknown; /** Its place in its country's file of districts. */ at?: number }
+  | { kind: "city"; cc: string; name: string; people: number; region?: string; /** Where it is. */ at?: [lon: number, lat: number]; /** The county or district it lies in, and its GeoNames id, where it was come to by its county. */ district?: string; id?: number };
 const GEONAMES = { label: "GeoNames — cities of 100,000 or more (CC BY 4.0)", url: "https://www.geonames.org/" };
 
 /** The cities of 100,000 or more inside a place's outline, largest first. */
@@ -83,9 +86,12 @@ function RegionRecord({ t, cc, name, country }: { t: Tokens; cc: string; name: s
           ...(rec.capital ? [{ label: "Capital", text: rec.capital }] : []),
           ...(rec.pop ? [{ label: "People", text: whole(rec.pop[1]), y: rec.pop[0] }] : []),
           ...(rec.areaKm2 ? [{ label: "Area", text: `${whole(rec.areaKm2)} km²` }] : []),
+          ...(rec.areaKm2 && rec.pop ? [{ label: "People per km²", text: (rec.pop[1] / rec.areaKm2).toFixed(1), y: "worked out here" }] : []),
+          ...(rec.founded ? [{ label: "Formed", text: String(rec.founded) }] : []),
           ...(rec.legislature ? [{ label: "Legislature", text: rec.legislature }] : []),
         ]}
       />
+      {rec.borders?.length ? <Note t={t}>It borders {rec.borders.join(", ")}.</Note> : null}
       <Note t={t}>The figures of {rec.name} as a whole, from its own record.</Note>
       <Foot sources={[subs!.sources.naturalEarth, subs!.sources.wikidata, ...(rec.popBy || rec.areaBy === "wp" ? [subs!.sources.wikipedia] : [])]} />
     </Panel>
@@ -120,15 +126,24 @@ function Series({ t, rows, fmt, color = INK[0], height = 160, name = "people" }:
   );
 }
 
-function Head({ t, name, sub }: { t: Tokens; name: string; sub: string }) {
+/** The head of a place's card: its name, what it is, the time there now, and - where it is held - where it lies, in a sentence. */
+function Head({ t, name, sub, time, said }: { t: Tokens; name: string; sub: string; time?: ZoneOf; said?: string }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
-      <h2 className="text-lg font-bold font-sans" style={{ color: t.headText }}>
-        {name}
-      </h2>
-      <span className="text-[11px] font-sans" style={{ color: t.mutedText }}>
-        {sub}
-      </span>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-lg font-bold font-sans" style={{ color: t.headText }}>
+          {name}
+        </h2>
+        <span className="text-[11px] font-sans flex-1 min-w-[12rem]" style={{ color: t.mutedText }}>
+          {sub}
+        </span>
+        {time && <LocalTime of={time} />}
+      </div>
+      {said && (
+        <p className="text-[12px] font-sans leading-relaxed max-w-4xl" style={{ color: t.bodyText }}>
+          {said}
+        </p>
+      )}
     </div>
   );
 }
@@ -166,7 +181,7 @@ function Inside({ t, cc, geo, name }: { t: Tokens; cc: string; geo: unknown; nam
     const heads = (got.heads?.REPRESENTATIVES ?? []).filter((r) => r[0] === cc && inn(r[7], r[6]));
     return { places, mines, airports, ports, heads };
   }, [got, geo, cc]);
-  if (!got || !at) return <p className="text-[11px] font-sans px-1" style={{ color: t.mutedText }}>Counting what lies in {name}…</p>;
+  if (!got || !at) return <p className="text-[11px] font-sans" style={{ color: t.mutedText }}>Counting what lies in {name}…</p>;
   const { places, mines, airports, ports, heads } = at;
   const peopled = places.filter((p) => p[3] > 0);
   const byKind = Object.entries(places.reduce<Record<string, number>>((o, p) => ((o[got.kinds?.[p[5]] ?? "Other"] = (o[got.kinds?.[p[5]] ?? "Other"] ?? 0) + 1), o), {})).sort((a, b) => b[1] - a[1]);
@@ -174,7 +189,7 @@ function Inside({ t, cc, geo, name }: { t: Tokens; cc: string; geo: unknown; nam
   return (
     <Section t={t} title="What lies in it" kicker="its towns and villages, what it mines and makes, how it connects, who leads its places">
       {places.length > 0 && (
-        <Panel t={t} title="Its towns and villages" meta={`${whole(places.length)} places`}>
+        <Panel t={t} title="Its towns and villages" meta={`${whole(places.length)} ${places.length === 1 ? "place" : "places"}`}>
           <Tiles
             t={t}
             items={[
@@ -222,7 +237,7 @@ function Inside({ t, cc, geo, name }: { t: Tokens; cc: string; geo: unknown; nam
             ]}
           />
           <ul className="flex flex-col gap-0.5">
-            {[...airports.map((a) => `${a[0]} · airport`), ...ports.map((p) => `${p[0]} · port`)].slice(0, 8).map((s) => (
+            {[...new Set([...airports.map((a) => `${a[0]} · airport`), ...ports.map((p) => `${p[0]} · port`)])].slice(0, 8).map((s) => (
               <li key={s} className="text-[11px] font-sans" style={{ color: t.bodyText }}>
                 {s}
               </li>
@@ -397,46 +412,86 @@ function RegionFigures({ t, cc, name, country, cities = [], geo }: { t: Tokens; 
   );
 }
 
-/** A county: the Census Bureau's figures in the United States; elsewhere nothing but its outline is held. */
-function CountyFigures({ t, cc, id, name, parent, country, sub, cities = [], areaKm2, geo }: { t: Tokens; cc: string; id: string; name: string; parent?: string; country: string; sub?: string; cities?: InCity[]; areaKm2?: number; geo?: unknown }) {
+/**
+ * A district of any country but the United States: its own record where one was found (build-admin2-records.cjs), what its
+ * outline tells of it, what lies in it, and the region it is part of.
+ */
+function DistrictFigures({ t, cc, name, parent, country, sub, cities, areaKm2, geo, at }: { t: Tokens; cc: string; name: string; parent?: string; country: string; sub?: string; cities: InCity[]; areaKm2?: number; geo?: unknown; at?: number }) {
+  const d = useDistrict(cc, { at }, geo, parent);
+  const rec = d.record?.rec;
+  const p = d.place;
+  const area = rec?.a ?? p?.areaKm2 ?? areaKm2;
+  const wikidata = rec ? { label: `Wikidata — its record, ${rec.q} (CC0)`, url: `https://www.wikidata.org/wiki/${rec.q}` } : undefined;
+  return (
+    <>
+      <Head
+        t={t}
+        name={name}
+        sub={`${sub ?? `a division of ${parent ? `${parent}, ` : ""}${country}`} · pressed on the map · the country's figures are below`}
+        time={{ kind: "admin2", cc, parent: parent ?? "", name }}
+        said={p ? districtSentence(name, country, parent, p) : undefined}
+      />
+      <Section t={t} title="The place" kicker="what it is, what it borders and where it lies">
+        <Panel t={t} title="At a glance">
+          <Tiles
+            t={t}
+            items={[
+              ...(rec?.p ? [{ label: "People", text: whole(rec.p[1]), y: rec.p[0] }] : []),
+              ...(area ? [{ label: "Area", text: `${whole(area)} km²`, y: rec?.a ? "from its record" : "worked out from its outline" }] : []),
+              ...(rec?.p && area ? [{ label: "People per km²", text: (rec.p[1] / area).toFixed(1), y: "worked out here" }] : []),
+              ...(rec?.s ? [{ label: "Seat", text: rec.s }] : []),
+              ...(rec?.f ? [{ label: "Formed", text: String(rec.f) }] : []),
+              ...(parent ? [{ label: "In", text: parent }] : []),
+              ...(p?.rankIn ? [{ label: `By size in ${parent}`, text: `${whole(p.rankIn.at)} of ${whole(p.rankIn.of)}`, y: `${(p.rankIn.share * 100).toFixed(1)}% of its land` }] : []),
+              ...(p ? [{ label: `By size in ${country}`, text: `${whole(p.rank.at)} of ${whole(p.rank.of)}`, y: "largest first" }] : []),
+              { label: "Cities of 100,000+", text: String(cities.length) },
+              ...(cities.length ? [{ label: "People in them", text: whole(cities.reduce((n, c) => n + c.people, 0)), y: "GeoNames, added here" }] : []),
+            ]}
+          />
+          <Note t={t}>
+            {rec?.p ? "" : "The site holds no published count of its people. "}Its place by size is worked out here from the outlines of the country's divisions.
+          </Note>
+          {rec?.u && (
+            <a href={rec.u} target="_blank" rel="noopener noreferrer" className="text-[11px] font-sans underline underline-offset-2 hover:no-underline self-start" style={{ color: t.headText }}>
+              Its own website
+            </a>
+          )}
+          <Foot sources={[wikidata, ADMIN2_SOURCE, cities.length ? GEONAMES : undefined]} />
+        </Panel>
+        {p && <BordersPanel t={t} cc={cc} d={p} lines={ADMIN2_SOURCE} />}
+        <LiesPanel t={t} d={d} lines={ADMIN2_SOURCE} />
+        <CrossingPanel t={t} c={d.crossing} />
+        <PostalPanel t={t} cc={cc} p={d.postal} />
+        <FightingPanel t={t} f={d.fighting} />
+      </Section>
+      {geo ? <Inside t={t} cc={cc} geo={geo} name={name} /> : null}
+      {(parent || cities.length > 0 || rec?.w) && (
+        <Section t={t} title="Around it" kicker="its cities, the region it is part of, and its article">
+          {cities.length > 0 && <CitiesIn t={t} cities={cities} where={name} />}
+          {parent && <RegionRecord t={t} cc={cc} name={parent} country={country} />}
+          <OpeningPanel t={t} article={rec?.w} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+/** A county of the United States: the Census Bureau's figures, and what its outline tells of it. */
+function CountyFigures({ t, cc, id, name, parent, country, cities = [], geo }: { t: Tokens; cc: string; id: string; name: string; parent?: string; country: string; cities?: InCity[]; geo?: unknown }) {
+  const d = useDistrict(cc, { fips: id }, geo, parent);
   const [data, setData] = useState<typeof import("../data/usCounties") | null>(null);
   const [econ, setEcon] = useState<typeof import("../data/usCountyEcon") | null>(null);
   useEffect(() => {
-    if (cc !== "US") return;
     let off = false;
     import("../data/usCounties").then((m) => !off && setData(m));
     import("../data/usCountyEcon").then((m) => !off && setEcon(m));
     return () => {
       off = true;
     };
-  }, [cc]);
+  }, []);
   const r = data?.US_COUNTIES.find((x) => x[0] === id);
   const years = data?.US_COUNTY_YEARS ?? [];
   const where = `${parent ? `${parent}, ` : ""}${country}`;
-  if (cc !== "US")
-    return (
-      <>
-        <Head t={t} name={name} sub={`${sub ?? `a division of ${where}`} · what is held of it, pressed on the map · the country's figures are below`} />
-        <Section t={t} title="The place" kicker="how large it is, what lies in it, and the region around it">
-          <Panel t={t} title="At a glance">
-            <Tiles
-              t={t}
-              items={[
-                ...(areaKm2 ? [{ label: "Area", text: `${whole(areaKm2)} km²`, y: "worked out from its outline" }] : []),
-                ...(parent ? [{ label: "In", text: parent }] : []),
-                { label: "Cities of 100,000+", text: String(cities.length) },
-                ...(cities.length ? [{ label: "People in them", text: whole(cities.reduce((n, c) => n + c.people, 0)), y: "GeoNames, added here" }] : []),
-              ]}
-            />
-            <Note t={t}>No body the site draws on publishes this division's own figures: its area is measured here from the outline its publisher gives, and the people counted are those of its large cities only.</Note>
-            <Foot sources={[{ label: "geoBoundaries — gbOpen, second-order boundaries", url: "https://www.geoboundaries.org/" }, cities.length ? GEONAMES : undefined]} />
-          </Panel>
-          {cities.length > 0 && <CitiesIn t={t} cities={cities} where={name} />}
-          {parent && <RegionRecord t={t} cc={cc} name={parent} country={country} />}
-        </Section>
-        {geo ? <Inside t={t} cc={cc} geo={geo} name={name} /> : null}
-      </>
-    );
   if (!data) return <Head t={t} name={name} sub="reading its figures…" />;
   if (!r) return <Head t={t} name={name} sub={`no record of it is held · ${where}`} />;
   const people = r[7];
@@ -457,7 +512,7 @@ function CountyFigures({ t, cc, id, name, parent, country, sub, cities = [], are
     ].flatMap((x) => (x.v === null ? [] : [{ ...x, v: x.v as number, tip: `${x.label}: ${x.v}% ${label}` }]));
   return (
     <>
-      <Head t={t} name={r[1]} sub={`${where} · its own figures, pressed on the map · the country's figures are below`} />
+      <Head t={t} name={r[1]} sub={`${where} · its own figures, pressed on the map · the country's figures are below`} time={{ kind: "county", state: r[2], fips: r[0] }} said={d.place ? districtSentence(r[1], country, parent, d.place) : undefined} />
       <Section t={t} title="The county" kicker="how many live there, and how that changes">
         <Panel t={t} title="Its people, year by year" meta={`1 July · ${years[0]}–${years[years.length - 1]}`}>
           <Series t={t} rows={people.map((v, i) => ({ y: String(years[i]), v }))} fmt={whole} />
@@ -518,6 +573,10 @@ function CountyFigures({ t, cc, id, name, parent, country, sub, cities = [], are
           />
           <Foot sources={[data.US_COUNTY_SOURCES.gazetteer]} />
         </Panel>
+        {d.place && <BordersPanel t={t} cc={cc} d={d.place} lines={COUNTY_LINES} />}
+        <LiesPanel t={t} d={d} lines={COUNTY_LINES} />
+        <CrossingPanel t={t} c={d.crossing} />
+        <PostalPanel t={t} cc={cc} p={d.postal} />
       </Section>
       {ec && econ && (
         <Section t={t} title="Work, income and schooling" kicker="each beside its state's and the nation's">
@@ -573,7 +632,7 @@ function CountyFigures({ t, cc, id, name, parent, country, sub, cities = [], are
 }
 
 /** A city: the UN's figures for a city the site profiles, otherwise GeoNames' count. */
-function CityFigures({ t, cc, name, people, country, region }: { t: Tokens; cc: string; name: string; people: number; country: string; region?: string }) {
+function CityFigures({ t, cc, name, people, country, region, at: spot, district, id }: { t: Tokens; cc: string; name: string; people: number; country: string; region?: string; at?: [number, number]; district?: string; id?: number }) {
   const city = citiesData.find((c) => c.countryCode === cc && c.name === name);
   const f = city ? CITY_FIGURES[city.id] : undefined;
   const { firstYear, baseYear } = CITY_FIGURES_SOURCE;
@@ -582,13 +641,15 @@ function CityFigures({ t, cc, name, people, country, region }: { t: Tokens; cc: 
   const geo = GEONAMES;
   return (
     <>
-      <Head t={t} name={name} sub={`City, ${country} · its own figures, pressed on the map · the country's figures are below`} />
-      <Section t={t} title="The city" kicker="how many live there, and on how much land">
+      <Head t={t} name={name} sub={`${people >= 50_000 || !district ? "City" : people >= 5_000 ? "Town" : people > 0 ? "Village" : "Place"} in ${[district, region, country].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")} · pressed on the map · the country's figures are below`} />
+      <Section t={t} title="The place" kicker="how many live there, on how much land, and what is near it">
         <Panel t={t} title="At a glance">
           <Tiles
             t={t}
             items={[
-              { label: "People (GeoNames)", text: whole(people) },
+              { label: "People (GeoNames)", text: people ? whole(people) : "Not counted", y: people ? "undated" : undefined },
+              ...(district ? [{ label: "County or district", text: district }] : []),
+              ...(spot ? [{ label: "Where it is", text: `${Math.abs(spot[1]).toFixed(2)}°${spot[1] >= 0 ? "N" : "S"}, ${Math.abs(spot[0]).toFixed(2)}°${spot[0] >= 0 ? "E" : "W"}` }] : []),
               ...(f && at(f.pop) ? [{ label: "People (UN)", text: whole(at(f.pop)!), y: baseYear }] : []),
               ...(f ? [{ label: "Its place among cities", text: `${whole(f.rank)} of ${whole(CITY_FIGURES_SOURCE.cities)}`, y: baseYear }] : []),
               ...(f && at(f.density) ? [{ label: "People per km²", text: whole(at(f.density)!), y: baseYear }] : []),
@@ -608,6 +669,7 @@ function CityFigures({ t, cc, name, people, country, region }: { t: Tokens; cc: 
             <Foot sources={[CITY_FIGURES_SOURCE]} />
           </Panel>
         )}
+        {spot && <NearPanel t={t} cc={cc} name={name} at={spot} id={id} />}
         {region && <RegionRecord t={t} cc={cc} name={region} country={country} />}
       </Section>
     </>
@@ -617,14 +679,19 @@ function CityFigures({ t, cc, name, people, country, region }: { t: Tokens; cc: 
 export default function PlaceFigures({ place, country }: { place: PressedPlace; country: string }) {
   const t = useTokens();
   return (
-    <div className="flex flex-col gap-3" aria-live="polite">
+    // One card, as asked, with everything held of the place in it: the panels inside have only their headings.
+    <section className="rounded-2xl p-4 sm:p-5 flex flex-col gap-4" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }} aria-label={`${place.name}: what is held of it`} aria-live="polite">
+      <InOneCard.Provider value={true}>
       {place.kind === "region" ? (
         <RegionFigures t={t} cc={place.cc} name={place.name} country={country} cities={place.cities} geo={place.geo} />
+      ) : place.kind === "county" && place.cc === "US" ? (
+        <CountyFigures t={t} cc={place.cc} id={place.id} name={place.name} parent={place.parent} country={country} cities={place.cities} geo={place.geo} />
       ) : place.kind === "county" ? (
-        <CountyFigures t={t} cc={place.cc} id={place.id} name={place.name} parent={place.parent} country={country} sub={place.sub} cities={place.cities} areaKm2={place.areaKm2} geo={place.geo} />
+        <DistrictFigures t={t} cc={place.cc} name={place.name} parent={place.parent} country={country} sub={place.sub} cities={place.cities ?? []} areaKm2={place.areaKm2} geo={place.geo} at={place.at} />
       ) : (
-        <CityFigures t={t} cc={place.cc} name={place.name} people={place.people} country={country} region={place.region} />
+        <CityFigures t={t} cc={place.cc} name={place.name} people={place.people} country={country} region={place.region} at={place.at} district={place.district} id={place.id} />
       )}
-    </div>
+      </InOneCard.Provider>
+    </section>
   );
 }
