@@ -55,14 +55,14 @@ const PAGE_ABOUT: Record<string, string> = {
   "/dashboard/world-leaders":
     "Current and former leaders by country, royal families and monarchies, and alliances and international agencies, each in its own view. Leaders can be filtered by region and by ideology.",
   "/dashboard/elections":
-    "The history of the world, its continents, its countries and the US states on a line of pins, from the first societies to today: their politics, leaders and laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters, all together or one at a time.",
+    "The history of the world, its continents, its countries and the US states on a line of pins, from the first societies to today: their politics, leaders and laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters, all together or one at a time. Below it, every protest, revolution, war, attack, disaster and epidemic the records hold for a country.",
   "/dashboard/policy":
     "What governments spend and on what, and the laws, orders and programmes behind it, for countries and US states. Filter by policy area, search a policy by name, use the calculator to move spending from one area to another, or open a place's card.",
   "/dashboard/rankings":
     "Countries and US states side by side. Compare up to six by their figures or their systems of government, or read the full list ranked by economy, development, justice, health or infrastructure.",
   "/dashboard/comparisons": "Countries or US states side by side. Add the ones to compare, and their figures are set next to each other.",
   "/dashboard/news":
-    "Headlines from established outlets, each linking to the outlet. Save a story with its bookmark, and use Customize to choose the categories you see. Read down for headlines by region, the condition of a place as the news has it, and each country's historic accounts.",
+    "Headlines from established outlets, each linking to the outlet. Save a story with its bookmark, and use Customize to choose the categories you see. Read down for headlines by region, and the condition of a place as the news has it.",
   "/dashboard/notes":
     "Your own notes, and the places you follow. A note can be about a place, a person, a page or a single figure, and the list can be filtered by kind.",
   "/dashboard/maps":

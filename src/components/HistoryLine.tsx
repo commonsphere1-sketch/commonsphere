@@ -558,7 +558,7 @@ const SOURCES = [
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** A place's history: its line, the event chosen on it, its events in order, and how it stands now. */
-export function HistoryLine({ placeKey, onPlace }: { placeKey: string; onPlace: (key: string) => void }) {
+export function HistoryLine({ placeKey, onPlace, children }: { placeKey: string; onPlace: (key: string) => void; /** What the page sets under the place's history, above the notes on the line. */ children?: ReactNode }) {
   const place = BY_KEY.get(placeKey) ?? BY_KEY.get("world")!;
   const pins = useHistory(place.key);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -624,6 +624,8 @@ export function HistoryLine({ placeKey, onPlace }: { placeKey: string; onPlace: 
           <HistoryPanel key={place.key} code={place.key} name={place.name} />
         </section>
       )}
+
+      {children}
 
       <div className="px-1">
         <p className="text-[10px] font-sans text-muted-foreground leading-relaxed max-w-[110ch]">

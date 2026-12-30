@@ -5,8 +5,8 @@ import { ChipRow } from "./ChipRow";
 import { countriesData } from "../data/countriesData";
 
 /**
- * The historic accounts of the News page's events, country by country, as asked: under the headline list, every event
- * of each kind the page follows - civil unrest, revolutions and coups, wars and conflicts, terrorism, natural disasters
+ * The historic accounts of a country, on the History page (they ended the News page until they were moved, as asked) and
+ * on the Worldview page: every event of each kind the news follows - civil unrest, revolutions and coups, wars and conflicts, terrorism, natural disasters
  * and epidemics - past and present, as the records a commercial site may use hold them for the country picked:
  * Wikidata, UCDP's armed conflicts, NOAA's significant earthquakes, tsunamis and eruptions, GDACS's alerts and the
  * site's record of events with the works each account cites (build-event-history.cjs). One kind is shown at a time;
@@ -294,9 +294,9 @@ export function NewsHistory({
     });
 
   return (
-    <section id={id} aria-labelledby="news-history" className="mt-8 mb-6 scroll-mt-36">
+    <section id={id} aria-labelledby="historic-accounts-title" className="mt-8 mb-6 scroll-mt-36">
       <div className="flex flex-wrap items-center gap-3 px-1 pb-3">
-        <h2 id="news-history" className="text-sm font-bold font-sans text-foreground">
+        <h2 id="historic-accounts-title" className="text-sm font-bold font-sans text-foreground">
           Historic accounts
         </h2>
         <span className="text-[10px] font-sans text-muted-foreground">each kind of event in one country, as the records hold it</span>

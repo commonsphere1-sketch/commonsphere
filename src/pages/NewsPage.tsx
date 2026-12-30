@@ -3,7 +3,6 @@ import { PageName } from "../components/PageName";
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import { LONGEST, NewsBar, NewsPanel, PlacePick, chip, useNews } from "../components/EveryHeadline";
 import { NewsDesks } from "../components/NewsDesks";
-import { NewsHistory } from "../components/NewsHistory";
 import { ConditionBanners, RegionBanners } from "../components/NewsBanners";
 import { NewsCustomize } from "../components/NewsCustomize";
 import { SavedArticles } from "../components/SavedArticles";
@@ -17,10 +16,10 @@ import { usStatesData } from "../data/statesData";
  * whole world, for stories between countries, or for one continent, country
  * or US state, by what it is about, set out as news stories (EveryHeadline);
  * then a banner for each region (RegionBanners); the condition of the place
- * picked, each headline under one side of it (ConditionBanners); the banners of
- * leaders, cities and relations (NewsDesks); and the historic accounts of the
- * events the news reports, by country (NewsHistory). Nothing here is
- * written by the site: each headline is the outlet's own, linking to it.
+ * picked, each headline under one side of it (ConditionBanners); and the banners
+ * of leaders, cities and relations (NewsDesks). The historic accounts that ended
+ * the page were moved to the History page, as asked. Nothing here is written by
+ * the site: each headline is the outlet's own, linking to it.
  * The places and subjects are set out in lib/newsSubjects.ts.
  */
 
@@ -100,9 +99,6 @@ export function NewsPage() {
 
         {/* By who and what a headline names. */}
         <NewsDesks off={off} />
-
-        {/* The historic accounts of these events, country by country, under the headline list, as asked. */}
-        <NewsHistory initial={where.startsWith("c:") ? where.slice(2) : where.startsWith("s:") ? "US" : undefined} />
       </div>
     </div>
   );

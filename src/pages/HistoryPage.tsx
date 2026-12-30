@@ -6,11 +6,15 @@
  * other views, the elections and leaders and the example polls, were taken off as asked: the leaders and elections most
  * widely known are on the line. A country's elections, its political timeline and the polls are still cards for a
  * reader's Dashboard (components/ElectionsPlaced, components/PollsView).
+ *
+ * Under the line and the events in order stand the historic accounts (components/NewsHistory), moved here from the News
+ * page as asked: every event of six kinds that the records hold for a country - the one the page is on, where it is on one.
  */
 import { useEffect, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { FilterBar } from "../components/FilterBar";
 import { HistoryLine, REGIONS, historyPlace } from "../components/HistoryLine";
+import { NewsHistory } from "../components/NewsHistory";
 
 const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 flex items-center gap-1";
 const CHIP_OFF = "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60";
@@ -38,7 +42,9 @@ export default function HistoryPage() {
           </button>
         ))}
       </FilterBar>
-      <HistoryLine placeKey={place} onPlace={setPlace} />
+      <HistoryLine placeKey={place} onPlace={setPlace}>
+        <NewsHistory id="historic-accounts" initial={/^[A-Z]{2}(-|$)/.test(place) ? place.slice(0, 2) : undefined} under='[aria-label="The world and its continents"]' />
+      </HistoryLine>
     </div>
   );
 }

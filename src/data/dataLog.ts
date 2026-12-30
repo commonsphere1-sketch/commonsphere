@@ -344,8 +344,8 @@ export const DATA_LOG: DataLogEntry[] = [
   {
     "what": "Each country's historic events of six kinds, past and present (with eventHistory/*.json)",
     "from": "Wikidata, UCDP/PRIO, NOAA NCEI, GDACS",
-    "page": "/dashboard/news",
-    "where": "News",
+    "page": "/dashboard/elections",
+    "where": "History",
     "read": "2026-11-17",
     "files": 1
   },
@@ -432,8 +432,8 @@ export const DATA_LOG: DataLogEntry[] = [
   {
     "what": "Conflict deaths and disaster alerts by continent and by country, year by year",
     "from": "UCDP (via Our World in Data), GDACS",
-    "page": "/dashboard/news",
-    "where": "News",
+    "page": "/dashboard/elections",
+    "where": "History",
     "read": "2026-11-14",
     "files": 2
   },

@@ -2057,7 +2057,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
         </Suspense>
       </div>
     </section>
-    {/* The News page's historic accounts, for the country picked here, as asked: its unrest, revolutions, wars, terrorism, disasters and epidemics as the records hold them. */}
+    {/* The History page's historic accounts, for the country picked here, as asked: its unrest, revolutions, wars, terrorism, disasters and epidemics as the records hold them. */}
     <NewsHistory id="place-history" initial={picked} under='nav[aria-label="Worldview sections"]' />
       </>
     )}
