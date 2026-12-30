@@ -3,13 +3,24 @@
  * build-history-pins.cjs
  *
  * What stands on the History page's line, from the first societies to today: for the world, each continent, each
- * country and each US state, the events of five strands -
+ * country and each US state, the events of fifteen strands -
  *
  *   rule      its former states, kingdoms and empires, its independence, its changes of regime, its place in the United Nations
  *   law       its constitution of today, and its earlier ones, codes, statutes, treaties and cases
  *   culture   its archaeological cultures and sites, monuments, writing, books, art, universities and inventions
  *   war       its wars, revolutions, coups and unrest  } from the site's own record of events
  *   disaster  its disasters and epidemics              } (build-event-history.cjs)
+ *   rights    its movements, and the laws and cases on rights, equality, slavery and the vote
+ *   people    those of its people, no longer living, who are most widely known: told at the year of their birth
+ *   vote      its leaders and its elections, from the site's own record of them (static/elections/history and
+ *             static/predecessors, whose builds say how each is checked)
+ *   econ      its currencies, central bank and stock exchange, its companies, its trade and its crises
+ *   science   its inventions, academies, observatories, space flights and scientific works
+ *   faith     its religions and orders, councils, scriptures and houses of worship
+ *   move      its expeditions, migrations and deportations
+ *   build     its railways, canals, dams, bridges, airports, power stations and tall buildings
+ *   nature    its national parks, reserves, botanical gardens and zoos
+ *   sport     its Games and championships, clubs, stadiums and governing bodies
  *
  * Records read:
  *   Wikidata (CC0)          each item's dates, its country, its place, its Encyclopaedia Britannica article, its
@@ -205,6 +216,8 @@ const under = (root, min) => `SELECT DISTINCT ?i ?n WHERE { ?k wdt:P279* wd:${ro
 const direct = (kinds, min) => `SELECT DISTINCT ?i ?n WHERE { VALUES ?k { ${kinds.map((k) => "wd:" + k).join(" ")} } ?i wdt:P31 ?k ; wikibase:sitelinks ?n . FILTER(?n >= ${min}) }`;
 /** The same, read from the most-told items down: for kinds with a million members (paintings), which the plain query cannot get through in time. */
 const ranged = (kinds, min) => `SELECT DISTINCT ?i ?n WHERE { hint:Query hint:optimizer "None" . ?i wikibase:sitelinks ?n . hint:Prior hint:rangeSafe true . FILTER(?n >= ${min}) ?i wdt:P31 ?k . VALUES ?k { ${kinds.map((k) => "wd:" + k).join(" ")} } }`;
+/** People no longer living, from the most told down, a band at a time. */
+const folk = (from, to) => `SELECT ?i ?n WHERE { hint:Query hint:optimizer "None" . ?i wikibase:sitelinks ?n . hint:Prior hint:rangeSafe true . FILTER(?n >= ${from} && ?n < ${to}) ?i wdt:P31 wd:Q5 . FILTER EXISTS { ?i wdt:P570 ?d } }`;
 /** [strand, sort, query, which dates it is told by, first to last]. An item is in the first of these that finds it. */
 const PICK = [
   ["rule", "declaration", direct(["Q1464916"], 5), ["585", "577", "571"]],
@@ -215,24 +228,88 @@ const PICK = [
   ["law", "law", under("Q846882", 5), ["585", "577", "571", "580", "7588"]],
   ["law", "law", under("Q820655", 6), ["585", "571", "577", "580", "7588"]],
   ["law", "law", direct(["Q922203", "Q19705", "Q1923776", "Q116889157", "Q727002", "Q191296", "Q62662439", "Q2620826", "Q476068", "Q2534790", "Q18009587", "Q105774620", "Q94993180"], 6), ["585", "571", "577", "580", "7588"]],
+  ["move", "expedition", under("Q2401485", 3), ["580", "585", "571"]],
+  ["move", "migration", under("Q177626", 3), ["580", "585", "571"]],
+  ["move", "migration", direct(["Q187668", "Q6784066", "Q3533809"], 5), ["580", "585", "571"]],
+  ["move", "migration", under("Q15589476", 3), ["580", "585", "571"]],
+  ["move", "migration", under("Q379693", 3), ["580", "585", "571"]],
   // The site's record of events has no class for these.
   ["war", "massacre", under("Q3199915", 8), ["585", "580"]],
   ["rule", "state", under("Q3024240", 5), ["571", "580"]],
   ["rule", "state", under("Q133156", 5), ["571", "580"]],
   ["rule", "state", under("Q164142", 5), ["571", "580"]],
   ["rule", "state", direct(["Q19953632", "Q1352230", "Q12759805", "Q17259945", "Q20203507", "Q2216973", "Q133442"], 5), ["571", "580"]],
+  ["science", "space", under("Q2133344", 10), ["619", "580", "585", "571"]],
+  ["science", "space", under("Q752783", 12), ["619", "580", "585"]],
+  ["science", "space", under("Q26529", 15), ["619", "571"]],
+  ["science", "space", under("Q26540", 6), ["619", "571"]],
+  ["science", "space", direct(["Q17505024", "Q210112"], 5), ["585", "571"]],
+  ["science", "institution", under("Q414147", 5), ["571", "580"]],
+  ["science", "institution", under("Q62832", 8), ["571", "1619"]],
+  ["science", "institution", under("Q31855", 12), ["571"]],
+  ["science", "institution", under("Q955824", 15), ["571"]],
+  ["econ", "money", under("Q66344", 4), ["571", "580"]],
+  ["econ", "money", under("Q8142", 8), ["571", "580"]],
+  ["econ", "market", under("Q11691", 4), ["571"]],
+  ["econ", "crisis", under("Q290178", 4), ["580", "585"]],
+  ["econ", "crisis", under("Q114380", 4), ["580", "585"]],
+  ["econ", "crisis", under("Q176494", 4), ["580", "585"]],
+  ["econ", "crisis", under("Q1020018", 3), ["580", "585"]],
+  ["econ", "trade", under("Q1129645", 8), ["571", "580"]],
+  ["econ", "trade", under("Q405155", 5), ["571", "580"]],
+  ["econ", "trade", under("Q162157", 5), ["571", "580"]],
+  ["econ", "policy", direct(["Q546113", "Q582577", "Q1371819"], 12), ["580", "571", "585"]],
+  ["econ", "company", direct(["Q46970", "Q22687", "Q783794"], 15), ["571", "580"]],
+  ["econ", "company", ranged(["Q4830453", "Q6881511", "Q891723", "Q786820"], 30), ["571", "580"]],
+  ["faith", "council", under("Q51645", 5), ["585", "580"]],
+  ["faith", "council", under("Q111161", 6), ["585", "580"]],
+  ["faith", "council", under("Q41521", 4), ["585", "580"]],
+  ["faith", "belief", direct(["Q6957341", "Q9174"], 15), ["571", "580"]],
+  ["faith", "belief", under("Q13414953", 8), ["571", "580"]],
+  ["faith", "belief", under("Q1826286", 8), ["571", "580"]],
+  ["faith", "belief", under("Q2061186", 10), ["571", "580"]],
+  ["faith", "scripture", under("Q179461", 15), ["571", "1249", "577"]],
+  ["faith", "worship", direct(["Q16970", "Q2977", "Q32815", "Q44539", "Q5393308", "Q842402", "Q34627", "Q44613", "Q160742", "Q163687", "Q317557", "Q120560", "Q199451"], 10), ["571", "580", "1619"]],
+  ["rights", "movement", under("Q49773", 5), ["580", "571", "585"]],
+  ["rights", "movement", under("Q1920810", 10), ["571"]],
+  ["sport", "games", under("Q167170", 8), ["580", "585"]],
+  ["sport", "games", under("Q5389", 15), ["580", "585"]],
+  ["sport", "games", direct(["Q19317", "Q27020041", "Q135976384", "Q260858"], 35), ["580", "585"]],
+  ["sport", "club", direct(["Q476028", "Q103229495"], 35), ["571"]],
+  ["sport", "ground", direct(["Q483110", "Q1154710", "Q1076486"], 18), ["1619", "571"]],
+  ["sport", "body", direct(["Q1478443", "Q2485448", "Q623109"], 8), ["571"]],
+  ["nature", "park", under("Q46169", 3), ["571", "580"]],
+  ["nature", "park", under("Q179049", 5), ["571", "580"]],
+  ["nature", "park", under("Q158454", 5), ["571", "580"]],
+  ["nature", "garden", under("Q167346", 8), ["571", "1619"]],
+  ["nature", "garden", under("Q43501", 10), ["571", "1619"]],
+  ["build", "rail", under("Q728937", 6), ["1619", "571", "580"]],
+  ["build", "rail", under("Q5503", 8), ["1619", "571", "580"]],
+  ["build", "water", under("Q12284", 8), ["1619", "571", "580"]],
+  ["build", "water", direct(["Q12323", "Q1244922", "Q3497167", "Q15911738"], 6), ["1619", "571", "580"]],
+  ["build", "air", under("Q1248784", 10), ["1619", "571", "580"]],
+  ["build", "bridge", direct(["Q12280", "Q12570", "Q158438", "Q537127", "Q12042110", "Q44377", "Q1311958", "Q1317590", "Q2354973"], 8), ["1619", "571", "580"]],
+  ["build", "power", under("Q159719", 8), ["1619", "571", "580"]],
+  ["build", "tall", under("Q11303", 12), ["1619", "571", "580"]],
+  ["build", "port", under("Q39715", 8), ["1619", "571", "580"]],
   ["culture", "culture", under("Q465299", 5), ["580", "571"]],
+  ["culture", "period", under("Q11514315", 12), ["580", "571"]],
   ["culture", "site", under("Q839954", 10), ["571", "580"]],
-  ["culture", "work", direct(["Q7725634", "Q179461", "Q35760", "Q37484", "Q116476516"], 20), ["571", "1249", "577"]],
-  ["culture", "building", direct(["Q16970", "Q2977", "Q32815", "Q44539", "Q5393308", "Q842402", "Q16560", "Q23413", "Q57821", "Q4989906", "Q162875", "Q12518", "Q1440476", "Q153562", "Q24354", "Q207694", "Q7075", "Q34627", "Q44613", "Q12280"], 15), ["571", "580", "1619"]],
+  ["culture", "work", direct(["Q7725634", "Q35760", "Q37484", "Q116476516"], 20), ["571", "1249", "577"]],
+  ["culture", "building", direct(["Q16560", "Q23413", "Q57821", "Q4989906", "Q162875", "Q12518", "Q1440476", "Q153562", "Q24354", "Q207694", "Q7075"], 15), ["571", "580", "1619"]],
   ["culture", "movement", under("Q968159", 8), ["580", "571"]],
   ["culture", "writing", under("Q8192", 20), ["571", "580"]],
   ["culture", "university", under("Q3918", 25), ["571", "580"]],
   ["culture", "art", ranged(["Q3305213", "Q860861", "Q11424", "Q1344", "Q93184", "Q22669139", "Q868557"], 50), ["571", "577"]],
-  ["culture", "invention", `SELECT DISTINCT ?i ?n WHERE { ?i wdt:P575 ?d ; wikibase:sitelinks ?n . FILTER(?n >= 40) FILTER NOT EXISTS { ?i wdt:P625 ?c } FILTER NOT EXISTS { ?i wdt:P571 ?f } }`, ["575"]],
+  ["science", "work", ranged(["Q47461344", "Q10383930"], 45), ["577", "571"]],
+  ["science", "invention", `SELECT DISTINCT ?i ?n WHERE { ?i wdt:P575 ?d ; wikibase:sitelinks ?n . FILTER(?n >= 40) FILTER NOT EXISTS { ?i wdt:P625 ?c } FILTER NOT EXISTS { ?i wdt:P571 ?f } }`, ["575"]],
   ["culture", "site", `SELECT DISTINCT ?i ?n WHERE { ?i wdt:P1435 wd:Q9259 ; wikibase:sitelinks ?n . FILTER(?n >= 6) }`, ["571", "580"]],
   // For the states: the landmarks the United States lists as its nation's.
   ["culture", "landmark", `SELECT DISTINCT ?i ?n WHERE { ?h wdt:P17 wd:Q30 . ?i wdt:P1435 ?h ; wikibase:sitelinks ?n . FILTER(?n >= 10) }`, ["571", "580", "1619"]],
+  ["people", "person", folk(55, 9999), ["569"]],
+  ["people", "person", folk(40, 55), ["569"]],
+  ["people", "person", folk(30, 40), ["569"]],
+  ["people", "person", folk(22, 30), ["569"]],
   ["culture", "landmark", `SELECT DISTINCT ?i ?n WHERE { ?i wdt:P1435 wd:Q624232 ; wikibase:sitelinks ?n . FILTER(?n >= 3) }`, ["571", "580", "1619"]],
 ];
 /** Not a thing of history, by what its record calls it: a body in space, an element, a species, an illness; a resolution, a list; a place that stands today. */
@@ -243,13 +320,70 @@ const ONCE = /\b(ancient|archaeolog\w*|ruins?|ruined|former|historic(al)?|prehis
 /** What is a law, a treaty or a judgment, by its name or by what its record calls it; and what is not, whatever class it is put in. */
 const LAWISH = /\b(constitution\w*|laws?|code|codex|act|acts|statutes?|edicts?|decrees?|treat(y|ies)|conventions?|agreements?|charter|declaration|proclamation|pacts?|accords?|amendments?|ordinances?|court (case|decision)|legal case|supreme court (case|decision)|judge?ment|ruling|trials?|protocol|bill of rights|reforms?|peace of|bull|concordat|armistice|purchase|abolition|capitulations?|cession|surrender|covenant|order|instrument|referendum|legal (text|code)|prohibition|emancipation|rights)\b/i;
 const NOT_LAW = /\b(murders?|killings?|killed|attack|massacre|hostage|rebellion|mutiny|title|office|position|head of|official|parliament|legislature|legislative (body|chamber)|chamber|lower house|upper house|congress of|affair|arrests?|lockdown|crucifixion|circumcision|practice|custom|school of|currency|company|organi[sz]ation|agency|prison|concentration camp|book|film|novel|serial|scandal|impeachment|crisis|disappearance|death of|shooting|kidnapping|robbery|assassination|clothing|hairstyle|binding|incident|standard|licen[cs]e|software)\b/i;
+/** What is not history whatever its class: a list, a thing made up. */
+const NOT_REAL = /\b(list article|Wikimedia|fictional|fictitious|legendary|mythical|mythological|video game|TV series|television series|episode|proposed|planned|cancell?ed|hoax|hashtag)\b/i;
+/** A law, a case or an age that is about rights, and one that is about trade. */
+const RIGHTS = /\b(suffrage|right to vote|voting rights|civil rights|human rights|rights of|bill of rights|equality|equal (rights|pay|protection)|slave\w*|emancipation|servitude|apartheid|segregation|discriminat\w*|women|gender|marriages?|abortion|homosexual\w*|same-sex|LGBT\w*|indigenous|native title|labou?r (law|rights)|child labou?r|freedom of|habeas corpus|disabilit\w*|death penalty|capital punishment|torture)\b/i;
+const TRADE = /\b(industrial|econom\w*|trade|mercantil\w*|gold rush)\b/i;
+/** A written work that is one of learning. */
+const LEARNED = /\b(scien\w*|theor\w*|treatise|biolog\w*|physic\w*|mathemat\w*|astronom\w*|medic\w*|anatom\w*|chemi\w*|geograph\w*|botan\w*|encyclop\w*|econom\w*|natural history)\b/i;
+/** Armies and fighting; people on the move; the arts; belief; a cause; politics: what a record's own words say an item is, where its class is too wide. */
+const FIGHT = /\b(wars?|battles?|military|armed|army|corps|troops|regiment|invasion|siege|raids?|revolts?|rebellion|uprising|insurrection|mutiny|massacres?|genocide|campaign|crusade|attack|armada|guerrill\w*|paramilitary|militia|insurgen\w*|punitive)\b/i;
+const MOVED = /\b(explor\w*|voyages?|circumnavigat\w*|scientific|survey\w*|mountaineering|climb\w*|ascent|antarctic\w*|arctic|polar|migrat\w*|emigrat\w*|immigrat\w*|deport\w*|expuls\w*|expell\w*|exiles?|exodus|refugees?|fle(?:e|d|eing)|displace\w*|relocat\w*|resettle\w*|settlers?|coloni[sz]\w*|colonists|diaspora|removal|evictions?|repatriat\w*|population transfer|airlift|boatlift|journey|trek|aliyah|depopulat\w*|pilgrimage)\b/i;
+const ARTS = /\b(arts?|artistic|artists?|architect\w*|paint\w*|sculpt\w*|liter\w*|poet\w*|novels?|music\w*|heavy metal|punk|hip[- ]hop|genre|films?|cinema\w*|theat(?:re|er)|design|fashion|aesthetic\w*|styles?|philosoph\w*|thought|subculture|dance|photograph\w*|print\w*|comics|intellectual|cultural|languages?|humanis\w*|renaissance)\b/i;
+const BELIEF = /\b(religi\w*|church\w*|christian\w*|catholic\w*|protestant\w*|islam\w*|muslims?|jewish|judais\w*|buddhis\w*|hindu\w*|sect|theolog\w*|spirit\w*|mission\w*|denomination|evangelical)\b/i;
+const CAUSE = /\b(rights|suffrag\w*|feminis\w*|women\w*|abolition\w*|slave\w*|labou?r|workers?|unions?|peasants?|farmers?|landless|independence|self-determination|liberation|freedom|protests?|demonstrations?|strikes?|equality|inequality|indigenous|aborigin\w*|black (?:people|power|lives|nationalis\w*|liberation|consciousness)|racial|racism|apartheid|LGBT\w*|gay|transgender|peace|pacifis\w*|non-?violen\w*|disobedience|environmental\w*|climate|students?|youth|democracy|pro-democracy|resistance|social justice|disabilit\w*|temperance|social movement|grassroots|activis\w*|advocacy)\b/i;
+const POLITIC = /\b(politic\w*|ideolog\w*|nationalis\w*|party|islamist|militant|unification|monarchis\w*|republican\w*|socialis\w*|communis\w*|fascis\w*)\b/i;
+/** Where an item is told: its strand and its sort, or null where it is not what its class says. */
+function sift(v, called, d) {
+  const is = (strand, sort = v.sort) => ({ strand, sort });
+  // Fighting it is about, not a war it only fell in the years of.
+  const fought = FIGHT.test(called.replace(/\b(?:(?:first|second) world war|world war (?:i+|one|two)|cold war)\b/gi, ""));
+  if (v.strand === "move") {
+    if (/\b(space|spaceflight|ISS|Soyuz)\b/i.test(called)) return is("science", "space");
+    if (MOVED.test(called)) return is("move");
+    if (fought || /\bconflict\b/i.test(called)) return is("war");
+    return /\bexpedition\b/i.test(called) && !/^Expedition of /.test(called) ? is("move") : null;
+  }
+  if (v.strand === "rights" && v.sort === "movement") {
+    if (/\b(militants?|separatist|partisans|revolutionary organi[sz]ation|terrorist)\b/i.test(called)) return /\b(political|party|government)\b/i.test(d) ? is("rule") : is("war");
+    if (fought && !/\b(rights|suffrag\w*|non-?violen\w*|protests?|peace|abolition\w*)\b/i.test(called)) return is("war");
+    if (ARTS.test(called) && !/\b(rights|suffrag\w*|labou?r|protests?|independence|liberation|resistance|abolition\w*|slave\w*)\b/i.test(called)) return is("culture");
+    if (BELIEF.test(called) && !CAUSE.test(called)) return is("faith", "belief");
+    if (CAUSE.test(called)) return is("rights");
+    if (POLITIC.test(called)) return is("rule");
+    return /\b(movement|satyagraha)\b/i.test(called) ? is("rights") : null;
+  }
+  if (v.strand === "faith" && /\b(chivalry|decoration|honou?rs?|award|medal|order of merit)\b/i.test(called)) return null;
+  if (v.strand === "faith" && v.sort === "belief" && /\b(militant|political party|paramilitary|armed|political organi[sz]ation|terrorist|islamist)\b/i.test(called)) return is("rule", "movement");
+  if (v.strand === "econ") {
+    if (/\b(football|sports?|basketball|baseball|cricket|hockey) (?:club|team|franchise)\b|\bF\.?C\.?\b/i.test(called)) return is("sport", "club");
+    if (v.sort === "trade" && !/\b(trad(?:e|ing)|merchants?|commerc\w*|compan\w*|bloc|union|market|economic|customs)\b/i.test(called)) return /\b(causeway|trackway|road|route)\b/i.test(called) ? is("build", "road") : null;
+  }
+  if (v.sort === "space" && /\b(agency|organi[sz]ation|administration|cent(?:re|er)|laboratory|institute)\b/i.test(called)) return is("science", "institution");
+  if (v.strand === "science" && v.sort === "institution") {
+    if (/\b(gardens?|arboretum)\b/i.test(called)) return is("nature", "garden");
+    if (/\b(universit\w*|college|polytechnic|school|(?:military|naval|police) academy)\b/i.test(called)) return is("culture", "university");
+    if (/\b(languages?|literature|letters|fine arts|arts|music)\b/i.test(called) && !/\bscien/i.test(called)) return is("culture", "institution");
+    if (/\b(census|statistic\w*|villas?|palace|fortress)\b/i.test(called) || !/\b(research|scien\w*|observator\w*|astronom\w*|laborator\w*|learned|space|medic\w*|physic\w*|mathemat\w*|chemi\w*|technolog\w*|engineer\w*|geograph\w*|geolog\w*|botan\w*|academy|telescope)\b/i.test(called)) return null;
+  }
+  if (v.sort === "invention") {
+    if (/\b(sports?|games?|martial art)\b/i.test(d)) return is("sport", "sport");
+    if (/\bmusic\w*|\binstruments? (?:played|family)|keyboard instrument/i.test(called)) return is("culture");
+  }
+  if (v.strand === "nature" && /\b(technology|science|business|theme|amusement|industrial|office) park\b/i.test(called)) return null;
+  if (v.strand === "nature" && /\b(country house|house|cemetery|castle|palace|museum|memorial|battlefield)\b/i.test(called) && !/\b(national park|nature reserve|zoo\w*|botanic\w*)\b/i.test(called)) return null;
+  return is(v.strand);
+}
+/** The strands whose classes say by themselves what their items are. */
+const PLAIN = new Set(["rights", "people", "econ", "faith", "move", "build", "nature", "sport"]);
 /** An invention: what its record calls it says it is one. */
 const INVENTION = /\b(invent\w*|technolog\w*|device|machine|vehicle|aircraft|sport|game|telecommunication\w*|communication|system|instrument|engine|antibiotic|drug|vaccine|medication|tool|weapon|computer|software|internet|web|musical instrument|printing|material|explosive|lamp|battery|camera|clock|theorem|theory|law of)\b/i;
 
 const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
 
 // ── The site's own record of wars, upheavals and disasters ───────────────────
-const TURNING = new Set([...eval(/const TURNING = new Set\((\[[^\]]+\])\)/.exec(fs.readFileSync(path.join(__dirname, "src/pages/ElectionsPage.tsx"), "utf8"))[1]), "World war", "Genocide", "Armed conflict", "Insurgency", "Proxy war", "Cold war"]);
+const TURNING = new Set([...eval(/const TURNING = new Set\((\[[^\]]+\])\)/.exec(fs.readFileSync(path.join(__dirname, "src/components/ElectionsPlaced.tsx"), "utf8"))[1]), "World war", "Genocide", "Armed conflict", "Insurgency", "Proxy war", "Cold war"]);
 /** Of these, what one state's own history is told by, where a country's is told by the war it was part of. */
 const LOCAL = new Set(["Massacre", "Skirmish", "Battle", "Siege", "Naval battle", "Military campaign", "Range war", "Military raid"]);
 const [TERROR, REVOLT, UNREST, EPIDEMIC, DISASTER, WAR] = [0, 1, 2, 3, 4, 5];
@@ -295,40 +429,56 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
   console.log(`  war: ${war.size}`);
 
   // 2. Their dates, places and words.
-  const ids = [...items.keys()];
+  const ids = [...items.keys()].filter((q) => items.get(q).sort !== "person");
+  const folks = [...items.keys()].filter((q) => items.get(q).sort === "person");
   const all = [...ids, ...war.keys()];
+  const born = new Map(); // person -> where they were born
   const dates = new Map(), places = new Map(), text = new Map(), at = new Map(), count = new Map();
   const push = (m, k, v) => (m.has(k) ? m.get(k).push(v) : m.set(k, [v]));
   const V = (l) => `VALUES ?i { ${l.map((x) => "wd:" + x).join(" ")} }`;
   const jobs = [];
-  const DATES = ["571", "577", "580", "585", "1249", "1619", "575", "7588", "576", "582"];
-  for (const c of chunks([...war.keys()], 1500))
-    for (const p of ["580", "582", "585"])
+  // Each thing asked is kept item by item for ten days, so that a class added above asks only for its own items.
+  const stores = new Map();
+  const ask = (name, ids, query, use) => {
+    const at = path.join(CACHE, `i-${name}.json`);
+    if (!stores.has(name)) stores.set(name, fs.existsSync(at) ? JSON.parse(fs.readFileSync(at, "utf8")) : { asked: {}, rows: {} });
+    const kept = stores.get(name);
+    const now = Date.now();
+    const todo = [];
+    for (const q of ids) {
+      if (now - (kept.asked[q] ?? 0) < 10 * 864e5) for (const r of kept.rows[q] ?? []) use({ i: q, ...r });
+      else todo.push(q);
+    }
+    for (const c of chunks(todo, 1500))
       jobs.push(async () => {
-        for (const r of await sparql(`SELECT ?i ?t ?pc ?cal WHERE { ${V(c)} ?i p:P${p} ?s . ?s a wikibase:BestRank ; psv:P${p} ?v . ?v wikibase:timeValue ?t ; wikibase:timePrecision ?pc ; wikibase:timeCalendarModel ?cal }`)) push(dates, `${r.i}|${p}`, timeParts(r.t, r.pc, r.cal));
+        const rows = await sparql(query(`VALUES ?i { ${c.map((x) => "wd:" + x).join(" ")} }`));
+        for (const q of c) { kept.asked[q] = now; delete kept.rows[q]; }
+        for (const { i, ...r } of rows) { (kept.rows[i] ??= []).push(r); use({ i, ...r }); }
       });
-  for (const c of chunks(ids, 1500)) {
-    for (const p of DATES)
-      jobs.push(async () => {
-        for (const r of await sparql(`SELECT ?i ?t ?pc ?cal WHERE { ${V(c)} ?i p:P${p} ?s . ?s a wikibase:BestRank ; psv:P${p} ?v . ?v wikibase:timeValue ?t ; wikibase:timePrecision ?pc ; wikibase:timeCalendarModel ?cal }`)) push(dates, `${r.i}|${p}`, timeParts(r.t, r.pc, r.cal));
-      });
-    jobs.push(async () => {
-      for (const r of await sparql(`SELECT ?i ?p ?x WHERE { ${V(c)} VALUES ?p { wdt:P17 wdt:P495 wdt:P1001 wdt:P36 } ?i ?p ?x }`)) push(places, `${r.i}|${r.p.split("/P")[1]}`, r.x);
-    });
-  }
-  for (const c of chunks(all, 1500)) {
-    jobs.push(async () => {
-      for (const r of await sparql(`SELECT ?i ?c WHERE { ${V(c)} ?i wdt:P625 ?c }`)) if (!at.has(r.i)) at.set(r.i, point(r.c));
-    });
-    jobs.push(async () => {
-      for (const r of await sparql(`SELECT ?i ?n ?l ?d ?a ?b ?u WHERE { ${V(c)} ?i wikibase:sitelinks ?n . OPTIONAL { ?i rdfs:label ?l . FILTER(LANG(?l) = "en") } OPTIONAL { ?i schema:description ?d . FILTER(LANG(?d) = "en") } OPTIONAL { ?a schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?i wdt:P1417 ?b } OPTIONAL { ?i wdt:P757 ?u } }`)) {
-        if (!text.has(r.i)) text.set(r.i, { l: r.l, d: r.d, a: r.a && decodeURIComponent(r.a.split("/wiki/")[1]).replace(/_/g, " "), b: r.b, u: r.u });
-        count.set(r.i, +r.n);
-      }
-    });
-  }
+  };
+  const DATES = ["571", "577", "580", "585", "1249", "1619", "575", "7588", "576", "582", "619"];
+  const WHEN = (p) => (v) => `SELECT ?i ?t ?pc ?cal WHERE { ${v} ?i p:P${p} ?s . ?s a wikibase:BestRank ; psv:P${p} ?v . ?v wikibase:timeValue ?t ; wikibase:timePrecision ?pc ; wikibase:timeCalendarModel ?cal }`;
+  const dated = (p, ids) => ask(`P${p}`, ids, WHEN(p), (r) => push(dates, `${r.i}|${p}`, timeParts(r.t, r.pc, r.cal)));
+  const article = (r) => r.a && decodeURIComponent(r.a.split("/wiki/")[1]).replace(/_/g, " ");
+  for (const p of ["580", "582", "585"]) dated(p, [...war.keys()]);
+  for (const p of DATES) dated(p, ids);
+  ask("places", ids, (v) => `SELECT ?i ?p ?x WHERE { ${v} VALUES ?p { wdt:P17 wdt:P495 wdt:P1001 wdt:P36 } ?i ?p ?x }`, (r) => push(places, `${r.i}|${r.p.split("/P")[1]}`, r.x));
+  ask("point", all, (v) => `SELECT ?i ?c WHERE { ${v} ?i wdt:P625 ?c }`, (r) => { if (!at.has(r.i)) at.set(r.i, point(r.c)); });
+  ask("text", all, (v) => `SELECT ?i ?n ?l ?d ?a ?b ?u WHERE { ${v} ?i wikibase:sitelinks ?n . OPTIONAL { ?i rdfs:label ?l . FILTER(LANG(?l) = "en") } OPTIONAL { ?i schema:description ?d . FILTER(LANG(?d) = "en") } OPTIONAL { ?a schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?i wdt:P1417 ?b } OPTIONAL { ?i wdt:P757 ?u } }`, (r) => {
+    if (!text.has(r.i)) text.set(r.i, { l: r.l, d: r.d, a: article(r), b: r.b, u: r.u });
+    count.set(r.i, +r.n);
+  });
+  // A person: when they were born and died, whose citizen they were, and where they were born.
+  for (const p of ["569", "570"]) dated(p, folks);
+  ask("citizen", folks, (v) => `SELECT ?i ?x WHERE { ${v} ?i wdt:P27 ?x }`, (r) => push(places, `${r.i}|27`, r.x));
+  ask("born", folks, (v) => `SELECT ?i ?c WHERE { ${v} ?i wdt:P19 ?b . ?b wdt:P625 ?c }`, (r) => { if (!born.has(r.i)) born.set(r.i, point(r.c)); });
+  ask("person", folks, (v) => `SELECT ?i ?n ?l ?d ?a ?b WHERE { ${v} ?i wikibase:sitelinks ?n . OPTIONAL { ?i rdfs:label ?l . FILTER(LANG(?l) = "en") } OPTIONAL { ?i schema:description ?d . FILTER(LANG(?d) = "en") } OPTIONAL { ?a schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?i wdt:P1417 ?b } }`, (r) => { if (!text.has(r.i)) text.set(r.i, { l: r.l, d: r.d, a: article(r), b: r.b }); });
   let done = 0;
-  await each(jobs, 4, async (j) => { await j(); if (++done % 25 === 0) console.log(`  read ${done} of ${jobs.length}`); });
+  try {
+    await each(jobs, 4, async (j) => { await j(); if (++done % 25 === 0) console.log(`  read ${done} of ${jobs.length}`); });
+  } finally {
+    for (const [name, kept] of stores) fs.writeFileSync(path.join(CACHE, `i-${name}.json`), JSON.stringify(kept));
+  }
 
   // 3. Countries and states by their Wikidata items; and where each former state's capitals stand.
   const present = new Map((await sparql(`SELECT ?i ?c WHERE { ?i wdt:P297 ?c }`)).filter((r) => SITE.has(r.c)).map((r) => [r.i, r.c]));
@@ -365,9 +515,17 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     if (!x?.l || !x.a) { left.unnamed++; continue; }
     const d = x.d ?? "";
     const called = `${x.a} ${d}`;
-    if (/^(list of|lists of|timeline of|outline of)/i.test(x.a) || NOT_ONE.test(d)) { left.other++; continue; }
+    if (/^(list of|lists of|timeline of|outline of)/i.test(x.a) || NOT_REAL.test(d) || (!PLAIN.has(v.strand) && v.sort !== "space" && NOT_ONE.test(d))) { left.other++; continue; }
+    // A park or a reserve is one by what its record calls it: the class holds towns and lakes too.
+    if (v.strand === "nature" && !/\b(parks?|reserves?|gardens?|arboretum|zoo\w*|sanctuary|protected|conserv\w*|biosphere|monument|refuge|aquarium|menagerie)\b/i.test(called)) { left.other++; continue; }
+    if (v.strand === "science" && v.sort === "work" && !LEARNED.test(d)) { left.other++; continue; }
+    if (v.sort === "period") v.strand = /\b(slave\w*|apartheid|suffrage|civil rights)\b/i.test(called) ? "rights" : TRADE.test(called) ? "econ" : "culture";
+    const told = sift(v, called, d);
+    if (!told) { left.other++; continue; }
+    Object.assign(v, told);
     if (v.strand === "law" && (!LAWISH.test(called) || NOT_LAW.test(called))) { left.other++; continue; }
     if (v.strand === "law" && /^(National )?Order of |\b(honou?rs?|award|medal|decoration|chivalry|order of merit)\b/i.test(called)) { left.other++; continue; }
+    if (v.strand === "law" && RIGHTS.test(called)) v.strand = "rights";
     // A ward or a county that was: not a state.
     if (v.sort === "state" && /\b(ward|district|municipality|borough|parish|commune|arrondissement|county|constituency|canton|electorate)\b/i.test(d)) { left.other++; continue; }
     if (v.sort === "invention" && (!INVENTION.test(d) || /\b(concept|idea|model of the universe)\b/i.test(d))) { left.other++; continue; }
@@ -375,6 +533,26 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     if (/^(?:the |a |an )?(?:largest |capital |historic |spa |coastal |port |county |principal )*(?:city|town|capital)\b/i.test(d) && !ONCE.test(d)) { left.other++; continue; }
     // A camp or a battlefield kept as a site is told among the wars, not the culture.
     if (v.strand === "culture" && /\b(concentration|extermination|internment|death) camp|\bbattlefield\b/i.test(d)) v.strand = "war";
+    if (v.sort === "person") {
+      // The years alone: a life is told from its birth to its death.
+      const given = (p) => (dates.get(`${q}|${p}`) ?? []).filter(Boolean);
+      const years = (p) => settle(given(p).map((t) => [t[0], 1, 1, Math.min(9, t[3])]));
+      // Known only to the thousand years: told where the Encyclopaedia Britannica tells of them too.
+      if (!x.b && ["569", "570"].some((p) => given(p).some((t) => t[3] < 7))) { left.undated++; continue; }
+      const from = years("569"), to = years("570");
+      if (!from || !to || from.more || to.more || to.y < from.y || to.y - from.y > 122) { left[from && to ? "unsettled" : "undated"]++; continue; }
+      // Before about 800 BC no year of birth is known, only reckoned.
+      if (from.y < -800 && /^\d+ BC$/.test(from.w)) from.w = `about ${from.w}`;
+      const codes = new Set((places.get(`${q}|27`) ?? []).filter((c) => present.has(c)).map((c) => present.get(c)));
+      const xy = born.get(q);
+      const home = xy && countryAt(...xy);
+      if (home) codes.add(home);
+      if (!codes.size) for (const h of places.get(`${q}|27`) ?? []) for (const c of capitals.get(h) ?? []) codes.add(c);
+      if (!codes.size) left.unplaced++;
+      const st = home === "US" ? stateAt(...xy) : null;
+      events.push({ q, strand: "people", sort: "person", n: v.n, t: named(x, x.l), whens: [from], end: to, s: x.d, a: x.a, codes, states: new Set(st ? [st] : []), l: linksOf(q, x) });
+      continue;
+    }
     const { any, whens } = whensOf(q, v.by);
     // The line begins with the first settled peoples: what is older is the earth's history, or a guess.
     for (let i = whens.length - 1; i >= 0; i--) if (whens[i].y < -14000) whens.splice(i, 1);
@@ -394,7 +572,7 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
       for (const c of capitalStates.get(q) ?? []) states.add(c);
       if (!states.size && xy && v.sort !== "treaty") { const s = stateAt(...xy); if (s) states.add(s); }
     }
-    const end = ["state", "culture", "movement"].includes(v.sort) ? settle(["576", "582"].map((p) => (dates.get(`${q}|${p}`) ?? []).filter(Boolean)).find((l) => l.length) ?? []) : null;
+    const end = ["state", "culture", "movement", "period", "expedition", "migration"].includes(v.sort) || (PLAIN.has(v.strand) && v.strand !== "build" && v.sort !== "money") ? settle(["576", "582"].map((p) => (dates.get(`${q}|${p}`) ?? []).filter(Boolean)).find((l) => l.length) ?? []) : null;
     // A film or a book first shown here and later there is told by its first year.
     if (v.sort === "art" || v.sort === "work") for (const w of whens) if (w.more) w.w = w.w.split(" to ")[0];
     events.push({ q, strand: v.strand, sort: v.sort, n: v.n, t: named(x, x.l, v.sort === "landmark"), whens, end, s: x.d, a: x.a, codes, states, l: linksOf(q, x) });
@@ -496,6 +674,65 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     }
     console.log(`  independence ${n} - United Nations ${u} - statehood ${st} - constitutions of today ${held.constitution} - changes of regime ${held.regime}`);
   }
+  // The leaders and elections of the site's own record: of each country and age the most told, by the same measure.
+  {
+    const dir = path.join(__dirname, "static/elections/history"), was = path.join(__dirname, "static/predecessors");
+    const votes = [], held = []; // [country, election] and [country, person, office, from, to, now]
+    const ROLE = { government: "Head of government", state: "Head of state", pope: "Pope" };
+    for (const c of SITE.keys()) {
+      const before = fs.existsSync(path.join(was, `${c}.json`)) ? JSON.parse(fs.readFileSync(path.join(was, `${c}.json`), "utf8")).offices : [];
+      const mine = [];
+      for (const o of before) for (const h of o.holders) mine.push([c, h, o.office, h.from, h.to, false]);
+      if (fs.existsSync(path.join(dir, `${c}.json`))) {
+        const j = JSON.parse(fs.readFileSync(path.join(dir, `${c}.json`), "utf8"));
+        for (const e of j.elections) if (e.id && e.date && e.date <= TODAY) votes.push([c, e]);
+        for (const l of j.leaders) {
+          if (!l.id || !l.from) continue;
+          const same = mine.find((m) => m[1].id === l.id && Math.abs(+m[3].slice(0, 4) - +l.from.slice(0, 4)) <= 1);
+          if (same) { if (l.now) same[5] = true; continue; }
+          mine.push([c, l, before.find((o) => o.roles.includes(l.role))?.office ?? ROLE[l.role] ?? "Leader", l.from, l.to, !!l.now]);
+        }
+      }
+      held.push(...mine);
+    }
+    const told = new Map();
+    await each(chunks([...new Set([...votes.map((v) => v[1].id), ...held.map((h) => h[1].id)])].sort(), 1500), 3, async (c) => {
+      for (const r of await sparql(`SELECT ?i ?n ?a ?b ?d WHERE { ${V(c)} ?i wikibase:sitelinks ?n . OPTIONAL { ?i schema:description ?d . FILTER(LANG(?d) = "en") } OPTIONAL { ?a schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?i wdt:P1417 ?b } }`)) told.set(r.i, { n: +r.n, d: r.d ?? "", a: r.a && decodeURIComponent(r.a.split("/wiki/")[1]).replace(/_/g, " "), b: r.b });
+    });
+    const day = (d) => { const [y, m, dd] = d.split("-"); return [dd && +dd, m && MONTHS[+m - 1], +y].filter(Boolean).join(" "); };
+    const KIND = { General: "General election", Presidential: "Presidential election", Legislative: "Legislative election", Referendum: "Referendum", Conclave: "Papal conclave" };
+    for (const [c, e] of votes) {
+      const x = told.get(e.id);
+      if (!x?.a) continue;
+      const won = e.kind !== "Referendum" && e.winners?.length && e.winners.length <= 2 ? `, won by ${e.winners.join(" and ")}` : "";
+      events.push({ q: e.id, strand: "vote", sort: "election", n: x.n, t: x.a.charAt(0).toUpperCase() + x.a.slice(1), whens: [{ y: +e.date.slice(0, 4), w: day(e.date) }], end: null, s: `${KIND[e.kind] ?? "Election"}${won}`, a: x.a, codes: new Set([c]), states: new Set(), l: linksOf(e.id, x) });
+    }
+    const PER = 4;
+    const add = (place, rows, wide) => {
+      // A sovereign of several countries is told, in the world's, by the one their description names.
+      const of = (h) => { const d = told.get(h[1].id)?.d ?? ""; return [...SITE.values()].filter((v) => d.includes(v.name)).map((v) => v.name); };
+      if (wide) rows = rows.filter((h) => { const l = of(h); return !l.length || l.includes(SITE.get(h[0]).name); });
+      const by = new Map();
+      // The world's from the first presidents on: before them the record of terms holds only a few old monarchies.
+      for (const h of rows) if (!wide || +h[3].slice(0, 4) >= 1789) push(by, ageOf(+h[3].slice(0, 4)), h);
+      for (const l of by.values()) {
+        const seen = new Set(), lands = new Set();
+        for (const [c, p, office, from, to, now] of l.sort((a, b) => (told.get(b[1].id)?.n ?? 0) - (told.get(a[1].id)?.n ?? 0) || (a[3] < b[3] ? -1 : 1))) {
+          if (seen.size >= PER) break;
+          if (seen.has(p.id) || (wide && lands.has(c))) continue;
+          lands.add(c);
+          seen.add(p.id);
+          const x = told.get(p.id);
+          const where = wide && !new RegExp(SITE.get(c).name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(office) ? `, ${SITE.get(c).name}` : "";
+          push(own, place, { q: `leader-${p.id}-${from}`, strand: "vote", sort: "leader", n: x?.n ?? 0, t: `${p.name}: ${office}`, y: +from.slice(0, 4), w: now ? `Since ${day(from)}` : to ? `${day(from)} to ${day(to)}` : `From ${day(from)}`, ...(to ? { ends: +to.slice(0, 4) } : {}), s: `${office}${where}`, a: x?.a, l: linksOf(p.id, x) });
+        }
+      }
+    };
+    for (const c of SITE.keys()) add(c, held.filter((h) => h[0] === c));
+    for (const k of new Set([...SITE.values()].map((v) => v.continent))) add(k.toLowerCase().replace(/[^a-z]+/g, "-"), held.filter((h) => SITE.get(h[0]).continent === k), true);
+    add("world", held, true);
+    console.log(`  elections ${votes.length} - leaders' terms ${held.length}`);
+  }
   const MORE = { TR: ["Ottoman", "Turks"], RU: ["Soviet", "Russia"], DE: ["Prussia", "Prussian", "Holy Roman Empire"], GB: ["Britain", "British", "England", "English", "Scotland", "Scottish", "Welsh"], IR: ["Persia", "Persian", "Safavid", "Sasanian", "Parthian", "Achaemenid"], IT: ["Rome", "Roman", "Venice", "Venetian", "Sardinia", "Genoa", "Papal"], GR: ["Athens", "Sparta", "Macedon", "Byzantine"], AT: ["Habsburg", "Austria-Hungary"], MN: ["Mongol"], IQ: ["Babylonia", "Babylonian", "Assyria", "Assyrian", "Mesopotamia", "Baghdad"], ES: ["Castile", "Aragon"], FR: ["Franks", "Frankish", "Gaul"], CN: ["Qing", "Ming", "Tang"], EG: ["Ptolemaic", "Fatimid", "Mamluk", "Ayyubid"], US: ["U.S.", "US", "Union", "Confederate"], NL: ["Netherlands", "Dutch"], KR: ["Korea", "Korean"], KP: ["Korea", "Korean"], VN: ["Viet"], IL: ["Israel", "Judah", "Jerusalem"], PS: ["Palestinian", "Gaza"], TN: ["Carthage", "Carthaginian"], IN: ["Maratha", "Mughal", "Delhi"], PL: ["Polish", "Poland–Lithuania"], MM: ["Burma", "Burmese"] };
   const nameRe = new Map([...called].map(([c, set]) => [c, new RegExp(`(?<![\\p{L}])(${[...set, ...(MORE[c] ?? [])].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}])`, "u")]));
 
@@ -522,6 +759,7 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
   /** An event's date, if its article's opening agrees with it or gives none; null if it gives others only. */
   const settled = (e) => {
     const said = yearsIn(story.get(e.a) ?? "");
+    if (e.sort === "scripture" && !said.length) return e.whens.find((w) => w.y < 1500) ?? null;
     const ok = e.whens.find((w) => said.some(([a, b]) => a === b && a === w.y)) ?? e.whens.find((w) => !said.length || said.some(([a, b]) => b >= w.y - off(w) && a <= w.y + off(w)));
     return ok ?? null;
   };
@@ -549,36 +787,51 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
   let dayless = 0;
   const fits = (e, key) => {
     if (e.y === undefined) return false;
-    // A former state whose capitals stood in several of today's lands is told in those its article's opening names, where it names any.
-    if (e.sort === "state" && /^[A-Z]{2}$/.test(key) && e.codes.size > 1) {
+    // A former state whose capitals stood in several of today's lands, or a person of several, is told in those its article's opening names, where it names any.
+    if ((e.sort === "state" || e.sort === "person") && /^[A-Z]{2}$/.test(key) && e.codes.size > 1) {
       const said = [...e.codes].filter((c) => nameRe.get(c).test(story.get(e.a) ?? ""));
       return !said.length || said.includes(key);
+    }
+    // What its record places in several lands is told in those the opening of its article names; in none, where it names none of many.
+    if (/^[A-Z]{2}$/.test(key) && e.codes.size > 1 && !e.kind && (PLAIN.has(e.strand) || e.strand === "science")) {
+      const said = [...e.codes].filter((c) => nameRe.get(c).test(story.get(e.a) ?? ""));
+      return said.length ? said.includes(key) : e.codes.size <= 3;
     }
     if (!/^[A-Z]{2}$/.test(key) || e.kind === "World war" || !["treaty", "0", "1", "2", "3", "4", "5"].includes(e.sort)) return true;
     // A treaty, or an event of several lands, must name this one in its opening.
     if (e.sort !== "treaty" && e.codes.size < 2) return true;
     return nameRe.get(key).test(story.get(e.a) ?? "");
   };
-  const CAP = new Set(["culture", "law"]);
+  // Of these the best known of each sort comes first - an invention, an institution, a space flight, a work - then the next best of any.
+  const MIXED = new Set(["econ", "science", "faith", "build", "rights"]);
+  const CAP = new Set(["culture", "law", "rights", "econ", "science", "faith", "move", "build", "nature", "sport"]);
+  // Those born since 1945 are one age: they are told once they have died, and most of the later-born have not.
+  const ageFor = (e, y) => (e.sort === "person" ? Math.min(ageOf(y), AGES.indexOf(1945)) : ageOf(y));
+  // The most widely known first; what the Encyclopaedia Britannica has an entry for counts double.
+  const rank = (e) => (e.whens && (e.l ?? []).some((l) => l[1].includes("britannica.com")) ? e.n * 2 : e.n);
   const choose = (list, k0, key) => {
-    const most = (strand) => (strand === "war" || strand === "disaster" ? 3 : 4) + k0;
+    const isWide = !/^[A-Z]{2}(-|$)/.test(key);
+    const most = (strand) => (["rule", "law", "culture", "people", "vote"].includes(strand) ? 4 : 3) + k0;
     const groups = new Map();
-    for (const e of list) if (e.whens) push(groups, `${e.strand}|${ageOf(e.y ?? e.whens[0].y)}`, e);
+    for (const e of list) if (e.whens) push(groups, `${e.strand}|${ageFor(e, e.y ?? e.whens[0].y)}`, e);
     // What the Factbook, the United Nations and V-Dem say of a place is told beside these, not in place of one.
     const out = list.filter((e) => !e.whens);
     for (const l of groups.values()) {
-      l.sort((a, b) => b.n - a.n || a.t.localeCompare(b.t));
+      l.sort((a, b) => rank(b) - rank(a) || a.t.localeCompare(b.t));
+      const lands = new Set();
       const k = most(l[0].strand);
       const half = Math.ceil(k / 2), of = new Map(), first = [], rest = [];
       for (const e of l) {
         if (first.length >= k) break;
         // Not yet read: chosen for now, and judged once its article has been.
         if (e.a && story.has(e.a) && e.whens && (e.bad || !fits(e, key))) continue;
+        // The world's and a continent's elections: one of a country in an age.
+        if (isWide && e.strand === "vote") { const c = [...e.codes][0]; if (lands.has(c)) continue; lands.add(c); }
         // A film, a painting or a book: two an age at most, since the counts are of fame.
         const sort = e.sort === "art" || e.sort === "work" ? "art" : e.sort;
         const c = of.get(sort) ?? 0;
         if (sort === "art" && c >= 2 && (e.y ?? e.whens[0].y) >= 1900) continue;
-        (CAP.has(e.strand) && c >= half ? rest : first).push(e);
+        (CAP.has(e.strand) && c >= (MIXED.has(e.strand) ? 1 : half) ? rest : first).push(e);
         of.set(sort, c + 1);
       }
       out.push(...first, ...rest.slice(0, Math.max(0, k - first.length)));
@@ -594,14 +847,24 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     const l = here.length ? here : [...e.codes];
     return l.filter((c) => SITE.get(c).continent === k).length * 3 >= l.length;
   };
-  const wide = events.filter((e) => !e.local && e.sort !== "landmark" && !(e.sort === "state" && /\b(union territory|territory|province|district|county|state|oblast|region|municipality) (of|in)\b/i.test(e.s ?? "")) && !(e.sort === "university" && (e.n < 60 || (e.whens[0].y > 1950))));
+  const KNOWN = { sport: 60, build: 40, nature: 32, econ: 45, move: 20, faith: 40, science: 40, rights: 28 };
+  const wide = events.filter((e) => !(e.n < (KNOWN[e.strand] ?? 0) / (e.whens[0].y < 1500 ? 2 : 1)) && !e.local && e.sort !== "landmark" && !(e.sort === "state" && /\b(union territory|territory|province|district|county|state|oblast|region|municipality) (of|in)\b/i.test(e.s ?? "")) && !(e.sort === "university" && (e.n < 60 || (e.whens[0].y > 1950))));
   for (const c of SITE.keys()) lists.set(c, [0, [...events.filter((e) => e.codes.has(c) && !e.local && !(e.sort === "landmark" && e.n < 25) && !(e.sort === "university" && e.whens[0].y > 1990)), ...(own.get(c) ?? [])]]);
-  for (const s of new Set(stateItem.values())) lists.set(`US-${s}`, [2, [...events.filter((e) => e.states.has(s) && !(e.sort === "4" && e.n < 3)), ...(own.get(`US-${s}`) ?? [])]]);
-  for (const k of CONTINENTS) lists.set(k.toLowerCase().replace(/[^a-z]+/g, "-"), [1, wide.filter((e) => [...e.codes].some((c) => SITE.get(c).continent === k) && onIt(e, k))]);
-  lists.set("world", [1, wide]);
+  // The fifty states and the District: Puerto Rico and the other territories have pages of their own, as PR, VI and so on.
+  const TERRITORY = new Set(["AS", "GU", "MP", "PR", "UM", "VI"]);
+  for (const s of new Set(stateItem.values())) if (!TERRITORY.has(s)) lists.set(`US-${s}`, [2, [...events.filter((e) => e.states.has(s) && !(e.sort === "4" && e.n < 3)), ...(own.get(`US-${s}`) ?? [])]]);
+  for (const k of CONTINENTS) lists.set(k.toLowerCase().replace(/[^a-z]+/g, "-"), [1, wide.filter((e) => [...e.codes].some((c) => SITE.get(c).continent === k) && onIt(e, k)).concat(own.get(k.toLowerCase().replace(/[^a-z]+/g, "-")) ?? [])]);
+  lists.set("world", [1, [...wide, ...(own.get("world") ?? [])]]);
 
   let files = new Map();
-  let disagree = 0;
+  /** A day, or its year alone where the article's opening gives days of that year and not this one. */
+  const borne = (text, w) => {
+    const m = new RegExp(`^(\\d{1,2}) (${MONTHS.join("|")}) (\\d{3,4})$`).exec(w);
+    const said = m ? daysIn(text ?? "").filter((d) => d[3] === m[3]) : [];
+    return said.length && !said.some(([a, b, month]) => month === m[2] && +m[1] >= a && +m[1] <= b) ? m[3] : w;
+  };
+  const span = (a, b) => { const y = /^\d{3,4}$/.test(a) ? a : /^\d{3,4}$/.test(b) ? b : null; return a === b ? a : y && a.endsWith(y) && b.endsWith(y) ? y : `${a} to ${b}`; };
+  let disagree = 0, unended = 0;
   for (let round = 1; ; round++) {
     files = new Map([...lists].map(([key, [k, list]]) => [key, choose(list, k, key)]));
     const todo = [...new Set([...files.values()].flat().map((e) => e.a).filter((a) => a && !story.has(a)))].sort();
@@ -623,10 +886,31 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
       e.y = w.y;
       e.w = shown(e, w);
       if (e.w !== w.w) { dayless++; if (process.env.SHOW) console.log(`  day not borne out: ${e.t} | ${w.w} | ${daysIn(story.get(e.a)).map((d) => d.join(" ")).join(", ")}`); }
-      if (e.end && e.end.y >= w.y && e.end.w !== w.w) { e.e = e.end.y; e.w = `${e.w.split(" to ")[0]} to ${e.end.w.split(" to ").at(-1)}`; }
+      // Its end is given where the article's opening does not speak against it: where that names a year within three of it and not it, the event is told by its beginning; and a life whose opening names later years but not that of its death is left out.
+      if (e.end && e.end.y > w.y) {
+        const later = yearsIn(story.get(e.a) ?? "").filter(([, b]) => b > w.y + off(w));
+        if (later.length && !later.some(([a, b]) => (b - a < 10 || off(e.end) > 1) && b >= e.end.y - off(e.end) && a <= e.end.y + off(e.end)) && (e.sort === "person" || later.some(([a, b]) => a === b && Math.abs(a - e.end.y) <= 3))) {
+          unended++;
+          if (process.env.SHOW) console.log(`  end not borne out: ${e.t} | ${w.w} to ${e.end.w} | ${later.map((l) => l.join("-")).join(", ")}`);
+          e.end = null;
+          if (e.sort === "person") { e.bad = 1; continue; }
+        }
+      }
+      if (e.end && e.end.y >= w.y && e.end.w !== w.w) { e.e = e.end.y; e.w = span(e.w.split(" to ")[0], borne(story.get(e.a), e.end.w.split(" to ").at(-1))); }
     }
   }
+  // The days a term began and ended, held to the same test.
+  let terms = 0;
+  for (const e of new Set([...files.values()].flat())) {
+    if (e.sort !== "leader" || !story.get(e.a)) continue;
+    const was = e.w, [, lead, from, to] = /^(Since |From )?(.*?)(?: to (.*))?$/.exec(e.w);
+    e.w = `${lead ?? ""}${to ? span(borne(story.get(e.a), from), borne(story.get(e.a), to)) : borne(story.get(e.a), from)}`;
+    if (e.w !== was) { terms++; if (process.env.SHOW) console.log(`  term's day not borne out: ${e.t} | ${was} | now ${e.w}`); }
+  }
+  console.log(`  terms told by the year where their article gives another day: ${terms}`);
+  console.log(`  ends their article does not bear out: ${unended}`);
   console.log(`  left out: ${disagree} whose article gives other dates; shown by the year alone, their article giving another day: ${dayless}`);
+  for (const v of ["rule", "vote", "law", "rights", "people", "econ", "science", "build", "culture", "faith", "move", "sport", "nature", "war", "disaster"]) console.log(`  ${v}: told in ${[...files].filter(([k, l]) => /^[A-Z]{2}$/.test(k) && l.some((e) => e.strand === v && e.y !== undefined)).length} countries, ${[...files].filter(([k, l]) => /^US-/.test(k) && l.some((e) => e.strand === v && e.y !== undefined)).length} states`);
   const dayIn = (w) => { const m = new RegExp(`^(?:(\\d{1,2}) )?(${MONTHS.join("|")})`).exec(w); return m ? (MONTHS.indexOf(m[2]) + 1) * 40 + +(m[1] ?? 0) : 0; };
   for (const [k, l] of files) {
     const told = l.filter((e) => e.y !== undefined && e.whens);
@@ -652,9 +936,21 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
   const wrote = new Set();
   for (const [key, list] of files) {
     if (!list.length) continue;
+    // The best known of each age, a strand at a time, where a place has more than a line can be taken in by.
+    const top = new Set();
+    if (list.length > 120) {
+      const ages = new Map();
+      for (const e of list) push(ages, ageOf(e.y), e);
+      for (const l of ages.values()) {
+        const by = new Map();
+        for (const e of l.sort((a, b) => rank(b) - rank(a))) push(by, e.strand, e);
+        const turn = [...by.values()], most = key.length === 2 ? 8 : 10;
+        for (let i = 0, n = 0; n < most && turn.some((t) => t[i]); i++) for (const t of turn) if (t[i] && n < most) { top.add(t[i]); n++; }
+      }
+    }
     const rows = list.map((e) => {
       const x = e.x ?? (e.a && story.has(e.a) ? tidy(story.get(e.a)) : "");
-      return { k: e.strand, t: e.t, y: e.y, w: e.w, ...(e.e !== undefined ? { e: e.e } : {}), ...(e.s ? { s: e.s } : {}), ...(x ? { x } : {}), ...(e.away?.get(key) ? { f: 1 } : {}), l: e.l };
+      return { k: e.strand, t: e.t, y: e.y, w: e.sort === "person" ? `Lived ${e.w}` : e.w, ...(e.e ?? e.ends ? { e: e.e ?? e.ends } : {}), ...(e.s ? { s: e.s } : {}), ...(x ? { x } : {}), ...(e.away?.get(key) ? { f: 1 } : {}), ...(top.has(e) ? { h: 1 } : {}), l: e.l };
     });
     const t = JSON.stringify(rows);
     bytes += t.length;

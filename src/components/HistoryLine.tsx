@@ -1,8 +1,8 @@
 /**
  * The History page's main view, as asked: a place's history - the world's, a continent's, a country's or a US state's -
  * on a line across the top of the page, with a pin for each event that can be pressed, from its first societies to the
- * present day; its laws, its politics, its culture, its wars and its disasters, on one line that is moved left and right,
- * all together or one sort at a time.
+ * present day, on one line that is moved left and right: all together, or one of fifteen sorts at a time - its politics,
+ * leaders, laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters.
  *
  * Under the line, the event chosen: when it was, what it was, in the words of its record, and where to read more. Then
  * the events in order, told side by side on a rail that is moved the same way; for a country, its laws, its politics and
@@ -13,7 +13,7 @@
  */
 import { type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, CaretLeft, CaretRight, CloudLightning, MagnifyingGlass, Palette, Scales, Sword, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { HISTORY_INDEX, HISTORY_RETRIEVED } from "../data/historyIndex";
@@ -41,14 +41,26 @@ type Pin = {
   x?: string;
   /** Fought or felt elsewhere, by this country among others. */
   f?: 1;
+  /** Among the best known of its age here: the highlights of a place with more than a line can be taken in by. */
+  h?: 1;
   l: [string, string][];
 };
-type Strand = "rule" | "law" | "culture" | "war" | "disaster";
+type Strand = "rule" | "vote" | "law" | "rights" | "people" | "econ" | "science" | "build" | "culture" | "faith" | "move" | "sport" | "nature" | "war" | "disaster";
 
 export const STRANDS: { id: Strand; label: string; one: string; ink: string; Icon: typeof Bank }[] = [
   { id: "rule", label: "States & politics", one: "State or politics", ink: "#2563eb", Icon: Bank },
+  { id: "vote", label: "Leaders & elections", one: "Leader or election", ink: "#0369a1", Icon: CheckSquareOffset },
   { id: "law", label: "Laws & treaties", one: "Law or treaty", ink: "#b45309", Icon: Scales },
-  { id: "culture", label: "Culture & ideas", one: "Culture or ideas", ink: "#a21caf", Icon: Palette },
+  { id: "rights", label: "Rights & movements", one: "Right or movement", ink: "#db2777", Icon: HandFist },
+  { id: "people", label: "People", one: "Person", ink: "#8d6e63", Icon: User },
+  { id: "econ", label: "Economy & trade", one: "Economy or trade", ink: "#15803d", Icon: Coins },
+  { id: "science", label: "Science & technology", one: "Science or technology", ink: "#0e7490", Icon: Flask },
+  { id: "build", label: "Building & transport", one: "Building or transport", ink: "#64748b", Icon: Bridge },
+  { id: "culture", label: "Culture & ideas", one: "Culture or ideas", ink: "#c026d3", Icon: Palette },
+  { id: "faith", label: "Religion & belief", one: "Religion or belief", ink: "#7c3aed", Icon: HandsPraying },
+  { id: "move", label: "Exploration & migration", one: "Exploration or migration", ink: "#6366f1", Icon: Compass },
+  { id: "sport", label: "Sport", one: "Sport", ink: "#a16207", Icon: Trophy },
+  { id: "nature", label: "Nature & parks", one: "Nature or park", ink: "#4d7c0f", Icon: Tree },
   { id: "war", label: "Wars & upheavals", one: "War or upheaval", ink: "#dc2626", Icon: Sword },
   { id: "disaster", label: "Disasters & epidemics", one: "Disaster or epidemic", ink: "#0d9488", Icon: CloudLightning },
 ];
@@ -118,8 +130,9 @@ const stretchOf = (stops: number[], y: number) => {
 };
 /** An event, and its place among all of its file's. */
 type Seen = { p: Pin; i: number };
-type Kind = Strand | "all";
-const seenOf = (pins: Pin[], kind: Kind): Seen[] => pins.map((p, i) => ({ p, i })).filter(({ p }) => kind === "all" || p.k === kind);
+type Kind = Strand | "all" | "top";
+const isOf = (p: Pin, kind: Kind) => kind === "all" || (kind === "top" ? !!p.h : p.k === kind);
+const seenOf = (pins: Pin[], kind: Kind): Seen[] => pins.map((p, i) => ({ p, i })).filter(({ p }) => isOf(p, kind));
 
 const PIN = 22;
 /** From one pin's middle to the next's, at the least. */
@@ -131,10 +144,10 @@ const STRETCH = 84;
  * need side by side, so that none covers another; within its stretch a pin stands as near to its year as its neighbours
  * let it. A line shorter than the page is spread over it.
  */
-function laid(pins: Seen[], room: number) {
+function laid(pins: Seen[], room: number, until: number) {
   const first = pins[0].p.y;
   const from = stretchOf(STOPS, first);
-  const stops = STOPS.slice(from);
+  const stops = STOPS.slice(from).filter((y, i) => !i || y < until);
   // The first stretch begins at the thousand years before the first event, where that is later than the stretch.
   if (from === 0) stops[0] = 1 - Math.max(4000, Math.ceil((1 - first) / 1000) * 1000);
   const held: Seen[][] = stops.map(() => []);
@@ -148,7 +161,7 @@ function laid(pins: Seen[], room: number) {
     const wide = need[n] + spare;
     const lo = x + PIN / 2 + 6;
     const hi = x + wide - PIN / 2 - 6;
-    const end = stops[n + 1] ?? THIS_YEAR + 1;
+    const end = stops[n + 1] ?? Math.min(until, THIS_YEAR + 1);
     const at = h.map(({ p }) => lo + Math.min(1, Math.max(0, (p.y - stops[n]) / (end - stops[n]))) * (hi - lo));
     for (let i = 1; i < at.length; i++) at[i] = Math.max(at[i], at[i - 1] + STEP);
     for (let i = at.length - 1; i >= 0; i--) at[i] = Math.min(at[i], i === at.length - 1 ? hi : at[i + 1] - STEP);
@@ -222,16 +235,22 @@ function StrandDot({ strand, size = 9 }: { strand: Strand; size?: number }) {
 }
 
 const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer inline-flex items-center gap-1.5";
-const chip = (on: boolean) => `${CHIP} disabled:opacity-40 disabled:cursor-default ${on ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`;
+const chip = (on: boolean) => `${CHIP} shrink-0 whitespace-nowrap disabled:opacity-40 disabled:cursor-default ${on ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`;
 /** What the line shows, one at a time as asked: every event, or those of one sort. */
-function Kinds({ pins, kind, onKind }: { pins: Pin[]; kind: Kind; onKind: (k: Kind) => void }) {
+function Kinds({ pins, marked, has, kind, onKind }: { pins: Pin[]; /** Whether the place has highlights. */ marked: boolean; /** The sorts it has events of, in any age. */ has: Set<Strand>; kind: Kind; onKind: (k: Kind) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 mb-4" role="group" aria-label="What the line shows">
-      <button type="button" onClick={() => onKind("all")} aria-pressed={kind === "all"} className={chip(kind === "all")}>
-        All
-        <span className="font-mono text-[10px] opacity-75">{pins.length}</span>
-      </button>
-      {STRANDS.map((s) => {
+    <div className="cs-chip-row flex sm:flex-wrap items-center gap-1.5 mb-3 overflow-x-auto" role="group" aria-label="What the line shows">
+      {(["top", "all"] as const).map((k) => {
+        const n = pins.filter((p) => isOf(p, k)).length;
+        // A place whose events are few enough to be taken in at once has no highlights apart.
+        return k === "top" && !marked ? null : (
+          <button key={k} type="button" onClick={() => onKind(k)} aria-pressed={kind === k} disabled={!n} className={chip(kind === k)}>
+            {k === "top" ? "Highlights" : "All"}
+            <span className="font-mono text-[10px] opacity-75">{n}</span>
+          </button>
+        );
+      })}
+      {STRANDS.filter((s) => has.has(s.id)).map((s) => {
         const n = pins.filter((p) => p.k === s.id).length;
         return (
           <button key={s.id} type="button" onClick={() => onKind(s.id)} aria-pressed={kind === s.id} disabled={!n} className={chip(kind === s.id)}>
@@ -246,12 +265,12 @@ function Kinds({ pins, kind, onKind }: { pins: Pin[]; kind: Kind; onKind: (k: Ki
 }
 
 /** The one line: a pin for each event, side by side from the first to the last, each with its sort's sign and colour. */
-function Line({ pins, chosen, onChoose, place }: { pins: Seen[]; chosen: number; onChoose: (i: number) => void; place: string }) {
+function Line({ pins, chosen, onChoose, place, until }: { pins: Seen[]; chosen: number; onChoose: (i: number) => void; place: string; until: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const side = useSideways();
   const { room, show } = side;
-  const { marks, xs, width } = useMemo(() => laid(pins, room), [pins, room]);
+  const { marks, xs, width } = useMemo(() => laid(pins, room, until), [pins, room, until]);
   // The pin chosen is kept in sight as the reader steps through.
   const x = xs[chosen];
   useEffect(() => {
@@ -324,6 +343,7 @@ const AGES = [
   { id: "twentieth", label: "1900 – 1990", from: 1900, to: 1990 },
   { id: "now", label: "1990 – today", from: 1990, to: Infinity },
 ] as const;
+type Age = (typeof AGES)[number]["id"] | "all";
 
 const Links = ({ l }: { l: Pin["l"] }) => (
   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
@@ -373,16 +393,45 @@ function Chosen({ p, n, of, onStep }: { p: Pin; n: number; of: number; onStep: (
   );
 }
 
-/** The line, what it shows, and the event chosen on it: the page's, and a Dashboard card's. */
-function OnLine({ pins, kind, onKind, chosen, onChoose, place }: { pins: Pin[]; kind: Kind; onKind: (k: Kind) => void; chosen: number | null; onChoose: (i: number) => void; place: string }) {
-  const seen = useMemo(() => seenOf(pins, kind), [pins, kind]);
-  // Until one is pressed, or where the one pressed is of another sort, the first on the line is told.
-  const at = Math.max(0, seen.findIndex(({ i }) => i === chosen));
+/** The sort and the age chosen of a place's events, and the events that are of both. */
+function useNarrowed(pins: Pin[] | null | undefined) {
+  const [asked, setKind] = useState<Kind | null>(null);
+  const [age, setAge] = useState<Age>("all");
+  return useMemo(() => {
+    const span = AGES.find((a) => a.id === age);
+    const inAge = (p: Pin) => !span || (p.y >= span.from && p.y < span.to);
+    // Until one is chosen, a place with many events opens on its highlights.
+    const marked = (pins ?? []).some((p) => p.h);
+    const kind: Kind = asked ?? (marked ? "top" : "all");
+    const seen = seenOf(pins ?? [], kind);
+    return { kind, marked, has: new Set((pins ?? []).map((p) => p.k)), setKind, age, setAge, seen, listed: seen.filter(({ p }) => inAge(p)), ofAge: (pins ?? []).filter(inAge), until: span ? span.to : Infinity };
+  }, [pins, asked, age]);
+}
+type Narrowed = ReturnType<typeof useNarrowed>;
+
+/** The ages, of which one narrows the line and the list: those the sort chosen has events of. */
+function Ages({ by }: { by: Narrowed }) {
+  return (
+    <div className="cs-chip-row flex sm:flex-wrap items-center gap-1.5 mb-4 overflow-x-auto" role="group" aria-label="The age the line shows">
+      {[{ id: "all" as const, label: "Every age", from: -Infinity, to: Infinity }, ...AGES].map((a) => (
+        <button key={a.id} type="button" onClick={() => by.setAge(a.id)} aria-pressed={by.age === a.id} disabled={!by.seen.some(({ p }) => p.y >= a.from && p.y < a.to)} className={chip(by.age === a.id)}>
+          {a.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The line with its buttons, and the event chosen on it. */
+function OnLine({ by, chosen, onChoose, place }: { by: Narrowed; chosen: number | null; onChoose: (i: number) => void; place: string }) {
+  // Until one is pressed, or where the one pressed is of another sort or age, the first on the line is told.
+  const at = Math.max(0, by.listed.findIndex(({ i }) => i === chosen));
   return (
     <>
-      <Kinds pins={pins} kind={kind} onKind={onKind} />
-      <Line key={kind} pins={seen} chosen={at} onChoose={onChoose} place={place} />
-      <Chosen p={seen[at].p} n={at} of={seen.length} onStep={(by) => onChoose(seen[Math.min(seen.length - 1, Math.max(0, at + by))].i)} />
+      <Kinds pins={by.ofAge} marked={by.marked} has={by.has} kind={by.kind} onKind={by.setKind} />
+      <Ages by={by} />
+      <Line key={`${by.kind}-${by.age}`} pins={by.listed} chosen={at} onChoose={onChoose} place={place} until={by.until} />
+      <Chosen p={by.listed[at].p} n={at} of={by.listed.length} onStep={(d) => onChoose(by.listed[Math.min(by.listed.length - 1, Math.max(0, at + d))].i)} />
     </>
   );
 }
@@ -500,6 +549,7 @@ const SOURCES = [
   { label: "Wikidata (CC0)", url: "https://www.wikidata.org/" },
   { label: "CIA World Factbook, final edition (public domain)", url: "https://github.com/factbook/factbook.json" },
   { label: "V-Dem — Regimes of the World, via Our World in Data", url: "https://ourworldindata.org/grapher/political-regime" },
+  { label: "ParlGov — Parliaments and governments database, Release 2024 (Harvard Dataverse, CC0)", url: "https://doi.org/10.7910/DVN/2VZ5ZC" },
   { label: "United Nations — Member States", url: "https://www.un.org/en/about-us/member-states" },
   { label: "UNESCO World Heritage List", url: "https://whc.unesco.org/en/list/" },
   { label: "Encyclopaedia Britannica, linked for further reading", url: "https://www.britannica.com/" },
@@ -511,25 +561,19 @@ const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB"
 export function HistoryLine({ placeKey, onPlace }: { placeKey: string; onPlace: (key: string) => void }) {
   const place = BY_KEY.get(placeKey) ?? BY_KEY.get("world")!;
   const pins = useHistory(place.key);
-  const [kind, setKind] = useState<Kind>("all");
   const [chosen, setChosen] = useState<number | null>(null);
-  const [age, setAge] = useState<(typeof AGES)[number]["id"] | "all">("all");
+  const by = useNarrowed(pins);
+  const { setKind, setAge } = by;
   const lineCard = useRef<HTMLElement>(null);
   useEffect(() => {
     setChosen(null);
-    setKind("all");
+    setKind(null);
     setAge("all");
-  }, [place.key]);
+  }, [place.key, setKind, setAge]);
 
-  const seen = useMemo(() => seenOf(pins ?? [], kind), [pins, kind]);
-  const listed = useMemo(() => {
-    const a = AGES.find((x) => x.id === age);
-    return a ? seen.filter(({ p }) => p.y >= a.from && p.y < a.to) : seen;
-  }, [seen, age]);
   const flag = historyFlag(place.key);
   const country = /^[A-Z]{2}$/.test(place.key) ? place.key : null;
   const state = /^US-/.test(place.key);
-  const within = place.key === "world" ? "the world" : place.name;
 
   return (
     <>
@@ -549,35 +593,22 @@ export function HistoryLine({ placeKey, onPlace }: { placeKey: string; onPlace: 
       <section ref={lineCard} aria-label={`${place.name}: its history on a line`} className="modal-tile rounded-xl px-4 py-4 mb-4 scroll-mt-32">
         {pins === undefined && <p className="text-[12px] font-sans text-muted-foreground py-6">Reading its history…</p>}
         {pins === null && <p className="text-[12px] font-sans text-muted-foreground py-6">Its history could not be read just now. Try again in a moment.</p>}
-        {pins && pins.length > 0 && <OnLine pins={pins} kind={kind} onKind={setKind} chosen={chosen} onChoose={setChosen} place={place.name} />}
+        {pins && by.listed.length > 0 && <OnLine by={by} chosen={chosen} onChoose={setChosen} place={place.name} />}
       </section>
 
       {pins && pins.length > 0 && (
         <section aria-label="Its events in order" className="modal-tile rounded-xl px-4 py-4 mb-4">
-          <div className="flex flex-wrap items-center gap-1.5 mb-4">
-            <h3 className="text-sm font-bold font-sans text-foreground mr-2">In order</h3>
-            {[{ id: "all" as const, label: "Every age", from: -Infinity, to: Infinity }, ...AGES]
-              .filter((a) => a.id === "all" || seen.some(({ p }) => p.y >= a.from && p.y < a.to))
-              .map((a) => (
-                <button key={a.id} type="button" onClick={() => setAge(a.id)} aria-pressed={age === a.id} className={chip(age === a.id)}>
-                  {a.label}
-                </button>
-              ))}
-          </div>
-          {listed.length ? (
-            <Rail
-              key={`${place.key}-${kind}-${age}`}
-              label={`${place.name}: its events in order`}
-              pins={listed}
-              chosen={chosen}
-              onChoose={(i) => {
-                setChosen(i);
-                lineCard.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
-              }}
-            />
-          ) : (
-            <p className="text-[12px] font-sans text-muted-foreground">Nothing of this age is held for {within}.</p>
-          )}
+          <h3 className="text-sm font-bold font-sans text-foreground mb-3">In order</h3>
+          <Rail
+            key={`${place.key}-${by.kind}-${by.age}`}
+            label={`${place.name}: its events in order`}
+            pins={by.listed}
+            chosen={chosen}
+            onChoose={(i) => {
+              setChosen(i);
+              lineCard.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
+            }}
+          />
         </section>
       )}
 
@@ -597,8 +628,8 @@ export function HistoryLine({ placeKey, onPlace }: { placeKey: string; onPlace: 
       <div className="px-1">
         <p className="text-[10px] font-sans text-muted-foreground leading-relaxed max-w-[110ch]">
           The line is in order of time but not to scale: a crowded age is given more room than an empty one, so that no pin covers another. In each age and of each sort, the events shown are those with articles in the most
-          languages of Wikipedia: a measure of how widely a thing is known, not of how much it mattered, and it favours what has been written down. Dates are Wikidata's, at the precision it gives; an event whose
-          own article opens with other dates is left out. A former state is listed in the countries where its capitals stand today, not in every land it held. A treaty, or an event of several lands, is listed for a country
+          languages of Wikipedia: a measure of how widely a thing is known, not of how much it mattered, and it favours what has been written down; the highlights are the best known of each age, a sort at a time. Dates are Wikidata's, at the precision it gives; an event whose
+          own article opens with other dates is left out. A former state is listed in the countries where its capitals stand today, not in every land it held. People are those no longer living, told at the year of their birth, in the countries they were citizens of or born in, and in the US state of their birth; one with an entry in the Encyclopaedia Britannica counts double, and births before about 800 BC are reckoned, not recorded. Leaders and elections are the most widely known of each age, from the site's record of national elections and of terms of office, each term kept where the country's record and the person's agree. A treaty, or an event of several lands, is listed for a country
           only where its article's opening names that country. Independence and the constitution of today are told in the CIA World Factbook's words, membership in the United Nations', and a
           change of regime as V-Dem classes each year since 1789, where the new regime lasted ten years or stands now. The short accounts are the opening sentences of Wikipedia's
           articles, under{" "}
@@ -618,7 +649,7 @@ export function HistoryPlaced({ placeKey, gone }: { placeKey: string; gone: Reac
   const place = BY_KEY.get(placeKey);
   const pins = useHistory(place?.key ?? "world");
   const [chosen, setChosen] = useState<number | null>(null);
-  const [kind, setKind] = useState<Kind>("all");
+  const by = useNarrowed(pins);
   if (!place) return <>{gone}</>;
   const flag = historyFlag(place.key);
   return (
@@ -632,7 +663,7 @@ export function HistoryPlaced({ placeKey, gone }: { placeKey: string; gone: Reac
       </div>
       {pins === undefined && <p className="text-[11px] font-sans text-muted-foreground py-2">Reading its history…</p>}
       {pins === null && <p className="text-[11px] font-sans text-muted-foreground py-2">Its history could not be read just now.</p>}
-      {pins && pins.length > 0 && <OnLine pins={pins} kind={kind} onKind={setKind} chosen={chosen} onChoose={setChosen} place={place.name} />}
+      {pins && by.listed.length > 0 && <OnLine by={by} chosen={chosen} onChoose={setChosen} place={place.name} />}
       <SourceLink sources={SOURCES} className="mt-2" />
     </section>
   );

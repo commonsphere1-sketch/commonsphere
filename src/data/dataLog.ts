@@ -38,8 +38,8 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "The line of history: the states, laws, culture, wars and disasters each country, continent and US state is told by, from the first societies to today",
-    "from": "Wikidata, CIA World Factbook, United Nations, V-Dem, Wikipedia",
+    "what": "The line of history: the states, leaders, elections, laws, rights, people, economy, science, building, culture, religion, migrations, sport, parks, wars and disasters each country, continent and US state is told by, from the first societies to today",
+    "from": "Wikidata, ParlGov, CIA World Factbook, United Nations, V-Dem, Wikipedia",
     "page": "/dashboard/elections",
     "where": "History",
     "read": "2026-12-30",
