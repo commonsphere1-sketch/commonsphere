@@ -79,14 +79,40 @@ const chip = (on: boolean) =>
 const field = "bg-transparent border border-border rounded-full px-3 py-1.5 text-[12px] font-sans text-foreground focus:outline-none focus:border-foreground/40";
 const moreButton = "show-more self-start text-[11px] font-semibold font-sans px-4 py-1.5 rounded-full border border-border text-foreground hover:bg-muted/60 cursor-pointer";
 
-/** One event: its name and date, what kind it is and where, its deaths, its account and its sources. */
+/* Where an event's name leads, as asked: of its own sources, the first that is a page about it - an encyclopedia's article
+   on it, then the official record of it, then its Wikidata item, which holds its description. A source's front page is not
+   one, and neither is a work cited for a part of it: those stay among the sources under it. */
+const STORIES = [
+  /^https?:\/\/(www\.)?britannica\.com\/(event|topic|EBchecked)\//,
+  /^https?:\/\/en\.wikipedia\.org\/wiki\/./,
+  /^https?:\/\/(www\.)?ngdc\.noaa\.gov\/hazel\/./,
+  /^https?:\/\/ucdp\.uu\.se\/conflict\/./,
+  /^https?:\/\/(www\.)?gdacs\.org\/report\.aspx\?./,
+  /^https?:\/\/(www\.)?wikidata\.org\/wiki\/./,
+];
+const storyOf = (e: Ev) => {
+  for (const page of STORIES) {
+    const at = e.l?.find(([, url]) => page.test(url));
+    if (at) return at;
+  }
+  return undefined;
+};
+
+/** One event: its name - a link to its story - and date, what kind it is and where, its deaths, its account and its sources. */
 function Row({ e, kinds, within, open, onToggle, children }: { e: Ev; kinds: string[]; within: number; open: boolean; onToggle: () => void; children?: React.ReactNode }) {
   const meta = [kinds[e.k], e.p, e.o && `part of ${e.o}`].filter(Boolean).join(" · ");
+  const story = storyOf(e);
   return (
     <li className="px-3 py-2 flex flex-col gap-0.5 min-w-0">
       <p className="text-xs font-sans text-foreground flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-semibold min-w-0">
-          {e.t}
+          {story ? (
+            <a href={story[1]} target="_blank" rel="noopener noreferrer" title={`Read about it at ${story[0]}`} className="underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground focus-visible:decoration-foreground transition-colors">
+              {e.t}
+            </a>
+          ) : (
+            e.t
+          )}
           {e.f && <span className="ml-2 align-middle text-[9px] font-mono uppercase tracking-wider px-1.5 py-px rounded-full border border-border text-muted-foreground">took part</span>}
         </span>
         <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap">{e.w || "date not recorded"}</span>

@@ -39,6 +39,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { gdacsReport } = require("./gdacs-reports.cjs");
 const crypto = require("crypto");
 const { execFileSync } = require("child_process");
 
@@ -625,7 +626,7 @@ async function main() {
     for (const [date, hazard, name, alert] of list) {
       const [y, m, d] = date.split("-").map(Number);
       byCountry.get(code).push({
-        ev: { kind: "disaster", cls: `${alert} alert (GDACS)`, title: `${hazard}${name ? ` · ${name}` : ""}`, when: `${d} ${MONTHS[m - 1]} ${y}`, y, day: ymd(y, m, d), where: "", deaths: "", desc: `GDACS issued a${alert === "Orange" ? "n" : ""} ${alert.toLowerCase()} alert for it.`, q: "", wiki: "", brit: "", links: [["GDACS", "https://www.gdacs.org/"]], account: "", partOf: [] },
+        ev: { kind: "disaster", cls: `${alert} alert (GDACS)`, title: `${hazard}${name ? ` · ${name}` : ""}`, when: `${d} ${MONTHS[m - 1]} ${y}`, y, day: ymd(y, m, d), where: "", deaths: "", desc: `GDACS issued a${alert === "Orange" ? "n" : ""} ${alert.toLowerCase()} alert for it.`, q: "", wiki: "", brit: "", links: [["GDACS", gdacsReport(code, date, hazard, name, alert) ?? "https://www.gdacs.org/"]], account: "", partOf: [] },
         party: false,
       });
       gdacsN++;
