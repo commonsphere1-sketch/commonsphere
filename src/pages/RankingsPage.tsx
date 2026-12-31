@@ -1,5 +1,4 @@
 import { ChipRow } from "../components/ChipRow";
-import { SLIM_TRACK, slimFill } from "../components/SlimBars";
 import { PageName } from "../components/PageName";
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
@@ -29,6 +28,8 @@ import {
 } from "@phosphor-icons/react";
 import { FilterBar } from "../components/FilterBar";
 import { useNotes } from "../contexts/NotesContext";
+import { useTheme } from "../contexts/ThemeContext";
+import { legible } from "../lib/legible";
 import { comparisonNote } from "../lib/noteKinds";
 import { FilterSelect } from "../components/FilterSelect";
 import { STATE_ENERGY } from "../data/stateEnergy";
@@ -1565,13 +1566,59 @@ function ComparePicker({
 /** The dot beside each indicator, and the colour its best figure takes, in the order the rows run - as the Dashboard's card colours its metrics. */
 const COMPARE_COLORS = ["#6366f1", "#8b5cf6", "#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#06b6d4", "#a855f7", "#84cc16", "#ec4899", "#14b8a6", "#f97316"];
 
+/** Dollars held in billions, written in the unit that reads best: $30.8T, $816B, $4.2B, $310M. */
+const billions = (v: number) => {
+  const n = Math.abs(v);
+  return n >= 1000 ? `$${(n / 1000).toFixed(1)}T` : n >= 10 ? `$${Math.round(n)}B` : n >= 1 ? `$${n.toFixed(1)}B` : `$${Math.round(n * 1000)}M`;
+};
+/** The ten measures the Dashboard's Compare chart carries, in its order, its colours and its short names: they head this one too. */
+const LEAD: { id: keyof RankRow; color: string; label?: string; format?: (v: number) => string }[] = [
+  { id: "gdpTotal", color: "#6366f1", label: "GDP", format: billions },
+  { id: "gdpPerCapita", color: "#8b5cf6", label: "GDP / capita", format: usd0 },
+  { id: "gdpGrowth", color: "#10b981", label: "GDP growth" },
+  { id: "population", color: "#3b82f6" },
+  { id: "unemployment", color: "#f59e0b", label: "Unemployment" },
+  { id: "inflation", color: "#ef4444", label: "Inflation" },
+  { id: "lifeExpectancy", color: "#06b6d4" },
+  { id: "hdi", color: "#a855f7", label: "HDI" },
+  { id: "tradeBalance", color: "#14b8a6", format: (v) => `${v < 0 ? "-" : "+"}${billions(v)}` },
+  { id: "areaKm2", color: "#84cc16", label: "Area (km²)", format: (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.round(v).toLocaleString("en-US")) },
+];
+/** The chart's rows in order: those ten, then every other measure the page holds. */
+const CHART_ROWS = [
+  ...LEAD.flatMap(({ id, color, label, format }) => COMPARE_ROWS.filter((m) => m.id === id).map((m) => ({ m: { ...m, label: label ?? m.label, format: format ?? m.format }, color }))),
+  ...COMPARE_ROWS.filter((m) => !LEAD.some((l) => l.id === m.id)).map((m, i) => ({ m, color: COMPARE_COLORS[i % COMPARE_COLORS.length] })),
+];
+/** The coloured cards at the chart's foot: the first four that can be told of the places pinned. */
+const STANDOUTS: { id: keyof RankRow; label: string; low?: boolean; color: string }[] = [
+  { id: "gdpTotal", label: "Highest GDP", color: "#6366f1" },
+  { id: "gdpGrowth", label: "Fastest growing", color: "#10b981" },
+  { id: "unemployment", label: "Lowest unemployment", low: true, color: "#f59e0b" },
+  { id: "hdi", label: "Highest HDI", color: "#a855f7" },
+  { id: "lifeExpectancy", label: "Longest lives", color: "#06b6d4" },
+  { id: "gdpPerCapita", label: "Highest GDP a person", color: "#8b5cf6" },
+];
+const CONTINENT_OF_ROW = new Map(countriesData.map((c) => [`country-${c.id}`, c.continent]));
+/** A place's two letters, which stand large over its column. */
+const lettersOf = (r: RankRow) => (r.type === "country" ? (CODE_OF_ROW.get(r.id) ?? "") : r.id.replace("state-", "")).toUpperCase();
+
+/** The one place that leads the pinned ones on a measure, and the one behind them all; none where they tie, or where fewer than two publish it. */
+function endsOf(places: RankRow[], id: keyof RankRow, high: boolean): { first?: string; last?: string } {
+  const held = places.filter((r) => hasMetric(r, id)).sort((a, b) => ((b[id] as number) - (a[id] as number)) * (high ? 1 : -1));
+  if (held.length < 2) return {};
+  const at = (i: number) => held[i][id] as number;
+  const n = held.length;
+  return { first: at(0) !== at(1) ? held[0].id : undefined, last: at(n - 1) !== at(n - 2) ? held[n - 1].id : undefined };
+}
+
 /**
- * The comparison, drawn as the Dashboard's Compare card is, as asked: the
- * same head, the pinned places as tinted chips with the dashed "add" beside
- * them, and the table with a dot and a small-capitals name to each metric and
- * the best figure in the metric's colour with a mark. What it compares is
- * unchanged - every indicator the page had, each figure with its rank among
- * the entities that publish it and the bar of how many it is ahead of.
+ * The comparison, drawn as the Dashboard's Compare chart is, as asked (30 Dec
+ * 2026): no frame round it, each place's letters large over its column, one
+ * plain figure to a line - the leading one in the measure's colour with a
+ * mark, the one behind them all in grey - and four coloured cards at the
+ * foot. It opens on the Dashboard's ten measures; the rest are a press away.
+ * A figure's rank among all that publish it is in its tooltip, and in the
+ * leaderboard below. The switch to the systems of government is as it was.
  */
 function ComparisonPanel({
   selected,
@@ -1594,12 +1641,19 @@ function ComparisonPanel({
      could not be fetched and there is no comparable international series —
      would only ever be a row of N/A, so it is not drawn. Nor is one that none
      of the pinned entities publishes: pin only countries and the US-only
-     state rows would be N/A all the way across. The colour is the row's place
-     in the full list, so a metric keeps its colour whatever is pinned. */
-  const rows = COMPARE_ROWS.map((m, i) => ({ m, color: COMPARE_COLORS[i % COMPARE_COLORS.length] })).filter(
-    ({ m }) => (rankByMetric.get(m.id)?.size ?? 0) > 0 && selected.some((r) => hasMetric(r, m.id)),
-  );
-  const cols = `clamp(132px, 30%, 220px) repeat(${selected.length}, minmax(6.5rem, 1fr))`;
+     state rows would be N/A all the way across. A metric keeps its colour
+     whatever is pinned. */
+  const rows = CHART_ROWS.filter(({ m }) => (rankByMetric.get(m.id)?.size ?? 0) > 0 && selected.some((r) => hasMetric(r, m.id)));
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, LEAD.length);
+  const cols = `clamp(110px, 28%, 200px) repeat(${selected.length}, minmax(5.5rem, 1fr))`;
+  const isLight = useTheme().theme === "light";
+  const line = `1px solid ${isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.06)"}`;
+  const standouts = STANDOUTS.flatMap((x) => {
+    const id = endsOf(selected, x.id, !x.low).first;
+    const place = id ? selected.find((r) => r.id === id) : undefined;
+    return place ? [{ ...x, place }] : [];
+  }).slice(0, 4);
   /** What the card compares its pinned places on: their figures, or how they are governed - kept in ?compareView= beside the places, so a note's link opens the same view. */
   const [view, setView] = useState<"figures" | "systems">(() => (new URLSearchParams(window.location.search).get("compareView") === "systems" ? "systems" : "figures"));
   useEffect(() => {
@@ -1652,7 +1706,7 @@ function ComparisonPanel({
         </div>
         <p className="text-[11px] text-muted-foreground font-sans mt-1.5">
           {view === "figures"
-            ? `Countries and US states together, each figure with its rank among the ${allRows.length} entities that the page ranks.`
+            ? `Countries and US states together, on the figures each publishes.`
             : "The pinned countries side by side on how each is governed: who governs and how they are chosen, who makes law and how they are elected, who judges, and who may vote."}
         </p>
       </div>
@@ -1665,7 +1719,7 @@ function ComparisonPanel({
               key={r.id}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold font-sans text-foreground border border-border"
             >
-              <EntityFlag row={r} imgClassName="w-4 h-3 rounded-[2px] object-cover border border-border shrink-0" iconSize={8} />
+              <span className="text-sm leading-none font-normal">{lettersOf(r)}</span>
               <span className="truncate max-w-[9rem]">{r.name}</span>
               <button type="button" onClick={() => onRemove(r.id)} aria-label={`Remove ${r.name}`} className="ml-0.5 text-muted-foreground hover:opacity-60 transition-opacity cursor-pointer">
                 <X size={10} weight="bold" />
@@ -1706,104 +1760,94 @@ function ComparisonPanel({
             <p className="text-[12px] font-sans text-muted-foreground">Nothing pinned. Search above, or open any row in the table below and add it from there.</p>
           </div>
         ) : (
-          // The table scrolls inside its own frame, and the row of flags and names stays at the frame's head: which column is whose is in sight at every metric.
-          <div className="rounded-xl overflow-auto max-h-[70vh] border border-border">
-            <div style={{ minWidth: `${132 + selected.length * 104}px` }}>
-              <div className="compare-head grid sticky top-0 z-10 border-b border-border" style={{ gridTemplateColumns: cols }}>
-                <div className="px-3 py-2.5 flex items-center">
-                  <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Metric</span>
+          <>
+            {/* With every measure open the table scrolls in its own space, so that whose column is whose stays in sight. */}
+            <div className={all ? "overflow-auto max-h-[70vh]" : "overflow-x-auto"} tabIndex={0} role="group" aria-label="The pinned places' figures">
+              <div style={{ minWidth: `${110 + selected.length * 88}px` }}>
+                <div className={`grid ${all ? "compare-head sticky top-0 z-10" : ""}`} style={{ gridTemplateColumns: cols, borderBottom: line }}>
+                  <div className="px-3 py-2.5 flex items-center">
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Metric</span>
+                  </div>
+                  {selected.map((r) => (
+                    <div key={r.id} className="px-2 py-2.5 text-center flex flex-col items-center gap-0.5 min-w-0">
+                      <span className="text-lg leading-none text-foreground">{lettersOf(r)}</span>
+                      <p className="text-[10px] font-bold font-sans truncate w-full text-center text-foreground" title={r.name}>
+                        {r.name}
+                      </p>
+                      <span className="text-[9px] font-mono text-muted-foreground">{r.type === "state" ? "US state" : (CONTINENT_OF_ROW.get(r.id) ?? "Country")}</span>
+                    </div>
+                  ))}
                 </div>
-                {selected.map((r) => (
-                  <div key={r.id} className="px-2 py-2.5 text-center flex flex-col items-center gap-1 min-w-0">
-                    <EntityFlag row={r} imgClassName="w-7 h-5 rounded-[3px] object-cover border border-border shrink-0" iconSize={14} />
-                    <p className="text-[10px] font-bold font-sans truncate w-full text-center text-foreground" title={r.name}>
-                      {r.name}
-                    </p>
-                    <span className="text-[9px] font-mono text-muted-foreground">{r.type === "state" ? "US state" : "Country"}</span>
+                {shown.map(({ m, color }, ri) => {
+                  const { first, last } = endsOf(selected, m.id, m.higherIsBetter);
+                  const ranks = rankByMetric.get(m.id);
+                  const pool = ranks?.size ?? 0;
+                  return (
+                    <div key={m.id} className="grid" style={{ gridTemplateColumns: cols, borderBottom: ri < shown.length - 1 ? line : "none" }}>
+                      <div
+                        className="px-3 py-2.5 flex items-center gap-2 min-w-0"
+                        style={{ borderRight: line }}
+                        title={`${m.neutral ? "Neither end is better" : m.higherIsBetter ? "Higher is better" : "Lower is better"} · ${pool} countries and states publish it`}
+                      >
+                        <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} aria-hidden />
+                        <span className="text-[10px] font-mono font-semibold uppercase tracking-wide text-muted-foreground leading-snug min-w-0">{m.label}</span>
+                      </div>
+                      {selected.map((r) => {
+                        const present = hasMetric(r, m.id);
+                        const rank = present ? ranks?.get(r.id) : undefined;
+                        const leads = r.id === first;
+                        return (
+                          <div key={r.id} className="px-2 py-2 flex items-center justify-center min-w-0">
+                            <span
+                              className={`text-[12px] font-mono font-bold leading-tight text-center ${present && r.id !== last ? "text-foreground" : "text-muted-foreground"}`}
+                              style={leads ? { color: legible(color, isLight) } : undefined}
+                              title={rank ? `${rank.toLocaleString("en-US")} of ${pool} that publish it` : undefined}
+                            >
+                              {fmtMetric(m, r[m.id] as number)}
+                              {leads && (
+                                <span className="ml-0.5 text-[8px]" role="img" aria-label={m.neutral ? "highest of those pinned" : "best of those pinned"}>
+                                  ▲
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {standouts.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {standouts.map((x) => (
+                  <div key={x.id} className="rounded-xl px-3 py-2.5 flex items-center gap-2 min-w-0" style={{ background: x.color + "10", border: `1px solid ${x.color}20` }}>
+                    <span className="text-xl leading-none shrink-0 text-foreground">{lettersOf(x.place)}</span>
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-mono uppercase tracking-wide" style={{ color: legible(x.color, isLight) }}>
+                        {x.label}
+                      </p>
+                      <p className="text-[11px] font-bold font-sans truncate text-foreground" title={x.place.name}>
+                        {x.place.name}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>
-              {rows.map(({ m, color }, ri) => {
-                // Best of the pinned set, among those that publish it. Size,
-                // tax and total output have no better direction, so nothing is
-                // marked on those — a bigger country is not a better one.
-                const withData = selected.filter((r) => hasMetric(r, m.id));
-                let best: RankRow | undefined;
-                if (!m.neutral && withData.length > 1) {
-                  for (const r of withData) {
-                    if (!best) best = r;
-                    else {
-                      const better = m.higherIsBetter ? (r[m.id] as number) > (best[m.id] as number) : (r[m.id] as number) < (best[m.id] as number);
-                      if (better) best = r;
-                    }
-                  }
-                  // Nobody wins a tie. Electricity access is 100% for most of
-                  // the rich world, and marking whichever happened to be
-                  // pinned first as "best" claims a difference that is not
-                  // there.
-                  const bv = best![m.id] as number;
-                  if (withData.filter((r) => (r[m.id] as number) === bv).length > 1) best = undefined;
-                }
-                const ranks = rankByMetric.get(m.id);
-                // The rank map holds exactly the entities that publish the
-                // measure, so its size is the pool.
-                const poolSize = ranks?.size ?? 0;
-                return (
-                  <div key={m.id} className={`grid ${ri < rows.length - 1 ? "border-b border-border" : ""}`} style={{ gridTemplateColumns: cols }}>
-                    <div className="px-3 py-2.5 flex items-start gap-2 border-r border-border min-w-0">
-                      <div className="w-1.5 h-1.5 rounded-full shrink-0 mt-1" style={{ background: color }} />
-                      <div className="min-w-0">
-                        <span className="block text-[10px] font-mono font-semibold uppercase tracking-wide text-muted-foreground leading-snug">{m.label}</span>
-                        <span className="block text-[9px] font-sans text-muted-foreground/80 leading-snug mt-0.5">
-                          {m.neutral ? "no better direction" : m.higherIsBetter ? "higher is better" : "lower is better"}
-                          {poolSize > 0 && ` · ${poolSize} with data`}
-                        </span>
-                      </div>
-                    </div>
-                    {selected.map((r) => {
-                      const val = r[m.id] as number;
-                      const present = hasMetric(r, m.id);
-                      const rank = present ? ranks?.get(r.id) : undefined;
-                      // The bar is the share of ranked entities this one
-                      // beats, not a min-max percentile. On a measure with a
-                      // long tail — GDP per capita, where Monaco is three
-                      // times the next entity — min-max squashes almost
-                      // everyone into the same sliver, so the bar disagreed
-                      // with the rank printed directly above it.
-                      const pct = rank && poolSize > 1 ? ((poolSize - rank) / (poolSize - 1)) * 100 : 0;
-                      const isBest = !!best && r.id === best.id && withData.length > 1;
-                      return (
-                        <div key={r.id} className="px-2 py-2 flex flex-col items-center justify-center gap-0.5 min-w-0">
-                          <span
-                            className={`text-[12px] font-mono font-bold leading-tight ${present ? "text-foreground" : "text-muted-foreground"}`}
-                            style={isBest ? { color } : undefined}
-                            title={isBest ? "The best of those pinned" : undefined}
-                          >
-                            {fmtMetric(m, val)}
-                            {isBest && (
-                              <span className="ml-0.5 text-[8px]" aria-label="best of those pinned">
-                                ▲
-                              </span>
-                            )}
-                          </span>
-                          {present && rank && (
-                            <>
-                              <span className="text-[9px] font-mono text-muted-foreground">
-                                #{rank} of {poolSize}
-                              </span>
-                              <div className="h-1 w-full max-w-[5rem] rounded-full overflow-hidden" style={{ background: SLIM_TRACK }}>
-                                <div className="h-full rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: slimFill(color) }} />
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <p className="text-[10px] font-sans text-muted-foreground leading-snug">
+                {selected.length > 1 ? "▲ marks the best of those pinned or, where neither end is better, the highest; grey is the other end. " : ""}Point at a figure for its rank.
+              </p>
+              {rows.length > LEAD.length && (
+                <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="text-[11px] font-semibold text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground cursor-pointer">
+                  {all ? `Show the first ${LEAD.length}` : `Show all ${rows.length} measures`}
+                </button>
+              )}
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>
