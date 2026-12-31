@@ -9,8 +9,8 @@
  *   A visitor's    for the visit: until the tab is closed. Signing in takes it into an account that has none of its own.
  *
  * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick, the Data
- * Explorer with its tabs, everything the reader has saved and bookmarked, the most developed countries' and the largest
- * economies' cards from every region, how the world is governed, and the news from everywhere. The cards that stood among and under those, and any section of the
+ * Explorer with its tabs, everything the reader has saved and bookmarked, the most developed countries' cards
+ * from every region, the news from everywhere, the largest economies' cards, and how the world is governed. The cards that stood among and under those, and any section of the
  * site's pages of information, are a reader's to place (dashboardPanes).
  */
 import { useCallback, useEffect, useState } from "react";
@@ -56,8 +56,8 @@ export const SECTIONS = [
   { ref: "world", name: "The World", w: 12, min: 580 },
 ] as const satisfies readonly { ref: string; name: string; w: Width; min: number }[];
 export type SectionRef = (typeof SECTIONS)[number]["ref"];
-/** The cards of the standard page, as asked: the carousel, the Data Explorer under it again, all that is saved, the most developed countries and, beneath them, the largest economies from everywhere, how the world is governed, and the news. The rest were taken off it, and are a reader's to add. */
-const ON_PAGE: SectionRef[] = ["focus", "explorer", "saved", "developed", "economies", "governed", "news"];
+/** The cards of the standard page, as asked: the carousel, the Data Explorer under it again, all that is saved, the most developed countries, the news, and the largest economies from everywhere, and how the world is governed. The rest were taken off it, and are a reader's to add. */
+const ON_PAGE: SectionRef[] = ["focus", "explorer", "saved", "developed", "news", "economies", "governed"];
 const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
 export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;
 
