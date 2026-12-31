@@ -606,7 +606,7 @@ const PORT_MAJOR_RANK = 5;
 const AIRPORT_DETAIL_ABOVE = 2;
 
 /* How strongly each PM2.5 band is washed over the choropleth. Index 0 is the
-   band that meets the WHO guideline and is never drawn, so its entry is 0. The
+   band at or below 10, WHO's interim target 4, and is never drawn, so its entry is 0. The
    rest climb far enough apart to be told apart at a glance, and stop well short
    of hiding the grey underneath. */
 const POLLUTION_OPACITY = [0, 0.18, 0.3, 0.44, 0.6];
@@ -707,7 +707,7 @@ const OVERLAYS: { id: OverlayId; label: string; about: string }[] = [
     id: "pollution",
     label: "Air pollution",
     about:
-      "Countries whose population-weighted mean PM2.5 exceeds the WHO guideline, World Bank 2023. Shaded by how far above it they sit. One national figure per country, weighted by where people live - it says where people breathe polluted air, not where within a country the pollution is.",
+      "Countries whose population-weighted mean PM2.5 is over 10 µg/m³, the last of the WHO's interim targets on the way to its guideline of 5, World Bank 2023. Shaded by how far above it they sit. One national figure per country, weighted by where people live - it says where people breathe polluted air, not where within a country the pollution is.",
   },
   {
     id: "mines",
@@ -2474,7 +2474,7 @@ export function WorldMapsPage() {
       const reading = AIR_QUALITY[country.code];
       if (!reading) continue;
       const band = pm25Band(reading.pm25);
-      if (band === 0) continue; // meets the guideline; nothing to mark
+      if (band === 0) continue; // at or below 10; nothing to mark
       if (!byBand.has(band)) byBand.set(band, []);
       byBand.get(band)!.push(d);
     }
@@ -3743,7 +3743,7 @@ export function WorldMapsPage() {
     if (band === 0) return null;
     return { band, pm25: reading.pm25, year: reading.year, opacity: POLLUTION_OPACITY[band] };
   }, [focusCode, focusCountry]);
-  /* The same reading in words, for the note under a country's map: also where it is at or below the guideline and nothing
+  /* The same reading in words, for the note under a country's map: also where it is at or below 10 µg/m³ and nothing
      is shaded - the United States, at 7 - which looked as though the layer had not come on. */
   const focusAir = useMemo(() => {
     const code = focusCode === "US" ? "US" : focusCountry?.code;
@@ -4001,9 +4001,9 @@ export function WorldMapsPage() {
           ))}
           {layers.pollution && (
             <p className="text-[9px] font-sans text-muted-foreground pl-3">
-              Bands are the WHO thresholds as the World Bank states them: the
-              guideline at 10 µg/m³, then interim targets 3, 2 and 1 at 15, 25
-              and 35. Countries at or below the guideline are left unshaded.
+              Bands are the WHO's interim targets 4, 3, 2 and 1, at 10, 15, 25
+              and 35 µg/m³, on the way to its guideline of 5. Countries at or
+              below 10 are left unshaded.
               Figures are {AIR_QUALITY_SOURCE.years} and population-weighted, so
               they describe the air a country's people breathe rather than where
               within it the pollution sits.
@@ -4012,7 +4012,7 @@ export function WorldMapsPage() {
           {layers.pollution && layers === focusLayers && focusAir && (
             <p className="text-[9px] font-sans text-foreground pl-3">
               {focusAir.reading
-                ? `${focusAir.name}: ${focusAir.reading.pm25} µg/m³, ${focusAir.reading.year} - ${focusAir.reading.shaded ? "above the guideline, and shaded" : "at or below the guideline, so this map is left unshaded"}.`
+                ? `${focusAir.name}: ${focusAir.reading.pm25} µg/m³, ${focusAir.reading.year} - ${focusAir.reading.shaded ? "above 10 µg/m³, and shaded" : "at or below 10 µg/m³, so this map is left unshaded"}.`
                 : `${focusAir.name}: no PM2.5 figure is held, so this map is left unshaded.`}
             </p>
           )}

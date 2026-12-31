@@ -107,13 +107,15 @@ export const AIR_QUALITY_SOURCE = {
 };
 
 /**
- * WHO thresholds for annual mean PM2.5, in micrograms per cubic metre, as the
- * World Bank states them in the definitions of its companion indicators
- * (EN.ATM.PM25.MC.ZS and the T1-T3 series). WHO's ambient air quality fact
- * sheet independently names interim target 1 as 35.
+ * WHO thresholds for annual mean PM2.5, in micrograms per cubic metre. The
+ * guideline has been 5 since the WHO Global Air Quality Guidelines of 2021;
+ * 10, the guideline of 2005, is now interim target 4. The World Bank's
+ * companion indicators (EN.ATM.PM25.MC.ZS and the T1-T3 series) still count
+ * from 10, and so do the map's bands.
  */
 export const PM25_THRESHOLDS = {
-  guideline: 10,
+  guideline: 5,
+  interimTarget4: 10,
   interimTarget3: 15,
   interimTarget2: 25,
   interimTarget1: 35,
@@ -121,8 +123,8 @@ export const PM25_THRESHOLDS = {
 
 /** The bands the map draws, lowest first. \`upTo\` is null for the open top band. */
 export const PM25_BANDS: { label: string; upTo: number | null }[] = [
-  { label: "At or below the WHO guideline (10)", upTo: PM25_THRESHOLDS.guideline },
-  { label: "Above the guideline, within interim target 3 (15)", upTo: PM25_THRESHOLDS.interimTarget3 },
+  { label: "At or below WHO interim target 4 (10); the guideline is 5", upTo: PM25_THRESHOLDS.interimTarget4 },
+  { label: "Above interim target 4, within target 3 (15)", upTo: PM25_THRESHOLDS.interimTarget3 },
   { label: "Above interim target 3, within target 2 (25)", upTo: PM25_THRESHOLDS.interimTarget2 },
   { label: "Above interim target 2, within target 1 (35)", upTo: PM25_THRESHOLDS.interimTarget1 },
   { label: "Above interim target 1 (over 35)", upTo: null },
