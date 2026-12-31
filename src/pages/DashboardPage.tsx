@@ -2435,7 +2435,7 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
-  // The standard page has the first three, as asked; those after them stood on it and were taken off, and are drawn where a
+  // The standard page has the first three and the Data Explorer, as asked; those after them stood on it and were taken off, and are drawn where a
   // reader has added one (lib/dashboardLayout).
   const sections: Record<SectionRef, ReactNode> = {
     // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
@@ -2462,7 +2462,7 @@ export function DashboardPage() {
         <NewsSection />
       </Suspense>
     ),
-    // Its headlines follow the tab that is open, as asked (ExplorerHeadlines).
+    // Its headlines follow the tab that is open, as asked (ExplorerHeadlines). Under the carousel again, as asked.
     explorer: <DataExplorer />,
     // The four drop-down cards, each the full width of the page, under the Data Explorer, as asked. They open on published series.
     industries: <DashboardDrops only={["industries"]} />,
@@ -2578,6 +2578,8 @@ export function DashboardPage() {
               { label: "UNDP", url: "https://hdr.undp.org/data-center/documentation-and-downloads" },
               { label: "BEA", url: "https://www.bea.gov/" },
               { label: "BLS", url: "https://www.bls.gov/data/" },
+              { label: "Uppsala Conflict Data Program", url: "https://ucdp.uu.se/" },
+              { label: "UNHCR", url: "https://www.unhcr.org/refugee-statistics/" },
             ]}
           />
         </div>
