@@ -820,6 +820,8 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
 }
 
 /** Inflation, deficits and tariffs: three sections with their own series, loaded when a window opens. */
+/** The Dashboard's card of commodity prices, at the foot of the page. */
+const CommodityMovers = React.lazy(() => import("../components/CommodityMovers").then((m) => ({ default: m.CommodityMovers })));
 const CurrentStatus = React.lazy(() => import("../components/CurrentStatus"));
 const EconomyDetails = React.lazy(() => import("../components/EconomyDetails"));
 // The Tax tab: the rates an economy sets, what it takes in tax, and each over the years. Loaded when the tab is opened.
@@ -2504,6 +2506,13 @@ export function EconomiesPage() {
             )}
           </div>
         )}
+
+        {/* The commodity prices of the Dashboard, last on the page under both views, as asked. */}
+        <section aria-label="Commodity prices" className="mt-8">
+          <React.Suspense fallback={<div className="min-h-[40rem]" />}>
+            <CommodityMovers onPage />
+          </React.Suspense>
+        </section>
       </div>
       {selectedResource && (
         <ResourceModal

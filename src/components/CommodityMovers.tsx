@@ -1,5 +1,5 @@
 /**
- * Commodity prices on the Dashboard: each commodity's latest published
+ * Commodity prices, on the Dashboard and, as asked, at the foot of the Economies page: each commodity's latest published
  * monthly average, the year behind it as a line, and its change on the same
  * month a year before - the largest rise first.
  *
@@ -72,7 +72,8 @@ function YearLine({ points, color }: { points: [string, number][]; color: string
   );
 }
 
-export function CommodityMovers() {
+/** `onPage`: it stands on the Economies page itself, so a commodity opens its own window there instead of the page. */
+export function CommodityMovers({ onPage = false }: { onPage?: boolean }) {
   const t = useTokens();
   const navigate = useNavigate();
   const sources = [...new Set(MOVERS.map((m) => m.source))].map((s) => COMMODITY_PRICE_SOURCES[s]);
@@ -80,7 +81,7 @@ export function CommodityMovers() {
   const [open, setOpen] = useState(MOVERS[0]?.name);
   return (
     <Card t={t}>
-      <Head t={t} icon={<ChartLineUp size={16} weight="fill" />} label="Commodity prices" badge={`${MOVERS.length} priced`} color={COLOR} cta="Resources" to="/dashboard/economies?view=resources" />
+      <Head t={t} icon={<ChartLineUp size={16} weight="fill" />} label="Commodity prices" badge={`${MOVERS.length} priced`} color={COLOR} cta={onPage ? undefined : "Resources"} to="/dashboard/economies?view=resources" />
       <p className="text-[10px] font-sans leading-snug -mt-2 mb-2" style={{ color: t.mutedText }}>
         Monthly averages to {monthName(LATEST)}, and each one's change on the same month a year before - the largest rise first.
       </p>
@@ -141,8 +142,8 @@ export function CommodityMovers() {
                   <CommodityBackground name={m.name} t={t} color={RESOURCE_COLOR.get(m.name) ?? COLOR} />
                 </Suspense>
                 <div className="mt-2">
-                  <Go color={COLOR} onClick={() => navigate("/dashboard/economies?view=resources")}>
-                    Open Resources
+                  <Go color={COLOR} onClick={() => navigate(onPage ? `/dashboard/economies?resource=${encodeURIComponent(m.name)}` : "/dashboard/economies?view=resources")}>
+                    {onPage ? `${m.name}: every figure and ten years of prices` : "Open Resources"}
                   </Go>
                 </div>
               </div>
