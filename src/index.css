@@ -1736,6 +1736,12 @@ html:not(.light) .cs-chart-tip p[style*="color"] {
     margin-bottom: 1rem;
   }
 }
+/* Beside the chalkboard the list has a chart to a row, and is wider for it. */
+@media (min-width: 1280px) {
+  .explorer-panes > .explorer-list.has-charts {
+    width: 400px;
+  }
+}
 @media (min-width: 1536px) {
   .explorer-panes > .explorer-list {
     width: 380px;
@@ -1978,6 +1984,41 @@ html.light .modal-tile:has(> div > .card-flag) :is(span.rounded-full.border:not(
   margin-top: 0 !important;
   margin-bottom: 0 !important;
   min-width: 0;
+}
+
+/* ── The notes board (NotesBoard) ── On the explorer's own ground, in the site's type: a page of notes, its pieces parted by
+   hairlines and space. What it can hold side by side goes by its own width, not the window's. */
+.cs-board {
+  container-type: inline-size;
+}
+/* One column, and two where the board itself has the room for them. */
+.cs-board-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.35rem 1.75rem;
+  align-items: start;
+}
+.cs-board-widen {
+  display: none;
+}
+@container (min-width: 36rem) {
+  .cs-board-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cs-board-grid > .is-wide {
+    grid-column: 1 / -1;
+  }
+  .cs-board-widen {
+    display: inline-flex;
+  }
+}
+/* Where a dragged piece will go. */
+.cs-board-grid > .is-before {
+  box-shadow: 0 -10px 0 -8px var(--color-foreground);
+}
+.cs-board-grid > .is-after,
+.cs-board-grid.is-over > :last-child {
+  box-shadow: 0 10px 0 -8px var(--color-foreground);
 }
 
 /* Figures set out in rows parted by lines, not in boxes - the Data Explorer, as asked, as the Compare table is. On a grid of

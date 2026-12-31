@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { createNote, deleteNote, fetchNotes, updateNote, type AccountNote } from "./supabaseData";
+import { boardNoteMoved } from "./board";
 import { noteMoved } from "./dashboardLayout";
 import { deleteImages, moveImages } from "./noteImages";
 import { parseStored, sanitizeText, sanitizeUrl, LIMITS } from "./security";
@@ -233,6 +234,7 @@ export function useNotesStore(wanted = true) {
         if (r.id) {
           await moveImages(n.id, r.id);
           noteMoved(uid, n.id, r.id);
+          boardNoteMoved(uid, n.id, r.id);
         }
         writeDevice(readDevice().filter((d) => d.id !== n.id));
       } else {

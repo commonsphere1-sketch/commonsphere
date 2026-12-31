@@ -1,13 +1,14 @@
 /**
  * A subject's tab of the Dashboard's Data Explorer, as asked: technology, health, education, living standards, population,
- * safety and rights, each the world's figures on it beside one figure's detail (StatExplorer). What it lists, and where each
+ * safety and rights, each the world's figures on it beside the notes board they can be put up on (BoardExplorer). What it lists, and where each
  * figure is from, is in lib/subjectFigures.
  */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SUBJECTS, subjectGroups, type SubjectId } from "../lib/subjectFigures";
 import { Empty, useTokens } from "./DataExplorer";
-import { StatExplorer, type StatGroup } from "./StatExplorer";
+import { BoardExplorer } from "./BoardExplorer";
+import type { StatGroup } from "./StatExplorer";
 
 export default function SubjectExplorer({ subject, name, color }: { subject: SubjectId; name: string; color: string }) {
   const t = useTokens();
@@ -27,12 +28,11 @@ export default function SubjectExplorer({ subject, name, color }: { subject: Sub
   if (groups === "failed") return <Empty t={t}>These figures could not be read just now. Open the tab again to try once more.</Empty>;
   const { compare } = SUBJECTS[subject];
   return (
-    <StatExplorer
+    <BoardExplorer
+      subject={subject}
       title={name}
       color={color}
       groups={groups}
-      noun="figures"
-      embedded
       action={compare ? { label: "Compare countries", onClick: () => navigate(`/dashboard/rankings?compareOn=${compare}`) } : undefined}
     />
   );

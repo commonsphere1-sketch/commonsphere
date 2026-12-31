@@ -19,7 +19,7 @@ import { createPortal } from "react-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowRight, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { Block, Empty, GoButton, Kpi, Label, Row, tooltipStyle, useTokens, type Tokens } from "./DataExplorer";
-import { StatWindow, statFacts, type StatCardData } from "./StatCard";
+import { StatWindow, statFacts, type StatCardData, type StatPoint } from "./StatCard";
 import { SourceLink } from "./SourceLink";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
 import { figureText } from "./FigureText";
@@ -32,9 +32,9 @@ export interface StatGroup {
 
 const GREEN = "#10b981";
 const RED = "#ef4444";
-const toneOf = (t: Tokens, s: StatCardData) => (s.change?.verdict === "better" ? GREEN : s.change?.verdict === "worse" ? RED : t.mutedText);
+export const toneOf = (t: Tokens, s: StatCardData) => (s.change?.verdict === "better" ? GREEN : s.change?.verdict === "worse" ? RED : t.mutedText);
 /** A figure's place in the list: its group, its name and its unit - two figures can share a name (military spending, in dollars and as a share of GDP). */
-const idOf = (group: string, s: StatCardData) => `${group}·${s.label}·${s.sub}`;
+export const idOf = (group: string, s: StatCardData) => `${group}·${s.label}·${s.sub}`;
 
 export function StatExplorer({
   title,
@@ -160,35 +160,71 @@ export function StatExplorer({
   );
 }
 
-/** How many rows of a long breakdown the pane gives before sending the reader to the window. One of eight or fewer is given whole: a list of the world's regions cut short would leave out the last of them. */
-const ROWS = 5;
-const WHOLE = 8;
+/** A series' usual step between readings, in years. A stretch without one longer than three of them is drawn as a gap: the line does not run straight across what was never published. */
+export const usualStep = (series: StatPoint[]) => {
+  const steps = series.slice(1).map(([y], i) => y - series[i][0]).sort((a, b) => a - b);
+  return steps[steps.length >> 1] ?? 1;
+};
 
-function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: StatCardData; onOpen: () => void }) {
-  const color = s.color ?? group.color;
+/** How many rows of a long breakdown the pane gives before sending the reader to the window. One of eight or fewer is given whole: a list of the world's regions cut short would leave out the last of them. */
+export const ROWS = 5;
+export const WHOLE = 8;
+
+/** A figure's series, year by year, in the colours it is given: the detail's, or the chalkboard's. */
+export function SeriesChart({ t, s, color, height = 110 }: { t: Tokens; s: StatCardData; color: string; height?: number }) {
   const series = s.series ?? [];
   const split = s.split && series.length && s.split <= series[series.length - 1][0] ? s.split : undefined;
   const fmt = s.fmt ?? ((v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 }));
-  // The same facts the figure's window gives.
-  const facts = [...(s.facts ?? []), ...statFacts(s, true).filter((f) => !(s.facts ?? []).some((x) => x.label === f.label)), ...(s.moreFacts ?? [])].filter((f) => f.label !== "Latest").slice(0, 8);
-  const tables = s.tables ?? [];
-  const sources = s.source ? (Array.isArray(s.source) ? s.source : [s.source]) : [];
   // On the axis a figure drops the zeros it ends in: "$60T" for "$60.00T".
   const tick = (v: number) => fmt(v).replace(/\.(\d*?)0+(?=\D|$)/, (_, d: string) => (d ? `.${d}` : ""));
   const gradient = `explorerStat-${color.replace("#", "")}`;
-  /* Each reading at its own year, so that years apart are drawn apart; and where a stretch of years is missing - three of the
-     series' usual steps or more - the line breaks rather than running straight across what was never published. */
-  const steps = series.slice(1).map(([y], i) => y - series[i][0]).sort((a, b) => a - b);
-  const usual = steps[steps.length >> 1] ?? 1;
+  // Each reading at its own year, so that years apart are drawn apart, and the line broken where years are missing.
+  const usual = usualStep(series);
   const drawn = series.flatMap(([y, v], i) => {
     const at = { year: y, a: !split || y < split ? v : null, p: split && y >= split - 1 ? v : null };
     return i && y - series[i - 1][0] > 3 * usual ? [{ year: series[i - 1][0] + usual, a: null, p: null }, at] : [at];
   });
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <AreaChart aria-label={`${s.label}, ${series[0][0]} to ${series[series.length - 1][0]}: ${fmt(series[0][1])} to ${fmt(series[series.length - 1][1])}.`} data={drawn} margin={{ top: 4, right: 2, left: -6, bottom: 0 }}>
+        <defs>
+          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.35} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid stroke={t.gridLine} vertical={false} />
+        <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tickFormatter={String} tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} minTickGap={24} />
+        <YAxis tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} tickFormatter={tick} domain={["auto", "auto"]} width={52} />
+        <Tooltip {...tooltipStyle(t)} formatter={(v: number, k: string) => [fmt(v), k === "p" ? `${s.label}, projected` : s.label]} />
+        <Area type="monotone" dataKey="a" stroke={color} fill={`url(#${gradient})`} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+        <Area type="monotone" dataKey="p" stroke={color} strokeDasharray="5 4" fill={`url(#${gradient})`} fillOpacity={0.5} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function StatDetail({ t, group, s, onOpen, place }: {
+  t: Tokens;
+  group: StatGroup;
+  s: StatCardData;
+  onOpen: () => void;
+  /** Beside the chalkboard, under the figure's own row in the list: the button that puts a part of it on the board. The row has its name already. */
+  place?: (part: { kind: "chart" | "figure" | "table"; table?: string }) => ReactNode;
+}) {
+  const color = s.color ?? group.color;
+  const series = s.series ?? [];
+  const split = s.split && series.length && s.split <= series[series.length - 1][0] ? s.split : undefined;
+  // The same facts the figure's window gives.
+  const facts = [...(s.facts ?? []), ...statFacts(s, true).filter((f) => !(s.facts ?? []).some((x) => x.label === f.label)), ...(s.moreFacts ?? [])].filter((f) => f.label !== "Latest").slice(0, 8);
+  const tables = s.tables ?? [];
+  const sources = s.source ? (Array.isArray(s.source) ? s.source : [s.source]) : [];
   const lead = s.about ?? s.what;
   const small = "text-[10px] font-sans leading-snug";
   return (
     <>
       <Block>
+      {!place && (
       <div>
         <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(group.color) }}>
           {group.title}
@@ -200,6 +236,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
           {s.sub}
         </p>
       </div>
+      )}
       {lead && (
         <p className="text-[11px] font-sans leading-relaxed" style={{ color: t.bodyText }}>
           {lead}
@@ -232,6 +269,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
           <Kpi key={f.label} t={t} label={f.label} value={f.value} sub={f.sub} color={t.headText} />
         ))}
       </div>
+      {place?.({ kind: "figure" })}
       </Block>
       {series.length > 2 && (
         <Block>
@@ -240,23 +278,9 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
             {split ? ` · projected from ${split}` : ""}
           </Label>
           <div>
-            <ResponsiveContainer width="100%" height={110}>
-              <AreaChart aria-label={`${s.label}, ${series[0][0]} to ${series[series.length - 1][0]}: ${fmt(series[0][1])} to ${fmt(series[series.length - 1][1])}.`} data={drawn} margin={{ top: 4, right: 2, left: -6, bottom: 0 }}>
-                <defs>
-                  <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-                    <stop offset="100%" stopColor={color} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke={t.gridLine} vertical={false} />
-                <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tickFormatter={String} tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} minTickGap={24} />
-                <YAxis tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} tickFormatter={tick} domain={["auto", "auto"]} width={52} />
-                <Tooltip {...tooltipStyle(t)} formatter={(v: number, k: string) => [fmt(v), k === "p" ? `${s.label}, projected` : s.label]} />
-                <Area type="monotone" dataKey="a" stroke={color} fill={`url(#${gradient})`} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                <Area type="monotone" dataKey="p" stroke={color} strokeDasharray="5 4" fill={`url(#${gradient})`} fillOpacity={0.5} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
+            <SeriesChart t={t} s={s} color={color} />
           </div>
+          {place?.({ kind: "chart" })}
           {s.story && (
             <p className={small} style={{ color: t.bodyText }}>
               {s.story}
@@ -301,6 +325,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
                 {table.note}
               </p>
             )}
+            {place?.({ kind: "table", table: table.key })}
             {table.source && <SourceLink sources={table.source} />}
           </section>
         );

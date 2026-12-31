@@ -48,6 +48,7 @@ import { ago, placeName, useHeadlines, type Headline } from "./HeadlinesBanner";
 import type { TopicHit } from "./PolicyContext";
 import type { SubjectId } from "../lib/subjectFigures";
 import { ROW_GLOW } from "../lib/rowGlow";
+import { SUBJECT_COLOR, SUBJECT_NAME } from "../lib/subjectColors";
 import { figureText } from "./FigureText";
 
 /** A policy headline's fuller detail, with the data it draws on: loaded when one is first shown. */
@@ -75,16 +76,16 @@ type TabDef<T extends Tab = Tab> = { id: T; label: string; color: string; path: 
 
 /** The subjects have the colours the Compare page's categories of the same subjects have. */
 const TABS: TabDef<DashTab>[] = [
-  { id: "technology", label: "Technology", color: "#8b5cf6", path: "" },
+  { id: "technology", label: SUBJECT_NAME.technology, color: SUBJECT_COLOR.technology, path: "" },
   { id: "resources", label: "Resources", color: "#059669", path: "/dashboard/economies?view=resources" },
   // Industry, as asked: what each continent digs and sells, its largest companies and its stock markets. (Not the Industries tab of world series that stood here once and was taken off.)
   { id: "industry", label: "Industry", color: "#0ea5e9", path: "" },
-  { id: "health", label: "Health", color: "#ec4899", path: "" },
-  { id: "education", label: "Education", color: "#eab308", path: "" },
-  { id: "living", label: "Living standards", color: "#14b8a6", path: "" },
-  { id: "population", label: "Population", color: "#84cc16", path: "" },
-  { id: "safety", label: "Safety", color: "#a9713f", path: "" },
-  { id: "rights", label: "Rights", color: "#f97316", path: "" },
+  { id: "health", label: SUBJECT_NAME.health, color: SUBJECT_COLOR.health, path: "" },
+  { id: "education", label: SUBJECT_NAME.education, color: SUBJECT_COLOR.education, path: "" },
+  { id: "living", label: SUBJECT_NAME.living, color: SUBJECT_COLOR.living, path: "" },
+  { id: "population", label: SUBJECT_NAME.population, color: SUBJECT_COLOR.population, path: "" },
+  { id: "safety", label: SUBJECT_NAME.safety, color: SUBJECT_COLOR.safety, path: "" },
+  { id: "rights", label: SUBJECT_NAME.rights, color: SUBJECT_COLOR.rights, path: "" },
   // The Developments tab stood here, the figures of a page that was taken off; it was taken off too, as asked.
   // Geopolitics and the ideologies were one tab, and are two as asked: each is a half of the Worldview page's explorer.
   { id: "geopolitics", label: "Geopolitics", color: "#6366f1", path: "/dashboard/worldview" },

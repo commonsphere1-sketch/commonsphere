@@ -1299,7 +1299,7 @@ function DashboardSetting() {
         </h2>
       </div>
       <p className="text-xs text-muted-foreground font-sans mb-4 leading-relaxed">
-        The standard page has a country or a US state to pick, the Data Explorer, all you have saved and bookmarked, the most developed countries and largest economies of every region, how the world is governed, and the news. Any
+        The standard page has a country or a US state to pick, the Data Explorer with its notes board, all you have saved and bookmarked, the most developed countries of every region, the news, the largest economies, and how the world is governed. Any
         section of the site's other pages can be placed on it, and each card moved, sized or taken off.{" "}
         {user ? "Kept in this browser, for your account." : isConfigured ? "Kept until you close this tab; signed in, it is kept in this browser for your account." : "Kept until you close this tab."}
       </p>

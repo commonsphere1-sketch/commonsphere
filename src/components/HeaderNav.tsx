@@ -100,14 +100,14 @@ const IDEA_KIND: Record<string, string> = { theory: "Political theory", governan
 
 /** The site's pages, by the names the side menu gives them. */
 const PAGES: [label: string, to: string, about: string][] = [
-  ["Dashboard", "/dashboard", "The Data Explorer, all you have saved, countries, US states, cities and economies from everywhere, how the world is governed, the news, and any section you add"],
+  ["Dashboard", "/dashboard", "The Data Explorer and its notes board, all you have saved, countries, US states and cities from everywhere, the news, the largest economies, how the world is governed, and any section you add"],
   ["US States", "/dashboard/states", "The fifty states"],
   ["Countries", "/dashboard/countries", "Every country and territory"],
   ["Municipalities", "/dashboard/subnations", "States, provinces, counties, districts and towns"],
   ["Cities", "/dashboard/cities", "Every city the United Nations counts"],
   ["Economies", "/dashboard/economies", "Economies, markets and sectors"],
   ["World Leaders", "/dashboard/world-leaders", "Heads of state and government, royal houses and alliances"],
-  ["History", "/dashboard/elections", "Politics, people, laws, science, culture and more through the ages, and each country's historic accounts"],
+  ["History", "/dashboard/elections", "Politics, ideologies, people, laws, science, culture and more through the ages, and each country's historic accounts"],
   ["Policy", "/dashboard/policy", "Laws, agendas and spending, place by place"],
   ["Compare", "/dashboard/rankings", "Places side by side"],
   ["Worldview", "/dashboard/worldview", "The world as a whole, and any place on its map"],
