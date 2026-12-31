@@ -1,7 +1,8 @@
+import { PageOnly, Pane, usePane } from "../components/Pane";
 import { WindowTitle } from "../components/WindowTitle";
 import { inSentence } from "../lib/inSentence";
 import { FollowStar } from "../components/FollowStar";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FilterSelect } from "../components/FilterSelect";
 import { PageName } from "../components/PageName";
 import { na, has, sortKey } from "../lib/na";
@@ -1985,6 +1986,13 @@ function ResourceCard({ resource, onOpen }: { resource: ResourceSummary; onOpen:
   );
 }
 
+/** A commodity's card on a reader's Dashboard (DashboardPane), as asked: this page's own, opening its window here. `gone` is what stands where it is no longer listed. */
+export function ResourcePlaced({ name, gone }: { name: string; gone: React.ReactNode }) {
+  const navigate = useNavigate();
+  const r = RESOURCES_DATA.find((x) => x.name === name);
+  return r ? <ResourceCard resource={r} onOpen={() => navigate(`/dashboard/economies?resource=${encodeURIComponent(r.name)}`)} /> : <>{gone}</>;
+}
+
 export function EconomiesPage() {
   // Re-render when the scheduled refresh updates the figures.
   useLiveStatus();
@@ -1995,7 +2003,9 @@ export function EconomiesPage() {
   >("gdpTrillions");
   const [modalEconomy, setModalEconomy] = useState<Economy | null>(null);
   const { rents: resourceRents } = useResourceRents();
-  const [viewMode, setViewMode] = useState<ViewMode>("economies");
+  // On a Dashboard, the view that has the section placed there.
+  const pane = usePane();
+  const [viewMode, setViewMode] = useState<ViewMode>(pane === "resources" || pane === "minerals" ? "resources" : "economies");
   const [selectedResource, setSelectedResource] =
     useState<ResourceSummary | null>(null);
   // In the Resources view the bar's search narrows the commodity cards by name.
@@ -2098,17 +2108,20 @@ export function EconomiesPage() {
 
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in">
-      <div className="px-6 py-8 max-w-screen-2xl mx-auto">
+    <div className="pane-page min-h-screen bg-background text-foreground animate-fade-in">
+      <div className="pane-page px-6 py-8 max-w-screen-2xl mx-auto">
         {/* Header */}
+        <PageOnly>
         <div className="flex items-center gap-3 mb-4">
           <div>
             <PageName>Economies</PageName>
           </div>
         </div>
+        </PageOnly>
 
         {/* View Mode Tabs */}
         {/* Summary Strip */}
+        <Pane id="tiles">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {[
             {
@@ -2159,17 +2172,25 @@ export function EconomiesPage() {
             </div>
           ))}
         </div>
+        </Pane>
 
         {/* How the world's economy stands now, as asked: the same section every economy's window opens on. */}
+        <Pane id="status">
         <React.Suspense fallback={<div className="rounded-2xl h-[5rem] mb-6 modal-tile" aria-hidden />}>
           <CurrentStatus card of={{ kind: "world-economy" }} name="the world economy" className="mb-6" />
         </React.Suspense>
+        </Pane>
 
+        <Pane id="converter">
         <CurrencyConverter />
+        </Pane>
 
+        <Pane id="tiles">
         <SourceLink sources={SRC_IMF} className="mb-4 -mt-2" />
+        </Pane>
 
         {/* Unified Search + Filter Bar */}
+        <PageOnly>
         <FilterBar
           label={viewMode === "resources" ? "Resource filters" : "Economy filters"}
           className="mb-5"
@@ -2230,8 +2251,10 @@ export function EconomiesPage() {
             </>
           )}
         </FilterBar>
+        </PageOnly>
 
         {/* ── Economy headlines: the business desks' news, kept current ── */}
+        <Pane id="headlines">
         <HeadlinesBanner
           label="Economy headlines"
           topics={["economy"]}
@@ -2246,6 +2269,7 @@ export function EconomiesPage() {
             </>
           )}
         />
+        </Pane>
 
         {/* The explorers of economies and of resources (DataExplorer, ResourceExplorer) stood here; they were taken off as
             asked - only the Dashboard keeps its explorer. */}
@@ -2260,7 +2284,8 @@ export function EconomiesPage() {
 
         {/* ── Resources View ── */}
         {viewMode === "resources" && (
-          <div className="space-y-6">
+          <div className="pane-page space-y-6">
+            <Pane id="resources">
             <div className="flex items-center justify-between mb-2">
               <div>
                 <h2 className="text-lg font-bold font-sans text-foreground">
@@ -2287,6 +2312,7 @@ export function EconomiesPage() {
               </p>
               <SourceLink sources={[COMMODITY_PRICE_SOURCES.wb, COMMODITY_PRICE_SOURCES.imf]} />
             </div>
+            </Pane>
             {/* ── Critical minerals, global view ──
                 From the USGS Mineral Commodity Summaries 2026. The table used to
                 show neodymium, dysprosium, lanthanum and cerium for eight
@@ -2295,7 +2321,8 @@ export function EconomiesPage() {
                 of rare-earth mining, Brazil at ~92% of niobium reserves and India
                 with the largest thorium reserves. Against USGS those are 69%, at
                 most 67%, and a figure it does not publish. */}
-            <div className="mt-2">
+            <Pane id="minerals">
+        <div className="mt-2">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-base font-bold font-sans text-foreground">
@@ -2404,10 +2431,12 @@ export function EconomiesPage() {
               sources={[{ label: CRITICAL_MINERALS_SOURCE.label, url: CRITICAL_MINERALS_SOURCE.url }]}
               className="mt-2"
             />
+        </Pane>
           </div>
         )}
 
         {/* ── Economies View (default) ── */}
+        <PageOnly>
         {viewMode === "economies" && (
           <div className="min-w-0">
             {/* Economy Cards */}
@@ -2506,14 +2535,17 @@ export function EconomiesPage() {
             )}
           </div>
         )}
+        </PageOnly>
 
         {/* The commodity prices of the Dashboard, last in the Resources view and only there, as asked. */}
         {viewMode === "resources" && (
-          <section aria-label="Commodity prices" className="mt-8">
+          <PageOnly>
+        <section aria-label="Commodity prices" className="mt-8">
             <React.Suspense fallback={<div className="min-h-[40rem]" />}>
               <CommodityMovers onPage />
             </React.Suspense>
           </section>
+        </PageOnly>
         )}
       </div>
       {selectedResource && (

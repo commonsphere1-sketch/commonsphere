@@ -1,10 +1,10 @@
 /**
  * The Dashboard's cards, and a reader's own arrangement of them, as asked: with an account or without, they can move any card,
- * make it wider or taller, take it off, and place the cards of the site's other pages and their notes among them. What is kept
+ * make it wider or taller, take it off, and place any section of the site's other pages, their cards and their notes among them. What is kept
  * of it, and for how long, is lib/dashboardLayout's.
  *
- * A reader who has changed nothing gets the page as it always was, the default: a plain grid, two of its cards side by side
- * on a wide screen and the rest the page's width, with nothing measured. An arrangement of the reader's own is set out by
+ * A reader who has changed nothing gets the standard page, the default: a plain grid with nothing measured, and at its foot the
+ * way to add to it. An arrangement of the reader's own is set out by
  * hand (setOut), on a screen of any width, so that small cards stack beside a tall one; a phone has one to a row.
  *
  * A card is moved by its handle - dragged, by mouse or finger, or with the arrow keys - and shrunk or expanded from the grips on
@@ -12,7 +12,7 @@
  * being arranged its cards do nothing when pressed.
  */
 import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PointerEv, type ReactNode } from "react";
-import { SlidersHorizontal } from "@phosphor-icons/react";
+import { Plus, SlidersHorizontal } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNotesStore } from "../lib/notesStore";
 import {
@@ -133,7 +133,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
   const uid = user?.id ?? null;
   const { blocks: own, save, kept } = useDashboardLayout(uid);
   const [editing, setEditing] = useState(false);
-  const [adding, setAdding] = useState<null | "country" | "note">(null);
+  const [adding, setAdding] = useState<null | "pane" | "note">(null);
   const [past, setPast] = useState<Block[][]>([]);
   const [said, setSaid] = useState("");
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -268,6 +268,14 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
   const begin = () => {
     lastAdded.current = null;
     void load().then(() => setEditing(true));
+  };
+  /** From the foot of the page: the list of what can be placed, open, and what is chosen goes after the last card. */
+  const beginAdding = () => {
+    lastAdded.current = blocks[blocks.length - 1]?.id ?? null;
+    void load().then(() => {
+      setEditing(true);
+      setAdding("pane");
+    });
   };
 
   /* ── Dragging: the card is let go of before or after the one nearest the pointer ── */
@@ -409,7 +417,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
             ref={opener}
             type="button"
             onClick={begin}
-            title="Move and resize the cards, and place cards from every page, and your notes"
+            title="Move and resize the cards, and place any section of any page, and your notes"
             className="absolute left-0 top-0 z-10 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-medium font-sans text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
           >
             <SlidersHorizontal size={13} weight="bold" aria-hidden />
@@ -538,6 +546,22 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
         })}
         {drag?.moved && drag.over && <div aria-hidden className="absolute z-20 rounded-full bg-foreground pointer-events-none" style={drag.over.mark} />}
       </div>
+
+      {/* What stood here was taken off, as asked; what stands here is the reader's to choose, from any page. */}
+      {user !== undefined && !editing && (
+        <button
+          type="button"
+          onClick={beginAdding}
+          className="w-full rounded-2xl border border-dashed border-border px-5 py-6 flex flex-col items-center gap-1.5 text-center cursor-pointer transition-colors hover:border-foreground/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold font-sans text-foreground">
+            <Plus size={14} weight="bold" aria-hidden /> Add a card from any page
+          </span>
+          <span className="text-[11px] font-sans text-muted-foreground leading-snug max-w-xl">
+            A country's economy, a map, the policy calculator, a place's history or its news. Each is the page's own section, and you can move it, size it and take it off.
+          </span>
+        </button>
+      )}
 
       {drag && held && (
         <div aria-hidden className="dropdown-glass fixed z-[70] pointer-events-none rounded-full border px-3 py-1.5 text-[11px] font-semibold font-sans text-foreground max-w-[16rem] truncate" style={{ left: drag.x + 14, top: drag.y + 10 }}>

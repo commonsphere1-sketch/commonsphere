@@ -2434,6 +2434,8 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
+  // The standard page has the first three, as asked; those after them stood below and were taken off it, and are drawn where a
+  // reader has added one (lib/dashboardLayout).
   const sections: Record<SectionRef, ReactNode> = {
     // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
     focus: (
@@ -2524,9 +2526,8 @@ export function DashboardPage() {
       style={{ background: "var(--color-background)", color: bodyText }}
     >
       <div className="w-full px-4 sm:px-5 py-4 flex flex-col gap-4">
-        {/* The cards, each by its name: the standard page has them in the order and at the widths lib/dashboardLayout lists, and
-            a reader with an account can arrange them as they wish, and place cards, maps and notes of their own among them, as
-            asked (DashboardBoard). */}
+        {/* The cards, each by its name: the standard page has those lib/dashboardLayout says it has, and any reader can arrange
+            them as they wish, and place any section of the site's pages, and their notes, among them, as asked (DashboardBoard). */}
         <DashboardBoard
           head={
             /* The logo, centred, where the welcome heading and its line stood, as asked: the header's globe alone, larger, in the theme's own version - without the name. */

@@ -165,6 +165,7 @@ export function CurrentStatus({
   name,
   within,
   card = false,
+  anchor = true,
   rows: expected = 7,
   className = "",
 }: {
@@ -175,6 +176,8 @@ export function CurrentStatus({
   within?: string;
   /** Whether it stands on a page as a card, or in a window as one of its panels. */
   card?: boolean;
+  /** Whether it is the page's one, that the page's bar goes to: not on a Dashboard, which can hold several. */
+  anchor?: boolean;
   /** How many rows are coming: the room kept for them while they are gathered. */
   rows?: number;
   className?: string;
@@ -193,7 +196,7 @@ export function CurrentStatus({
     .slice(0, 2);
   return (
     <section
-      id={card ? "current-status" : undefined}
+      id={card && anchor ? "current-status" : undefined}
       aria-label={`Current status of ${name}`}
       className={`${card ? "rounded-2xl p-5 scroll-mt-36" : "modal-tile rounded-lg p-4"} ${className}`}
       style={card ? { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow } : undefined}

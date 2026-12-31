@@ -1,3 +1,4 @@
+import { PageOnly, Pane } from "../components/Pane";
 import { SourceLink } from "../components/SourceLink";
 import { PageName } from "../components/PageName";
 import React, { useState, useMemo } from "react";
@@ -455,18 +456,21 @@ export function GlobalIndexesPage() {
   }));
 
   return (
-    <div className="flex flex-col gap-6 p-6 max-w-full font-sans">
+    <div className="pane-page flex flex-col gap-6 p-6 max-w-full font-sans">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <PageOnly>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <PageName>Global Indexes & Indicators</PageName>
           </div>
         </div>
       </div>
+        </PageOnly>
 
       {/* Summary strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <Pane id="tiles">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           {
             val: DOMAINS.length.toString(),
@@ -530,6 +534,7 @@ export function GlobalIndexesPage() {
           </div>
         ))}
       </div>
+        </Pane>
 
       {/* Domain quick-jump strip */}
       <div className="flex flex-wrap gap-1.5">
@@ -555,6 +560,7 @@ export function GlobalIndexesPage() {
       </div>
 
       {/* Filters bar: one sticky row, like the section bars */}
+      <PageOnly>
       <FilterBar
         label="Index filters"
         search={{
@@ -615,9 +621,11 @@ export function GlobalIndexesPage() {
           </span>
         )}
       </FilterBar>
+      </PageOnly>
 
       {/* Policy and society headlines */}
-      <HeadlinesBanner
+      <Pane id="headlines">
+        <HeadlinesBanner
         label="Policy and society headlines"
         topics={["policy", "humanitarian"]}
         days={2}
@@ -630,7 +638,9 @@ export function GlobalIndexesPage() {
           </>
         )}
       />
+        </Pane>
 
+      <PageOnly>
       {/* Domain sections */}
       {visibleDomains.length === 0 ? (
         <div className="bg-card border border-border rounded-2xl p-12 text-center">
@@ -700,6 +710,7 @@ export function GlobalIndexesPage() {
           </span>
         </div>
       </div>
+      </PageOnly>
     </div>
   );
 }

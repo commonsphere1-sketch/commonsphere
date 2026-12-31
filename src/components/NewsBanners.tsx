@@ -1,8 +1,8 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "@phosphor-icons/react";
-import { HeadlineCount, HeadlineList, Ticker, headlineItem, placeTag, spread, windowWords, type Headline } from "./HeadlinesBanner";
-import { CONDITION_GROUPS, conditionOf, type ConditionId } from "../lib/newsConditions";
+import { ALL_READ, ALL_TOPICS, HeadlineCount, HeadlineList, Ticker, headlineItem, placeTag, spread, useFollowedTags, useHeadlineRead, windowWords, type Headline } from "./HeadlinesBanner";
+import { CONDITIONS, CONDITION_GROUPS, conditionOf, type ConditionId } from "../lib/newsConditions";
 import { CONTINENTS, inWhere, type Continent } from "../lib/newsSubjects";
 import { placeName } from "../lib/headlineBasics";
 import { useStayPut } from "../lib/stayPut";
@@ -56,6 +56,34 @@ function Banner({ label, rows, days, followed, foot }: { label: string; rows: He
         {foot && <> · {foot}</>}
       </p>
     </Ticker>
+  );
+}
+
+/** One side of the world's condition on a reader's Dashboard (DashboardPane), as asked: its banner, of the page's own days. */
+export function ConditionPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  const { rows, done } = useHeadlineRead(ALL_TOPICS, DAYS, ALL_READ, true);
+  const followed = useFollowedTags();
+  const its = useMemo(() => rows.filter((h) => conditionOf(h) === id), [rows, id]);
+  const c = CONDITIONS.find((x) => x.id === id);
+  if (!c) return <>{gone}</>;
+  if (!its.length)
+    return (
+      <p className="rounded-2xl border border-border bg-card px-4 py-3 text-[11px] font-sans text-muted-foreground">
+        <strong className="font-semibold text-foreground">{c.label}.</strong> {done ? `No headline on it in ${windowWords(DAYS)}.` : "Reading the headlines…"}
+      </p>
+    );
+  return (
+    <Banner
+      label={c.label}
+      rows={its}
+      days={DAYS}
+      followed={followed}
+      foot={
+        <Link to="/dashboard/news" className={GO}>
+          On the News page <ArrowRight size={9} weight="bold" aria-hidden />
+        </Link>
+      }
+    />
   );
 }
 

@@ -1,3 +1,5 @@
+import { PageOnly, Pane, usePane } from "../components/Pane";
+import { useNavigate } from "react-router-dom";
 import { ChipRow } from "../components/ChipRow";
 import { PageName } from "../components/PageName";
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from "react";
@@ -1566,7 +1568,10 @@ function ComparisonPanel({
   onAdd,
   onRemove,
   onClear,
+  inAddress,
 }: {
+  /** Whether what is chosen is kept in the address, as the page keeps it: not where the card is on a Dashboard. */
+  inAddress: boolean;
   selected: RankRow[];
   allRows: RankRow[];
   selectedIds: string[];
@@ -1577,19 +1582,21 @@ function ComparisonPanel({
   /** What the card compares its pinned places on: their figures, or how they are governed - kept in ?compareView= beside the places, so a note's link opens the same view. */
   const [view, setView] = useState<"figures" | "systems">(() => (new URLSearchParams(window.location.search).get("compareView") === "systems" ? "systems" : "figures"));
   useEffect(() => {
+    if (!inAddress) return;
     const url = new URL(window.location.href);
     if (view === "systems") url.searchParams.set("compareView", "systems");
     else url.searchParams.delete("compareView");
     window.history.replaceState(window.history.state, "", url.toString());
-  }, [view]);
+  }, [view, inAddress]);
   /** The category of figures shown, kept in ?compareOn= in the same way. */
   const [on, setOn] = useState<GroupId | "all">(() => (new URLSearchParams(window.location.search).get("compareOn") as GroupId | "all" | null) ?? "overview");
   useEffect(() => {
+    if (!inAddress) return;
     const url = new URL(window.location.href);
     if (on === "overview") url.searchParams.delete("compareOn");
     else url.searchParams.set("compareOn", on);
     window.history.replaceState(window.history.state, "", url.toString());
-  }, [on]);
+  }, [on, inAddress]);
   /** A note on this comparison, as asked: kept in My Notes with the places' names and a link back to it. */
   const { openNote } = useNotes();
   /** The pinned countries the systems view holds an account of, by ISO code, and the pinned places it does not: US states, and a country with no account. */
@@ -1685,7 +1692,7 @@ function ComparisonPanel({
           </Suspense>
         ) : selected.length === 0 ? (
           <div className="rounded-xl px-4 py-6 text-center border border-dashed border-border bg-muted/20">
-            <p className="text-[12px] font-sans text-muted-foreground">Nothing pinned. Search above, or open any row in the table below and add it from there.</p>
+            <p className="text-[12px] font-sans text-muted-foreground">{inAddress ? "Nothing pinned. Search above, or open any row in the table below and add it from there." : "Nothing pinned. Search above and add up to six."}</p>
           </div>
         ) : (
           <Suspense fallback={<p className="text-xs font-sans text-muted-foreground min-h-[60vh]">Loading the figures…</p>}>
@@ -1701,6 +1708,9 @@ function ComparisonPanel({
 const pickPlaced = pickWhere(namesPlace);
 
 export function RankingsPage() {
+  // On a Dashboard, the section placed there: the address is the Dashboard's then, and is left alone.
+  const pane = usePane();
+  const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState<CategoryTab>("economy");
   const [entityFilter, setEntityFilter] = useState<EntityFilter>("all");
   const [continentFilter, setContinentFilter] =
@@ -1735,13 +1745,16 @@ export function RankingsPage() {
   }, []);
 
   useEffect(() => {
+    if (pane !== null) return;
     const url = new URL(window.location.href);
     if (compareIds.length) url.searchParams.set("compare", compareIds.join(","));
     else url.searchParams.delete("compare");
     window.history.replaceState(null, "", url.toString());
-  }, [compareIds]);
+  }, [compareIds, pane]);
 
   const toggleCompare = useCallback((id: string) => {
+    // The ranking on its own has no comparison beside it: the place is taken to the page that does.
+    if (pane === "ranking") return navigate(`/dashboard/rankings?compare=${encodeURIComponent(id)}`);
     setCompareIds((prev) =>
       prev.includes(id)
         ? prev.filter((x) => x !== id)
@@ -1930,9 +1943,10 @@ export function RankingsPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-full font-sans">
+    <div className="pane-page flex flex-col gap-5 p-4 sm:p-6 max-w-full font-sans">
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <PageOnly>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex-1 min-w-0 basis-80 [&_#page-about]:pr-0">
           <div className="mb-1">
             <PageName>Compare</PageName>
@@ -1942,9 +1956,12 @@ export function RankingsPage() {
           {listed.length} entities
         </span>
       </div>
+        </PageOnly>
 
       {/* ── Comparison ──────────────────────────────────────────────────── */}
-      <ComparisonPanel
+      <Pane id="compare">
+        <ComparisonPanel
+        inAddress={pane === null}
         selected={compareRows}
         allRows={allRows}
         selectedIds={compareIds}
@@ -1952,13 +1969,15 @@ export function RankingsPage() {
         onRemove={toggleCompare}
         onClear={() => setCompareIds([])}
       />
+        </Pane>
 
       {/* An index of the page's measures as one score (components/IndexBuilder) stood here and was taken off the page, as asked. The Human Rights page's index is still made with that component. */}
 
       {/* ── Filters ─────────────────────────────────────────────────────── */}
       {/* Search and filters: the same one-row sticky bar as the countries and
           states pages, pill filters ending in a bare sort select. */}
-      <FilterBar
+      <Pane id="ranking">
+        <FilterBar
         label="Ranking filters"
         className="mb-5"
         search={{
@@ -2080,9 +2099,11 @@ export function RankingsPage() {
           </ChipRow>
         </div>
       )}
+        </Pane>
 
       {/* ── Country and state headlines ── */}
-      <HeadlinesBanner
+      <Pane id="headlines">
+        <HeadlinesBanner
         label="Country and state headlines"
         topics={ALL_TOPICS}
         days={2}
@@ -2097,11 +2118,13 @@ export function RankingsPage() {
           </>
         )}
       />
+        </Pane>
 
       {/* ── The ranking ────────────────────────────────────────────────── */}
       {/* Drawn again as asked, in place of a table with a column for a bare score: what it is ranked by at its head, the
           first three on cards of their own, then a row a place, with the figure it is ranked by and its score as a ring. */}
-      <div className="bg-card border border-border rounded-2xl overflow-hidden">
+      <Pane id="ranking">
+        <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 pt-4 pb-3">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-foreground leading-tight">{measure.id === "composite" ? "Overall score" : measure.label}</h2>
@@ -2253,10 +2276,13 @@ export function RankingsPage() {
         <span className="text-success font-semibold">green</span> for a score in the top third of them, <span className="text-amber-400 font-semibold">amber</span> in the middle third and{" "}
         <span className="text-destructive font-semibold">red</span> in the bottom third. It is this site's own sum, not a published index.
       </p>
+        </Pane>
 
-      <Suspense fallback={<div className="min-h-[34rem]" />}>
+      <PageOnly>
+        <Suspense fallback={<div className="min-h-[34rem]" />}>
         <CountryLeaders onPage />
       </Suspense>
+        </PageOnly>
     </div>
   );
 }

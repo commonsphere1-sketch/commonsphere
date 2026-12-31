@@ -1,3 +1,4 @@
+import { PageOnly, Pane } from "../components/Pane";
 import { SourceLink } from "../components/SourceLink";
 import { PageName } from "../components/PageName";
 import { ChipRow } from "../components/ChipRow";
@@ -4390,7 +4391,7 @@ export function WorldMapsPage() {
     }`;
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in">
+    <div className="pane-page min-h-screen bg-background text-foreground animate-fade-in">
       {/* The picked-out place's card: what it is, a line about it, and its
           figures, opened where the pointer came onto it (or under its chip).
           It takes no pointer events, so it cannot get between the pointer and
@@ -4448,16 +4449,19 @@ export function WorldMapsPage() {
       {/* Wider than the usual 2xl cap: at 2560 the maps stopped growing at
           1488px and sat in ~890px of empty space. Height is capped per map
           below, so the extra width cannot push a card past the viewport. */}
-      <div className="px-6 py-8 max-w-[2000px] mx-auto">
+      <div className="pane-page px-6 py-8 max-w-[2000px] mx-auto">
         {/* ── Header ── */}
+        <PageOnly>
         <div className="mb-6">
           <PageName>World Maps</PageName>
         </div>
+        </PageOnly>
 
         {/* ── Headlines by place ── */}
-        {headlinesBanner}
+        <Pane id="headlines">{headlinesBanner}</Pane>
 
         {/* ── Why these projections ── */}
+        <Pane id="about">
         <div className="bg-secondary/5 border border-secondary/20 rounded-2xl p-4 mb-5">
           <div className="flex items-start gap-2.5">
             <Info size={14} weight="fill" className="text-secondary shrink-0 mt-0.5" />
@@ -4473,11 +4477,13 @@ export function WorldMapsPage() {
             </p>
           </div>
         </div>
+        </Pane>
 
         {/* The explorer of regions and municipalities (RepresentativesExplorer) stood here; it was taken off as asked - only
             the Dashboard keeps its explorer. */}
 
         {/* ── World map ── */}
+        <Pane id="world">
         <div
           className="rounded-2xl p-5 mb-6"
           style={{ background: cardBg, border: cardBorder, boxShadow: cardShadow }}
@@ -5258,7 +5264,10 @@ export function WorldMapsPage() {
 
         {/* The table of continents - countries, people, GDP, median HDI and life expectancy - stood here and was taken off as asked. */}
 
+        </Pane>
+
         {/* ── US map ── */}
+        <Pane id="country">
         <div
           ref={focusCardRef}
           className="rounded-2xl p-5 mb-6"
@@ -6185,9 +6194,12 @@ export function WorldMapsPage() {
           )}
         </div>
 
+        </Pane>
+
         {/* ── Counties and municipalities: one division of the country in focus above - or of the place last pointed at on
             either map - drawn close enough for what is inside it ── */}
         {/* Two cards - the division, and below it one of its counties or districts (the fourth map, as asked) - drawn by DivisionAtlas. */}
+        <Pane id="division">
         <Suspense
           fallback={
             <div className="rounded-2xl p-4 mb-6" style={{ background: cardBg, border: cardBorder, boxShadow: cardShadow }}>
@@ -6203,8 +6215,10 @@ export function WorldMapsPage() {
             colorOf={atlasCode === "US" ? stateInk : undefined}
           />
         </Suspense>
+        </Pane>
 
         {/* ── Sources ── */}
+        <Pane id="sources">
         <div
           className="rounded-2xl p-4"
           style={{ background: cardBg, border: cardBorder, boxShadow: cardShadow }}
@@ -6261,6 +6275,7 @@ export function WorldMapsPage() {
             is drawn unshaded.
           </p>
         </div>
+        </Pane>
       </div>
     </div>
   );

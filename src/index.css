@@ -931,6 +931,27 @@ html.light .search-sticky {
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+/* A page's section on a reader's Dashboard (components/Pane): what holds the page together takes no room, and the
+   section's own space above and below, which set it apart on its page, is the Dashboard's to give. */
+.one-pane,
+.one-pane-own {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.one-pane .pane-page {
+  display: contents;
+}
+.one-pane-own > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+/* In a card made shorter than what it holds, a bar sticks to the card's top and not to the page's. */
+[data-tile-scroll].overflow-y-auto .search-sticky {
+  top: 0;
+}
+
 /* A bar that pictures pass under, the News page's flags: nearly solid, so that
    its words are not read off a red or a blue. */
 .search-sticky.over-pictures,

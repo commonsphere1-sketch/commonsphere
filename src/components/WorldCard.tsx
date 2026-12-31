@@ -1133,6 +1133,25 @@ export function WorldFigures({ inline = false, overviewFoot }: { inline?: boolea
   );
 }
 
+/** A panel's name in an address: "Output and growth" is "output-and-growth". */
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** Every panel of the world's figures that a reader can place on their Dashboard (dashboardLists), as asked: the flag's first, then each subject's. */
+export const WORLD_PANELS = [
+  { ref: "flag", name: "The world at a glance", sub: "The flag of planet Earth, and what it stands for" },
+  ...ALL_TABS.flatMap((t) => t.panels.map((p) => ({ ref: `${t.id}-${slug(p.title)}`, name: p.title, sub: p.sub }))),
+];
+/** One of them on a Dashboard (DashboardPlaced). `gone` is what stands where it is no longer listed. */
+export function WorldPanelPlaced({ id, gone }: { id: string; gone: ReactNode }) {
+  if (id === "flag")
+    return (
+      <section aria-label="The world at a glance" className="modal-tile rounded-xl p-4">
+        <FlagIntro />
+      </section>
+    );
+  const p = ALL_TABS.flatMap((t) => t.panels.map((x) => ({ ref: `${t.id}-${slug(x.title)}`, x }))).find((x) => x.ref === id)?.x;
+  return p ? <Panel p={p} /> : <>{gone}</>;
+}
+
 export function WorldModal({ onClose, overviewFoot }: { onClose: () => void; overviewFoot?: ReactNode }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);

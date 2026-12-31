@@ -1,3 +1,4 @@
+import { PageOnly, Pane } from "../components/Pane";
 /**
  * The Cities page: each city as the United Nations measures it.
  *
@@ -867,6 +868,9 @@ export function CitiesPage() {
   /** One of the cities in the full list below, where a link names it ("un-<country>-<code>"). */
   const [unOpen, setUnOpen] = useState<string | null>(null);
   const clearUn = React.useCallback(() => setUnOpen(null), []);
+  /** The country whose cities a link opens, by its two letters. */
+  const [ccOpen, setCcOpen] = useState<string | null>(null);
+  const clearCc = React.useCallback(() => setCcOpen(null), []);
 
   /* Deep link: ?open=<city id> opens that city's window - from the search bar, another page's window, or one city's
      window to another's. It is read from the router so a link made while the page is open works too, and the address
@@ -874,7 +878,11 @@ export function CitiesPage() {
   const location = useLocation();
   const navigate = useNavigate();
   React.useEffect(() => {
-    const openId = new URLSearchParams(location.search).get("open");
+    const asked = new URLSearchParams(location.search);
+    const openId = asked.get("open");
+    const cc = asked.get("country");
+    if (cc) setCcOpen(cc);
+    if (cc && !openId) navigate(location.pathname, { replace: true });
     if (!openId) return;
     // "un-…" is one of the cities the UN counts, in the full list below: its window opens there.
     if (openId.startsWith("un-")) setUnOpen(openId);
@@ -900,17 +908,20 @@ export function CitiesPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in">
-      <div className="px-6 py-8 max-w-screen-2xl mx-auto">
+    <div className="pane-page min-h-screen bg-background text-foreground animate-fade-in">
+      <div className="pane-page px-6 py-8 max-w-screen-2xl mx-auto">
         {/* The page's name and a line under it (PageHeader). The Export CSV button and the "How to read this page" box stood
             here and were taken off as asked: what the UN counts as a city is in the line, and its source beside it. */}
+        <PageOnly>
         <PageHeader title="Cities" className="mb-6" aside={<SourceLink sources={SRC_UN} />}>
           Every city the United Nations counts, country by country — people, land and built-up area, {SRC.firstYear} to {LAST}, as it measures them: built-up
           land holding 50,000 people or more, not the administrative city. Figures to {BASE} are estimates and later ones its projections; {ROWS.length} cities
           are profiled in full
         </PageHeader>
+        </PageOnly>
 
         {/* Summary Strip */}
+        <Pane id="tiles">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {summary.map((s) => (
             <div key={s.label} className="bg-card border border-border rounded-lg p-4">
@@ -925,8 +936,10 @@ export function CitiesPage() {
             </div>
           ))}
         </div>
+        </Pane>
 
         {/* Unified Search + Filter Bar */}
+        <PageOnly>
         <FilterBar
           label="City filters"
           className="mb-5"
@@ -952,8 +965,10 @@ export function CitiesPage() {
           <div className="w-px h-4 bg-border shrink-0" />
           <FilterSelect label="The order of the countries" value={order} onChange={(v) => setOrder(v as CityOrder)} options={[{ value: "populous", label: "Sort: Most populated countries" }, { value: "largest", label: "Sort: Largest city" }, { value: "people", label: "Sort: People in their cities" }, { value: "rich", label: "Sort: Richest countries" }, { value: "cities", label: "Sort: Number of cities" }, { value: "name", label: "Sort: Name" }]} />
         </FilterBar>
+        </PageOnly>
 
         {/* ── City headlines: news naming a city profiled here ── */}
+        <Pane id="headlines">
         <HeadlinesBanner
           label="City headlines"
           topics={["world", "economy", "policy", "us"]}
@@ -970,6 +985,7 @@ export function CitiesPage() {
             </>
           )}
         />
+        </Pane>
 
         {modalCity && <CityModal city={modalCity} onClose={() => setModalCity(null)} />}
 
@@ -978,9 +994,11 @@ export function CitiesPage() {
             still opens it, and the same city's window in the list below links to it as "its full profile". */}
 
         {/* ── Every city the United Nations counts: a card for each country, opening on its cities ── */}
+        <PageOnly>
         <Suspense fallback={<p className="text-xs font-sans text-muted-foreground mt-10">Loading every city the United Nations counts…</p>}>
-          <AllCities openId={unOpen} onOpened={clearUn} query={search} continent={continent} order={order} />
+          <AllCities openId={unOpen} onOpened={clearUn} openCountry={ccOpen} onCountryOpened={clearCc} query={search} continent={continent} order={order} />
         </Suspense>
+        </PageOnly>
 
       </div>
     </div>

@@ -19,7 +19,8 @@
  * rates - each with its year and its publisher, as asked: the page is about
  * the place picked on the map.
  */
-import { useId } from "react";
+import { useContext, useId } from "react";
+import { Link } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { COUNTRY_INDICATORS, COUNTRY_INDICATORS_SOURCE, COUNTRY_INDICATOR_FALLBACKS, type Measured } from "../data/countryIndicators";
 import { GDP_HISTORY, GDP_HISTORY_SOURCE } from "../data/gdpHistory";
@@ -29,7 +30,7 @@ import { COUNTRY_PANELS, PANEL_SOURCES, type PanelField } from "../data/countryP
 import { useTokens } from "./DataExplorer";
 import { SourceLink } from "./SourceLink";
 import { SlimColumns, gradId } from "./SlimBars";
-import CountryFigures, { INK, None, Panel, SeriesRows } from "./CountryFigures";
+import CountryFigures, { INK, None, OneSection, Panel, SeriesRows } from "./CountryFigures";
 import { figureText } from "./FigureText";
 
 const usd = (b: number) => (b >= 1000 ? `$${(b / 1000).toFixed(2)}T` : b >= 1 ? `$${b.toFixed(b >= 100 ? 0 : 1)}B` : `$${Math.round(b * 1000)}M`);
@@ -60,7 +61,27 @@ export function headlineOf(code: string): { rows: { label: string; text: string;
   if (hdi) sources.push(PANEL_SOURCES[(hdi.s ?? "hdr") as keyof typeof PANEL_SOURCES]);
   return { rows, sources };
 }
+/** The first panels of a country's figures on a reader's Dashboard (DashboardPane), as asked: its output, its budget, its people. */
+export function CountryGlancePlaced({ code, name, flag }: { code: string; name: string; flag: string }) {
+  return (
+    <section aria-label={`${name} at a glance`} className="min-w-0">
+      <div className="flex items-center gap-2.5 px-1 pb-3">
+        <img src={flag} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+        <h2 className="text-sm font-bold font-sans text-foreground min-w-0">{name} at a glance</h2>
+        <Link to="/dashboard/worldview" className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
+          Worldview →
+        </Link>
+      </div>
+      <OneSection.Provider value="glance">
+        <CountryDashboard code={code} name={name} />
+      </OneSection.Provider>
+    </section>
+  );
+}
+
 export default function CountryDashboard({ code, name }: { code: string; name: string }) {
+  // On a Dashboard: the panels alone, under a heading of their own.
+  const placed = useContext(OneSection) !== null;
   const t = useTokens();
   const id = useId().replace(/:/g, "");
   const gdp = (GDP_HISTORY[code] ?? []).map((r) => ({ year: r.year, gdp: r.gdp }));
@@ -91,7 +112,8 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
   const tip = { contentStyle: { background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }, labelStyle: { color: t.headText }, itemStyle: { color: t.headText } };
 
   return (
-    <div id="country-figures" className="scroll-mt-36 flex flex-col gap-3" aria-live="polite">
+    <div id={placed ? undefined : "country-figures"} className="scroll-mt-36 flex flex-col gap-3" aria-live={placed ? undefined : "polite"}>
+      {!placed && (
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
         <h2 className="text-lg font-bold font-sans" style={{ color: t.headText }}>
           {name}
@@ -100,6 +122,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
           its own figures, picked on the map - its headline figures are by the map · pick another country to fill the panels with its own
         </span>
       </div>
+      )}
 
 
       {/* Three across from a tablet's width up, as asked, two on a small screen; a panel with nothing held is left out, and a row with fewer widens them to fill it. */}
@@ -311,7 +334,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
       </div>
 
       {/* Every subject the site holds official figures on for it, as charts of their own kinds, as asked. */}
-      <CountryFigures code={code} name={name} />
+      {!placed && <CountryFigures code={code} name={name} />}
     </div>
   );
 }

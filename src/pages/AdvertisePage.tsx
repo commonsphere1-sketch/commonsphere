@@ -446,7 +446,7 @@ export function AdvertiseBody() {
         </p>
         <SponsorSlot sponsors={EXAMPLES} />
         <p className="text-xs font-sans text-muted-foreground">
-          A banner stands on the Dashboard, under The World, or in a country's or a US state's window, from its first day to its last, and then comes down by
+          A banner stands at the foot of the Dashboard, or in a country's or a US state's window, from its first day to its last, and then comes down by
           itself. Each is read and approved before it shows, and is marked as an advertisement; a candidate's is marked as a paid political advertisement and
           carries their "Paid for by" line.
         </p>
@@ -492,7 +492,7 @@ export function AdvertiseBody() {
               variant="field"
               value={where}
               onValueChange={setWhere}
-              options={kind !== "candidate" ? [{ value: DASHBOARD, label: "The Dashboard, under The World" }] : []}
+              options={kind !== "candidate" ? [{ value: DASHBOARD, label: "The foot of the Dashboard" }] : []}
               groups={[
                 { label: "US states", options: states.map((s) => ({ value: `s:${s.id}`, label: s.name })) },
                 {

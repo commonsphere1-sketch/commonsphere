@@ -1,3 +1,4 @@
+import { PageOnly, Pane, usePane } from "../components/Pane";
 import { PageHeader } from "../components/PageHeader";
 import { WindowTitle } from "../components/WindowTitle";
 import { ChipRow } from "../components/ChipRow";
@@ -3257,6 +3258,8 @@ const historyOf = (where: SpeciesWhere | undefined) => {
 };
 
 export function WorldviewPage() {
+  // On a Dashboard, the section placed there.
+  const pane = usePane();
   const [modal, setModal] = useState<ModalState | null>(null);
   // The place chosen on the map, which the climate strip and the species follow, as asked.
   const [where, setWhere] = useState<SpeciesWhere | undefined>(undefined);
@@ -3291,10 +3294,12 @@ export function WorldviewPage() {
   const closeWindow = useCallback(() => setModal(null), []);
   return (
     <OpenWorldview.Provider value={openWindow}>
-    <div className="min-h-screen w-full animate-fade-in" style={{ background: "var(--color-background)" }}>
-      <div className="w-full px-4 sm:px-5 py-4 flex flex-col gap-4">
+    <div className="pane-page min-h-screen w-full animate-fade-in" style={{ background: "var(--color-background)" }}>
+      <div className="pane-page w-full px-4 sm:px-5 py-4 flex flex-col gap-4">
+        <PageOnly>
         <Hero />
         <SectionNav label="Worldview sections" sections={SECTIONS} end={/* Clear of the round calendar button, which stands over the bar's right end once it sticks. */ <PlaceSearch onPlace={find} width="w-[calc(100%-2rem)] mr-8 sm:w-36 sm:mr-7 2xl:w-56" />} />
+        </PageOnly>
 
         {/* The Dashboard's World card stood here, at the top of the page; it is under the map now, as asked. */}
 
@@ -3302,15 +3307,23 @@ export function WorldviewPage() {
             the map first, then a mosaic of panels - in the site's own colours, as asked. ── */}
         {/* The wheel of the world's pillars stood in its own overview section at the foot of the page; it is at the foot of
             the World window's Overview now, as asked, opened from The World card under the map or the column beside it. */}
-        <Suspense fallback={<div className="rounded-2xl h-[28rem] modal-tile animate-pulse" aria-hidden />}>
-          <WorldviewMap onPlace={setWhere} worldFoot={<WorldWheel inWindow />} finder={finder} />
-        </Suspense>
+        {/* What it draws under the map is the page's alone (PageOnly, in WorldviewMap). */}
+        {(pane === null || pane === "map") && (
+          <Suspense fallback={<div className="rounded-2xl h-[28rem] modal-tile animate-pulse" aria-hidden />}>
+            <WorldviewMap onPlace={setWhere} worldFoot={<WorldWheel inWindow />} finder={finder} />
+          </Suspense>
+        )}
 
         {/* ── The place chosen on the map, as asked: its own years of temperature in colour, and Life on Earth - its species,
             and what ecological projects have done - both moved here from the Climate page. ── */}
+        <PageOnly>
         <PlaceStripes where={where} />
+        </PageOnly>
+        <Pane id="life">
         <LifeOnEarth where={where} />
+        </Pane>
 
+        <Pane id="headlines">
         <HeadlinesBanner
           label="World headlines"
           topics={["world"]}
@@ -3324,15 +3337,18 @@ export function WorldviewPage() {
             </>
           )}
         />
+        </Pane>
 
         {/* The Geopolitics explorer stood here and was taken off this page, as asked; the Dashboard keeps it under its Geopolitics and Ideologies tabs. */}
 
         {/* The place's history on a line, its events in order and how it has been governed, as the History page has them: last on the page, as asked. */}
+        <PageOnly>
         <section id="history-line" className="scroll-mt-36 mt-4" aria-label="History">
           <Suspense fallback={<div className="rounded-2xl h-[36rem] modal-tile" aria-hidden />}>
             <HistoryAtFoot placeKey={historyOf(where)} onPlace={toCountry} />
           </Suspense>
         </section>
+        </PageOnly>
 
         {/* The twelve pillars, the rankings and the note on their sources stood here, and were taken off as asked: the page is
             the map, the place picked on it with every figure held for it, the overview, the headlines and the explorer. The

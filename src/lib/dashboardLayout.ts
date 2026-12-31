@@ -8,9 +8,12 @@
  *                  comes back at each sign-in, and goes when the account is deleted.
  *   A visitor's    for the visit: until the tab is closed. Signing in takes it into an account that has none of its own.
  *
- * The standard page is the default, and signing out sets the page back to it.
+ * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick, the
+ * Data Explorer and the news. The cards that stood under those, and any section of the site's pages of information, are a
+ * reader's to place (dashboardPanes).
  */
 import { useCallback, useEffect, useState } from "react";
+import { paneSize } from "./dashboardPanes";
 import { parseStored } from "./security";
 
 /** The widths a card can have, in twelfths of the page: a quarter, a third, a half, two thirds, the whole. */
@@ -25,7 +28,7 @@ export type BlockKind = "section" | PlacedKind;
  */
 export type Block = { id: string; kind: BlockKind; ref: string; w: Width; h?: number; n?: string };
 
-/** The Dashboard's own cards, in the order of the standard page. `min` is the narrowest each reads well at, in pixels - measured. */
+/** The Dashboard's own cards: those of the standard page first, then those a reader can add, which stood under them. `min` is the narrowest each reads well at, in pixels - measured. */
 export const SECTIONS = [
   { ref: "focus", name: "Pick a place", w: 12, min: 340 },
   { ref: "explorer", name: "Data Explorer", w: 12, min: 860 },
@@ -48,6 +51,8 @@ export const SECTIONS = [
   { ref: "world", name: "The World", w: 12, min: 580 },
 ] as const satisfies readonly { ref: string; name: string; w: Width; min: number }[];
 export type SectionRef = (typeof SECTIONS)[number]["ref"];
+/** The cards of the standard page, as asked: what stood below the news was taken off it, and is a reader's to add. */
+const ON_PAGE: SectionRef[] = ["focus", "explorer", "news"];
 const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
 export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;
 
@@ -71,11 +76,14 @@ const PLACED = {
   index: { w: 6, min: 330, what: "Indexes" },
   news: { w: 6, min: 330, what: "News" },
   map: { w: 6, min: 320, what: "A map" },
+  pane: { w: 12, min: 330, what: "A section of a page" },
   note: { w: 4, min: 200, what: "Note" },
 } as const satisfies Record<string, { w: Width; min: number; what: string }>;
 export type PlacedKind = keyof typeof PLACED;
 export const kindName = (kind: PlacedKind): string => PLACED[kind].what;
-export const minPx = (b: Pick<Block, "kind" | "ref">) => (b.kind === "section" ? (SECTION.get(b.ref)?.min ?? 330) : PLACED[b.kind].min);
+export const minPx = (b: Pick<Block, "kind" | "ref">) => (b.kind === "section" ? (SECTION.get(b.ref)?.min ?? 330) : b.kind === "pane" ? paneSize(b.ref).min : PLACED[b.kind].min);
+/** The width a card starts at. */
+const startWidth = (kind: BlockKind, ref: string): Width => (kind === "section" ? SECTION.get(ref)!.w : kind === "pane" ? paneSize(ref).w : PLACED[kind].w);
 
 /** The heights offered by name, and the shortest and tallest one drawn by hand can be. */
 export const HEIGHTS = [
@@ -93,12 +101,16 @@ export const MOST_PLACED = 60;
 export const blockId = (kind: BlockKind, ref: string) => `${kind}:${ref}`;
 /** The longest name kept with a card. */
 const NAME_MAX = 90;
-export const placedBlock = (kind: PlacedKind, ref: string, n?: string): Block => ({ id: blockId(kind, ref), kind, ref, w: PLACED[kind].w, ...(n ? { n: n.slice(0, NAME_MAX) } : {}) });
-export const sectionBlock = (ref: SectionRef): Block => ({ id: blockId("section", ref), kind: "section", ref, w: SECTION.get(ref)!.w });
-export const STANDARD: Block[] = SECTIONS.map((s) => sectionBlock(s.ref));
+export const placedBlock = (kind: PlacedKind, ref: string, n?: string): Block => ({ id: blockId(kind, ref), kind, ref, w: startWidth(kind, ref), ...(n ? { n: n.slice(0, NAME_MAX) } : {}) });
+export const sectionBlock = (ref: SectionRef): Block => ({ id: blockId("section", ref), kind: "section", ref, w: startWidth("section", ref) });
+export const STANDARD: Block[] = ON_PAGE.map(sectionBlock);
 
-/** What is kept: the cards, and which of the Dashboard's own existed when it was saved, so that one added to the site since can be told from one the reader took off. */
-type Saved = { v: 1; known: string[]; blocks: Block[] };
+/**
+ * What is kept: the cards, and which of the standard page's existed when it was saved, so that one added to the site since can
+ * be told from one the reader took off. The first form was kept while the standard page had nineteen cards: the sixteen since
+ * taken off it are in it because they stood there, not because the reader placed them, and are left out when it is read.
+ */
+type Saved = { v: 1 | 2; known: string[]; blocks: Block[] };
 
 const KINDS = new Set<unknown>(["section", ...Object.keys(PLACED)]);
 const isKind = (k: unknown): k is BlockKind => KINDS.has(k);
@@ -106,7 +118,7 @@ const isKind = (k: unknown): k is BlockKind => KINDS.has(k);
 /** A kept layout made good: storage is the reader's to write to, so every field is checked, and anything not understood is dropped. Null where there is none. */
 export function readLayout(raw: unknown): Block[] | null {
   const s = raw as Partial<Saved> | null;
-  if (!s || typeof s !== "object" || s.v !== 1 || !Array.isArray(s.blocks)) return null;
+  if (!s || typeof s !== "object" || (s.v !== 1 && s.v !== 2) || !Array.isArray(s.blocks)) return null;
   const seen = new Set<string>();
   const out: Block[] = [];
   let placed = 0;
@@ -114,32 +126,32 @@ export function readLayout(raw: unknown): Block[] | null {
     if (!b || typeof b !== "object" || typeof b.ref !== "string" || b.ref.length > 80 || !isKind(b.kind)) continue;
     const kind = b.kind;
     const id = blockId(kind, b.ref);
-    if (seen.has(id) || (kind === "section" && !SECTION.has(b.ref))) continue;
+    if (seen.has(id) || (kind === "section" && (!SECTION.has(b.ref) || (s.v === 1 && !ON_PAGE.includes(b.ref as SectionRef))))) continue;
     if (kind !== "section" && ++placed > MOST_PLACED) continue;
     seen.add(id);
-    const w = WIDTHS.includes(b.w as Width) ? (b.w as Width) : kind === "section" ? SECTION.get(b.ref)!.w : PLACED[kind].w;
+    const w = WIDTHS.includes(b.w as Width) ? (b.w as Width) : startWidth(kind, b.ref);
     const h = typeof b.h === "number" && Number.isFinite(b.h) ? Math.round(Math.min(H_MAX, Math.max(H_MIN, b.h))) : undefined;
     const n = kind !== "section" && typeof b.n === "string" ? b.n.trim().slice(0, NAME_MAX) : "";
     out.push({ id, kind, ref: b.ref, w, ...(h ? { h } : {}), ...(n ? { n } : {}) });
   }
-  // A card the site has gained since is put where the standard page has it: after the nearest of those before it that is still here.
+  // A card the standard page has gained since is put where the standard page has it: after the nearest of those before it that is still here.
   const known = new Set(Array.isArray(s.known) ? s.known : []);
-  SECTIONS.forEach((sec, i) => {
-    if (known.has(sec.ref) || seen.has(blockId("section", sec.ref))) return;
+  ON_PAGE.forEach((ref, i) => {
+    if (known.has(ref) || seen.has(blockId("section", ref))) return;
     let at = 0;
     for (let k = i - 1; k >= 0; k--) {
-      const j = out.findIndex((b) => b.kind === "section" && b.ref === SECTIONS[k].ref);
+      const j = out.findIndex((b) => b.kind === "section" && b.ref === ON_PAGE[k]);
       if (j >= 0) {
         at = j + 1;
         break;
       }
     }
-    out.splice(at, 0, sectionBlock(sec.ref));
+    out.splice(at, 0, sectionBlock(ref));
   });
   return out;
 }
 
-export const keptLayout = (blocks: Block[]): Saved => ({ v: 1, known: SECTIONS.map((s) => s.ref), blocks });
+export const keptLayout = (blocks: Block[]): Saved => ({ v: 2, known: ON_PAGE, blocks });
 
 export const isStandard = (blocks: Block[]) =>
   blocks.length === STANDARD.length && blocks.every((b, i) => b.id === STANDARD[i].id && b.w === STANDARD[i].w && b.h === undefined);
@@ -237,7 +249,10 @@ export function useDashboardLayout(uid: string | null) {
   const save = useCallback(
     (blocks: Block[]) => {
       setHeld({ uid, blocks: isStandard(blocks) ? null : blocks });
-      setKept(store(uid, blocks));
+      const ok = store(uid, blocks);
+      setKept(ok);
+      // Said to whatever else on the page reads it: the saved articles place their own on it.
+      if (ok) changed();
     },
     [uid],
   );

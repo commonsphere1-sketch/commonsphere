@@ -68,6 +68,27 @@ function DeskBanner({ d, days, keep, onFound }: { d: Desk; days: number; keep?: 
   );
 }
 
+/** One of the two that no other page has, on a reader's Dashboard (DashboardPane), as asked: relations between places, or the reader's own places. */
+export function DeskPlaced({ which }: { which: "relations" | "yours" }) {
+  const followed = useFollowedTags();
+  const yoursPick = useMemo(() => followedFirst(followed, namesPlace), [followed]);
+  const [found, setFound] = useState<number | null>(null);
+  const onFound = useCallback((_: DeskKey, n: number, done: boolean) => setFound(done ? n : null), []);
+  const mine = which === "yours";
+  const about = mine ? "about the countries and states you follow, starred and first" : "naming two places or more";
+  const d: Desk = { key: which, label: DESK_LABELS[which], topics: ALL_TOPICS, read: 300, untagged: true, pick: mine ? yoursPick : pickRelations, about, page: { to: "/dashboard/news", name: "News" } };
+  return (
+    <div className="min-w-0">
+      <DeskBanner d={d} days={DAYS} onFound={onFound} />
+      {found === 0 && (
+        <p className="rounded-2xl border border-border bg-card px-4 py-3 text-[11px] font-sans text-muted-foreground">
+          <strong className="font-semibold text-foreground">{d.label}.</strong> {mine ? "No headline here yet. Follow a country or a state, by the star on its card, and its news is kept here." : `No headline in ${windowWords(DAYS)}.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** `off`: the categories the reader has turned off on the News page, whose banners are left out. */
 export function NewsDesks({ off, days, setDays }: { off: Set<string>; days: number; setDays: (n: number) => void }) {
   const [asked, setAsked] = useState<DeskKey | "all">("all");

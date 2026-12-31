@@ -1718,6 +1718,12 @@ export function DivisionPlaced({ id, gone }: { id: string; gone: ReactNode }) {
   const s = BY_ID.get(id);
   return s ? <DivisionFace s={s} /> : <>{gone}</>;
 }
+/** A country's card of its divisions there, as asked: the page's own, opening their window here. */
+export function DivisionCountryPlaced({ cc, gone }: { cc: string; gone: ReactNode }) {
+  const navigate = useNavigate();
+  const row = ROW_OF.get(cc);
+  return row ? <CountryCard row={row} matching={0} onOpen={() => navigate(`/dashboard/subnations?country=${cc}`)} /> : <>{gone}</>;
+}
 function DivisionFace({ s }: { s: Subnation }) {
   const navigate = useNavigate();
   const places = usePlaces(s.cc);

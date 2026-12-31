@@ -1,3 +1,4 @@
+import { PageOnly, Pane } from "../components/Pane";
 import { na, has, orZero, sortKey } from "../lib/na";
 import { inSentence } from "../lib/inSentence";
 import { SLIM_TRACK, slimFill } from "../components/SlimBars";
@@ -8814,7 +8815,7 @@ function InternationalSnapshot({ countries }: { countries: Country[] }) {
           International Snapshot
         </p>
         <p className="text-[10px] text-muted-foreground font-sans">
-          Highest and lowest across the {countries.length} countries on this page
+          Highest and lowest across the {countries.length} countries and territories
         </p>
       </div>
       {/* Two or four across, never three: there are eight tiles, so a
@@ -8923,10 +8924,11 @@ export function CountriesPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in">
-      <div className="px-6 py-8 max-w-screen-2xl mx-auto">
+    <div className="pane-page min-h-screen bg-background text-foreground animate-fade-in">
+      <div className="pane-page px-6 py-8 max-w-screen-2xl mx-auto">
         {/* ── PAGE HEADER ── */}
         {/* Clear of the calendar button at the right; on a phone the two buttons go under the description. */}
+        <PageOnly>
         <div className="flex flex-wrap items-center gap-3 mb-6 md:pr-10">
           <div className="flex-1 min-w-0 basis-80 [&_#page-about]:pr-0">
             <PageName>Countries</PageName>
@@ -8950,8 +8952,10 @@ export function CountriesPage() {
             Built-in data
           </div>
         </div>
+        </PageOnly>
 
         {/* ── SUMMARY METRICS ── */}
+        <Pane id="tiles">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {[
             {
@@ -8984,16 +8988,20 @@ export function CountriesPage() {
             </div>
           ))}
         </div>
+        </Pane>
 
         {/* The places followed stood here on a bar of the page's own; the bar at the foot of every page (SavedBar, in the
             layout) holds them now, with every other kind followed, as asked. */}
 
         {/* ── INTERNATIONAL SNAPSHOT ── */}
+        <Pane id="snapshot">
         <InternationalSnapshot countries={liveCountries} />
+        </Pane>
 
         {/* The explorer of countries (DataExplorer) stood here; it was taken off as asked - only the Dashboard keeps its explorer. */}
 
         {/* ── SEARCH + FILTER BAR: set apart from the explorer above it, as asked, not touching it ── */}
+        <PageOnly>
         <FilterBar
           label="Country filters"
           className="mt-5 mb-5"
@@ -9020,8 +9028,10 @@ export function CountriesPage() {
           <div className="w-px h-5 bg-border shrink-0" />
           <FilterSelect label="Sort results" value={sortBy} onChange={(v) => setSortBy(v as any)} options={[{ value: "gdp", label: "Sort: GDP" }, { value: "population", label: "Sort: Population" }, { value: "gdpGrowth", label: "Sort: GDP Growth" }, { value: "humanDevelopmentIndex", label: "Sort: HDI" }]} />
         </FilterBar>
+        </PageOnly>
 
         {/* ── Country headlines: the countries you follow first ── */}
+        <Pane id="headlines">
         <HeadlinesBanner
           label="Country headlines"
           topics={ALL_TOPICS}
@@ -9038,6 +9048,7 @@ export function CountriesPage() {
             </>
           )}
         />
+        </Pane>
 
         {/* ── MODAL ── */}
         {modalCountry && (
@@ -9052,6 +9063,7 @@ export function CountriesPage() {
         )}
 
         {/* ── COUNTRY CARDS GRID ── */}
+        <PageOnly>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {filtered.map((country) => (
             <CountryFaceCard key={country.id} country={country} onOpen={() => setModalCountry(country)} />
@@ -9065,6 +9077,7 @@ export function CountriesPage() {
             </div>
           )}
         </div>
+        </PageOnly>
       </div>
     </div>
   );

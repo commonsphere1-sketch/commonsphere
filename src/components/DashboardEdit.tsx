@@ -25,6 +25,7 @@ import {
   Plus,
   Ranking,
   SlidersHorizontal,
+  SquaresFour,
   X,
   type Icon,
 } from "@phosphor-icons/react";
@@ -35,7 +36,6 @@ import {
   THIN,
   WIDTHS,
   WIDTH_NAMES,
-  blockId,
   drawnWidth,
   larger,
   placedBlock,
@@ -50,7 +50,7 @@ import {
 import { useNoteActions, type Note } from "../lib/notesStore";
 import { LIMITS } from "../lib/security";
 import { blockName, type Edit } from "./dashboardEditing";
-import { SOURCES, fold, readRows, row, rowsNow, type Row } from "./dashboardLists";
+import { SOURCES, everyNow, found, readEvery, readRows, row, rowsNow, type Row } from "./dashboardLists";
 
 const CHIP = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium font-sans transition-colors cursor-pointer whitespace-nowrap";
 const QUIET = "border-border text-foreground hover:bg-muted/60";
@@ -194,7 +194,7 @@ const OWN: Tab = "section";
 /** The most of a list shown at once: the cities are some twelve thousand, and a name typed finds any of them. */
 const SHOWN = 100;
 /** Beside a row with no flag. */
-const ICONS: Partial<Record<BlockKind, Icon>> = { note: NotePencil, map: MapTrifold, alliance: Handshake, poll: ListChecks, news: Newspaper, world: GlobeStand, ranking: Ranking, index: ChartBar };
+const ICONS: Partial<Record<BlockKind, Icon>> = { note: NotePencil, map: MapTrifold, alliance: Handshake, poll: ListChecks, news: Newspaper, world: GlobeStand, ranking: Ranking, index: ChartBar, pane: SquaresFour, section: SquaresFour };
 
 /** A page's list, read in when it is first opened: undefined while it is, null where it could not be. */
 function useRows(tab: Tab): Row[] | null | undefined {
@@ -213,6 +213,21 @@ function useRows(tab: Tab): Row[] | null | undefined {
     };
   }, [tab]);
   return now ?? (read.tab === tab ? read.rows : undefined);
+}
+
+/** Everything on every page, read in once a name is typed in the first list: null until it is. */
+function useEvery(on: boolean): Row[] | null {
+  const [rows, setRows] = useState<Row[] | null>(everyNow);
+  const ask = on && !rows;
+  useEffect(() => {
+    if (!ask) return;
+    let live = true;
+    void readEvery().then((r) => live && setRows(r));
+    return () => {
+      live = false;
+    };
+  }, [ask]);
+  return on ? rows : null;
 }
 
 export function EditBar({
@@ -241,8 +256,8 @@ export function EditBar({
   canUndo: boolean;
   standard: boolean;
   /** The list of what can be added is open, on this. */
-  adding: null | "country" | "note";
-  onAdding: (v: null | "country" | "note") => void;
+  adding: null | "pane" | "note";
+  onAdding: (v: null | "pane" | "note") => void;
   onAdd: (b: Block, name: string) => void;
   onUndo: () => void;
   onStandard: () => void;
@@ -252,7 +267,7 @@ export function EditBar({
   /** Opens the sign-in window, where there is one to open. */
   onSignIn?: () => void;
 }) {
-  const open = (v: "country" | "note") => onAdding(adding ? null : v);
+  const open = (v: "pane" | "note") => onAdding(adding ? null : v);
   return (
     <div
       role="group"
@@ -263,7 +278,7 @@ export function EditBar({
       <Popover.Root open={adding !== null} onOpenChange={(v) => !v && onAdding(null)}>
         <Popover.Anchor asChild>
           <div className="flex items-center gap-1.5 flex-wrap" data-dash-bar>
-            <button type="button" autoFocus onClick={() => open("country")} aria-haspopup="dialog" aria-expanded={adding === "country"} className={`${CHIP} ${QUIET}`}>
+            <button type="button" autoFocus onClick={() => open("pane")} aria-haspopup="dialog" aria-expanded={adding === "pane"} className={`${CHIP} ${QUIET}`}>
               <Plus size={12} weight="bold" aria-hidden /> Add a card
             </button>
             <button type="button" onClick={() => open("note")} aria-haspopup="dialog" aria-expanded={adding === "note"} className={`${CHIP} ${QUIET}`}>
@@ -326,7 +341,7 @@ function AddList({
   onAdd,
   onClose,
 }: {
-  first: "country" | "note";
+  first: "pane" | "note";
   blocks: Block[];
   notes: Note[];
   notesPending: boolean;
@@ -339,23 +354,21 @@ function AddList({
   const here = useMemo(() => new Set(blocks.map((b) => b.id)), [blocks]);
   const placed = blocks.filter((b) => b.kind !== "section").length;
   const full = placed >= MOST_PLACED;
-  const off = SECTIONS.filter((s) => !here.has(blockId("section", s.ref)));
   const page = useRows(tab);
+  // The first list is of every page, and a name typed there is looked for on them all.
+  const wide = tab === "pane" && q.trim().length > 1;
+  const every = useEvery(wide);
   const rows: Row[] = useMemo(() => {
     const all =
       tab === NOTES
         ? notes.map((n) => row(placedBlock("note", n.id), n.title || n.content.slice(0, 60) || "Untitled note", n.entityName ?? "", null, n.content))
         : tab === OWN
           ? SECTIONS.map((s) => row(sectionBlock(s.ref), s.name, "", null))
-          : (page ?? []);
-    const f = fold(q.trim());
-    if (!f) return all;
-    // Names that begin with what is typed first.
-    const hits = all.filter((r) => r.find.includes(f));
-    return [...hits.filter((r) => fold(r.name).startsWith(f)), ...hits.filter((r) => !fold(r.name).startsWith(f))];
-  }, [tab, notes, page, q]);
+          : (every ?? page ?? []);
+    return found(all, q);
+  }, [tab, notes, page, every, q]);
   // In the order of the site's menu, then the reader's notes and the Dashboard's own cards.
-  const TABS: [Tab, string][] = [...SOURCES.map((s): [Tab, string] => [s.id, s.label]), [NOTES, "Notes"], [OWN, off.length ? `Dashboard cards · ${off.length} off` : "Dashboard cards"]];
+  const TABS: [Tab, string][] = [...SOURCES.map((s): [Tab, string] => [s.id, s.label]), [NOTES, "Notes"], [OWN, "Dashboard cards"]];
   const about = SOURCES.find((s) => s.id === tab)?.note;
   return (
     <div className="flex flex-col gap-2.5 min-h-0">
@@ -437,8 +450,10 @@ function AddList({
       </ul>
       {/* What is not in the list, said as it changes: that it is being read, or that there is more of it. */}
       <p role="status" className="text-[11px] font-sans text-muted-foreground leading-snug empty:hidden">
-        {rows.length > SHOWN
-          ? `The first ${SHOWN} of ${rows.length.toLocaleString("en-US")}. Type a name to find the rest.`
+        {wide && !every
+          ? "Looking through every page…"
+          : rows.length > SHOWN
+          ? `The first ${SHOWN} of ${rows.length.toLocaleString("en-US")}. ${q.trim() ? "Type more of the name to find the rest." : "Type a name to find the rest."}`
           : rows.length
             ? ""
             : tab === NOTES

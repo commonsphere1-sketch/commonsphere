@@ -520,6 +520,13 @@ export function CityPlaced({ id, gone }: { id: string; gone: ReactNode }) {
   return c ? <CityCard c={c} onOpen={() => navigate(`/dashboard/cities?open=${encodeURIComponent(id)}`)} /> : <>{gone}</>;
 }
 
+/** A country's card of its cities on a reader's Dashboard (DashboardPane), as asked: this list's own, opening its cities here. */
+export function CityCountryPlaced({ cc, gone }: { cc: string; gone: ReactNode }) {
+  const navigate = useNavigate();
+  const row = ROW_OF.get(cc);
+  return row ? <CountryCard row={row} matching={0} onOpen={() => navigate(`/dashboard/cities?country=${cc}`)} /> : <>{gone}</>;
+}
+
 /** A country's card, drawn as the Countries page draws a country: its flag behind its name, four facts, a bar and its chips. */
 function CountryCard({ row, matching, onOpen }: { row: Row; /** How many of its cities answer the search, where it is they and not its name that do. */ matching: number; onOpen: () => void }) {
   const largest = row.cities[0];
@@ -747,6 +754,8 @@ export type CityOrder = "populous" | "largest" | "people" | "rich" | "cities" | 
 export default function AllCities({
   openId,
   onOpened,
+  openCountry = null,
+  onCountryOpened,
   query,
   continent,
   order,
@@ -754,6 +763,9 @@ export default function AllCities({
   /** A city to open, as a link names it. */
   openId: string | null;
   onOpened: () => void;
+  /** A country to open, as a link names it: its two letters. */
+  openCountry?: string | null;
+  onCountryOpened?: () => void;
   /** What the page's bar asks for: a country's or a city's name, a continent ("" for every one), and the order of the countries. */
   query: string;
   continent: string;
@@ -768,6 +780,11 @@ export default function AllCities({
     if (found) setCountry(found[0]), setOpen(found);
     onOpened();
   }, [openId, onOpened]);
+  useEffect(() => {
+    if (!openCountry) return;
+    if (ROW_OF.has(openCountry)) setCountry(openCountry), setOpen(null);
+    onCountryOpened?.();
+  }, [openCountry, onCountryOpened]);
 
   /* The countries that answer: by their own name, or by a city's. */
   const rows = useMemo(() => {

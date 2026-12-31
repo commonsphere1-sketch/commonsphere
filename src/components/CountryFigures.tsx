@@ -20,6 +20,7 @@
  * how far the government watches, filters, shuts down and arrests for what
  * people say online, and whether the law protects their data.
  */
+import { Link } from "react-router-dom";
 import { CsvButton } from "./ModalCharts";
 import { numberOf, type CsvCell } from "../lib/csv";
 import { Children, isValidElement, type ReactElement, type ReactNode, createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
@@ -387,12 +388,16 @@ function Range({ t, label, v, lo, hi, text, color }: { t: Tokens; label: string;
 }
 /** Whether a panel holds nothing: its whole content is the line that says so. */
 const holdsNothing = (c: ReactNode) => isValidElement(c) && c.type === Panel && empty((c as ReactElement<{ children: ReactNode }>).props.children);
+/** The one section asked for, where a country's figures are drawn for a reader's Dashboard; null where all are. */
+export const OneSection = createContext<string | null>(null);
 export function Section({ t, title, kicker, children, id }: { t: Tokens; title: string; kicker: string; children: ReactNode; /** Where the page's bar of sections takes a reader. */ id?: string }) {
   const held = Children.toArray(children).filter((c) => !holdsNothing(c));
   const one = useContext(InOneCard);
-  if (!held.length) return null;
+  const only = useContext(OneSection);
+  if (only !== null && only !== id) return null;
+  if (!held.length) return only === null ? null : <p className="rounded-xl border border-dashed border-border p-5 text-xs font-sans text-muted-foreground">Nothing is held here on this.</p>;
   return (
-    <div id={id} className="flex flex-col gap-3 scroll-mt-36">
+    <div id={only === null ? id : undefined} className="flex flex-col gap-3 scroll-mt-36">
       <div className={`flex items-baseline gap-3 pt-3 ${one ? "" : "px-1"}`}>
         <h3 className="text-sm font-bold font-sans" style={{ color: t.headText }}>
           {title}
@@ -405,6 +410,36 @@ export function Section({ t, title, kicker, children, id }: { t: Tokens; title: 
       {/* Three across on a wide screen, two on a middling one, every panel in a row as tall as the tallest; a row with fewer panels widens them to fill it, so that none is left with a hole. */}
       <div className={`flex flex-wrap items-stretch ${one ? "gap-x-6 gap-y-6" : "gap-3"}`}>{held}</div>
     </div>
+  );
+}
+
+/** The subjects a country's figures are in, for a reader's Dashboard (dashboardLists), as asked: each a section of the Worldview page. */
+export const COUNTRY_SECTIONS: { ref: string; name: string; sub: string }[] = [
+  { ref: "economy", name: "Economics, tax and policy", sub: "What it makes, raises and pays" },
+  { ref: "industry", name: "Industry and resources", sub: "What it makes, digs and pumps" },
+  { ref: "people", name: "Demographics", sub: "Who lives there" },
+  { ref: "health", name: "Health and public services", sub: "How long, how well, and what is covered" },
+  { ref: "education", name: "Education", sub: "Who can read, how far they go, what is free" },
+  { ref: "security", name: "Security, crime and justice", sub: "How safe, how lawful, who is held" },
+  { ref: "infrastructure", name: "Infrastructure, energy and land", sub: "What connects it, powers it and covers it" },
+  { ref: "standing", name: "Standing, relations and the world", sub: "How it is ranked, and whom it is allied with" },
+];
+/** One of a country's sections on a Dashboard (DashboardPlaced), headed by the country. */
+export function CountrySectionPlaced({ code, section, name, flag, gone }: { code: string; section: string; name: string; flag: string; gone: ReactNode }) {
+  if (!COUNTRY_SECTIONS.some((s) => s.ref === section)) return <>{gone}</>;
+  return (
+    <section aria-label={name} className="min-w-0">
+      <div className="flex items-center gap-2.5 px-1">
+        <img src={flag} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+        <h2 className="text-sm font-bold font-sans text-foreground min-w-0">{name}</h2>
+        <Link to="/dashboard/worldview" className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
+          Worldview →
+        </Link>
+      </div>
+      <OneSection.Provider value={`place-${section}`}>
+        <CountryFigures code={code} name={name} />
+      </OneSection.Provider>
+    </section>
   );
 }
 

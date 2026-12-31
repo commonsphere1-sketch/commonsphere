@@ -1,3 +1,4 @@
+import { PageOnly, Pane } from "../components/Pane";
 import { WindowTitle } from "../components/WindowTitle";
 import { FollowStar } from "../components/FollowStar";
 import { FilterSelect } from "../components/FilterSelect";
@@ -18250,16 +18251,19 @@ export function WorldLeadersPage() {
   const countriesLed = CURRENT_LEADERS.filter((l) => l.countryCode !== "UN").length;
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in">
-      <div className="px-6 py-8 max-w-screen-2xl mx-auto">
+    <div className="pane-page min-h-screen bg-background text-foreground animate-fade-in">
+      <div className="pane-page px-6 py-8 max-w-screen-2xl mx-auto">
         {/* Header */}
+        <PageOnly>
         <div className="flex items-center gap-3 mb-6">
           <div>
             <PageName>World Leaders</PageName>
           </div>
         </div>
+        </PageOnly>
 
         {/* Stat strip */}
+        <Pane id="tiles">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {[
             {
@@ -18292,8 +18296,10 @@ export function WorldLeadersPage() {
             </div>
           ))}
         </div>
+        </Pane>
 
         {/* The three views, then the filters and the search of the one that is open: one sticky row, like the other pages' */}
+        <PageOnly>
         <FilterBar
           label="Leader filters"
           className="mb-6"
@@ -18346,8 +18352,10 @@ export function WorldLeadersPage() {
             </>
           )}
         </FilterBar>
+        </PageOnly>
 
         {/* Leaders in the news: headlines naming a leader profiled here */}
+        <Pane id="headlines">
         <HeadlinesBanner
           label="Leaders in the news"
           topics={["world", "policy"]}
@@ -18364,10 +18372,12 @@ export function WorldLeadersPage() {
             </>
           )}
         />
+        </Pane>
 
         {/* The explorer of leaders stood here; it was taken off as asked - only the Dashboard keeps its explorer. */}
 
         {/* ── Alliances & International Agencies View ── */}
+        <PageOnly>
         {viewMode === "alliances" && <AlliancesView kind={allianceKind} query={search} openAt={allianceAt} />}
 
         {/* Monarchies View */}
@@ -18457,6 +18467,8 @@ export function WorldLeadersPage() {
             )}
           </div>
         )}
+
+        </PageOnly>
 
         {/* Monarch modal. The overlay and width now live inside the component,
             as they do for the country and state modals, so Expand can widen the

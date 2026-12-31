@@ -1,3 +1,4 @@
+import { PageOnly, Pane } from "../components/Pane";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { PageName } from "../components/PageName";
 
@@ -2259,17 +2260,20 @@ export function PolicyPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-6">
+    <div className="pane-page flex flex-col gap-6 p-6">
       {/* Page header */}
-      <div className="flex flex-col gap-1">
+      <PageOnly>
+        <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <PageName>Policy</PageName>
         </div>
         {/* pl-8 dropped with the icon — it existed to clear the badge. */}
       </div>
+        </PageOnly>
 
       {/* Controls — unified filter bar (EconomiesPage style) */}
-      <FilterBar
+      <PageOnly>
+        <FilterBar
         label="Policy filters"
         search={{
           value: search,
@@ -2314,9 +2318,11 @@ export function PolicyPage() {
           className="flex-1 basis-28"
         />
       </FilterBar>
+        </PageOnly>
 
       {/* Policy headlines: national politics desks and US statehouse coverage */}
-      <HeadlinesBanner
+      <Pane id="headlines">
+        <HeadlinesBanner
         label="Policy headlines"
         topics={["policy"]}
         days={2}
@@ -2329,18 +2335,22 @@ export function PolicyPage() {
           </>
         )}
       />
+        </Pane>
 
       {/* The policies explorer stood here and was taken off the page, as asked. DataExplorer keeps its policies panel (only="policies"), unmounted. */}
 
       {/* A calculator for sharing a budget among the states (components/AllocationCalculator) stood here and was taken off the page, as asked: the component is kept, and is not mounted. */}
 
       {/* The policy calculator: small, and on the page's own spending figures */}
-      <React.Suspense fallback={null}>
+      <Pane id="calculator">
+        <React.Suspense fallback={null}>
         <PolicyCalculator />
       </React.Suspense>
+        </Pane>
 
       {/* Entity rows */}
-      {paginatedGroups.length === 0 ? (
+      <PageOnly>
+        {paginatedGroups.length === 0 ? (
         <div className="modal-tile rounded-xl p-10 text-center text-muted-foreground text-sm">
           No place or policy matches your filters.
         </div>
@@ -2377,6 +2387,7 @@ export function PolicyPage() {
           </button>
         </div>
       )}
+        </PageOnly>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /**
  * What a reader has placed on their Dashboard, as asked: a card of any of the site's pages - the very card that page has, of a
- * country, a leader, a city, a poll, a place's policy or its news, opening its window there - a map of a country or a US state,
+ * country, a leader, a city, a poll, a place's policy or its news, opening its window there - any section of one (DashboardPane), a map of a country or a US state,
  * or one of their notes. A card whose page the Dashboard does not hold is read in with that page's code, when it is placed.
  *
  * Loaded when there is one to show. A card whose place or note is no longer there is left out of the page, and said to be gone
@@ -38,6 +38,7 @@ const WorldPlaced = lazy(() => import("../pages/WorldviewPage").then((m) => ({ d
 const RankingPlaced = lazy(() => import("../pages/WorldviewPage").then((m) => ({ default: m.RankingPlaced })));
 const IndexPlaced = lazy(() => import("../pages/GlobalIndexesPage").then((m) => ({ default: m.IndexPlaced })));
 const NewsPlaced = lazy(() => import("./NewsCard").then((m) => ({ default: m.NewsPlaced })));
+const PanePlaced = lazy(() => import("./DashboardPane"));
 
 const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const dayOf = (d: string) => DAY.format(new Date(d));
@@ -140,6 +141,7 @@ export default function Placed(p: Props) {
 
 function Card({ b, note, notesKnown, notesFailed, editing }: Props) {
   const gone = editing ? <Gone>{blockName(b)}: this is no longer on the site.</Gone> : null;
+  if (b.kind === "pane") return <PanePlaced of={b.ref} gone={gone} />;
   if (b.kind === "leader") return <LeaderPlaced id={b.ref} gone={gone} />;
   if (b.kind === "monarch") return <MonarchPlaced id={b.ref} gone={gone} />;
   if (b.kind === "alliance") return <AlliancePlaced id={b.ref} gone={gone} />;

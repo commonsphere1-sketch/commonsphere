@@ -1,3 +1,4 @@
+import { PageOnly, usePane } from "./Pane";
 /**
  * The Worldview page's map: the world, country by country, across the top of
  * the page - as the reference design the page was set after has its map, in
@@ -1303,9 +1304,11 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
   };
   /** What a press does now, said on the bar: led by the country picked, by its name as the map has it. */
   const here = picked ? (shapeOf(picked)?.name ?? picked) : "Pick a country first";
+  // On a Dashboard the map stands alone, with no page under it to fill.
+  const alone = usePane() !== null;
   const pressHint =
     press === "country"
-      ? "Point at a country and the panel by the map tells it; press it to pick it, and the page below fills with its figures."
+      ? `Point at a country and the panel by the map tells it; press it to pick it${alone ? "." : ", and the page below fills with its figures."}`
       : press === "state"
         ? regions?.code !== picked
           ? `${here}: drawing its states and provinces…`
@@ -1992,6 +1995,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
         />
       </div>
     )}
+    <PageOnly>
     {/* The world as one place, as asked: the Dashboard's World card - the same card and the same window - under the map, while
         the whole world is shown only, as asked; a country picked has its own figures there instead. */}
     {/* First what is happening now, as asked: the world's status, until a country is picked - which has its own there. */}
@@ -2075,6 +2079,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
     <NewsHistory id="place-history" initial={picked} under='nav[aria-label="Worldview sections"]' />
       </>
     )}
+    </PageOnly>
     </>
   );
 }

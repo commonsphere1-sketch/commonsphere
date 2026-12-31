@@ -13,7 +13,7 @@
  * Nothing is drawn that no record gives.
  */
 import { type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
@@ -27,6 +27,7 @@ import { type Tip, TipCard } from "./TipCard";
 
 const PlaceNow = lazy(() => import("./HistoryNow"));
 const Governed = lazy(() => import("./HistoryGoverned"));
+const Accounts = lazy(() => import("./NewsHistory").then((m) => ({ default: m.NewsHistory })));
 
 /** An event as its file holds it. */
 type Pin = {
@@ -726,6 +727,28 @@ export function HistoryLine({
   );
 }
 
+/** The card a part of a place's history has on a reader's Dashboard: its flag, what it is, and the way to its page. */
+function PlacedCard({ place, what, pins, sources = true, children }: { place: Place; what: string; pins?: Pin[] | null; sources?: boolean; children: ReactNode }) {
+  const flag = historyFlag(place.key);
+  return (
+    <section aria-label={`${place.name}: ${what}`} className="modal-tile rounded-xl p-4 min-w-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2 mb-3 border-b border-border">
+        {flag && <img src={flag} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
+        <h2 className="text-sm font-bold font-sans text-foreground min-w-0">
+          {place.name}: {what}
+        </h2>
+        <Link to={`/dashboard/elections?place=${place.key}`} className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
+          History →
+        </Link>
+      </div>
+      {sources && pins === undefined && <p className="text-[11px] font-sans text-muted-foreground py-2">Reading its history…</p>}
+      {pins === null && <p className="text-[11px] font-sans text-muted-foreground py-2">Its history could not be read just now.</p>}
+      {children}
+      {sources && <SourceLink sources={SOURCES} className="mt-2" />}
+    </section>
+  );
+}
+
 /** On a reader's Dashboard (DashboardPlaced): a place's line and the event chosen on it, as the page has them. `gone` stands where the page holds none. */
 export function HistoryPlaced({ placeKey, gone }: { placeKey: string; gone: ReactNode }) {
   const place = BY_KEY.get(placeKey);
@@ -733,20 +756,55 @@ export function HistoryPlaced({ placeKey, gone }: { placeKey: string; gone: Reac
   const [chosen, setChosen] = useState<number | null>(null);
   const by = useNarrowed(pins);
   if (!place) return <>{gone}</>;
-  const flag = historyFlag(place.key);
   return (
-    <section aria-label={`${place.name}: its history on a line`} className="modal-tile rounded-xl p-4 min-w-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2 mb-3 border-b border-border">
-        {flag && <img src={flag} alt="" className="w-9 h-6 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
-        <h2 className="text-sm font-bold font-sans text-foreground min-w-0">{place.name}: history</h2>
-        <Link to={`/dashboard/elections?place=${place.key}`} className="ml-auto text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
-          History →
-        </Link>
-      </div>
-      {pins === undefined && <p className="text-[11px] font-sans text-muted-foreground py-2">Reading its history…</p>}
-      {pins === null && <p className="text-[11px] font-sans text-muted-foreground py-2">Its history could not be read just now.</p>}
+    <PlacedCard place={place} what="history" pins={pins}>
       {pins && by.listed.length > 0 && <OnLine by={by} chosen={chosen} onChoose={setChosen} place={place.name} />}
-      <SourceLink sources={SOURCES} className="mt-2" />
-    </section>
+    </PlacedCard>
+  );
+}
+
+/** The same place's events in order, as asked, with the one pressed told under them, since the line that tells it is not there. */
+export function EventsPlaced({ placeKey, gone }: { placeKey: string; gone: ReactNode }) {
+  const place = BY_KEY.get(placeKey);
+  const pins = useHistory(place?.key ?? "world");
+  const [chosen, setChosen] = useState<number | null>(null);
+  const by = useNarrowed(pins);
+  if (!place) return <>{gone}</>;
+  const at = by.listed.findIndex(({ i }) => i === chosen);
+  return (
+    <PlacedCard place={place} what="its events in order" pins={pins}>
+      {pins && by.listed.length > 0 && (
+        <>
+          <Kinds pins={by.ofAge} marked={by.marked} has={by.has} kind={by.kind} onKind={by.setKind} />
+          <Rail key={by.kind} label={`${place.name}: its events in order`} pins={by.listed} chosen={chosen} onChoose={setChosen} />
+          {at >= 0 && <Chosen p={by.listed[at].p} n={at} of={by.listed.length} onStep={(d) => setChosen(by.listed[Math.min(by.listed.length - 1, Math.max(0, at + d))].i)} />}
+        </>
+      )}
+    </PlacedCard>
+  );
+}
+
+/** How the place has been governed, as asked: a country pressed in it opens on the History page. */
+export function GovernedPlaced({ placeKey, gone }: { placeKey: string; gone: ReactNode }) {
+  const place = BY_KEY.get(placeKey);
+  const navigate = useNavigate();
+  if (!place) return <>{gone}</>;
+  return (
+    <Suspense fallback={<div className="modal-tile rounded-xl min-h-[20rem]" aria-hidden />}>
+      <Governed placeKey={place.key} name={place.name} onPlace={(key) => navigate(`/dashboard/elections?place=${key}`)} />
+    </Suspense>
+  );
+}
+
+/** The place's historic accounts, as asked: its unrest, wars, disasters and epidemics as the records hold them. */
+export function AccountsPlaced({ placeKey, gone }: { placeKey: string; gone: ReactNode }) {
+  const place = BY_KEY.get(placeKey);
+  if (!place) return <>{gone}</>;
+  return (
+    <PlacedCard place={place} what="historic accounts" sources={false}>
+      <Suspense fallback={null}>
+        <Accounts initial={place.key} />
+      </Suspense>
+    </PlacedCard>
   );
 }

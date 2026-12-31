@@ -1,3 +1,4 @@
+import { PageOnly, Pane } from "../components/Pane";
 import * as Popover from "@radix-ui/react-popover";
 import { StateFaceCard } from "../components/StateFaceCard";
 import { partyColor } from "../lib/stateFace";
@@ -7223,13 +7224,16 @@ export function StatesPage() {
     .sort((a, b) => b[sortBy] - a[sortBy]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in">
-      <div className="px-6 py-8 max-w-screen-2xl mx-auto">
+    <div className="pane-page min-h-screen bg-background text-foreground animate-fade-in">
+      <div className="pane-page px-6 py-8 max-w-screen-2xl mx-auto">
         {/* The page's name with the site's globe on its left, as every page has it, and named as the side menu names it. */}
+        <PageOnly>
         <div className="mb-6">
           <PageName>US States</PageName>
         </div>
+        </PageOnly>
         {/* Summary metrics: under the name, as on the Cities page */}
+        <Pane id="tiles">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {[
             {
@@ -7264,9 +7268,12 @@ export function StatesPage() {
             </div>
           ))}
         </div>
+        </Pane>
 
         {/* US National Banner */}
+        <Pane id="nation">
         <USNationalBanner />
+        </Pane>
 
         {/* The places followed stood here on a bar of the page's own; the bar at the foot of every page (SavedBar, in the
             layout) holds them now, with every other kind followed, as asked. */}
@@ -7275,6 +7282,7 @@ export function StatesPage() {
             keeps its explorer. */}
 
         {/* Unified Search + Filter Bar */}
+        <PageOnly>
         <FilterBar
           label="State filters"
           className="mb-5"
@@ -7316,9 +7324,12 @@ export function StatesPage() {
           <div className="w-px h-5 bg-border shrink-0" />
           <FilterSelect label="Sort results" value={sortBy} onChange={(v) => setSortBy(v as any)} options={[{ value: "gdp", label: "Sort: GDP" }, { value: "population", label: "Sort: Population" }, { value: "medianIncome", label: "Sort: Median Income" }, { value: "unemploymentRate", label: "Sort: Unemployment" }]} />
         </FilterBar>
+        </PageOnly>
 
         {/* ── US headlines and dates to watch: national news, stories naming a state, elections, data releases ── */}
+        <Pane id="headlines">
         <UpcomingStates />
+        </Pane>
 
         {modalState && (
           <StateModal
@@ -7328,6 +7339,7 @@ export function StatesPage() {
         )}
 
         {/* State Cards */}
+        <PageOnly>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {filtered.map((state) => (
             <StateFaceCard key={state.id} state={state} onOpen={() => setModalState(state)} />
@@ -7341,6 +7353,7 @@ export function StatesPage() {
             </div>
           )}
         </div>
+        </PageOnly>
       </div>
     </div>
   );
