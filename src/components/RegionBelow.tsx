@@ -221,7 +221,7 @@ export function RegionBelow({ spot, name, up, color, land, round, towns, town, t
     }
     if (own)
       return [
-        { label: "People", value: own.p ? people(own.p.v) : "Not published", sub: own.p ? `${own.p.y}` : "" },
+        { label: "People", value: own.p ? people(own.p.v) : COUNTRY.get(cc)?.uninhabited ? "No residents" : "Not published", sub: own.p ? `${own.p.y}` : "" },
         { label: "GDP", value: own.gdp ? dollars(own.gdp.v) : "Not published", sub: own.gdp?.sub },
         { label: "Capital", value: c?.capital || "None", sub: land ? `${land.divs.length} ${land.divs.length === 1 ? "division" : "divisions"} drawn` : "" },
         largest,

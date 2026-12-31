@@ -12,8 +12,9 @@
  * closer and told of. At the sides of each stand its neighbours, to be swiped to (lib/nextTo), and under the map what is on
  * record of it (RegionBelow). Escape, the lists or the button under the map goes back a step.
  *
- * For the continents "next to" is the way round the world: Africa, Europe, Asia, Oceania, North America, South America, and
- * Africa again - each meets the one after it by land or across one sea (MEETS). The outlines, the frames and the cities are
+ * For the continents "next to" is the way round the world: Africa, Europe, Asia, Oceania, North America, South America,
+ * Antarctica and Africa again - each meets the one after it by land or across one sea (MEETS). Antarctica, added as asked, lies
+ * along the foot of the world put together, and is drawn from above the Pole when it stands on its own or beside another. The outlines, the frames and the cities are
  * worked out ahead of time, on one projection and one tracing, so that the pieces fit (build-region-map.cjs,
  * static/geo/regions.json).
  */
@@ -25,7 +26,7 @@ import { useTokens } from "../lib/cardTokens";
 import { countryPeople, peopleSources } from "../lib/countryPeople";
 import { REGION_COLOR, WITHIN, globalEconomy } from "../lib/globalEconomy";
 import { NOWHERE, levelOf, parentOf, sidesOf, stepped, useRound, type Round, type Walk } from "../lib/nextTo";
-import { WORLD_BOX as WORLD, loadRegions, type Region } from "../lib/regionShapes";
+import { GLOBE_BOX as WORLD, loadRegions, type Region } from "../lib/regionShapes";
 import { still } from "../lib/useSideways";
 import { ChipLine, chipLook } from "./ChipLine";
 import { FloatingTip } from "./FloatingTip";
@@ -37,9 +38,9 @@ import { SourceLink } from "./SourceLink";
 import { StyledSelect } from "./StyledSelect";
 
 /** How each continent meets the one after it. */
-const MEETS = ["across the Mediterranean", "by land", "by land, on New Guinea", "across the Pacific", "by land, at Panama and Colombia", "across the South Atlantic"];
+const MEETS = ["across the Mediterranean", "by land", "by land, on New Guinea", "across the Pacific", "by land, at Panama and Colombia", "across the Drake Passage", "across the Southern Ocean"];
 /** Which way each goes when the world is taken apart, in shares of the map's width and height. */
-const APART: [number, number][] = [[-0.012, 0.075], [0.004, -0.055], [0.03, 0.035], [0.03, 0.05], [-0.03, -0.05], [-0.035, 0.07]];
+const APART: [number, number][] = [[-0.012, 0.05], [0.004, -0.03], [0.03, 0.03], [0.03, 0.03], [-0.03, -0.035], [-0.035, 0.03], [0, 0]];
 const MODES = [
   { k: "one", label: "One region", icon: <SelectionForeground size={12} weight="bold" aria-hidden /> },
   { k: "apart", label: "Taken apart", icon: <ArrowsOutSimple size={12} weight="bold" aria-hidden /> },
@@ -55,6 +56,19 @@ const ROUND = "w-7 h-7 rounded-full border border-border bg-background/70 text-m
 const SOURCES = [
   { label: "Natural Earth - country outlines, 1:50m, via world-atlas", url: "https://www.naturalearthdata.com/" },
   UN_SOURCE,
+];
+
+/** Antarctica's own facts: it has no country, no residents and no city to be counted. */
+const ICE = "Antarctica";
+const ICE_FACTS = [
+  { label: "Land", value: "14.2 million km²", sub: "13.9 million of it under ice" },
+  { label: "People", value: "No residents", sub: "staff at research stations, some of them all year" },
+  { label: "Governed by", value: "Antarctic Treaty", sub: "58 countries; claims to land are frozen by it" },
+  { label: "Highest point", value: "4,892 m", sub: "Vinson Massif" },
+];
+const ICE_SOURCES = [
+  { label: "Secretariat of the Antarctic Treaty - the Treaty and its Parties", url: "https://www.ats.aq/e/antarctictreaty.html" },
+  { label: "CIA World Factbook, final edition (January 2026) - Geography (public domain)", url: "https://github.com/factbook/factbook.json" },
 ];
 
 /** How far the other countries fly from the one drawn out, in shares of how far they are from it. */
@@ -96,11 +110,13 @@ export default function RegionsMap() {
   const t = useTokens();
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const [regions, setRegions] = useState<Region[] | null>(null);
+  const [held, setHeld] = useState<Region[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const [at, setAt] = useState(0);
   const [mode, setMode] = useState<Mode>("one");
+  /* One at a time, Antarctica is drawn from above the Pole. */
+  const regions = useMemo(() => held?.map((r) => (r.pole && mode === "one" ? { ...r, ...r.pole } : r)) ?? null, [held, mode]);
   /** The place drawn out on its own, by its key, among those gone through to it from side to side (lib/nextTo); and which of its parts that lie apart. */
   const [walk, setWalk] = useState<Walk>(NOWHERE);
   const land = walk.keys[walk.i] ?? null;
@@ -126,14 +142,14 @@ export default function RegionsMap() {
   /* The outlines are fetched when the section is near being read. */
   useEffect(() => {
     const el = root.current;
-    if (!el || regions) return;
+    if (!el || held) return;
     let off = false;
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
         loadRegions().then(
-          (r) => !off && setRegions(r),
+          (r) => !off && setHeld(r),
           () => !off && setFailed(true),
         );
       },
@@ -144,7 +160,7 @@ export default function RegionsMap() {
       off = true;
       io.disconnect();
     };
-  }, [regions, tries]);
+  }, [held, tries]);
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -156,7 +172,7 @@ export default function RegionsMap() {
 
   const narrow = W > 0 && W < 560;
   const H = narrow ? Math.round(Math.min(480, W * 1.2)) : Math.round(Math.min(600, Math.max(340, W * 0.48)));
-  const n = regions?.length ?? 6;
+  const n = regions?.length ?? 7;
   const next = (by: number) => (((at + by) % n) + n) % n;
 
   const show = (i: number) => {
@@ -394,7 +410,7 @@ export default function RegionsMap() {
     return placeLabels(cands, { x0: 0, y0: 0, x1: alone.w, y1: alone.h, k: kLand });
   }, [alone, kLand, dots, town, leaving]);
 
-  /* A continent's figures: its places counted, and the published ones of its countries added up. With the world whole or apart, all six's together. */
+  /* A continent's figures: its places counted, and the published ones of its countries added up. With the world whole or apart, all of theirs together. */
   const economy = useMemo(() => globalEconomy(), []);
   const figures = useMemo(() => {
     if (!regions) return null;
@@ -405,7 +421,7 @@ export default function RegionsMap() {
     const most = [...counted].sort((a, b) => b.v - a.v)[0];
     const gdp = whole ? { gdp: economy.total, said: `${economy.list.length} economies added up` } : economy.regions.filter((x) => x.name === name).map((x) => ({ gdp: x.gdp, said: `${x.share.toFixed(1)}% of the world's` }))[0];
     const first = whole ? economy.list[0] : economy.list.find((x) => x.region === name);
-    const city = (whole ? regions : [regions[at]]).flatMap((r) => r.cities.slice(0, 1)).sort((a, b) => b.p - a.p)[0];
+    const city = (whole ? regions : [regions[at]]).flatMap((r) => r.cities.slice(0, 1)).sort((a, b) => b.p - a.p)[0] as Region["cities"][number] | undefined;
     return { name, whole, city, count: here.length, total: counted.reduce((s, x) => s + x.v, 0), most, gdp, first, codes: counted.map((x) => x.c.code) };
   }, [regions, at, economy, mode]);
 
@@ -629,13 +645,14 @@ export default function RegionsMap() {
           const y = p.y + (middle ? view.y : 0) - (p.fy - r.box[1]) * kNow;
           return (
             <svg
-              key={r.name}
+              // Seen from another side it is another drawing, which comes in where the last one was.
+              key={r.pole ? `${r.name} ${mode === "one"}` : r.name}
               data-region={i}
               viewBox={`${r.box[0]} ${r.box[1]} ${w} ${h}`}
               width={w * p.kWorld}
               height={h * p.kWorld}
               aria-hidden
-              className="absolute left-0 top-0 overflow-visible pointer-events-none motion-reduce:!transition-none"
+              className={`${r.pole ? "cs-land-in " : ""}absolute left-0 top-0 overflow-visible pointer-events-none motion-reduce:!transition-none`}
               style={{ transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) scale(${kNow / p.kWorld})`, opacity: o, transition: holding ? "none" : SLIDE, zIndex: middle ? 2 : 1 }}
             >
               <g
@@ -686,7 +703,7 @@ export default function RegionsMap() {
                 show(i);
               }}
               className="absolute left-0 top-0 z-[3] cursor-pointer text-center leading-tight group"
-              style={{ width: W * (narrow ? 0.34 : 0.19), transform: `translate(${p.x + pull * 0.7}px, ${p.y + ((r.frame[3] - r.frame[1]) * p.k) / 2 + 6}px) translateX(-50%)` }}
+              style={{ width: W * (narrow ? 0.44 : 0.19), transform: `translate(${p.x + pull * 0.7}px, ${p.y + ((r.frame[3] - r.frame[1]) * p.k) / 2 + 6}px) translateX(-50%)` }}
             >
               <span className="block text-xs font-bold font-sans text-foreground underline-offset-2 group-hover:underline">{r.name}</span>
               <span className="block text-[10px] font-sans text-muted-foreground">{MEETS[p.side > 0 ? at : i]}</span>
@@ -836,20 +853,28 @@ export default function RegionsMap() {
         <div className="mt-3" aria-live="polite">
           <h3 className="text-sm font-bold font-sans text-foreground underline decoration-2 underline-offset-4" style={{ textDecorationColor: figures.whole ? "currentColor" : REGION_COLOR(figures.name) }}>{figures.name}</h3>
           <Facts
-            list={[
+            list={figures.name === ICE ? ICE_FACTS : [
               { label: "Countries and territories", value: figures.count, sub: figures.first ? `largest economy ${figures.first.economy.name}` : "" },
               { label: "People", value: people(figures.total), sub: figures.most ? `most in ${figures.most.c.name}, ${people(figures.most.v)}` : "" },
               { label: "GDP", value: figures.gdp ? dollars(figures.gdp.gdp) : "Not published", sub: figures.gdp?.said },
-              { label: "Largest city", value: people(figures.city.p), sub: `${figures.city.n}, 2025` },
+              { label: "Largest city", value: figures.city ? people(figures.city.p) : "None counted", sub: figures.city ? `${figures.city.n}, 2025` : "" },
             ]}
           />
           <p className="text-[10px] font-sans text-muted-foreground leading-snug mt-2">
-            {figures.whole
-              ? "The six regions as the site files their countries and territories, each in its own colour: press one to draw it out on its own. "
-              : `${figures.name} with the borders of its countries and territories, as the site files them, and its ${regions![at].cities.length} largest cities as dots, by the United Nations' count - point at one for its name, and press a country to draw it out on its own. `}
-            People and GDP are each place's latest published figure added up here; France's overseas departments and Åland are counted within France and Finland. Russia is drawn whole, with Europe; Antarctica is not drawn.
+            {figures.name === ICE ? (
+              <>
+                Antarctica from above the South Pole, with Greenwich at the top. The islands the site files with it - Bouvet Island, Heard Island and McDonald Islands, and the French Southern and Antarctic Lands - are in the list at the map's corner, each to draw out on its own.
+              </>
+            ) : (
+              <>
+                {figures.whole
+                  ? "The seven regions as the site files their countries and territories, each in its own colour: press one to draw it out on its own. Antarctica runs along the foot of the map, stretched wide but of its true area; on its own it is seen from above the Pole. "
+                  : `${figures.name} with the borders of its countries and territories, as the site files them, and its ${regions![at].cities.length} largest cities as dots, by the United Nations' count - point at one for its name, and press a country to draw it out on its own. `}
+                People and GDP are each place's latest published figure added up here; France's overseas departments and Åland are counted within France and Finland. Russia is drawn whole, with Europe.
+              </>
+            )}
           </p>
-          <SourceLink sources={[...SOURCES, ...peopleSources(figures.codes), ...economy.sources]} className="mt-1" />
+          <SourceLink sources={figures.name === ICE ? [...ICE_SOURCES, SOURCES[0]] : [...SOURCES, ...peopleSources(figures.codes), ...economy.sources]} className="mt-1" />
         </div>
       )}
     </section>

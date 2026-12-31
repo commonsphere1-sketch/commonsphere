@@ -11,6 +11,8 @@
  *   overseas parts    France's, the Netherlands' and Norway's are drawn as the places the site has them as - French Guiana,
  *                     Martinique, Svalbard - on the continent each is in: the file has them in one shape with the country, and
  *                     Europe pulled away would leave a hole in South America;
+ *   Antarctica        drawn twice, as asked: along the foot of the world, where one projection has every continent, and from
+ *                     above the Pole (`pole`), which is how it looks when it is drawn out on its own or stands beside another;
  *   one piece         a continent the 180th meridian cuts - Oceania, and North America at the Aleutians - is carried on past
  *                     it, so that it is not in two halves at the two edges of the map;
  *   cities            the largest of each continent by the United Nations' count for 2025 (unCities);
@@ -25,8 +27,8 @@ const { feature, neighbors } = require("topojson-client");
 
 const at = (p) => path.join(__dirname, p);
 const read = (p) => fs.readFileSync(at(p), "utf8");
-/** The continents in the order they lie round the world: each beside the one before it and the one after, the last beside the first. */
-const RING = ["Africa", "Europe", "Asia", "Oceania", "North America", "South America"];
+/** The continents in the order they lie round the world: each beside the one before it and the one after, the last beside the first. Antarctica is by the one nearest to it. */
+const RING = ["Africa", "Europe", "Asia", "Oceania", "North America", "South America", "Antarctica"];
 const CITIES = 40;
 
 // ── The site's countries, and the names the map has them under ───────────────
@@ -57,9 +59,10 @@ const REACH = {
   Oceania: { from: 60, frame: [110, -48, 212, 16] },
   "North America": { from: -195, frame: [-170, 7, -10, 84] },
   "South America": { from: -140, frame: [-93, -57, -33, 13] },
+  Antarctica: { from: -169, frame: [-169, -90, 191, -60] },
 };
 /** Where a continent's name is set on it: on its broadest land. */
-const NAME_AT = { Africa: [19, 6], Europe: [55, 60], Asia: [92, 33], Oceania: [134, -25], "North America": [-101, 46], "South America": [-58, -11] };
+const NAME_AT = { Africa: [19, 6], Europe: [55, 60], Asia: [92, 33], Oceania: [134, -25], "North America": [-101, 46], "South America": [-58, -11], Antarctica: [70, -79] };
 /** The meridian the world map is centred on: so that its edge falls in the Bering Strait, and Russia is whole. */
 const MIDDLE = 11;
 const UNITS = 10000 / (2 * Math.PI);
@@ -89,8 +92,20 @@ const dOf = (pts) => {
   return `${s}z`;
 };
 
+/** A shape's rings on a projection of its own, on the same grid as the rest. */
+const ringsOn = (geoPath, projection, shape) => {
+  const rings = [];
+  geoPath(projection, { beginPath() {}, closePath() {}, arc() {}, moveTo: (x, y) => rings.push([[x, y]]), lineTo: (x, y) => rings[rings.length - 1].push([x, y]) })(shape);
+  return rings.map((r) => {
+    const on = r.map(([x, y]) => [Math.round(x / 2) * 2, Math.round(y / 2) * 2]).filter((q, i, all) => !i || q[0] !== all[i - 1][0] || q[1] !== all[i - 1][1]);
+    const [a, z] = [on[0], on[on.length - 1]];
+    return a[0] === z[0] && a[1] === z[1] ? on : [...on, a];
+  });
+};
+
 (async () => {
-  ({ geoEqualEarthRaw: raw } = await import("d3-geo"));
+  const { geoEqualEarthRaw, geoEqualEarth, geoAzimuthalEqualArea, geoPath } = await import("d3-geo");
+  raw = geoEqualEarthRaw;
   const topo = require("world-atlas/countries-50m.json");
   const regions = Object.fromEntries(RING.map((r) => [r, { lands: new Map(), box: [1e9, 1e9, -1e9, -1e9], frame: [1e9, 1e9, -1e9, -1e9] }]));
   const grow = (b, pts) => { for (const [x, y] of pts) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } };
@@ -110,7 +125,18 @@ const dOf = (pts) => {
   });
   for (const f of feature(topo, topo.objects.countries).features) {
     const name = f.properties.name;
-    if (name === "Antarctica" || !f.geometry) continue;
+    // It lies round the Pole and across the map's edge, so it is not taken ring by ring with the rest, but cut there (below).
+    if (name === "Antarctica") {
+      const r = regions.Antarctica;
+      const whole = ringsOn(geoPath, geoEqualEarth().rotate([-MIDDLE, 0]).scale(UNITS).translate([0, 0]).precision(0.5), f).filter((x) => x.length > 3);
+      const b = [1e9, 1e9, -1e9, -1e9];
+      for (const x of whole) grow(b, x);
+      grow(r.box, whole.flat());
+      grow(r.frame, whole.flat());
+      r.lands.set("AQ", { code: "AQ", name: SITE.get("AQ").name, id: SITE.get("AQ").id, d: whole.map(dOf).join(""), best: 1e12, a: [...px(...NAME_AT.Antarctica), b[2] - b[0], b[3] - b[1]] });
+      continue;
+    }
+    if (!f.geometry) continue;
     const code = byName.get(norm(aliases[name] ?? name)) ?? null;
     const home = code ? SITE.get(code).continent : SET_APART[name];
     if (!home || !regions[home]) { left.push(`${name} (${home ?? "no continent"})`); continue; }
@@ -152,6 +178,23 @@ const dOf = (pts) => {
     }
   }
 
+  // ── Antarctica from above the Pole ──────────────────────────────────────────
+  /* Greenwich at the top, as polar maps have it, and as large to the unit as the rest: the projection keeps areas. The continent
+     alone: the islands filed with it lie so far off that they would be drawn among what stands beside it. */
+  const polar = geoAzimuthalEqualArea().rotate([0, 90]).scale(UNITS).translate([0, 0]).precision(0.5);
+  const pole = { box: [1e9, 1e9, -1e9, -1e9], frame: [1e9, 1e9, -1e9, -1e9], at: [0, 0], lands: [] };
+  for (const land of [regions.Antarctica.lands.get("AQ")]) {
+    const f = feature(topo, topo.objects.countries).features.find((x) => byName.get(norm(aliases[x.properties.name] ?? x.properties.name)) === land.code);
+    const rings = ringsOn(geoPath, polar, f);
+    const area = (x) => Math.abs(areaOf(x));
+    const main = rings.reduce((a, x) => (area(x) > area(a) ? x : a));
+    const b = [1e9, 1e9, -1e9, -1e9];
+    grow(b, main);
+    grow(pole.box, rings.flat());
+    grow(pole.frame, rings.flat());
+    pole.lands.push({ n: land.name, c: land.code, id: land.id, d: rings.filter((x) => x.length > 3).map(dOf).join(""), a: [Math.round((b[0] + b[2]) / 2), Math.round((b[1] + b[3]) / 2), b[2] - b[0], b[3] - b[1]] });
+  }
+
   // ── Cities ─────────────────────────────────────────────────────────────────
   const cities = [...read("src/data/unCities.ts").matchAll(/^\s*(\["[A-Z]{2}",.*\]),?$/gm)].map((m) => JSON.parse(m[1]));
   if (cities.length < 5000) throw new Error(`unCities.ts: only ${cities.length} cities read`);
@@ -167,6 +210,8 @@ const dOf = (pts) => {
     });
     // The countries drawn on their own.
     const own = [...SITE].filter(([, v]) => v.continent === name).flatMap(([code]) => {
+      // Antarctica on its own is the continent, which is drawn already.
+      if (code === "AQ") return [];
       const file = at(`static/geo/admin1/${code}.json`);
       if (!fs.existsSync(file)) { alone.push(SITE.get(code).name); return []; }
       const on = r.lands.get(code);
@@ -176,13 +221,13 @@ const dOf = (pts) => {
       while (lon < REACH[name].from) lon += 360;
       return [{ code, at: px(lon, (s + n) / 2) }];
     });
-    return { name, box: r.box, frame: r.frame, at: px(...NAME_AT[name]), lands, cities: top, own: own.map((x) => ({ c: x.code, at: x.at, near: [] })) };
+    return { name, box: r.box, frame: r.frame, at: px(...NAME_AT[name]), lands, cities: top, own: own.map((x) => ({ c: x.code, at: x.at, near: [] })), ...(name === "Antarctica" ? { pole } : {}) };
   });
   const drawnOut = out.flatMap((r) => r.own);
   for (const x of drawnOut) x.near = drawnOut.filter((y) => y !== x && touching.has(`${x.c}|${y.c}`)).map((y) => y.c);
   const file = at("static/geo/regions.json");
   fs.writeFileSync(file, JSON.stringify({ regions: out }));
-  for (const r of out) console.log(r.name.padEnd(14), String(r.lands.length).padStart(3), "lands,", r.lands.filter((l) => !l.d).length, "as points only · box", r.box.join(" "), "· frame", r.frame.join(" "), "· largest city", r.cities[0].n, r.cities[0].p);
+  for (const r of out) console.log(r.name.padEnd(14), String(r.lands.length).padStart(3), "lands,", r.lands.filter((l) => !l.d).length, "as points only · box", r.box.join(" "), "· frame", r.frame.join(" "), "· largest city", r.cities[0]?.n ?? "none", r.cities[0]?.p ?? "");
   for (const r of out) console.log(`${r.name}: ${r.own.length} to draw out, ${r.own.filter((x) => !x.near.length).length} with no land border. ${r.own.filter((x) => x.near.length).map((x) => `${x.c}(${x.near.join(" ")})`).join(" ")}`);
   console.log("With no outline of their own, so not drawn out alone:", alone.join(", ") || "none");
   if (left.length) console.log("Left out:", left.join(", "));
