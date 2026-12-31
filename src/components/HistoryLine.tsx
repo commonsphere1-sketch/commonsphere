@@ -1,20 +1,21 @@
 /**
  * The History page's main view, as asked: a place's history - the world's, a continent's, a country's or a US state's -
  * on a line across the top of the page, with a pin for each event that can be pressed, from its first societies to the
- * present day, on one line that is moved left and right: all together, or one of fifteen sorts at a time - its politics,
- * leaders, laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters.
+ * present day, on one line that is moved left and right: all together, or one of sixteen sorts at a time - its politics,
+ * leaders, ideologies, laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters.
  *
  * Under the line, the event chosen: when it was, what it was, in the words of its record, and where to read more. Then
  * the events in order, told side by side on a rail that is moved the same way; how the place has been governed, year by
  * year (HistoryGoverned); for a country, its laws, its politics and
  * its culture as they stand now; and its history part by part.
  *
- * The events are read from static/history (build-history-pins.cjs, which says how each is chosen, dated and placed).
+ * The events are read from static/history (build-history-pins.cjs, which says how each is chosen, dated and placed; the
+ * ideologies are the Ideologies tab's, put on the line by build-history-ideas.cjs).
  * Nothing is drawn that no record gives.
  */
 import { type KeyboardEvent, type ReactNode, Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, Lightbulb, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { HISTORY_INDEX, HISTORY_RETRIEVED } from "../data/historyIndex";
@@ -54,11 +55,13 @@ type Pin = {
   h?: 1;
   l: [string, string][];
 };
-type Strand = "rule" | "vote" | "law" | "rights" | "people" | "econ" | "science" | "build" | "culture" | "faith" | "move" | "sport" | "nature" | "war" | "disaster";
+type Strand = "rule" | "vote" | "ideas" | "law" | "rights" | "people" | "econ" | "science" | "build" | "culture" | "faith" | "move" | "sport" | "nature" | "war" | "disaster";
 
 export const STRANDS: { id: Strand; label: string; one: string; ink: string; Icon: typeof Bank }[] = [
   { id: "rule", label: "States & politics", one: "State or politics", ink: "#2563eb", Icon: Bank },
   { id: "vote", label: "Leaders & elections", one: "Leader or election", ink: "#0369a1", Icon: CheckSquareOffset },
+  // As asked: the ideologies of the Ideologies tab, at the time each began.
+  { id: "ideas", label: "Ideologies", one: "Ideology", ink: "#86198f", Icon: Lightbulb },
   { id: "law", label: "Laws & treaties", one: "Law or treaty", ink: "#b45309", Icon: Scales },
   { id: "rights", label: "Rights & movements", one: "Right or movement", ink: "#db2777", Icon: HandFist },
   { id: "people", label: "People", one: "Person", ink: "#8d6e63", Icon: User },
@@ -678,7 +681,7 @@ export function HistoryLine({
         <p className="text-[10px] font-sans text-muted-foreground leading-relaxed max-w-[110ch]">
           The line is in order of time but not to scale: a crowded age is given more room than an empty one, so that no pin covers another. In each age and of each sort, the events shown are those with articles in the most
           languages of Wikipedia: a measure of how widely a thing is known, not of how much it mattered, and it favours what has been written down; the highlights are the best known of each age, a sort at a time. Dates are Wikidata's, at the precision it gives; an event whose
-          own article opens with other dates is left out. A former state is listed in the countries where its capitals stand today, not in every land it held. People are those no longer living, told at the year of their birth, in the countries they were citizens of or born in, and in the US state of their birth; one that an archive, a register, a national library or the Encyclopaedia Britannica has a record of counts double, as every event does, and births before about 800 BC are reckoned, not recorded. Leaders and elections are the most widely known of each age, from the site's record of national elections and of terms of office, each term kept where the country's record and the person's agree. A treaty, or an event of several lands, is listed for a country
+          own article opens with other dates is left out. A former state is listed in the countries where its capitals stand today, not in every land it held. Ideologies are those of the site's political theories, ways of governing, philosophies and doctrines that the opening of their own article, or Wikidata's record, gives a date: the account says what the date is of, one given only as a decade or a century stands at the middle of it, and an idea with no dated beginning is not on the line. People are those no longer living, told at the year of their birth, in the countries they were citizens of or born in, and in the US state of their birth; one that an archive, a register, a national library or the Encyclopaedia Britannica has a record of counts double, as every event does, and births before about 800 BC are reckoned, not recorded. Leaders and elections are the most widely known of each age, from the site's record of national elections and of terms of office, each term kept where the country's record and the person's agree. A treaty, or an event of several lands, is listed for a country
           only where its article's opening names that country. Independence and the constitution of today are told in the CIA World Factbook's words, membership in the United Nations', and a
           change of regime as V-Dem classes each year since 1789, where the new regime lasted ten years or stands now. Nobel prizes, the National Archives' milestone documents, the United States' recognition of each country, and NOAA's disasters of a hundred deaths or more are told from
           those records, in their words or figures, and the account says whose they are. The German National Library is linked where its years agree with those shown here, and quoted where it

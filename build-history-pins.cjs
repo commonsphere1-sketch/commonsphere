@@ -1094,8 +1094,8 @@ const ageOf = (y) => AGES.findLastIndex((a) => y >= a);
     fs.writeFileSync(path.join(OUT, `${key}.json`), t);
     index.push([key, list.length, list[0].y]);
   }
-  // Only this build's own earlier files are cleared.
-  for (const f of fs.readdirSync(OUT)) if (/^([A-Z]{2}(-[A-Z]{2})?|[a-z-]+)\.json$/.test(f) && !wrote.has(f)) fs.rmSync(path.join(OUT, f));
+  // Only this build's own earlier files are cleared: governed.json and governed-states.json are build-governed.cjs's.
+  for (const f of fs.readdirSync(OUT)) if (/^([A-Z]{2}(-[A-Z]{2})?|[a-z-]+)\.json$/.test(f) && !/^governed/.test(f) && !wrote.has(f)) fs.rmSync(path.join(OUT, f));
   fs.writeFileSync(
     path.join(__dirname, "src/data/historyIndex.ts"),
     `/**
@@ -1109,4 +1109,5 @@ export const HISTORY_INDEX: Record<string, readonly [events: number, first: numb
 `,
   );
   console.log(`wrote ${files.size} places, ${index.reduce((n, r) => n + r[1], 0)} events, ${(bytes / 1e6).toFixed(1)} MB`);
+  console.log("now run build-history-ideas.cjs: the ideologies are its own, and these files have none");
 })().catch((e) => { console.error(e); process.exit(1); });
