@@ -687,7 +687,7 @@ function AreaMiniMap({ t, code, country, place, city }: { t: Tokens; code: strin
  * nearest first - for the page's other sections to follow (the climate strip and the species, as asked).
  * `finder` is given the map's own way of being drawn to a place, for the search in the page's sticky bar.
  */
-export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?: (where: { cc: string; country: string; divisions: string[] } | undefined) => void; worldFoot?: ReactNode; finder?: MutableRefObject<FindPlace | null> } = {}) {
+export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?: (where: { cc: string; country: string; divisions: string[]; state?: string } | undefined) => void; worldFoot?: ReactNode; finder?: MutableRefObject<FindPlace | null> } = {}) {
   const t = useTokens();
   const [hover, setHover] = useState<string | null>(null);
   /** The country whose figures fill the panels under the map: "" is the whole world, picked when the page opens, as asked. */
@@ -1475,10 +1475,18 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
   useEffect(() => {
     columnRef.current?.scrollTo({ top: 0 });
   }, [told]);
+  /* The state a county or city pressed lies in: a county of Pennsylvania's is named Delaware, so its own name does not say. */
+  const inState = useMemo(() => {
+    if (region || !pressed) return region ?? undefined;
+    if (pressed.kind === "county") return pressed.parent;
+    if (pressed.town) return pressed.town.state;
+    const at = cities.find((c) => `${c.name}-${c.country}` === pressed.key);
+    return at && regions?.code === picked ? [...regions.list].reverse().find((r) => geoContains(r.geo as never, [at.lon, at.lat]))?.name : undefined;
+  }, [region, pressed, cities, regions, picked]);
   useEffect(() => {
-    onPlace?.(picked ? { cc: picked, country: pickedName, divisions: [pressed?.name, region].filter((n): n is string => Boolean(n)) } : undefined);
+    onPlace?.(picked ? { cc: picked, country: pickedName, divisions: [pressed?.name, region].filter((n): n is string => Boolean(n)), state: inState } : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picked, pickedName, region, pressed?.name]);
+  }, [picked, pickedName, region, pressed?.name, inState]);
   return (
     <>
     <CountryHoverCard ref={card} />

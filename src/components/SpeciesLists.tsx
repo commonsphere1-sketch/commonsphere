@@ -24,7 +24,7 @@ import { SourceLink } from "./SourceLink";
 import { StyledSelect } from "./StyledSelect";
 
 /** The place chosen in the page's climate history: its country, and the divisions within it chosen (the nearest first). */
-export type SpeciesWhere = { cc: string; country: string; divisions: string[] };
+export type SpeciesWhere = { cc: string; country: string; divisions: string[]; /** The state, province or region it is, or lies in. */ state?: string };
 type Placed = Record<string, { cc: string[]; places: { name: string; cc?: string; via: "endemic" | "range" | "article" }[] }>;
 const COUNTRY = new Map(countriesData.map((c) => [c.code, c.name]));
 let placesRead: Promise<Placed> | null = null;

@@ -639,6 +639,83 @@ const SOURCES = [
 ];
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** The two cards of a place's history: the line with the event chosen on it, and its events in order. */
+function LineAndOrder({ place, pins }: { place: Place; pins: Pin[] | null | undefined }) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const by = useNarrowed(pins);
+  const { setKind, setAge } = by;
+  const lineCard = useRef<HTMLElement>(null);
+  useEffect(() => {
+    setChosen(null);
+    setKind(null);
+    setAge("all");
+  }, [place.key, setKind, setAge]);
+  return (
+    <>
+      {/* While it is read it keeps the room it will fill, so that what stands below is not taken as near, and does not jump. */}
+      <section ref={lineCard} aria-label={`${place.name}: its history on a line`} className={`modal-tile rounded-xl px-4 py-4 mb-4 scroll-mt-32 ${pins === undefined ? "min-h-[38rem]" : ""}`}>
+        {pins === undefined && <p className="text-[12px] font-sans text-muted-foreground py-6">Reading its history…</p>}
+        {pins === null && <p className="text-[12px] font-sans text-muted-foreground py-6">Its history could not be read just now. Try again in a moment.</p>}
+        {pins && by.listed.length > 0 && <OnLine by={by} chosen={chosen} onChoose={setChosen} place={place.name} />}
+      </section>
+
+      {pins && pins.length > 0 && (
+        <section aria-label="Its events in order" className="modal-tile rounded-xl px-4 py-4 mb-4">
+          <h3 className="text-sm font-bold font-sans text-foreground mb-3">In order</h3>
+          <Rail
+            key={`${place.key}-${by.kind}-${by.age}`}
+            label={`${place.name}: its events in order`}
+            pins={by.listed}
+            chosen={chosen}
+            onChoose={(i) => {
+              setChosen(i);
+              lineCard.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
+            }}
+          />
+        </section>
+      )}
+    </>
+  );
+}
+
+/**
+ * The same two cards at the foot of the Worldview page, as asked: the world's history until a place is picked on its map,
+ * then that country's, or the US state's pressed in it. Read once the reader is near it.
+ */
+export function HistoryAtFoot({ placeKey }: { placeKey: string }) {
+  const place = BY_KEY.get(placeKey);
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (near || !box.current) return;
+    const io = new IntersectionObserver((seen) => seen.some((x) => x.isIntersecting) && setNear(true), { rootMargin: "900px 0px" });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [near]);
+  const flag = place && historyFlag(place.key);
+  return (
+    <div ref={box} className={near ? undefined : "min-h-[36rem]"}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-3">
+        {flag && <img src={flag} alt="" className="w-7 h-5 rounded-[3px] object-cover border border-border shrink-0" onError={(e) => (e.currentTarget.style.display = "none")} />}
+        <h2 className="text-sm font-bold font-sans text-foreground">{!place || place.key === "world" ? "The world's history" : `${place.name}: history`}</h2>
+        <span className="flex-1 h-px bg-border" aria-hidden />
+        <Link to={`/dashboard/elections${place && place.key !== "world" ? `?place=${place.key}` : ""}`} className="text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
+          History page →
+        </Link>
+      </div>
+      {place ? near && <ReadLine place={place} /> : <p className="px-1 text-[12px] font-sans text-muted-foreground">The records hold no events for this place.</p>}
+    </div>
+  );
+}
+function ReadLine({ place }: { place: Place }) {
+  return (
+    <>
+      <LineAndOrder place={place} pins={useHistory(place.key)} />
+      <SourceLink sources={SOURCES} className="px-1" />
+    </>
+  );
+}
+
 /** A place's history: its line, the event chosen on it, its events in order, and how it stands now. */
 export function HistoryLine({
   placeKey,
@@ -653,15 +730,6 @@ export function HistoryLine({
 }) {
   const place = BY_KEY.get(placeKey) ?? BY_KEY.get("world")!;
   const pins = useHistory(place.key);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const by = useNarrowed(pins);
-  const { setKind, setAge } = by;
-  const lineCard = useRef<HTMLElement>(null);
-  useEffect(() => {
-    setChosen(null);
-    setKind(null);
-    setAge("all");
-  }, [place.key, setKind, setAge]);
 
   const flag = historyFlag(place.key);
   const country = /^[A-Z]{2}$/.test(place.key) ? place.key : null;
@@ -685,27 +753,7 @@ export function HistoryLine({
           <PlaceFind onPick={onPlace} />
         </section>
 
-        <section ref={lineCard} aria-label={`${place.name}: its history on a line`} className="modal-tile rounded-xl px-4 py-4 mb-4 scroll-mt-32">
-          {pins === undefined && <p className="text-[12px] font-sans text-muted-foreground py-6">Reading its history…</p>}
-          {pins === null && <p className="text-[12px] font-sans text-muted-foreground py-6">Its history could not be read just now. Try again in a moment.</p>}
-          {pins && by.listed.length > 0 && <OnLine by={by} chosen={chosen} onChoose={setChosen} place={place.name} />}
-        </section>
-
-        {pins && pins.length > 0 && (
-          <section aria-label="Its events in order" className="modal-tile rounded-xl px-4 py-4 mb-4">
-            <h3 className="text-sm font-bold font-sans text-foreground mb-3">In order</h3>
-            <Rail
-              key={`${place.key}-${by.kind}-${by.age}`}
-              label={`${place.name}: its events in order`}
-              pins={by.listed}
-              chosen={chosen}
-              onChoose={(i) => {
-                setChosen(i);
-                lineCard.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
-              }}
-            />
-          </section>
-        )}
+        <LineAndOrder place={place} pins={pins} />
       </div>
 
       {country && (

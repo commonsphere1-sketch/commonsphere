@@ -5,6 +5,8 @@ import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useM
 import { figureText } from "../components/FigureText";
 /** The world map across the top of the page, with its outlines: loaded after the page. */
 const WorldviewMap = lazy(() => import("../components/WorldviewMap"));
+/** The History page's line and events in order, at the foot of the page, as asked: loaded after it too. */
+const HistoryAtFoot = lazy(() => import("../components/HistoryLine").then((m) => ({ default: m.HistoryAtFoot })));
 import { PlaceStripes } from "../components/PlaceHistory";
 import { LifeOnEarth } from "../components/LifeOnEarth";
 import type { SpeciesWhere } from "../components/SpeciesLists";
@@ -53,6 +55,7 @@ import { CLIMATE_INDICATORS, CLIMATE_RETRIEVED, type ClimateIndicator } from "@/
 import { EXPLAIN, EXPLAIN_CLIMATE, aboutSource } from "@/data/worldviewExplain";
 import { ALLIANCES, ALLIANCES_CHECKED } from "@/data/alliances";
 import { countriesData, type Country } from "@/data/countriesData";
+import { usStatesData } from "@/data/statesData";
 import { COUNTRY_PANELS, PANEL_SOURCES } from "@/data/countryPanels";
 import { GLOBAL_NORTH_CODES, GLOBAL_SOUTH_CODES, DEVELOPMENT_STATUS_SOURCE } from "@/data/developmentStatus";
 import { LAND_USE, LAND_USE_SOURCE } from "@/data/landUse";
@@ -1632,7 +1635,8 @@ const SECTIONS: NavSection[] = [
   { id: "place-security", label: "Security" },
   { id: "place-infrastructure", label: "Infrastructure" },
   { id: "place-standing", label: "Standing" },
-  { id: "place-history", label: "History" },
+  { id: "place-history", label: "Historic accounts" },
+  { id: "history-line", label: "History" },
 ];
 
 /** How many of a pillar's measures improved, worsened, or have no verdict, over about ten years. */
@@ -3244,6 +3248,13 @@ export function RankingPlaced({ id, gone }: { id: string; gone: ReactNode }) {
   return r ? <RankCard r={r} /> : <>{gone}</>;
 }
 
+/** Whose history is told at the foot of the page: the world's, the country's picked on the map, or the US state's pressed in it. */
+const historyOf = (where: SpeciesWhere | undefined) => {
+  if (!where) return "world";
+  const state = where.cc === "US" && usStatesData.find((s) => s.name === where.state);
+  return state ? `US-${state.id.toUpperCase()}` : where.cc;
+};
+
 export function WorldviewPage() {
   const [modal, setModal] = useState<ModalState | null>(null);
   // The place chosen on the map, which the climate strip and the species follow, as asked.
@@ -3305,6 +3316,13 @@ export function WorldviewPage() {
         />
 
         {/* The Geopolitics explorer stood here and was taken off this page, as asked; the Dashboard keeps it under its Geopolitics and Ideologies tabs. */}
+
+        {/* The place's history on a line and its events in order, as the History page has them: last on the page, as asked. */}
+        <section id="history-line" className="scroll-mt-36 mt-4" aria-label="History">
+          <Suspense fallback={<div className="rounded-2xl h-[36rem] modal-tile" aria-hidden />}>
+            <HistoryAtFoot placeKey={historyOf(where)} />
+          </Suspense>
+        </section>
 
         {/* The twelve pillars, the rankings and the note on their sources stood here, and were taken off as asked: the page is
             the map, the place picked on it with every figure held for it, the overview, the headlines and the explorer. The
