@@ -30,15 +30,16 @@ export const COMPARISON_JOIN = " · ";
 
 /**
  * What a note about a comparison is opened with: the places by name, and a link to the Compare page with the same places
- * pinned (its ids as the page's ?compare= has them) and, for the systems of government, that view. Names that would not fit
+ * pinned (its ids as the page's ?compare= has them) and the same view: the systems of government, or the category of figures. Names that would not fit
  * the name's 120 characters are counted instead ("and 2 more").
  */
-export function comparisonNote(names: string[], ids: string[], view: "figures" | "systems" = "figures") {
+export function comparisonNote(names: string[], ids: string[], view: "figures" | "systems" = "figures", on = "overview") {
   let entityName = names.join(COMPARISON_JOIN);
   for (let n = names.length - 1; entityName.length > NAME_MAX && n > 0; n--) entityName = `${names.slice(0, n).join(COMPARISON_JOIN)}${COMPARISON_JOIN}and ${names.length - n} more`;
   const url = new URL("/dashboard/rankings", window.location.origin);
   url.searchParams.set("compare", ids.join(","));
   if (view === "systems") url.searchParams.set("compareView", "systems");
+  else if (on !== "overview") url.searchParams.set("compareOn", on);
   return { entityName: entityName.slice(0, NAME_MAX), entityType: "Comparison" as NoteKind, links: [url.toString()] };
 }
 

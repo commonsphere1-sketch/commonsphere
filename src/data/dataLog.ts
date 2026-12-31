@@ -30,6 +30,14 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
+    "what": "Each country's people, health, schooling, land, energy and forces",
+    "from": "World Bank, UN, UNDP, FAO, U.S. EIA, SIPRI",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2026-12-30",
+    "files": 5
+  },
+  {
     "what": "One colour for each division that has a flag, read off the flag",
     "from": "Wikimedia Commons",
     "page": "/dashboard",
@@ -268,14 +276,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "where": "World Maps",
     "read": "2026-11-20",
     "files": 1
-  },
-  {
-    "what": "Each country's people, health, schooling, land, energy and forces",
-    "from": "World Bank, UN, UNDP, FAO, U.S. EIA, SIPRI",
-    "page": "/dashboard/countries",
-    "where": "Countries",
-    "read": "2026-11-20",
-    "files": 4
   },
   {
     "what": "Each US state's public schools: their graduation rate and spending per pupil",
@@ -760,4 +760,4 @@ export const DATA_LOG: DataLogEntry[] = [
 ];
 
 /** How many data files the log covers. */
-export const DATA_LOG_FILES = 114;
+export const DATA_LOG_FILES = 115;

@@ -6,6 +6,8 @@ import { COUNTRY_LAW_HELD } from "../data/countryLaw";
 
 /** How the pinned countries are governed, side by side: the Compare card's second view. Fetched country by country. */
 const SystemsTable = lazy(() => import("../components/SystemsComparator").then((m) => ({ default: m.SystemsTable })));
+/** The pinned places' figures side by side, by category: the Compare card's first view. */
+const CompareFigures = lazy(() => import("../components/CompareFigures").then((m) => ({ default: m.CompareFigures })));
 /** The Dashboard's card of the ten highest and ten lowest countries, at the foot of the page, as asked. */
 const CountryLeaders = lazy(() => import("../components/DashboardSignals").then((m) => ({ default: m.CountryLeaders })));
 /** A country row's ISO code, by the row's id. */
@@ -26,10 +28,9 @@ import {
   ChartDonut,
   NotePencil,
 } from "@phosphor-icons/react";
+import type { GroupId } from "../lib/compareMeasures";
 import { FilterBar } from "../components/FilterBar";
 import { useNotes } from "../contexts/NotesContext";
-import { useTheme } from "../contexts/ThemeContext";
-import { legible } from "../lib/legible";
 import { comparisonNote } from "../lib/noteKinds";
 import { FilterSelect } from "../components/FilterSelect";
 import { STATE_ENERGY } from "../data/stateEnergy";
@@ -399,7 +400,7 @@ const METRICS: MetricDef[] = [
 ];
 
 
-interface RankRow {
+export interface RankRow {
   id: string;
   name: string;
   type: "country" | "state";
@@ -1463,23 +1464,6 @@ const COMPARE_ROWS: CompareRow[] = [
 ];
 
 
-/** Rank of every entity on every metric, best = 1, over the rows that have it. */
-function buildRankByMetric(rows: RankRow[]): Map<string, Map<string, number>> {
-  const out = new Map<string, Map<string, number>>();
-  for (const m of COMPARE_ROWS) {
-    const withData = rows.filter((r) => hasMetric(r, m.id));
-    withData.sort((a, b) => {
-      const av = a[m.id] as number;
-      const bv = b[m.id] as number;
-      return m.higherIsBetter ? bv - av : av - bv;
-    });
-    const ranks = new Map<string, number>();
-    withData.forEach((r, i) => ranks.set(r.id, i + 1));
-    out.set(m.id, ranks);
-  }
-  return out;
-}
-
 function ComparePicker({
   allRows,
   selectedIds,
@@ -1563,67 +1547,21 @@ function ComparePicker({
   );
 }
 
-/** The dot beside each indicator, and the colour its best figure takes, in the order the rows run - as the Dashboard's card colours its metrics. */
-const COMPARE_COLORS = ["#6366f1", "#8b5cf6", "#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#06b6d4", "#a855f7", "#84cc16", "#ec4899", "#14b8a6", "#f97316"];
-
-/** Dollars held in billions, written in the unit that reads best: $30.8T, $816B, $4.2B, $310M. */
-const billions = (v: number) => {
-  const n = Math.abs(v);
-  return n >= 1000 ? `$${(n / 1000).toFixed(1)}T` : n >= 10 ? `$${Math.round(n)}B` : n >= 1 ? `$${n.toFixed(1)}B` : `$${Math.round(n * 1000)}M`;
-};
-/** The ten measures the Dashboard's Compare chart carries, in its order, its colours and its short names: they head this one too. */
-const LEAD: { id: keyof RankRow; color: string; label?: string; format?: (v: number) => string }[] = [
-  { id: "gdpTotal", color: "#6366f1", label: "GDP", format: billions },
-  { id: "gdpPerCapita", color: "#8b5cf6", label: "GDP / capita", format: usd0 },
-  { id: "gdpGrowth", color: "#10b981", label: "GDP growth" },
-  { id: "population", color: "#3b82f6" },
-  { id: "unemployment", color: "#f59e0b", label: "Unemployment" },
-  { id: "inflation", color: "#ef4444", label: "Inflation" },
-  { id: "lifeExpectancy", color: "#06b6d4" },
-  { id: "hdi", color: "#a855f7", label: "HDI" },
-  { id: "tradeBalance", color: "#14b8a6", format: (v) => `${v < 0 ? "-" : "+"}${billions(v)}` },
-  { id: "areaKm2", color: "#84cc16", label: "Area (km²)", format: (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.round(v).toLocaleString("en-US")) },
-];
-/** The chart's rows in order: those ten, then every other measure the page holds. */
-const CHART_ROWS = [
-  ...LEAD.flatMap(({ id, color, label, format }) => COMPARE_ROWS.filter((m) => m.id === id).map((m) => ({ m: { ...m, label: label ?? m.label, format: format ?? m.format }, color }))),
-  ...COMPARE_ROWS.filter((m) => !LEAD.some((l) => l.id === m.id)).map((m, i) => ({ m, color: COMPARE_COLORS[i % COMPARE_COLORS.length] })),
-];
-/** The coloured cards at the chart's foot: the first four that can be told of the places pinned. */
-const STANDOUTS: { id: keyof RankRow; label: string; low?: boolean; color: string }[] = [
-  { id: "gdpTotal", label: "Highest GDP", color: "#6366f1" },
-  { id: "gdpGrowth", label: "Fastest growing", color: "#10b981" },
-  { id: "unemployment", label: "Lowest unemployment", low: true, color: "#f59e0b" },
-  { id: "hdi", label: "Highest HDI", color: "#a855f7" },
-  { id: "lifeExpectancy", label: "Longest lives", color: "#06b6d4" },
-  { id: "gdpPerCapita", label: "Highest GDP a person", color: "#8b5cf6" },
-];
 const CONTINENT_OF_ROW = new Map(countriesData.map((c) => [`country-${c.id}`, c.continent]));
 /** A place's two letters, which stand large over its column. */
 const lettersOf = (r: RankRow) => (r.type === "country" ? (CODE_OF_ROW.get(r.id) ?? "") : r.id.replace("state-", "")).toUpperCase();
-
-/** The one place that leads the pinned ones on a measure, and the one behind them all; none where they tie, or where fewer than two publish it. */
-function endsOf(places: RankRow[], id: keyof RankRow, high: boolean): { first?: string; last?: string } {
-  const held = places.filter((r) => hasMetric(r, id)).sort((a, b) => ((b[id] as number) - (a[id] as number)) * (high ? 1 : -1));
-  if (held.length < 2) return {};
-  const at = (i: number) => held[i][id] as number;
-  const n = held.length;
-  return { first: at(0) !== at(1) ? held[0].id : undefined, last: at(n - 1) !== at(n - 2) ? held[n - 1].id : undefined };
-}
 
 /**
  * The comparison, drawn as the Dashboard's Compare chart is, as asked (30 Dec
  * 2026): no frame round it, each place's letters large over its column, one
  * plain figure to a line - the leading one in the measure's colour with a
  * mark, the one behind them all in grey - and four coloured cards at the
- * foot. It opens on the Dashboard's ten measures; the rest are a press away.
- * A figure's rank among all that publish it is in its tooltip, and in the
- * leaderboard below. The switch to the systems of government is as it was.
+ * foot. The figures are in CompareFigures, by category, as asked the same
+ * day; the switch to the systems of government is as it was.
  */
 function ComparisonPanel({
   selected,
   allRows,
-  rankByMetric,
   selectedIds,
   onAdd,
   onRemove,
@@ -1631,29 +1569,11 @@ function ComparisonPanel({
 }: {
   selected: RankRow[];
   allRows: RankRow[];
-  rankByMetric: Map<string, Map<string, number>>;
   selectedIds: string[];
   onAdd: (id: string) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
 }) {
-  /* A measure nobody in the pool publishes — homelessness, since HUD's counts
-     could not be fetched and there is no comparable international series —
-     would only ever be a row of N/A, so it is not drawn. Nor is one that none
-     of the pinned entities publishes: pin only countries and the US-only
-     state rows would be N/A all the way across. A metric keeps its colour
-     whatever is pinned. */
-  const rows = CHART_ROWS.filter(({ m }) => (rankByMetric.get(m.id)?.size ?? 0) > 0 && selected.some((r) => hasMetric(r, m.id)));
-  const [all, setAll] = useState(false);
-  const shown = all ? rows : rows.slice(0, LEAD.length);
-  const cols = `clamp(110px, 28%, 200px) repeat(${selected.length}, minmax(5.5rem, 1fr))`;
-  const isLight = useTheme().theme === "light";
-  const line = `1px solid ${isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.06)"}`;
-  const standouts = STANDOUTS.flatMap((x) => {
-    const id = endsOf(selected, x.id, !x.low).first;
-    const place = id ? selected.find((r) => r.id === id) : undefined;
-    return place ? [{ ...x, place }] : [];
-  }).slice(0, 4);
   /** What the card compares its pinned places on: their figures, or how they are governed - kept in ?compareView= beside the places, so a note's link opens the same view. */
   const [view, setView] = useState<"figures" | "systems">(() => (new URLSearchParams(window.location.search).get("compareView") === "systems" ? "systems" : "figures"));
   useEffect(() => {
@@ -1662,6 +1582,14 @@ function ComparisonPanel({
     else url.searchParams.delete("compareView");
     window.history.replaceState(window.history.state, "", url.toString());
   }, [view]);
+  /** The category of figures shown, kept in ?compareOn= in the same way. */
+  const [on, setOn] = useState<GroupId | "all">(() => (new URLSearchParams(window.location.search).get("compareOn") as GroupId | "all" | null) ?? "overview");
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (on === "overview") url.searchParams.delete("compareOn");
+    else url.searchParams.set("compareOn", on);
+    window.history.replaceState(window.history.state, "", url.toString());
+  }, [on]);
   /** A note on this comparison, as asked: kept in My Notes with the places' names and a link back to it. */
   const { openNote } = useNotes();
   /** The pinned countries the systems view holds an account of, by ISO code, and the pinned places it does not: US states, and a country with no account. */
@@ -1732,7 +1660,7 @@ function ComparisonPanel({
               {selected.length >= 2 && (
                 <button
                   type="button"
-                  onClick={() => openNote(comparisonNote(selected.map((r) => r.name), selected.map((r) => r.id), view))}
+                  onClick={() => openNote(comparisonNote(selected.map((r) => r.name), selected.map((r) => r.id), view, on))}
                   className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   title="Take a note on this comparison: it is kept in My Notes with the places and a link back to it"
                 >
@@ -1760,94 +1688,9 @@ function ComparisonPanel({
             <p className="text-[12px] font-sans text-muted-foreground">Nothing pinned. Search above, or open any row in the table below and add it from there.</p>
           </div>
         ) : (
-          <>
-            {/* With every measure open the table scrolls in its own space, so that whose column is whose stays in sight. */}
-            <div className={all ? "overflow-auto max-h-[70vh]" : "overflow-x-auto"} tabIndex={0} role="group" aria-label="The pinned places' figures">
-              <div style={{ minWidth: `${110 + selected.length * 88}px` }}>
-                <div className={`grid ${all ? "compare-head sticky top-0 z-10" : ""}`} style={{ gridTemplateColumns: cols, borderBottom: line }}>
-                  <div className="px-3 py-2.5 flex items-center">
-                    <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Metric</span>
-                  </div>
-                  {selected.map((r) => (
-                    <div key={r.id} className="px-2 py-2.5 text-center flex flex-col items-center gap-0.5 min-w-0">
-                      <span className="text-lg leading-none text-foreground">{lettersOf(r)}</span>
-                      <p className="text-[10px] font-bold font-sans truncate w-full text-center text-foreground" title={r.name}>
-                        {r.name}
-                      </p>
-                      <span className="text-[9px] font-mono text-muted-foreground">{r.type === "state" ? "US state" : (CONTINENT_OF_ROW.get(r.id) ?? "Country")}</span>
-                    </div>
-                  ))}
-                </div>
-                {shown.map(({ m, color }, ri) => {
-                  const { first, last } = endsOf(selected, m.id, m.higherIsBetter);
-                  const ranks = rankByMetric.get(m.id);
-                  const pool = ranks?.size ?? 0;
-                  return (
-                    <div key={m.id} className="grid" style={{ gridTemplateColumns: cols, borderBottom: ri < shown.length - 1 ? line : "none" }}>
-                      <div
-                        className="px-3 py-2.5 flex items-center gap-2 min-w-0"
-                        style={{ borderRight: line }}
-                        title={`${m.neutral ? "Neither end is better" : m.higherIsBetter ? "Higher is better" : "Lower is better"} · ${pool} countries and states publish it`}
-                      >
-                        <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} aria-hidden />
-                        <span className="text-[10px] font-mono font-semibold uppercase tracking-wide text-muted-foreground leading-snug min-w-0">{m.label}</span>
-                      </div>
-                      {selected.map((r) => {
-                        const present = hasMetric(r, m.id);
-                        const rank = present ? ranks?.get(r.id) : undefined;
-                        const leads = r.id === first;
-                        return (
-                          <div key={r.id} className="px-2 py-2 flex items-center justify-center min-w-0">
-                            <span
-                              className={`text-[12px] font-mono font-bold leading-tight text-center ${present && r.id !== last ? "text-foreground" : "text-muted-foreground"}`}
-                              style={leads ? { color: legible(color, isLight) } : undefined}
-                              title={rank ? `${rank.toLocaleString("en-US")} of ${pool} that publish it` : undefined}
-                            >
-                              {fmtMetric(m, r[m.id] as number)}
-                              {leads && (
-                                <span className="ml-0.5 text-[8px]" role="img" aria-label={m.neutral ? "highest of those pinned" : "best of those pinned"}>
-                                  ▲
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {standouts.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {standouts.map((x) => (
-                  <div key={x.id} className="rounded-xl px-3 py-2.5 flex items-center gap-2 min-w-0" style={{ background: x.color + "10", border: `1px solid ${x.color}20` }}>
-                    <span className="text-xl leading-none shrink-0 text-foreground">{lettersOf(x.place)}</span>
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-mono uppercase tracking-wide" style={{ color: legible(x.color, isLight) }}>
-                        {x.label}
-                      </p>
-                      <p className="text-[11px] font-bold font-sans truncate text-foreground" title={x.place.name}>
-                        {x.place.name}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <p className="text-[10px] font-sans text-muted-foreground leading-snug">
-                {selected.length > 1 ? "▲ marks the best of those pinned or, where neither end is better, the highest; grey is the other end. " : ""}Point at a figure for its rank.
-              </p>
-              {rows.length > LEAD.length && (
-                <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="text-[11px] font-semibold text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground cursor-pointer">
-                  {all ? `Show the first ${LEAD.length}` : `Show all ${rows.length} measures`}
-                </button>
-              )}
-            </div>
-          </>
+          <Suspense fallback={<p className="text-xs font-sans text-muted-foreground min-h-[60vh]">Loading the figures…</p>}>
+            <CompareFigures selected={selected} allRows={allRows} on={on} onPick={setOn} letters={lettersOf} where={(r) => (r.type === "state" ? "US state" : (CONTINENT_OF_ROW.get(r.id) ?? "Country"))} />
+          </Suspense>
         )}
       </div>
     </div>
@@ -1927,7 +1770,6 @@ export function RankingsPage() {
     return map;
   }, [allRows]);
 
-  const rankByMetric = useMemo(() => buildRankByMetric(allRows), [allRows]);
 
   /** The pinned rows, in the order they were pinned. */
   const compareRows = useMemo(
@@ -2105,7 +1947,6 @@ export function RankingsPage() {
       <ComparisonPanel
         selected={compareRows}
         allRows={allRows}
-        rankByMetric={rankByMetric}
         selectedIds={compareIds}
         onAdd={toggleCompare}
         onRemove={toggleCompare}
