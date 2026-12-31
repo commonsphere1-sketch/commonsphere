@@ -12,7 +12,7 @@ import { eventMark } from "../lib/eventMarks";
  * on the Worldview page: every event of each kind the news follows - civil unrest, revolutions and coups, wars and conflicts, terrorism, natural disasters
  * and epidemics - past and present, as the records a commercial site may use hold them for the country picked:
  * Wikidata, UCDP's armed conflicts, NOAA's significant earthquakes, tsunamis and eruptions, GDACS's alerts and the
- * site's record of events with the works each account cites (build-event-history.cjs). One kind is shown at a time;
+ * site's record of events with the works each account cites (build-event-history.cjs). All are listed together, or one kind at a time, as asked;
  * an event a record holds as part of another - a war's battles, the counties' accounts of an outbreak - is listed
  * within it. Each country's list is read when it is first picked.
  *
@@ -91,7 +91,24 @@ const standing = (e: Ev) => {
   const m = DAY.exec(e.w ?? "");
   return e.y * 500 + (m ? (MONTHS.indexOf(m[2]) + 1) * 31 + Number(m[1] ?? 0) : 0);
 };
+/* Every kind of a region's events in one list, by date: each keeps its kind, as its place among the tabs. */
+const every = new Map<string, Promise<File>>();
+const loadEvery = (region: string) => {
+  let p = every.get(region);
+  if (!p) {
+    p = Promise.all(TABS.map((t) => loadRegion(region, t.id))).then((parts) => {
+      const kinds = [...new Set(parts.flatMap((f) => f.kinds))];
+      const at = new Map(kinds.map((k, i) => [k, i]));
+      const events = parts.flatMap((f, c) => f.events.map((e) => [{ ...e, c, k: at.get(f.kinds[e.k])! }, standing(e)] as const));
+      return { kinds, events: events.sort((a, b) => b[1] - a[1] || a[0].t.localeCompare(b[0].t)).map(([e]) => e) };
+    });
+    p.catch(() => every.delete(region));
+    every.set(region, p);
+  }
+  return p;
+};
 const loadRegion = async (region: string, kind: string): Promise<File> => {
+  if (kind === "all") return loadEvery(region);
   if (region !== "world") return loadContinent(region, kind);
   const parts = await Promise.all(CONTINENTS.map(([c]) => loadContinent(c, kind)));
   const kinds = [...new Set(parts.flatMap((p) => p.kinds))].sort();
@@ -183,6 +200,8 @@ const TABS: { id: Kind; title: string; color: string; what: string }[] = [
   { id: "disaster", title: "Natural disasters", color: "#14b8a6", what: "earthquakes, tsunamis, eruptions, storms, floods, fires, droughts and the alerts issued for them" },
   { id: "epidemic", title: "Epidemics", color: "#0ea5e9", what: "epidemics, pandemics and outbreaks of disease" },
 ];
+/** Every kind together, as asked: the first of the tabs, and the one the section opens on. */
+const ALL = { id: "all", title: "All", color: "var(--color-foreground)", what: "events of all six kinds" } as const;
 const chip = (on: boolean) =>
   `px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-1.5 ${
     on ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -379,7 +398,7 @@ export function NewsHistory({
   useEffect(() => {
     if (asked.code) setCode(asked.code);
   }, [asked.code]);
-  const [kind, setKind] = useState<Kind>("unrest");
+  const [kind, setKind] = useState<Kind | "all">("all");
   // What a list opens narrowed to: the event whose own accounts were asked for from a region's list, or the page's US state.
   const [focus, setFocus] = useState<{ at: string; words: string } | null>(null);
   const opening = focus?.at === `${code}.${kind}` ? focus.words : code === asked.code ? asked.words : "";
@@ -396,10 +415,10 @@ export function NewsHistory({
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (near || !root.current) return;
-    const io = new IntersectionObserver((seen) => seen.some((x) => x.isIntersecting) && setNear(true), { rootMargin: "900px 0px" });
+    const io = new IntersectionObserver((seen) => seen.some((x) => x.isIntersecting) && setNear(true), { rootMargin: region ? "200px 0px" : "900px 0px" }); // a region's lists are large, and are left until they are about to be read
     io.observe(root.current);
     return () => io.disconnect();
-  }, [near]);
+  }, [near, region]);
   const [view, setView] = useState<View>(viewKept);
   const show = (v: View) => {
     setView(v);
@@ -453,8 +472,8 @@ export function NewsHistory({
     if (!ready) return null;
     const by = new Map<number, { all: number[]; top: number[]; within: Map<number, number[]> }>();
     ready.events.forEach((e, i) => {
-      // A region's file holds the one kind.
-      const c = region ? (kindIndex.get(kind) ?? 0) : e.c;
+      // A region's file holds the one kind; all of them together are the one list.
+      const c = kind === "all" ? -1 : region ? (kindIndex.get(kind) ?? 0) : e.c;
       const g = by.get(c) ?? by.set(c, { all: [], top: [], within: new Map() }).get(c)!;
       g.all.push(i);
       if (e.u == null) g.top.push(i);
@@ -462,25 +481,31 @@ export function NewsHistory({
     });
     return by;
   }, [ready, region, kind, kindIndex]);
-  const g = of?.get(kindIndex.get(kind) ?? -1);
+  const g = of?.get(kind === "all" ? -1 : (kindIndex.get(kind) ?? -2));
   // From the index, so the kinds can be told before the lists are read.
   const count = (k: Kind) => {
     const at = kindIndex.get(k);
     return at === undefined ? undefined : region ? extra?.regions[code]?.[at]?.[0] : (extra?.counts[code]?.[at] ?? 0);
   };
 
-  const tab = TABS.find((t) => t.id === kind)!;
+  const countAll = TABS.reduce<number | undefined>((sum, t) => (sum === undefined || count(t.id) === undefined ? undefined : sum + count(t.id)!), 0);
+
+  const tab = TABS.find((t) => t.id === kind) ?? ALL;
   const title = tab.title;
+  // The kind an event is of: the tab's, or its own where all are listed.
+  const kindOf = (e: Ev) => (kind !== "all" ? title : ((region ? TABS[e.c] : TABS.find((t) => t.id === extra?.kinds[e.c]))?.title ?? ""));
+  const called = kind === "all" ? "events of every kind" : title.toLowerCase();
   // What this kind's records call its events, with how many of each, for the filter.
   const subOptions = useMemo(() => {
-    if (!ready || !g) return [];
+    // With every kind listed the tabs are the filter: what the records call them comes to a hundred names and more.
+    if (!ready || !g || kind === "all") return [];
     const n = new Map<number, number>();
     for (const i of g.all) n.set(ready.events[i].k, (n.get(ready.events[i].k) ?? 0) + 1);
     return [
       { value: "all", label: `Every kind · ${fmt(g.all.length)}` },
       ...[...n].sort((a, b) => b[1] - a[1]).map(([k, c]) => ({ value: String(k), label: `${ready.kinds[k] || "Not classed"} · ${fmt(c)}`, icon: <EventIcon kind={title} called={ready.kinds[k]} small /> })),
     ];
-  }, [ready, g, title]);
+  }, [ready, g, title, kind]);
 
   // A search or a filter lists every match, those within others too; otherwise the top level, with what is within each.
   const typed = useDeferredValue(query);
@@ -551,6 +576,10 @@ export function NewsHistory({
         {/* The kinds, in a sticky bar of the page's own shape, while this section is in view. */}
         <div className="search-sticky sticky z-20 border border-border/60 rounded-2xl px-3 py-2" style={{ top }}>
           <ChipRow tabs="The kind of event">
+            <button type="button" role="tab" aria-selected={kind === "all"} onClick={() => setKind("all")} className={chip(kind === "all")}>
+              All
+              {countAll !== undefined && <> · {fmt(countAll)}</>}
+            </button>
             {TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={t.id === kind} onClick={() => setKind(t.id)} className={chip(t.id === kind)}>
                 <EventIcon kind={t.title} small />
@@ -604,7 +633,7 @@ export function NewsHistory({
                   from={YEARS_FROM}
                   to={THIS_YEAR}
                   color={tab.color}
-                  label={`The ${tab.title.toLowerCase()} the records list for ${name} each year`}
+                  label={`The ${called} the records list for ${name} each year`}
                   words={(total, peak, last) =>
                     `${fmt(total)} from ${YEARS_FROM} to ${THIS_YEAR}, counted here · the most ${fmt(peak[1])} in ${peak[0]} · ${fmt(last)} in ${THIS_YEAR}${yearly.before ? ` · ${fmt(yearly.before)} before ${YEARS_FROM}` : ""}${yearly.undated ? ` · ${fmt(yearly.undated)} with no date` : ""}`
                   }
@@ -624,7 +653,7 @@ export function NewsHistory({
                         setShown(PAGE);
                       }}
                       placeholder="Search these events"
-                      aria-label={`Search these events: ${tab.title.toLowerCase()}, ${name}`}
+                      aria-label={`Search these events: ${called}, ${name}`}
                       className="bg-transparent w-44 sm:w-56 focus:outline-none placeholder:text-muted-foreground"
                     />
                   </label>
@@ -698,13 +727,13 @@ export function NewsHistory({
                           e={e}
                           kinds={ready.kinds}
                           card={view === "cards"}
-                          kind={tab.title}
+                          kind={kindOf(e)}
                           within={e.i ?? within.length}
                           open={open.has(i)}
                           onToggle={() => toggle(i)}
                           onInside={e.i && e.g ? () => pick(e.g![0], e.t) : undefined}
                         >
-                          <Within ids={within} file={ready} kind={tab.title} />
+                          <Within ids={within} file={ready} kind={kindOf(e)} />
                         </Account>
                       );
                     })}
