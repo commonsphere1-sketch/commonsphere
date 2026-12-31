@@ -1,8 +1,7 @@
 /**
- * The data explorer for a page of figures: the Trends page has this where
- * the Countries page has its countries and the Economies page its regions
- * or its commodities - the same card, a list beside a detail pane, in the
- * same pieces (DataExplorer).
+ * The data explorer for a subject's figures: the Dashboard's Data Explorer has
+ * one to each of its subject tabs (SubjectExplorer) - a list beside a detail
+ * pane, in the same pieces as its other tabs (DataExplorer).
  *
  * The list is every figure the page gives as a card, by group, each with its
  * latest value and how it has moved; the detail is the figure at a glance -
@@ -15,13 +14,14 @@
  * explorer and the cards cannot disagree, and it works out nothing of its
  * own.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowRight, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { Block, Empty, GoButton, Kpi, Label, Row, tooltipStyle, useTokens, type Tokens } from "./DataExplorer";
 import { StatWindow, statFacts, type StatCardData } from "./StatCard";
 import { SourceLink } from "./SourceLink";
+import { SLIM_TRACK, slimFill } from "./SlimBars";
 import { figureText } from "./FigureText";
 
 export interface StatGroup {
@@ -46,7 +46,7 @@ export function StatExplorer({
   action,
 }: {
   title: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   color: string;
   groups: StatGroup[];
   /** What the figures are, for the search box and the footer: "figures". */
@@ -66,6 +66,11 @@ export function StatExplorer({
   const [picked, setPicked] = useState<string | null>(null);
   const shown = (picked ? all.find((x) => x.id === picked) : null) ?? list[0] ?? null;
   const [open, setOpen] = useState(false);
+  // Another figure's detail begins at its top.
+  const detail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (detail.current) detail.current.scrollTop = 0;
+  }, [shown?.id]);
 
   return (
     <div className={embedded ? "flex flex-col" : "explorer flex flex-col rounded-2xl overflow-hidden w-full max-w-6xl mx-auto"} style={embedded ? undefined : { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
@@ -79,53 +84,56 @@ export function StatExplorer({
       </div>
       )}
 
-      <div className="px-4 py-2.5 border-b flex items-center gap-2" style={{ borderColor: t.gridLine }}>
-        <MagnifyingGlass size={13} style={{ color: t.mutedText }} aria-hidden />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label={`Search ${noun}`}
-          placeholder={`Search ${noun}, groups, sources…`}
-          className="flex-1 bg-transparent text-[11px] font-sans outline-none border-none"
-          style={{ color: t.bodyText }}
-        />
-        {search && (
-          <button type="button" onClick={() => setSearch("")} aria-label="Clear the search" className="cursor-pointer" style={{ color: t.mutedText }}>
-            <X size={11} weight="bold" />
-          </button>
-        )}
-      </div>
-
       <div className="explorer-panes flex flex-col md:flex-row md:h-[520px]">
         <div className="explorer-list flex flex-col overflow-y-auto max-h-[320px] md:max-h-none md:h-full md:w-[44%] border-b md:border-b-0 md:border-r" style={{ borderColor: t.gridLine }}>
+          {/* The search, at the head of the list it narrows, as asked of the explorer. */}
+          <div className="px-4 py-2.5 border-b flex items-center gap-2 shrink-0" style={{ borderColor: t.gridLine }}>
+            <MagnifyingGlass size={13} style={{ color: t.mutedText }} aria-hidden />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label={`Search the ${noun} on ${title.toLowerCase()}`}
+              placeholder={`Search ${title.toLowerCase()}…`}
+              className="flex-1 min-w-0 bg-transparent text-[11px] font-sans outline-none border-none"
+              style={{ color: t.bodyText }}
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear the search" className="cursor-pointer" style={{ color: t.mutedText }}>
+                <X size={11} weight="bold" />
+              </button>
+            )}
+          </div>
           {groups.map((g) => {
             const items = g.items.filter((s) => hit(g, s));
             if (!items.length) return null;
             return (
               <div key={g.title} className="flex flex-col">
-                <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: g.color }} aria-hidden />
+                <div className="px-4 pt-3 pb-1">
                   <Label t={t}>
                     {g.title} · {items.length}
                   </Label>
                 </div>
                 {items.map((s) => (
                   <Row key={idOf(g.title, s)} t={t} selected={shown?.id === idOf(g.title, s)} color={g.color} onClick={() => setPicked(idOf(g.title, s))}>
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: s.color ?? g.color }} aria-hidden />
+                    {/* Its name underlined in the subject's colour, as the explorer's other lists have it: no dot before it. */}
                     <span className="flex-1 min-w-0">
-                      <span className="block text-xs font-semibold font-sans truncate" style={{ color: t.headText }}>
+                      <span className="block text-xs font-semibold font-sans leading-snug underline decoration-2 underline-offset-[3px]" style={{ color: t.headText, textDecorationColor: s.color ?? g.color }}>
                         {s.label}
                       </span>
-                      <span className="block text-[9px] font-mono truncate" style={{ color: t.mutedText }}>
+                      <span className="block text-[9px] font-mono leading-snug mt-1" style={{ color: t.mutedText }}>
                         {s.sub}
                       </span>
                     </span>
-                    <span className="text-[11px] font-mono shrink-0" style={{ color: t.headText }}>
-                      {figureText(s.value)}
-                    </span>
-                    <span className="text-[10px] font-mono shrink-0 w-16 text-right truncate" style={{ color: t.ink(toneOf(t, s)) }}>
-                      {s.change?.chip ?? "—"}
+                    <span className="shrink-0 text-right font-mono">
+                      <span className="block text-[11px] font-semibold" style={{ color: t.headText }}>
+                        {figureText(s.value)}
+                      </span>
+                      {s.change && (
+                        <span className="block text-[9px] leading-snug mt-0.5" style={{ color: t.mutedText }}>
+                          <span style={{ color: t.ink(toneOf(t, s)) }}>{s.change.chip}</span> {s.change.caption}
+                        </span>
+                      )}
                     </span>
                   </Row>
                 ))}
@@ -134,12 +142,12 @@ export function StatExplorer({
           })}
           {list.length === 0 && <Empty t={t}>No {noun} match the search.</Empty>}
         </div>
-        <div className="explorer-detail flex-1 overflow-y-auto p-4 flex flex-col gap-3 md:h-full">{shown && <StatDetail key={shown.id} t={t} group={shown.g} s={shown.s} onOpen={() => setOpen(true)} />}</div>
+        <div ref={detail} className="explorer-detail flex-1 min-w-0 overflow-y-auto p-4 flex flex-col gap-3 md:h-full">{shown && <StatDetail key={shown.id} t={t} group={shown.g} s={shown.s} onOpen={() => setOpen(true)} />}</div>
       </div>
 
       <div className="px-4 py-2.5 border-t flex items-center justify-between gap-3" style={{ borderColor: t.gridLine }}>
         <span className="text-[10px] font-mono" style={{ color: t.mutedText }}>
-          {list.length} of {all.length} {noun} · {groups.length} groups · each from its publisher, with its year
+          {q ? `${list.length} of ${all.length}` : all.length} {noun} · each from its publisher, with its year
         </span>
         {action && (
           <button type="button" onClick={action.onClick} className="flex items-center gap-1 text-[10px] font-semibold transition-opacity hover:opacity-70 cursor-pointer shrink-0" style={{ color: t.ink(color) }}>
@@ -152,8 +160,9 @@ export function StatExplorer({
   );
 }
 
-/** How many rows of a breakdown the pane gives before sending the reader to the window. */
+/** How many rows of a long breakdown the pane gives before sending the reader to the window. One of eight or fewer is given whole: a list of the world's regions cut short would leave out the last of them. */
 const ROWS = 5;
+const WHOLE = 8;
 
 function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: StatCardData; onOpen: () => void }) {
   const color = s.color ?? group.color;
@@ -167,6 +176,14 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
   // On the axis a figure drops the zeros it ends in: "$60T" for "$60.00T".
   const tick = (v: number) => fmt(v).replace(/\.(\d*?)0+(?=\D|$)/, (_, d: string) => (d ? `.${d}` : ""));
   const gradient = `explorerStat-${color.replace("#", "")}`;
+  /* Each reading at its own year, so that years apart are drawn apart; and where a stretch of years is missing - three of the
+     series' usual steps or more - the line breaks rather than running straight across what was never published. */
+  const steps = series.slice(1).map(([y], i) => y - series[i][0]).sort((a, b) => a - b);
+  const usual = steps[steps.length >> 1] ?? 1;
+  const drawn = series.flatMap(([y, v], i) => {
+    const at = { year: y, a: !split || y < split ? v : null, p: split && y >= split - 1 ? v : null };
+    return i && y - series[i - 1][0] > 3 * usual ? [{ year: series[i - 1][0] + usual, a: null, p: null }, at] : [at];
+  });
   const lead = s.about ?? s.what;
   const small = "text-[10px] font-sans leading-snug";
   return (
@@ -176,11 +193,10 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
         <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: t.ink(group.color) }}>
           {group.title}
         </p>
-        <p className="text-sm font-bold font-sans flex items-center gap-2 mt-0.5" style={{ color: t.headText }}>
-          <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} aria-hidden />
+        <p className="text-sm font-bold font-sans mt-0.5 underline decoration-2 underline-offset-4" style={{ color: t.headText, textDecorationColor: color }}>
           {s.label}
         </p>
-        <p className="text-[10px] font-mono" style={{ color: t.mutedText }}>
+        <p className="text-[10px] font-mono mt-1" style={{ color: t.mutedText }}>
           {s.sub}
         </p>
       </div>
@@ -190,18 +206,18 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
         </p>
       )}
       {((s.what && s.what !== lead) || s.why) && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           {[
             { title: "What it measures", text: s.what !== lead ? s.what : undefined },
             { title: "Why it matters", text: s.why },
           ].map(
             (x) =>
               x.text && (
-                <div key={x.title} className="rounded-lg px-2.5 py-2" style={{ background: t.tile, border: `1px solid ${t.gridLine}` }}>
-                  <p className="text-[9px] font-mono" style={{ color: t.mutedText }}>
+                <div key={x.title}>
+                  <p className="text-[11px] font-bold font-sans" style={{ color: t.headText }}>
                     {x.title}
                   </p>
-                  <p className={`${small} mt-0.5`} style={{ color: t.bodyText }}>
+                  <p className="text-[11px] font-sans leading-relaxed" style={{ color: t.bodyText }}>
                     {x.text}
                   </p>
                 </div>
@@ -209,7 +225,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
           )}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="cs-figlines grid grid-cols-2">
         <Kpi t={t} label="Latest" value={s.value} sub={s.sub} color={t.headText} />
         {s.change && <Kpi t={t} label="Change" value={s.change.chip} sub={[s.change.caption, s.change.verdict ? `for the ${s.change.verdict}` : ""].filter(Boolean).join(" · ")} color={toneOf(t, s) === t.mutedText ? t.headText : toneOf(t, s)} />}
         {facts.map((f) => (
@@ -225,7 +241,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
           </Label>
           <div>
             <ResponsiveContainer width="100%" height={110}>
-              <AreaChart aria-label={`${s.label}, ${series[0][0]} to ${series[series.length - 1][0]}: ${fmt(series[0][1])} to ${fmt(series[series.length - 1][1])}.`} data={series.map(([y, v]) => ({ year: String(y), a: !split || y < split ? v : null, p: split && y >= split - 1 ? v : null }))} margin={{ top: 4, right: 2, left: -6, bottom: 0 }}>
+              <AreaChart aria-label={`${s.label}, ${series[0][0]} to ${series[series.length - 1][0]}: ${fmt(series[0][1])} to ${fmt(series[series.length - 1][1])}.`} data={drawn} margin={{ top: 4, right: 2, left: -6, bottom: 0 }}>
                 <defs>
                   <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={color} stopOpacity={0.35} />
@@ -233,7 +249,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={t.gridLine} vertical={false} />
-                <XAxis dataKey="year" tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} minTickGap={24} />
+                <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tickFormatter={String} tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} minTickGap={24} />
                 <YAxis tick={{ fontSize: 8, fill: t.mutedText, fontFamily: "monospace" }} axisLine={false} tickLine={false} tickFormatter={tick} domain={["auto", "auto"]} width={52} />
                 <Tooltip {...tooltipStyle(t)} formatter={(v: number, k: string) => [fmt(v), k === "p" ? `${s.label}, projected` : s.label]} />
                 <Area type="monotone" dataKey="a" stroke={color} fill={`url(#${gradient})`} strokeWidth={1.5} dot={false} isAnimationActive={false} />
@@ -253,6 +269,7 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
       {/* Each breakdown by its first rows; the window has every row. */}
       {tables.map((table) => {
         const top = Math.max(...table.rows.map((r) => r.value), 0) || 1;
+        const cut = table.rows.length > WHOLE;
         return (
           <section key={table.key} className="flex flex-col gap-2 pt-3" style={{ borderTop: `1px solid ${t.gridLine}` }}>
             <Label t={t}>
@@ -260,26 +277,27 @@ function StatDetail({ t, group, s, onOpen }: { t: Tokens; group: StatGroup; s: S
               {table.kicker ? ` · ${table.kicker}` : ""}
             </Label>
             <ul className="flex flex-col gap-2" aria-label={table.title}>
-              {table.rows.slice(0, ROWS).map((r) => (
+              {(cut ? table.rows.slice(0, ROWS) : table.rows).map((r) => (
                 <li key={r.name}>
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-[11px] font-sans font-semibold truncate" style={{ color: t.headText }}>
+                    <span className="text-[11px] font-sans font-semibold min-w-0 leading-snug" style={{ color: t.headText }}>
+                      {r.code && <img src={`https://flagcdn.com/w40/${r.code.toLowerCase()}.png`} alt="" loading="lazy" width={16} height={11} className="inline-block w-4 h-[11px] object-cover rounded-[2px] mr-1.5 align-[-1px]" />}
                       {r.name}
                     </span>
-                    <span className="text-[11px] font-mono shrink-0" style={{ color: t.headText }}>
-                      {r.text}
+                    <span className="text-[11px] font-mono text-right shrink-0 max-w-[60%]" style={{ color: t.headText }}>
+                      {figureText(r.text)}
                       {r.note && <span style={{ color: t.mutedText }}> · {r.note}</span>}
                     </span>
                   </span>
-                  <span className="block h-1.5 rounded-full overflow-hidden mt-1" style={{ background: t.gridLine }} aria-hidden>
-                    <span className="block h-full rounded-full" style={{ width: `${Math.max(1.5, (100 * Math.max(0, r.value)) / top)}%`, background: color }} />
+                  <span className="block h-1.5 rounded-full overflow-hidden mt-1" style={{ background: SLIM_TRACK, color: t.headText }} aria-hidden>
+                    <span className="block h-full rounded-full" style={{ width: `${Math.max(1.5, (100 * Math.max(0, r.value)) / top)}%`, background: slimFill(color) }} />
                   </span>
                 </li>
               ))}
             </ul>
-            {(table.rows.length > ROWS || table.note) && (
+            {(cut || table.note) && (
               <p className={small} style={{ color: t.mutedText }}>
-                {table.rows.length > ROWS ? `The first ${ROWS} of ${table.rows.length}; the rest are in the full window. ` : ""}
+                {cut ? `The first ${ROWS} of ${table.rows.length}; the rest are in the full window. ` : ""}
                 {table.note}
               </p>
             )}

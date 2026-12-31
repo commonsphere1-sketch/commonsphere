@@ -1,11 +1,12 @@
 /**
- * The data explorer: countries, the world's economies, and policy news, each
- * as a list beside a detail pane. The Dashboard has countries and economies
- * as tabs, and with them the explorers of other pages - the resources,
- * geopolitics, ideologies, unrest and the climate - each loaded when its tab is first
- * opened; the Countries, Economies and Policy pages each have their own alone
- * (`only`), with no tabs. Policies was a tab of the Dashboard's too; Industries
- * stands there now, as asked, and the Policy page keeps the policy explorer.
+ * The data explorer: a subject to a tab, each as a list beside a detail pane.
+ * The Dashboard's tabs are, as asked, technology, health, education, living
+ * standards, population, safety and rights (SubjectExplorer), and the
+ * explorers of other pages - the resources, industry, geopolitics and the
+ * ideologies - each loaded when its tab is first opened. Countries, economies,
+ * revolutions and the climate were tabs too and were taken off, as asked: the
+ * countries, the economies and the policy news are drawn alone (`only`), with
+ * no tabs, where a page wants one of them.
  *
  * Every figure is sourced. Countries come from the site's country data; the
  * world, its regions and the European Union from the World Bank's and the
@@ -17,7 +18,7 @@
  * A policy headline's detail goes further than its link (PolicyContext):
  * where the headline came from, the published figures for the place it is
  * about, and the week's other policy headlines about that place - the same
- * on the Dashboard's Policies tab as on the Policy page. It is loaded when a
+ * wherever the policy explorer is drawn. It is loaded when a
  * headline's detail is first shown, so neither carries its data before then.
  *
  * A country's detail is its headline figures, each with its year; where it
@@ -45,7 +46,7 @@ import { SourceLink } from "./SourceLink";
 import { hdiHex } from "../lib/hdiTier";
 import { ago, placeName, useHeadlines, type Headline } from "./HeadlinesBanner";
 import type { TopicHit } from "./PolicyContext";
-import { RESOURCES } from "../data/resourceList";
+import type { SubjectId } from "../lib/subjectFigures";
 import { ROW_GLOW } from "../lib/rowGlow";
 import { figureText } from "./FigureText";
 
@@ -59,35 +60,42 @@ const RegionFigures = lazy(() => import("./RegionFigures"));
 const RECORD_TOPICS = ["Trade", "Energy", "Climate", "Tech", "Jobs & pay", "Defence"];
 /** The explorer of the Economies page's resources, with its data: loaded when its tab is opened. */
 const ResourcesTab = lazy(() => import("./ResourceExplorerTab"));
-/** The explorers of the Worldview, Crime and Climate pages, each with its data: loaded when its tab is opened. The Industries tab stood here and was taken off as asked. */
+/** The Worldview page's explorer, with its data: loaded when its tab is opened. The explorers of unrest (UnrestExplorer) and the climate (ClimateNowExplorer) had tabs too; they are kept, and are not drawn. */
 const GeopoliticsTab = lazy(() => import("./GeopoliticsExplorer"));
-const UnrestTab = lazy(() => import("./UnrestExplorer"));
-// The explorer the Climate page has now - the crises, disasters and events of the moment. The one it replaced (ClimateExplorer: boundaries, tipping points, treaties) is kept, and is not drawn.
-const ClimateTab = lazy(() => import("./ClimateNowExplorer"));
 /** What each continent makes, sells and owns - its output, exports, sectors, largest companies and stock markets - as asked: loaded when its tab is opened. */
 const IndustryTab = lazy(() => import("./IndustryExplorer"));
+/** The world's figures on one subject, and each country's beside them, as asked: loaded when its tab is opened. */
+const SubjectTab = lazy(() => import("./SubjectExplorer"));
 
 export type ExplorerTab = "countries" | "economies" | "policies";
-/** The Dashboard's tabs: countries and economies, and the explorers that come from other pages. */
-type Tab = ExplorerTab | "resources" | "industry" | "geopolitics" | "ideologies" | "unrest" | "climate";
-type TabDef = { id: Tab; label: string; color: string; path: string };
+/** The Dashboard's tabs: a subject each, and the explorers that come from other pages. */
+type DashTab = SubjectId | "resources" | "industry" | "geopolitics" | "ideologies";
+type Tab = ExplorerTab | DashTab;
+type TabDef<T extends Tab = Tab> = { id: T; label: string; color: string; path: string };
 
-const TABS: TabDef[] = [
-  { id: "countries", label: "Countries", color: "#6366f1", path: "/dashboard/countries" },
-  { id: "economies", label: "Economies", color: "#f59e0b", path: "/dashboard/economies" },
+/** The subjects have the colours the Compare page's categories of the same subjects have. */
+const TABS: TabDef<DashTab>[] = [
+  { id: "technology", label: "Technology", color: "#8b5cf6", path: "" },
   { id: "resources", label: "Resources", color: "#059669", path: "/dashboard/economies?view=resources" },
   // Industry, as asked: what each continent digs and sells, its largest companies and its stock markets. (Not the Industries tab of world series that stood here once and was taken off.)
   { id: "industry", label: "Industry", color: "#0ea5e9", path: "" },
+  { id: "health", label: "Health", color: "#ec4899", path: "" },
+  { id: "education", label: "Education", color: "#eab308", path: "" },
+  { id: "living", label: "Living standards", color: "#14b8a6", path: "" },
+  { id: "population", label: "Population", color: "#84cc16", path: "" },
+  { id: "safety", label: "Safety", color: "#a9713f", path: "" },
+  { id: "rights", label: "Rights", color: "#f97316", path: "" },
   // The Developments tab stood here, the figures of a page that was taken off; it was taken off too, as asked.
-  // The explorers added since: power; political theories and forms of governance; revolutions, protests and boycotts; the climate.
   // Geopolitics and the ideologies were one tab, and are two as asked: each is a half of the Worldview page's explorer.
   { id: "geopolitics", label: "Geopolitics", color: "#6366f1", path: "/dashboard/worldview" },
   { id: "ideologies", label: "Ideologies", color: "#d946ef", path: "/dashboard/worldview" },
-  { id: "unrest", label: "Revolutions & protests", color: "#f97316", path: "" },
-  { id: "climate", label: "Climate", color: "#10b981", path: "" },
 ];
-/** The policy explorer: the Policy page's alone (`only`). It was the Dashboard's third tab, where Industries stands now. */
-const POLICY_TAB: TabDef = { id: "policies", label: "Policies", color: "#a855f7", path: "/dashboard/policy" };
+/** The explorers drawn alone (`only`), each its page's own. All three were tabs of the Dashboard's, and were taken off as asked. */
+const ALONE: Record<ExplorerTab, TabDef> = {
+  countries: { id: "countries", label: "Countries", color: "#6366f1", path: "/dashboard/countries" },
+  economies: { id: "economies", label: "Economies", color: "#f59e0b", path: "/dashboard/economies" },
+  policies: { id: "policies", label: "Policies", color: "#a855f7", path: "/dashboard/policy" },
+};
 
 /**
  * Policy topics, matched on a headline's own words. "Labour" is left out of
@@ -129,13 +137,13 @@ export function DataExplorer({
   const t = useTokens();
   const navigate = useNavigate();
   const { pathname, search: urlSearch } = useLocation();
-  const [picked, setTab] = useState<Tab>("countries");
+  const [picked, setTab] = useState<DashTab>("technology");
   /* A link to one of its tabs (?explore=) - the header's search sends one - opens it and brings the explorer into view. */
   const rootRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const want = new URLSearchParams(urlSearch).get("explore");
     if (only || !want || !TABS.some((x) => x.id === want)) return;
-    setTab(want as Tab);
+    setTab(want as DashTab);
     // Again once the Dashboard's cards above it have loaded and moved it down.
     const go = () => rootRef.current?.scrollIntoView({ block: "start" });
     const timers = [150, 900, 2000].map((ms) => window.setTimeout(go, ms));
@@ -186,19 +194,9 @@ export function DataExplorer({
     if (detailRef.current) detailRef.current.scrollTop = 0;
   }, [shownUrl]);
 
-  const cur = tab === "policies" ? POLICY_TAB : TABS.find((x) => x.id === tab)!;
-  const badge: Record<Tab, string> = {
-    countries: `${byGdp.length}`,
-    economies: `${regions.length}`,
-    policies: `${headlines.length}${capped ? "+" : ""}`,
-    resources: `${RESOURCES.length}`,
-    // Their counts are in their data, which is loaded only when the tab is opened: no number is shown on the tab.
-    industry: "",
-    geopolitics: "",
-    ideologies: "",
-    unrest: "",
-    climate: "",
-  };
+  const cur: TabDef = only ? ALONE[only] : TABS.find((x) => x.id === picked)!;
+  /** How many an explorer drawn alone has. A tab gives no number: each says at its own foot what it lists. */
+  const count = only === "countries" ? `${byGdp.length}` : only === "economies" ? `${regions.length}` : `${headlines.length}${capped ? "+" : ""}`;
   /* The link at the foot of a tab that is another page's explorer: to that page. */
   const toPage = { label: "View all", onClick: () => navigate(cur.path) };
   const footer =
@@ -214,12 +212,12 @@ export function DataExplorer({
        the detail sets its parts side by side (index.css, "The explorers on a
        wide window"): what stretched across the page was one column, not this. */
     <div ref={rootRef} className="explorer scroll-mt-24 flex flex-col rounded-2xl overflow-hidden w-full max-w-6xl mx-auto" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
-      {/* One category alone is headed by its name; all three are tabs. */}
+      {/* One category alone is headed by its name; the Dashboard's are tabs. */}
       {only ? (
         <div className="flex items-center gap-1.5 px-4 py-3 border-b" style={{ borderColor: t.gridLine, color: t.ink(cur.color) }}>
           <h2 className="text-[11px] font-bold font-sans">{cur.label}</h2>
           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: cur.color + "15" }}>
-            {badge[cur.id]}
+            {count}
           </span>
         </div>
       ) : (
@@ -240,7 +238,7 @@ export function DataExplorer({
                   setTopic(null);
                 }}
                 // Lit in its own colour when pointed at, as the rows below are, as asked (ROW_GLOW); the tab open keeps its ground.
-                className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-bold font-sans shrink-0 cursor-pointer ${ROW_GLOW}`}
+                className={`flex items-center px-2 xl:px-4 py-3 text-[11px] font-bold font-sans shrink-0 cursor-pointer ${ROW_GLOW}`}
                 style={
                   {
                     "--row": x.color,
@@ -251,11 +249,6 @@ export function DataExplorer({
                 }
               >
                 {x.label}
-                {badge[x.id] && (
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full" style={{ background: x.color + "15", color: t.ink(x.color) }}>
-                    {badge[x.id]}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -263,21 +256,19 @@ export function DataExplorer({
       )}
 
 
-      {tab !== "countries" && tab !== "economies" && tab !== "policies" ? (
-        // Another page's explorer, in this card: it brings its own search, list, detail and footer.
+      {!only ? (
+        // A subject's explorer, or another page's, in this card: it brings its own search, list, detail and footer.
         <Suspense fallback={<Empty t={t}>Loading…</Empty>}>
-          {tab === "resources" ? (
+          {picked === "resources" ? (
             <ResourcesTab action={toPage} />
-          ) : tab === "industry" ? (
+          ) : picked === "industry" ? (
             <IndustryTab embedded />
-          ) : tab === "geopolitics" ? (
+          ) : picked === "geopolitics" ? (
             <GeopoliticsTab embedded only="geopolitics" />
-          ) : tab === "ideologies" ? (
+          ) : picked === "ideologies" ? (
             <GeopoliticsTab embedded only="ideas" />
-          ) : tab === "unrest" ? (
-            <UnrestTab embedded />
           ) : (
-            <ClimateTab embedded />
+            <SubjectTab key={picked} subject={picked} name={cur.label} color={cur.color} />
           )}
         </Suspense>
       ) : (
@@ -322,13 +313,13 @@ export function DataExplorer({
         </div>
         <div ref={detailRef} className="explorer-detail flex-1 overflow-y-auto p-4 flex flex-col gap-3 md:h-full">
           {tab === "countries" && country && <CountryDetail key={country.id} t={t} c={country} all={byGdp} onOpen={onOpenCountry} />}
-          {tab === "economies" && region && <RegionDetail key={region.id} t={t} region={region} byGdp={byGdp} onExplorer={pathname === TABS[1].path ? null : () => navigate(TABS[1].path)} />}
+          {tab === "economies" && region && <RegionDetail key={region.id} t={t} region={region} byGdp={byGdp} onExplorer={pathname === ALONE.economies.path ? null : () => navigate(ALONE.economies.path)} />}
           {tab === "policies" &&
             (policy ? (
               <PolicyDetail
                 t={t}
                 h={policy}
-                onHub={pathname === POLICY_TAB.path ? null : () => navigate(POLICY_TAB.path)}
+                onHub={pathname === ALONE.policies.path ? null : () => navigate(ALONE.policies.path)}
                 more={{
                   headlines,
                   onOpen: (h) => {
@@ -439,12 +430,14 @@ export function Row({ t, selected, color, onClick, children }: { t: Tokens; sele
 }
 
 export function GoButton({ color, onClick, children }: { color: string; onClick: () => void; children: ReactNode }) {
+  const t = useTokens();
   return (
     <button
       type="button"
       onClick={onClick}
       className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-[11px] font-bold transition-opacity hover:opacity-80 cursor-pointer"
-      style={{ background: color + "18", color, border: `1px solid ${color}25` }}
+      // Its words in the colour's ink: a yellow or a lime of its own on a pale ground could not be read.
+      style={{ background: color + "18", color: t.ink(color), border: `1px solid ${color}25` }}
     >
       {children} <ArrowRight size={11} weight="bold" />
     </button>

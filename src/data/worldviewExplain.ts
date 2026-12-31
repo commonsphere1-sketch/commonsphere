@@ -56,6 +56,10 @@ export const EXPLAIN: Record<string, Explanation> = {
     what: "People living in urban areas as each country's statistical office defines them - the definitions differ from country to country - gathered and smoothed by the UN Population Division's World Urbanization Prospects.",
     why: "Cities are where most jobs, services and growth are found, and where the pressure on housing, transport and infrastructure falls. The move from the countryside to towns is one of the defining changes of modern times.",
   },
+  migrants: {
+    what: "People living in a country other than the one they were born in, refugees included. The UN estimates this international migrant stock every five years from censuses, population registers and surveys.",
+    why: "It is the number of people whose lives cross a border: who may send money home, who need the right to stay and work where they are, and on whom two countries rely. It grows with the world's population too, which is why their share is given beside it.",
+  },
   migrantShare: {
     what: "People living in a country other than the one they were born in, refugees included, as a share of the world's population. The UN estimates this international migrant stock every five years from censuses, population registers and surveys.",
     why: "Migration moves people towards work and safety, sends money home, and changes both the countries people leave and those they settle in. The share shows how much of humanity lives away from its birthplace.",
@@ -121,6 +125,10 @@ export const EXPLAIN: Record<string, Explanation> = {
   lowerSecondary: {
     what: "Young people entering the last grade of lower secondary school for the first time, whatever their age, as a share of those of the official age for that grade (UNESCO). Late and older pupils count, so it can exceed 100%.",
     why: "Lower secondary school - typically up to about 15 - is where many pupils in poorer countries leave education; completing it widens the path to further study and skilled work.",
+  },
+  secondaryEnrol: {
+    what: "Everyone enrolled in secondary school, whatever their age, as a share of the age group that officially belongs there (UNESCO's gross enrolment ratio). Older pupils and those repeating a year count too, so a country's can exceed 100%, and it is not the share of young people who are in school.",
+    why: "Secondary school is where basic reading and arithmetic become the skills that further study and most skilled work ask for. It is also where many children in poorer countries, girls among them, stop going.",
   },
   tertiaryEnrol: {
     what: "Everyone enrolled in universities, colleges and other higher education, whatever their age, as a share of the five-year age group that follows the end of secondary school (UNESCO's gross enrolment ratio). Mature students count too, so it measures the scale of higher education rather than the share of young people in it.",
