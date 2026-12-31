@@ -36,7 +36,7 @@ import { STATE_HEALTH_SAFETY_SOURCES, STATE_HOMICIDE, STATE_LIFE_EXPECTANCY } fr
 import { STATE_INDICATORS, STATE_SOURCES, STATE_TAX_SOURCES } from "../data/stateIndicators";
 import { STATE_SCHOOLS, STATE_SCHOOLS_SOURCES } from "../data/stateSchools";
 import { usStatesData } from "../data/statesData";
-import type { RankRow } from "../pages/RankingsPage";
+import type { RankRow } from "./rankRows";
 
 type Source = { label: string; url: string };
 /** A figure, the year it is for and who publishes it. */

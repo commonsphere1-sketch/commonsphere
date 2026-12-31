@@ -39,7 +39,7 @@ export const PAGE_ABOUT_ID = "page-about";
    plan goes on sale, the lines for those two pages change too. */
 const PAGE_ABOUT: Record<string, string> = {
   "/dashboard":
-    "Your own page of the site. Pick a country or a US state, find everything you have saved and bookmarked, swipe through the world region by region on its map, take it apart and put it together, or draw out one country on its own, see the most developed countries of every region, the US states and the largest cities, the latest headlines from everywhere, the largest economies, and how the world is governed, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
+    "Your own page of the site. Pick a country or a US state, find everything you have saved and bookmarked, swipe through the world region by region on its map, take it apart and put it together, or draw out one country, state, county or town beside its neighbours, see the most developed countries of every region, the US states and the largest cities, the latest headlines from everywhere, the largest economies, and test how well you know the world, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
   "/dashboard/worldview":
     "The world as a whole. Pick a place on the map to see its figures and current status, or read down for the world's economy, people, planet, rights, technology and security.",
   "/dashboard/states":

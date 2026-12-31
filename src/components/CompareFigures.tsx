@@ -22,7 +22,7 @@ import { BookOpen, Heart, House, Leaf, ListBullets, Megaphone, Scales, ShieldChe
 import { useTheme } from "../contexts/ThemeContext";
 import { type Fig, type GroupId, type Measure, MEASURES, OVERVIEW, OVERVIEW_STATES, STANDOUTS, OLDEST, yearIn } from "../lib/compareMeasures";
 import { legible } from "../lib/legible";
-import type { RankRow } from "../pages/RankingsPage";
+import type { RankRow } from "../lib/rankRows";
 import { ChipLine } from "./ChipLine";
 import { SourceLink } from "./SourceLink";
 

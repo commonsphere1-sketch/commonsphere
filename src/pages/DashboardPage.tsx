@@ -46,7 +46,7 @@ const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 const NewsSection = lazy(() => import("../components/EveryHeadline"));
 const DevelopedCountries = lazy(() => import("../components/DevelopedCountries"));
 const LargestEconomies = lazy(() => import("../components/LargestEconomies"));
-const HistoryGoverned = lazy(() => import("../components/HistoryGoverned"));
+const WorldGuess = lazy(() => import("../components/WorldGuess"));
 const SavedEverything = lazy(() => import("../components/SavedEverything"));
 const RegionsMap = lazy(() => import("../components/RegionsMap"));
 const IdeaWindow = lazy(() => import("../components/IdeaWindow"));
@@ -2473,12 +2473,10 @@ export function DashboardPage() {
         <LargestEconomies />
       </Suspense>
     ),
-    // The History page's section of the same name, as asked: a country pressed in it opens there. The space it keeps under itself on that page is the board's to give here.
-    governed: (
-      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading how the world is governed…</div>}>
-        <div className="min-w-0 [&>section]:mb-0">
-          <HistoryGoverned placeKey="world" name="The world" onPlace={(key) => navigate(`/dashboard/elections?place=${encodeURIComponent(key)}`)} />
-        </div>
+    // The world's figures as questions, guessed before they are shown, where how the world is governed stood, as asked.
+    guess: (
+      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading today's questions…</div>}>
+        <WorldGuess />
       </Suspense>
     ),
     // The News page's own panel, as asked: its carousel, its stories, and its bar.

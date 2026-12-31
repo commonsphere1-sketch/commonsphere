@@ -9,7 +9,7 @@
  *   A visitor's    for the visit: until the tab is closed. Signing in takes it into an account that has none of its own.
  *
  * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick,
- * everything the reader has saved and bookmarked, the world region by region on a map, the most developed countries' cards from every region, the news from everywhere, the largest economies' cards, and how the world is governed. The cards that stood among and under those, and any section of the
+ * everything the reader has saved and bookmarked, the world region by region on a map, the most developed countries' cards from every region, the news from everywhere, the largest economies' cards, and questions on the world's figures, to guess before they are shown. The cards that stood among and under those, and any section of the
  * site's pages of information, are a reader's to place (dashboardPanes).
  */
 import { useCallback, useEffect, useState } from "react";
@@ -35,7 +35,7 @@ export const SECTIONS = [
   { ref: "regions", name: "The world, region by region", w: 12, min: 330 },
   { ref: "developed", name: "The most developed countries", w: 12, min: 330 },
   { ref: "economies", name: "The largest economies", w: 12, min: 330 },
-  { ref: "governed", name: "How the world is governed", w: 12, min: 480 },
+  { ref: "guess", name: "How well do you know the world?", w: 12, min: 330 },
   { ref: "news", name: "News stories", w: 12, min: 580 },
   { ref: "industries", name: "Up-and-coming Industries", w: 12, min: 330 },
   { ref: "funding", name: "Funding Raised", w: 12, min: 330 },
@@ -55,8 +55,8 @@ export const SECTIONS = [
   { ref: "world", name: "The World", w: 12, min: 580 },
 ] as const satisfies readonly { ref: string; name: string; w: Width; min: number }[];
 export type SectionRef = (typeof SECTIONS)[number]["ref"];
-/** The cards of the standard page, as asked: the carousel, all that is saved, the map of the regions, the most developed countries, the news, and the largest economies from everywhere, and how the world is governed. The rest were taken off it, and are a reader's to add. */
-const ON_PAGE: SectionRef[] = ["focus", "saved", "regions", "developed", "news", "economies", "governed"];
+/** The cards of the standard page, as asked: the carousel, all that is saved, the map of the regions, the most developed countries, the news, the largest economies from everywhere, and the questions on the world's figures. The rest were taken off it, and are a reader's to add. */
+const ON_PAGE: SectionRef[] = ["focus", "saved", "regions", "developed", "news", "economies", "guess"];
 const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
 export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;
 
