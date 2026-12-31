@@ -93,8 +93,7 @@ export default function HouseVotes({ t, id, name, color }: { t: Tokens; /** The 
               setShown(12);
             }}
             aria-pressed={only === o}
-            className="px-2 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer"
-            style={only === o ? { borderColor: color, color: t.headText } : { borderColor: t.gridLine, color: t.mutedText }}
+            className={`px-2 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${only === o ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`}
           >
             {o ? "Bills and resolutions passed or failed" : "Every vote"}
           </button>

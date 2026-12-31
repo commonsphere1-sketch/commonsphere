@@ -615,7 +615,8 @@ function AreaMiniMap({ t, code, country, place, city }: { t: Tokens; code: strin
   const drawnCounties = byCounty && second ? second.lines.filter((l) => /^(0\d|[1-4]\d|5[0-6])/.test(byCounty(l) ?? "")) : null;
   const countiesHeld = byCounty && held && drawnCounties ? drawnCounties.filter((l) => held.by.has(byCounty(l) ?? "")).length : 0;
   const ys = held ? yearsAndSources(held.by) : null;
-  const chip = (on: boolean) => ({ borderColor: on ? t.headText : t.gridLine, color: on ? t.headText : t.mutedText });
+  /** Black and white, as the site's other chips are. */
+  const chip = (on: boolean) => `px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer shrink-0 ${on ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`;
   return (
     <section className="rounded-xl flex flex-col min-w-0" style={{ background: t.cardBg, border: t.cardBorder }} aria-label={`Where ${what} is`}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5 px-3.5 pt-3 pb-2 border-b" style={{ borderColor: t.gridLine }}>
@@ -633,8 +634,7 @@ function AreaMiniMap({ t, code, country, place, city }: { t: Tokens; code: strin
                 setMidterms(false);
               }}
               aria-pressed={measure === m.id}
-              className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer shrink-0"
-              style={chip(measure === m.id)}
+              className={chip(measure === m.id)}
               title={`Draw ${country}'s divisions by ${m.chip.toLowerCase()}`}
             >
               {m.chip}
@@ -648,8 +648,7 @@ function AreaMiniMap({ t, code, country, place, city }: { t: Tokens; code: strin
               setMeasure(null);
             }}
             aria-pressed={midterms}
-            className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer shrink-0"
-            style={{ borderColor: midterms ? t.headText : t.gridLine, color: midterms ? t.headText : t.mutedText }}
+            className={chip(midterms)}
           >
             Midterms 2026
           </button>

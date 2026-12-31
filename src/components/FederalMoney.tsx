@@ -75,7 +75,7 @@ export default function FederalMoney({ scope }: { scope: MoneyScope }) {
             type="button"
             onClick={() => setYear(y)}
             aria-pressed={year === y}
-            className={`px-2 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${year === y ? "border-foreground/40 text-foreground bg-muted/60" : "border-border text-muted-foreground hover:text-foreground"}`}
+            className={`px-2 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${year === y ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`}
           >
             FY{y}
             {y === latest ? " · as reported so far" : ""}

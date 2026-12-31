@@ -126,7 +126,7 @@ export function MidtermsPanel({ t, data, office, onOffice }: { t: Tokens; data: 
     return s.called ? `${who(s.called.winner)} (${s.called.party}) called` : s.lead ? `${who(s.lead[0])} (${s.lead[1]}) leads the count` : "";
   };
   const options = [...states.map((st) => ({ value: st, label: `${NAME_OF.get(st) ?? st} · ${sayOf(st)}` })), ...(states.length > 1 ? [{ value: "all", label: `All ${states.length} states` }] : [])];
-  const chip = (on: boolean) => ({ borderColor: on ? t.headText : t.gridLine, color: on ? t.headText : t.mutedText });
+  const chip = (on: boolean) => `px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${on ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`;
 
   if (data === undefined) return <p className="text-[10px] font-mono uppercase tracking-widest mt-3" style={{ color: t.mutedText }}>Reading the results…</p>;
   if (data === null) return <p className="text-[11px] font-sans mt-3" style={{ color: t.mutedText }}>The results could not be read just now.</p>;
@@ -135,7 +135,7 @@ export function MidtermsPanel({ t, data, office, onOffice }: { t: Tokens; data: 
     <div className="mt-3 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Which race">
         {OFFICES.map(([o, label]) => (
-          <button key={o} type="button" onClick={() => onOffice(o)} aria-pressed={office === o} className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer" style={chip(office === o)}>
+          <button key={o} type="button" onClick={() => onOffice(o)} aria-pressed={office === o} className={chip(office === o)}>
             {label}
           </button>
         ))}

@@ -262,7 +262,7 @@ export default function EconomyCurrency({ code, name, cc, place }: { code: strin
                       type="button"
                       onClick={() => setAgainst(c)}
                       aria-pressed={against === c}
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${against === c ? "border-foreground/40 text-foreground bg-muted/60" : "border-border text-muted-foreground hover:text-foreground"}`}
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-sans border transition-colors cursor-pointer ${against === c ? "chip-selected" : "border-border text-muted-foreground hover:text-foreground"}`}
                     >
                       Against the {c === "EUR" ? "euro" : "US dollar"}
                     </button>
