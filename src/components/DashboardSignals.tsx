@@ -322,7 +322,8 @@ const MEASURES: { id: MeasureId; label: string; unit: string; print: (v: number)
 const STATES = countriesData.flatMap((c) => (!c.territory && !c.uninhabited && COUNTRY_INDICATORS[c.code] ? [{ c, ind: COUNTRY_INDICATORS[c.code] as CountryIndicators }] : []));
 const SHOWN = 10;
 
-export function CountryLeaders() {
+/** `onPage`: it stands on the Compare page itself, at its foot, where a link to that page would lead nowhere. */
+export function CountryLeaders({ onPage = false }: { onPage?: boolean }) {
   const t = useTokens();
   const navigate = useNavigate();
   // The card's accent - its icon, badge, bars and links - the headings' ink, black and white, as asked.
@@ -427,9 +428,11 @@ export function CountryLeaders() {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3">
-        <Go color={color} onClick={() => navigate("/dashboard/rankings")}>
-          <ArrowsLeftRight size={11} weight="bold" aria-hidden /> Compare countries side by side
-        </Go>
+        {!onPage && (
+          <Go color={color} onClick={() => navigate("/dashboard/rankings")}>
+            <ArrowsLeftRight size={11} weight="bold" aria-hidden /> Compare countries side by side
+          </Go>
+        )}
         <Go color={color} onClick={() => navigate("/dashboard/maps")}>
           See it on the map
         </Go>

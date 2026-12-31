@@ -7,6 +7,8 @@ import { COUNTRY_LAW_HELD } from "../data/countryLaw";
 
 /** How the pinned countries are governed, side by side: the Compare card's second view. Fetched country by country. */
 const SystemsTable = lazy(() => import("../components/SystemsComparator").then((m) => ({ default: m.SystemsTable })));
+/** The Dashboard's card of the ten highest and ten lowest countries, at the foot of the page, as asked. */
+const CountryLeaders = lazy(() => import("../components/DashboardSignals").then((m) => ({ default: m.CountryLeaders })));
 /** A country row's ISO code, by the row's id. */
 const CODE_OF_ROW = new Map(countriesData.map((c) => [`country-${c.id}`, c.code]));
 import { countriesData } from "../data/countriesData";
@@ -2366,6 +2368,10 @@ export function RankingsPage() {
         <span className="text-success font-semibold">green</span> for a score in the top third of them, <span className="text-amber-400 font-semibold">amber</span> in the middle third and{" "}
         <span className="text-destructive font-semibold">red</span> in the bottom third. It is this site's own sum, not a published index.
       </p>
+
+      <Suspense fallback={<div className="min-h-[34rem]" />}>
+        <CountryLeaders onPage />
+      </Suspense>
     </div>
   );
 }
