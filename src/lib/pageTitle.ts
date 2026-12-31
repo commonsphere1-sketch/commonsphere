@@ -39,7 +39,7 @@ export const PAGE_ABOUT_ID = "page-about";
    plan goes on sale, the lines for those two pages change too. */
 const PAGE_ABOUT: Record<string, string> = {
   "/dashboard":
-    "Your own page of the site. Pick a country or a US state, find everything you have saved and bookmarked, swipe through the world region by region on its map, take it apart and put it together, or draw out one country, state, county or town beside its neighbours, see the most developed countries of every region, the US states and the largest cities, the latest headlines from everywhere, and the largest economies, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
+    "Your own page of the site. Pick a country or a US state, find everything you have saved and bookmarked, see the most developed countries of every region, the US states and the largest cities, the latest headlines from everywhere, and the largest economies, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
   "/dashboard/worldview":
     "The world as a whole. Pick a place on the map to see its figures and current status, or read down for the world's economy, people, planet, rights, technology and security.",
   "/dashboard/states":
@@ -66,7 +66,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/dashboard/notes":
     "Your own notes, and the places you follow. A note can be about a place, a person, a page or a single figure, and the list can be filtered by kind.",
   "/dashboard/maps":
-    "Living conditions mapped by country, then the United States by state, then counties and municipalities. The world map and the United States map have layers to choose from.",
+    "The world region by region: swipe through the continents, take them apart and put them together, or draw out one country, state, county or town beside its neighbours. Then living conditions mapped by country, the United States by state, then counties and municipalities. The world map and the United States map have layers to choose from.",
   "/dashboard/indexes":
     "Published indexes and indicators grouped by subject, from quality of life to international position. Show the core ones, the extended ones or both.",
   "/dashboard/settings": "Your profile, Dashboard, news categories, election season, page buttons, calendar, watch list and alerts, appearance, maps, the tour of the site, and security.",

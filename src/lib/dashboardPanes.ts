@@ -59,6 +59,7 @@ export const PANES: PaneDef[] = [
   pane("news/saved", "Your saved articles", "The stories you have bookmarked"),
   pane("news/relations", "Relations in the news", "Headlines naming two places or more", 330, 6),
   pane("news/yours", "Your places in the news", "Headlines about the places you follow", 330, 6),
+  pane("maps/regions", "The world, region by region", "Swiped through, put together and taken apart, down to the county and the town"),
   pane("maps/world", "World map of living conditions", "Every country, with layers to turn on", 560),
   pane("maps/country", "A country's own map", "The United States, or any country you pick, by its divisions", 560),
   pane("maps/division", "A state's or province's map", "Its counties or municipalities", 560),

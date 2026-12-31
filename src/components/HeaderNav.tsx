@@ -97,7 +97,7 @@ const TYPE_ICON: Record<SearchType, React.ReactNode> = {
 
 /** The site's pages, by the names the side menu gives them. */
 const PAGES: [label: string, to: string, about: string][] = [
-  ["Dashboard", "/dashboard", "All you have saved, the world's regions on a map, countries, US states and cities from everywhere, the news, the largest economies, and any section you add"],
+  ["Dashboard", "/dashboard", "All you have saved, countries, US states and cities from everywhere, the news, the largest economies, and any section you add"],
   ["US States", "/dashboard/states", "The fifty states"],
   ["Countries", "/dashboard/countries", "Every country and territory"],
   ["Municipalities", "/dashboard/subnations", "States, provinces, counties, districts and towns"],
@@ -108,7 +108,7 @@ const PAGES: [label: string, to: string, about: string][] = [
   ["Policy", "/dashboard/policy", "Laws, agendas and spending, place by place"],
   ["Compare", "/dashboard/rankings", "Places side by side"],
   ["Worldview", "/dashboard/worldview", "The world as a whole, and any place on its map"],
-  ["World Maps", "/dashboard/maps", "The world, mapped by measure"],
+  ["World Maps", "/dashboard/maps", "The world region by region, down to the county and the town, and mapped by measure"],
   ["News", "/dashboard/news", "The latest headlines, by place and subject"],
   ["My Notes", "/dashboard/notes", "A note on any place or page, and the headlines you save"],
   ["Settings", "/dashboard/settings", "Your profile, Dashboard, news categories, calendar, watch list and theme"],

@@ -47,7 +47,6 @@ const NewsSection = lazy(() => import("../components/EveryHeadline"));
 const DevelopedCountries = lazy(() => import("../components/DevelopedCountries"));
 const LargestEconomies = lazy(() => import("../components/LargestEconomies"));
 const SavedEverything = lazy(() => import("../components/SavedEverything"));
-const RegionsMap = lazy(() => import("../components/RegionsMap"));
 const IdeaWindow = lazy(() => import("../components/IdeaWindow"));
 import { cardAccent } from "../lib/cardTokens";
 import { parseStored } from "../lib/security";
@@ -2439,7 +2438,7 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
-  // The standard page has the first seven, as asked; those after them stood on it and were taken off, and are drawn where a
+  // The standard page has the first five, as asked; those after them stood on it and were taken off, and are drawn where a
   // reader has added one (lib/dashboardLayout).
   const sections: Record<SectionRef, ReactNode> = {
     // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
@@ -2447,12 +2446,6 @@ export function DashboardPage() {
       <div className="w-full flex justify-center">
         <FocusCarousel mutedText={mutedText} headText={headText} isLight={isLight} onOpen={(p) => navigate(p)} />
       </div>
-    ),
-    // The continents, three at a time by what is next to what, and the world put together from them and taken apart, as asked.
-    regions: (
-      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the map of the regions…</div>}>
-        <RegionsMap />
-      </Suspense>
     ),
     // Everything the reader follows, has bookmarked and has written, as asked.
     saved: (

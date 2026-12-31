@@ -1,5 +1,5 @@
 /**
- * What is next to what, on the Dashboard's map of the regions (RegionsMap): which country, which of a country's divisions,
+ * What is next to what, on the World Maps page's map of the regions (RegionsMap): which country, which of a country's divisions,
  * which county or district and which town stands at each side of the one drawn out, as asked - its neighbours.
  *
  * At its right is the one it has a border with that lies most nearly east of it, at its left the one most nearly west: the

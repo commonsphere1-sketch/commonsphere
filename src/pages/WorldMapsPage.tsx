@@ -82,6 +82,7 @@ import { figureText } from "../components/FigureText";
 /** Who leads the world's regions and municipalities, with the places it maps: loaded after the page, which does not wait for it. */
 /** The third map: one division of the country in focus, with its counties and its municipalities. Loaded when the page reaches it. */
 const DivisionAtlas = lazy(() => import("../components/DivisionAtlas"));
+const RegionsMap = lazy(() => import("../components/RegionsMap"));
 import { citiesData } from "../data/citiesData";
 import { CITY_PLACES } from "../data/cityPlaces";
 import { CITY_FIGURES, CITY_FIGURES_SOURCE } from "../data/cityFigures";
@@ -4457,6 +4458,15 @@ export function WorldMapsPage() {
         </div>
         </PageOnly>
 
+        {/* ── The world, region by region ── at the top of the page as asked: it stood on the Dashboard, and a reader can place it there still. */}
+        <Pane id="regions">
+        <div className="mb-6">
+          <Suspense fallback={<div className="rounded-2xl p-5 min-h-[36rem] text-[11px] font-sans text-muted-foreground" style={{ background: cardBg, border: cardBorder }}>Loading the map of the regions…</div>}>
+            <RegionsMap />
+          </Suspense>
+        </div>
+        </Pane>
+
         {/* ── Headlines by place ── */}
         <Pane id="headlines">{headlinesBanner}</Pane>
 
@@ -4479,8 +4489,7 @@ export function WorldMapsPage() {
         </div>
         </Pane>
 
-        {/* The explorer of regions and municipalities (RepresentativesExplorer) stood here; it was taken off as asked - only
-            the Dashboard keeps its explorer. */}
+        {/* The explorer of regions and municipalities (RepresentativesExplorer) stood here; it was taken off as asked. */}
 
         {/* ── World map ── */}
         <Pane id="world">

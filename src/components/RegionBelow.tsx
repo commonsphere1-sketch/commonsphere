@@ -1,5 +1,5 @@
 /**
- * What stands under the Dashboard's map of the regions (RegionsMap) when a place is drawn out on its own: its name, the way
+ * What stands under the World Maps page's map of the regions (RegionsMap) when a place is drawn out on its own: its name, the way
  * back and to its own page; four figures of it; what it is next to, each a press away with the way it lies; and its cities and
  * towns by size. A country, one of its divisions, a county or district, or a town.
  *

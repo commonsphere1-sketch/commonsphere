@@ -1,5 +1,5 @@
 /**
- * The world's continents as pieces, on the Dashboard as asked: one at a time in the middle with the one next to it on either
+ * The world's continents as pieces, at the top of the World Maps page as asked (it stood on the Dashboard): one at a time in the middle with the one next to it on either
  * side, three in all, swiped through left and right; and the world put together from them and taken apart again, a continent
  * pressed in it drawn out on its own.
  *
@@ -253,8 +253,8 @@ export default function RegionsMap() {
       if (!d) return { fx, fy, x: W / 2, y: narrow ? H * 0.4 : H / 2, k: kMid, o: 1, side: 0, kWorld };
       const k = narrow ? fit(W * 0.36, H * 0.16) : fit(Math.min(room - 28, W * 0.27), H * 0.52);
       const s = Math.sign(d);
-      if (Math.abs(d) === 1) return { fx, fy, x: W / 2 + s * (narrow ? W * 0.31 : half + room / 2), y: narrow ? H * 0.84 : H * 0.47, k, o: 1, side: s, kWorld };
-      return { fx, fy, x: W / 2 + s * W * 0.75, y: narrow ? H * 0.84 : H * 0.47, k: k * 0.6, o: 0, side: 0, kWorld };
+      if (Math.abs(d) === 1) return { fx, fy, x: W / 2 + s * (narrow ? W * 0.31 : half + room / 2), y: narrow ? H * 0.81 : H * 0.47, k, o: 1, side: s, kWorld };
+      return { fx, fy, x: W / 2 + s * W * 0.75, y: narrow ? H * 0.81 : H * 0.47, k: k * 0.6, o: 0, side: 0, kWorld };
     });
   }, [regions, W, H, narrow, mode, at, n]);
   const mid = places[at];
@@ -703,7 +703,7 @@ export default function RegionsMap() {
                 show(i);
               }}
               className="absolute left-0 top-0 z-[3] cursor-pointer text-center leading-tight group"
-              style={{ width: W * (narrow ? 0.44 : 0.19), transform: `translate(${p.x + pull * 0.7}px, ${p.y + ((r.frame[3] - r.frame[1]) * p.k) / 2 + 6}px) translateX(-50%)` }}
+              style={{ width: W * (narrow ? 0.44 : 0.19), transform: `translate(${(narrow ? Math.max(W * 0.22, Math.min(W * 0.78, p.x)) : p.x) + pull * 0.7}px, ${p.y + ((r.frame[3] - r.frame[1]) * p.k) / 2 + 6}px) translateX(-50%)` }}
             >
               <span className="block text-xs font-bold font-sans text-foreground underline-offset-2 group-hover:underline">{r.name}</span>
               <span className="block text-[10px] font-sans text-muted-foreground">{MEETS[p.side > 0 ? at : i]}</span>

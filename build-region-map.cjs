@@ -1,5 +1,5 @@
 /**
- * The world's continents as pieces that fit together: static/geo/regions.json, for the Dashboard's map of the regions
+ * The world's continents as pieces that fit together: static/geo/regions.json, for the World Maps page's map of the regions
  * (src/components/RegionsMap.tsx), which puts the world together, takes it apart and sets one continent beside its neighbours.
  *
  * Run: node build-region-map.cjs    - no network; after a change to a country's continent, to world-atlas or to the UN's cities.

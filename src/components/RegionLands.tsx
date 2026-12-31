@@ -1,5 +1,5 @@
 /**
- * One place drawn out on its own on the Dashboard's map of the regions (RegionsMap), as asked: a country with its divisions, a
+ * One place drawn out on its own on the World Maps page's map of the regions (RegionsMap), as asked: a country with its divisions, a
  * division with its counties or districts, or a county, each with its cities and towns as dots, and its neighbours at its
  * sides. The outlines are the ones the places' own windows have: a country's divisions Natural Earth's (static/geo/admin1),
  * its counties and districts the Census Bureau's and geoBoundaries' (lib/secondOrder). A division with none held is drawn by
