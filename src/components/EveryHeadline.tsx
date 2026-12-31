@@ -24,7 +24,7 @@ import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { CONTINENTS, inWhere, isWhere, type Where } from "../lib/newsSubjects";
 import { conditionLabel, conditionOf, isCondition, type ConditionId } from "../lib/newsConditions";
-import { conditionOn, readOff, regionOn } from "../lib/newsCategories";
+import { NEWS_KEY as KEY, conditionOn, readOff, regionOn } from "../lib/newsCategories";
 import { parseStored } from "../lib/security";
 
 /**
@@ -45,7 +45,6 @@ const PLACES = [
 /* ─── Remembered picks ──────────────────────────────────────────────────── */
 
 /* The reader's last picks, kept in this browser only, so the panel opens where they left it. */
-const KEY = "cs.news";
 type Saved = { where: Where; subject: ConditionId | "all"; days: number; view: StoriesView; /** The categories turned off (lib/newsCategories.ts). */ off: string[] };
 const DEFAULTS: Saved = { where: "global", subject: "all", days: DAYS, view: "stories", off: [] };
 function readKept(): Saved {

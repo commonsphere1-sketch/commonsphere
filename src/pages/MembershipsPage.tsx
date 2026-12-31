@@ -66,8 +66,12 @@ type PlanId = "free" | "supporter" | "professional" | "team";
  *      plan today, so every one is under Free: exports, notes, pins and alerts
  *      stood under the paid plans, as if a reader had to pay for them.
  *
- * Checked against the code on 29 November 2026. On the site: every page; CSV of
- * the countries table, of charts' figures and of a country's political history
+ * Checked against the code on 30 December 2026. On the site: every page; a
+ * Dashboard anyone can arrange from any section of them, kept for an account in
+ * the browser it was arranged in and for a visitor until the tab is closed; the
+ * news categories to choose, and headlines saved as notes; CSV of the countries
+ * table, of charts' figures and of a country's political history (on its card,
+ * which a reader places on the Dashboard: its page's view was taken off)
  * (the cities' export button was taken off its page); notes with links, images
  * and recordings; pins, follows, the watch list and its alerts on the bell; the
  * calendar; accounts, which keep notes, pins, the watch list and the profile on
@@ -108,9 +112,11 @@ const PLANS: {
     note: "Ads will run on the Free plan.",
     features: [
       "Every page and every figure, with its source named beside it",
+      "A Dashboard of your own, made of any section of any page",
       `Rankings of ${COUNTS.ranked} countries and US states, and up to six compared side by side`,
-      "Download as a spreadsheet (CSV): the countries table, the figures of charts, and a country's political history",
+      "Download as a spreadsheet (CSV): the countries table, the figures of charts, and a country's political history from its Dashboard card",
       "Follow countries, states, cities, municipalities, leaders, alliances and economies",
+      "News in the categories you choose, with headlines saved to your notes",
       "Notes on any place or page, with links, images and voice recordings",
       "A watch list of countries and states, with an alert on the bell when a figure you watch changes",
       "A calendar of world events, elections and council meetings, with directions where an address is listed",
@@ -194,10 +200,12 @@ const from = (plan: "supporter" | "professional" | "team", label: string): Featu
 
 const COMPARISON_ROWS: FeatureRow[] = [
   all(`${COUNTS.countries} countries and territories, ${COUNTS.states} US states, and their divisions, cities and towns`),
-  all("Economies, leaders, elections, policy, news and world maps"),
+  all("Economies, leaders, history, policy, news and world maps"),
+  all("A Dashboard of your own, from any section of any page"),
   all("Rankings, and up to six compared side by side"),
   all("The source named beside the figures"),
   all("CSV of the countries table, charts and political history"),
+  all("News categories to choose, and headlines saved to your notes"),
   all("Notes with links, images and voice recordings"),
   all("Follow, pin and watch, with alerts on the bell"),
   all("Calendar, currency converter and policy calculator"),
@@ -221,6 +229,7 @@ const EDU_PERKS = [
   "Every page and dataset, with no paywall anywhere",
   "The source named beside the figures, ready to cite",
   "CSV of the countries table, of charts' figures and of a country's political history",
+  "A Dashboard of your own, made of any section of any page",
   "Notes with links, images and voice recordings, for coursework",
   "An account that keeps your notes, pins and watch list on every device",
   "Planned: everything in Professional, without ads, free for as long as you are enrolled",

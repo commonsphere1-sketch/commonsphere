@@ -1,6 +1,7 @@
 import { placeName, type Headline } from "./headlineBasics";
 import { CONDITION_GROUPS, conditionLabel, conditionOf, type ConditionId } from "./newsConditions";
 import { CONTINENTS, inWhere } from "./newsSubjects";
+import { parseStored } from "./security";
 
 /**
  * The categories of news a reader can turn off on the News page, as asked: regions, the conditions a headline can be about, and
@@ -33,6 +34,18 @@ const KNOWN = new Set(CATEGORY_GROUPS.flatMap((g) => g.items.map((c) => c.id)));
 
 /** What was kept, made good: storage is the reader's to write to. */
 export const readOff = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((id): id is string => KNOWN.has(id as string)))] : []);
+
+/** Where the News panel keeps the reader's picks, in this browser (components/EveryHeadline). */
+export const NEWS_KEY = "cs.news";
+/** How many categories there are, and how many of them the reader has turned off: for Settings. */
+export const CATEGORY_COUNT = KNOWN.size;
+export function countOff(): number {
+  try {
+    return readOff((parseStored(localStorage.getItem(NEWS_KEY)) as { off?: unknown } | null)?.off).length;
+  } catch {
+    return 0;
+  }
+}
 
 /** Whether a headline is in a region that is on. */
 export function regionOn(off: Set<string>): (h: Headline) => boolean {

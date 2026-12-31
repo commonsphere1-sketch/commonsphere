@@ -14,6 +14,8 @@ import {
   Globe,
   MapPin,
   MagnifyingGlass,
+  Newspaper,
+  SquaresFour,
   X,
   Check,
   Trash,
@@ -42,7 +44,9 @@ import { useFollowedCities } from "@/lib/followedCities";
 import { followedFallback, followedKind, followedLink } from "@/lib/noteKinds";
 import { StyledSelect } from "@/components/StyledSelect";
 import { AREA_OPTIONS, useCalendarArea } from "@/lib/calendarArea";
+import { STANDARD, isStandard, useDashboardLayout, type Block } from "../lib/dashboardLayout";
 import { useElectionSeason } from "../lib/electionSeason";
+import { CATEGORY_COUNT, countOff } from "../lib/newsCategories";
 import { useFloatingButton } from "../lib/floatingButtons";
 import { openTour } from "../components/OnboardingTutorial";
 import { useGoogleMapsAlways } from "../components/GoogleMap";
@@ -611,6 +615,10 @@ export function SettingsPage() {
           </div>
         </section>
 
+        {/* What the reader has arranged and chosen elsewhere on the site, found and changed from here too. */}
+        <DashboardSetting />
+        <NewsSetting />
+
         {/* Election season, as asked: the 2026 midterm counts across the site - the bar at the head of every page and the layer on the map. */}
         <ElectionSeasonSetting />
         <FloatingButtonsSetting />
@@ -832,8 +840,8 @@ export function SettingsPage() {
             </h2>
           </div>
           <p className="text-xs text-muted-foreground font-sans mb-4 leading-relaxed">
-            A short walk round the site: the menu, search, a place's window, where each figure comes from, following places,
-            comparing them, the calendar, notes, the theme and your account. It opens by itself on a first visit; take it again
+            A short walk round the site: the menu, your Dashboard, search, a place's window, where each figure comes from,
+            following places, comparing them, the news, the calendar, notes, the theme and your account. It opens by itself on a first visit; take it again
             here whenever you like.
           </p>
           <div className="flex items-center justify-between gap-4">
@@ -1270,6 +1278,102 @@ function TwoStepSetting({ field }: { field: string }) {
 
       {msg && <p className={`text-xs ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
     </div>
+  );
+}
+
+/** The reader's own Dashboard: whether it is the standard page or theirs, the way to arrange it, and the standard page back. */
+function DashboardSetting() {
+  const navigate = useNavigate();
+  const { user, isConfigured, openAuth } = useAuth();
+  const { blocks, save } = useDashboardLayout(user?.id ?? null);
+  /** What was put aside for the standard page a moment ago, to bring back. */
+  const [aside, setAside] = useState<Block[] | null>(null);
+  const own = blocks && !isStandard(blocks) ? blocks : null;
+  const pill = "px-3.5 py-1.5 rounded-full text-sm font-sans font-medium border transition-colors cursor-pointer shrink-0";
+  return (
+    <section aria-labelledby="dashboard-setting" className="bg-card border border-border rounded-lg p-6 mb-6">
+      <div className="flex items-center gap-2 mb-1">
+        <SquaresFour size={20} weight="fill" className="text-secondary" />
+        <h2 id="dashboard-setting" className="text-base font-semibold font-sans text-foreground">
+          Dashboard
+        </h2>
+      </div>
+      <p className="text-xs text-muted-foreground font-sans mb-4 leading-relaxed">
+        The standard page has a country or a US state to pick, the most developed countries and the news. Any section of the site's other pages can be placed
+        on it, and each card moved, sized or taken off.{" "}
+        {user ? "Kept in this browser, for your account." : isConfigured ? "Kept until you close this tab; signed in, it is kept in this browser for your account." : "Kept until you close this tab."}
+      </p>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-sm font-sans text-foreground" role="status">
+          {own ? `Yours: ${own.length} card${own.length === 1 ? "" : "s"}` : "The standard page"}
+        </p>
+        <div className="flex items-center gap-2 flex-wrap">
+          {!user && isConfigured && own && (
+            <button type="button" onClick={() => openAuth("signin")} className={`${pill} border-border text-foreground hover:bg-muted/60`}>
+              Sign in to keep it
+            </button>
+          )}
+          {own ? (
+            <button
+              type="button"
+              onClick={() => {
+                setAside(own);
+                save(STANDARD);
+              }}
+              className={`${pill} border-border text-foreground hover:bg-muted/60`}
+            >
+              Standard layout
+            </button>
+          ) : (
+            aside && (
+              <button
+                type="button"
+                onClick={() => {
+                  save(aside);
+                  setAside(null);
+                }}
+                className={`${pill} border-border text-foreground hover:bg-muted/60`}
+              >
+                Bring mine back
+              </button>
+            )
+          )}
+          <button type="button" onClick={() => navigate("/dashboard?arrange")} className={`${pill} chip-selected`}>
+            Customize
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Which categories of news the reader sees: chosen on the News page, and said here. */
+function NewsSetting() {
+  const navigate = useNavigate();
+  const [off] = useState(countOff);
+  return (
+    <section aria-labelledby="news-setting" className="bg-card border border-border rounded-lg p-6 mb-6">
+      <div className="flex items-center gap-2 mb-1">
+        <Newspaper size={20} weight="fill" className="text-secondary" />
+        <h2 id="news-setting" className="text-base font-semibold font-sans text-foreground">
+          News
+        </h2>
+      </div>
+      <p className="text-xs text-muted-foreground font-sans mb-4 leading-relaxed">
+        The regions, subjects and banners the News page and the Dashboard's news show. A headline you save with its bookmark is a note, under My Notes. The choice of
+        categories is saved in this browser.
+      </p>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm font-sans text-foreground">{off ? `${CATEGORY_COUNT - off} of ${CATEGORY_COUNT} categories shown` : `All ${CATEGORY_COUNT} categories shown`}</p>
+        <button
+          type="button"
+          onClick={() => navigate("/dashboard/news#categories")}
+          className="px-3.5 py-1.5 rounded-full text-sm font-sans font-medium chip-selected border transition-colors cursor-pointer shrink-0"
+        >
+          Choose categories
+        </button>
+      </div>
+    </section>
   );
 }
 

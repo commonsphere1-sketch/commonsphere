@@ -85,9 +85,8 @@ export function AboutPage() {
               <p className="text-sm text-muted-foreground font-sans leading-relaxed">
                 Our goal is a single, authoritative, always-current window into
                 how every country, state, city, and economy on Earth is governed
-                — economically, politically, and socially — alongside the
-                news and each country's history of it, crime statistics and
-                the climate.
+                — economically, politically, and socially — alongside its
+                history, the news, crime statistics and the climate.
               </p>
             </div>
           </section>

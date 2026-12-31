@@ -56,18 +56,19 @@ export function sitePath(link: string): string | null {
 /** The pages of the site a note can be about, in the sidebar's order. */
 /* Each page as the side menu names it; a page renamed keeps its old name in `was`, so the notes taken under it still count. */
 export const SITE_SECTIONS: { to: string; label: string; holds: string; was?: string[] }[] = [
-  { to: "/dashboard", label: "Dashboard", holds: "the world at a glance" },
+  { to: "/dashboard", label: "Dashboard", holds: "the page you arrange" },
   { to: "/dashboard/states", label: "US States", holds: "the fifty states" },
   { to: "/dashboard/countries", label: "Countries", holds: "every country" },
   { to: "/dashboard/subnations", label: "Municipalities", holds: "states, provinces, counties, towns" },
   { to: "/dashboard/cities", label: "Cities", holds: "the world's cities" },
   { to: "/dashboard/economies", label: "Economies", holds: "output, tax, inflation, resources" },
   { to: "/dashboard/world-leaders", label: "World Leaders", holds: "who governs, and the royal houses" },
-  { to: "/dashboard/policy", label: "Policy", holds: "what governments spend, by area" },
+  { to: "/dashboard/elections", label: "History", holds: "each place's events in order", was: ["Polls & Elections"] },
+  { to: "/dashboard/policy", label: "Policy", holds: "laws, agendas and spending, by area" },
   { to: "/dashboard/rankings", label: "Compare", holds: "places side by side" },
   { to: "/dashboard/worldview", label: "Worldview", holds: "the world as a whole" },
   { to: "/dashboard/maps", label: "World Maps", holds: "the maps" },
-  { to: "/dashboard/news", label: "News", holds: "every headline, and each country's history" },
+  { to: "/dashboard/news", label: "News", holds: "every headline, by region and subject" },
 ];
 
 /** The page a path is on: the longest of the pages' paths that it begins with. */

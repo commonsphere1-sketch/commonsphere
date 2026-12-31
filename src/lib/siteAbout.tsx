@@ -3,7 +3,7 @@
  * figures are drawn from and its pages - in one place, for the About page. The Dashboard drew its details from it too, until they were taken off, as asked.
  * Every count is read from the site's own data, not typed.
  */
-import { Article, Bank, BookOpen, Briefcase, Buildings, ChartBar, Clock, ClockCounterClockwise, CurrencyEur, Flag, Gavel, Globe, Leaf, Lightning, MapPin, Newspaper, Ranking, Scales, ShieldCheck, Sword, Users } from "@phosphor-icons/react";
+import { Article, Bank, BookOpen, Briefcase, Buildings, ChartBar, Clock, ClockCounterClockwise, CurrencyEur, Flag, Gavel, Globe, Leaf, Lightning, MapPin, Mountains, Newspaper, Ranking, Scales, ShieldCheck, SquaresFour, Sword, Users } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { CITY_FIGURES_SOURCE } from "../data/cityFigures";
@@ -11,7 +11,7 @@ import { PLACES_TOTAL } from "../data/placesIndex";
 
 /** What the site is, in a sentence: the About page's own. */
 export const SITE_DESCRIPTION =
-  "CommonSphere is built for researchers, analysts, journalists and citizens who want to understand how the world is governed - from countries and US states down to counties, cities, towns and villages, with their economies, leaders, laws, rights, climate and crime, each figure from the body that publishes it.";
+  "CommonSphere is built for researchers, analysts, journalists and citizens who want to understand how the world is governed - from countries and US states down to counties, cities, towns and villages, with their economies, leaders, laws, history, rights, climate and crime, each figure from the body that publishes it.";
 
 /* What the site holds, counted from its own data and not typed: the figures once here - "195+", "300+", "100K+" - were not counts of anything. */
 export const SITE_STATS = [
@@ -33,7 +33,7 @@ export const SITE_PRINCIPLES = [
   {
     icon: <Lightning size={24} weight="fill" />,
     title: "Dated, and kept current",
-    desc: "Figures carry the year they are for. Country and state indicators are refreshed from the World Bank while you have the app open; headlines every half hour. Travel advice, disaster alerts and the year's events are snapshots, each with its day.",
+    desc: "Figures carry the year they are for. Headlines are read every half hour and world events every hour, and the World Bank's and the US labor figures are checked for new releases twice a day. Travel advice, the UN's appeals and the laws on the Policy page are snapshots, each with its day.",
     color: "text-secondary",
     bg: "bg-secondary/10",
   },
@@ -47,7 +47,7 @@ export const SITE_PRINCIPLES = [
   {
     icon: <Newspaper size={24} weight="fill" />,
     title: "Made to work with",
-    desc: "Follow a country, a state, a city or a municipality. Compare up to six countries and states side by side, on their figures or on how they are governed. Take a note on any place, or on any page.",
+    desc: "Make the Dashboard your own from any section of any page. Follow a country, a state, a city or a municipality. Compare up to six countries and states side by side, on their figures or on how they are governed. Save a headline, and take a note on any place or page.",
     color: "text-purple-400",
     bg: "bg-purple-500/10",
   },
@@ -59,7 +59,7 @@ export const SITE_SOURCES = [
     icon: <Bank size={22} weight="fill" />,
     name: "World Bank Open Data",
     category: "Development & governance",
-    desc: "Development indicators, shares of income and poverty, the Worldwide Governance Indicators, tax revenue and tariffs, the International Comparison Program's price levels, and migration and remittances.",
+    desc: "Development indicators, shares of income and poverty, the Worldwide Governance Indicators, tax revenue and tariffs, the International Comparison Program's price levels, migration and remittances, commodity prices, and what the law provides for women.",
     url: "https://data.worldbank.org",
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",
@@ -79,7 +79,7 @@ export const SITE_SOURCES = [
     icon: <Globe size={22} weight="fill" />,
     name: "United Nations",
     category: "Population & cities",
-    desc: "The world's cities and their populations, population prospects, the human development indices, and the classification of what governments spend on.",
+    desc: "The world's cities and their populations, population prospects, the human development indices, the humanitarian response plans in force, and the classification of what governments spend on.",
     url: "https://unstats.un.org",
     color: "text-sky-400",
     bg: "bg-sky-500/10",
@@ -149,7 +149,7 @@ export const SITE_SOURCES = [
     icon: <Scales size={22} weight="fill" />,
     name: "Varieties of Democracy (V-Dem) and Freedom House",
     category: "Rights & liberties",
-    desc: "V-Dem's indices of liberties and of who lives under which kind of government; Freedom House's scores of political rights and civil liberties.",
+    desc: "V-Dem's indices of liberties and of who lives under which kind of government, and how each country has been governed year by year; Freedom House's scores of political rights and civil liberties.",
     url: "https://v-dem.net",
     color: "text-purple-400",
     bg: "bg-purple-500/10",
@@ -159,7 +159,7 @@ export const SITE_SOURCES = [
     icon: <Sword size={22} weight="fill" />,
     name: "UCDP and SIPRI",
     category: "Conflict & defence",
-    desc: "Deaths in armed conflict from the Uppsala Conflict Data Program, and military spending from SIPRI.",
+    desc: "Armed conflicts and those killed in them, read each month from the Uppsala Conflict Data Program, and military spending from SIPRI.",
     url: "https://ucdp.uu.se",
     color: "text-orange-400",
     bg: "bg-orange-500/10",
@@ -186,10 +186,50 @@ export const SITE_SOURCES = [
     badge: "bg-yellow-500/10 text-yellow-400",
   },
   {
+    icon: <Gavel size={22} weight="fill" />,
+    name: "GovInfo, Federal Register, EUR-Lex and legislation.gov.uk",
+    category: "Laws & policy",
+    desc: "The Acts of Congress, executive orders, EU acts and UK Acts on the Policy page, and the bills, proposals and rules under consideration. For other countries, the reports of the Law Library of Congress, Climate Change Laws of the World and the OECD's STIP Compass.",
+    url: "https://www.govinfo.gov",
+    color: "text-violet-400",
+    bg: "bg-violet-500/10",
+    badge: "bg-violet-500/10 text-violet-400",
+  },
+  {
+    icon: <ClockCounterClockwise size={22} weight="fill" />,
+    name: "US National Archives and Office of the Historian",
+    category: "History",
+    desc: "Milestone documents, the results of each Electoral College, and when the United States recognized each country.",
+    url: "https://www.archives.gov/milestone-documents",
+    color: "text-fuchsia-400",
+    bg: "bg-fuchsia-500/10",
+    badge: "bg-fuchsia-500/10 text-fuchsia-400",
+  },
+  {
+    icon: <BookOpen size={22} weight="fill" />,
+    name: "The Nobel Prize and the German National Library",
+    category: "History",
+    desc: "Laureates and the committees' reasons; and the years people lived and states and bodies began and ended, which other records are checked against.",
+    url: "https://www.nobelprize.org/prizes/lists/all-nobel-prizes/",
+    color: "text-amber-400",
+    bg: "bg-amber-500/10",
+    badge: "bg-amber-500/10 text-amber-400",
+  },
+  {
+    icon: <Mountains size={22} weight="fill" />,
+    name: "US Geological Survey",
+    category: "Minerals & earthquakes",
+    desc: "What each country mines and holds of each mineral, and the catalogue the great earthquakes of the past are checked against.",
+    url: "https://www.usgs.gov/centers/national-minerals-information-center",
+    color: "text-lime-400",
+    bg: "bg-lime-500/10",
+    badge: "bg-lime-500/10 text-lime-400",
+  },
+  {
     icon: <Leaf size={22} weight="fill" />,
     name: "NOAA, NASA and NSIDC",
     category: "Climate",
-    desc: "The Oceanic Niño Index, global temperature, carbon dioxide, sea ice and coral reef watch.",
+    desc: "The Oceanic Niño Index, global temperature, carbon dioxide, sea ice and coral reef watch, and the significant earthquakes, tsunamis and eruptions on record.",
     url: "https://www.noaa.gov",
     color: "text-green-400",
     bg: "bg-green-500/10",
@@ -287,20 +327,21 @@ export const SITE_SOURCES = [
   },
 ];
 
-/* The pages of the site, as the side menu names them and in its order, each with the address the menu gives it: Climate
+/* The pages of the site, as the side menu names them, each with the address the menu gives it: Climate
    and Crime are off the menu (Climate has no page of its own, Crime's goes to the Dashboard) and History (which was Polls & Elections) on it. */
 export const SITE_PAGES = [
-  { icon: <Globe size={18} weight="fill" />, label: "Worldview", to: "/dashboard/worldview", desc: "The world as a whole", color: "text-teal-400", bg: "bg-teal-500/10" },
+  { icon: <SquaresFour size={18} weight="fill" />, label: "Dashboard", to: "/dashboard", desc: "The most developed countries and the news, and any section of any page you add", color: "text-orange-400", bg: "bg-orange-500/10" },
+  { icon: <Globe size={18} weight="fill" />, label: "Worldview", to: "/dashboard/worldview", desc: "The world as a whole, and a map down to the town", color: "text-teal-400", bg: "bg-teal-500/10" },
   { icon: <Buildings size={18} weight="fill" />, label: "US States", to: "/dashboard/states", desc: "All fifty, with their counties", color: "text-blue-400", bg: "bg-blue-500/10" },
   { icon: <Globe size={18} weight="fill" />, label: "Countries", to: "/dashboard/countries", desc: `${countriesData.length} countries and territories`, color: "text-emerald-400", bg: "bg-emerald-500/10" },
   { icon: <MapPin size={18} weight="fill" />, label: "Municipalities", to: "/dashboard/subnations", desc: "States, provinces, counties, towns and villages", color: "text-cyan-400", bg: "bg-cyan-500/10" },
   { icon: <Buildings size={18} weight="fill" />, label: "Cities", to: "/dashboard/cities", desc: "The world's cities, with each one's laws", color: "text-sky-400", bg: "bg-sky-500/10" },
   { icon: <ChartBar size={18} weight="fill" />, label: "Economies", to: "/dashboard/economies", desc: "Output, tax, inflation, deficits and resources", color: "text-amber-400", bg: "bg-amber-500/10" },
-  { icon: <Flag size={18} weight="fill" />, label: "World Leaders", to: "/dashboard/world-leaders", desc: "Who governs, and the royal houses", color: "text-indigo-400", bg: "bg-indigo-500/10" },
+  { icon: <Flag size={18} weight="fill" />, label: "World Leaders", to: "/dashboard/world-leaders", desc: "Who governs, who did before them, the royal houses and the alliances", color: "text-indigo-400", bg: "bg-indigo-500/10" },
   { icon: <ClockCounterClockwise size={18} weight="fill" />, label: "History", to: "/dashboard/elections", desc: "Politics, leaders, people, economy, science, culture and more from the first societies to today, and each country's historic accounts", color: "text-fuchsia-400", bg: "bg-fuchsia-500/10" },
-  { icon: <Article size={18} weight="fill" />, label: "Policy", to: "/dashboard/policy", desc: "What governments spend, with a calculator", color: "text-violet-400", bg: "bg-violet-500/10" },
-  { icon: <Ranking size={18} weight="fill" />, label: "Compare", to: "/dashboard/rankings", desc: "Figures and systems of government, side by side", color: "text-secondary", bg: "bg-secondary/10" },
-  { icon: <Newspaper size={18} weight="fill" />, label: "News", to: "/dashboard/news", desc: "Every headline, by region and by what it says of the condition of a place", color: "text-yellow-400", bg: "bg-yellow-500/10" },
-  { icon: <BookOpen size={18} weight="fill" />, label: "My Notes", to: "/dashboard/notes", desc: "A note on any place or page", color: "text-purple-400", bg: "bg-purple-500/10" },
+  { icon: <Article size={18} weight="fill" />, label: "Policy", to: "/dashboard/policy", desc: "Laws and programmes in thirteen areas, each place's current agenda, and what it spends", color: "text-violet-400", bg: "bg-violet-500/10" },
+  { icon: <Ranking size={18} weight="fill" />, label: "Compare", to: "/dashboard/rankings", desc: "Figures and systems of government, side by side, and every place ranked", color: "text-secondary", bg: "bg-secondary/10" },
+  { icon: <Newspaper size={18} weight="fill" />, label: "News", to: "/dashboard/news", desc: "Every headline, by region and by what it says of the condition of a place, in the categories you choose", color: "text-yellow-400", bg: "bg-yellow-500/10" },
+  { icon: <BookOpen size={18} weight="fill" />, label: "My Notes", to: "/dashboard/notes", desc: "A note on any place or page, and the headlines you save", color: "text-purple-400", bg: "bg-purple-500/10" },
   { icon: <MapPin size={18} weight="fill" />, label: "World Maps", to: "/dashboard/maps", desc: "Maps to the county and the district", color: "text-lime-400", bg: "bg-lime-500/10" },
 ];

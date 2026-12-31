@@ -11,7 +11,7 @@
  * its edges and corner, from the two buttons over it, or from its size menu, so nothing here needs a pointer. While the page is
  * being arranged its cards do nothing when pressed.
  */
-import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PointerEv, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PointerEv, type ReactNode } from "react";
 import { Plus, SlidersHorizontal } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNotesStore } from "../lib/notesStore";
@@ -269,6 +269,16 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
     lastAdded.current = null;
     void load().then(() => setEditing(true));
   };
+  // Settings' button leads here to arrange the page: opened for it once who is reading is known, and the address left as it was.
+  const asked = useRef(new URLSearchParams(window.location.search).has("arrange"));
+  useEffect(() => {
+    if (user === undefined || !asked.current) return;
+    asked.current = false;
+    const u = new URL(window.location.href);
+    u.searchParams.delete("arrange");
+    window.history.replaceState(window.history.state, "", u);
+    void load().then(() => setEditing(true));
+  }, [user]);
   /** From the foot of the page: the list of what can be placed, open, and what is chosen goes after the last card. */
   const beginAdding = () => {
     lastAdded.current = blocks[blocks.length - 1]?.id ?? null;
@@ -415,6 +425,7 @@ export function DashboardBoard({ sections, head }: { /** The Dashboard's own car
         {user !== undefined && !editing && (
           <button
             ref={opener}
+            data-tour="customize"
             type="button"
             onClick={begin}
             title="Move and resize the cards, and place any section of any page, and your notes"

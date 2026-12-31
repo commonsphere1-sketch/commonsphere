@@ -60,13 +60,19 @@ const STEPS: Step[] = [
   {
     title: "Welcome to CommonSphere",
     body: () =>
-      "An atlas of the world as it stands: countries, US states, cities, economies, leaders, elections and policy, side by side, every figure with its source and its year. This short tour shows where everything is. Leave it whenever you like: it is in Settings to take again.",
+      "An atlas of the world as it stands: countries, US states, cities, economies, leaders, history and policy, side by side, every figure with its source and its year. This short tour shows where everything is. Leave it whenever you like: it is in Settings to take again.",
   },
   {
     title: "The menu",
     target: ["[data-tour=side-menu]", "[data-tour=menu-button]"],
     body: ({ phone }) =>
       `${phone ? "Every page is in the menu behind this button." : "Every page is on the menu at the left."} The first pages are places: the Dashboard, Worldview, US States, Countries, Municipalities, Cities and Economies. Under Analysis are World Leaders, History, Policy, Compare, News, My Notes and World Maps; under Account, Settings, Membership and Terms & Policies. About, at its foot, says what the site is for and where its figures come from.${phone ? "" : " The arrow on its edge folds it to its icons and opens it again."}`,
+  },
+  {
+    title: "Your Dashboard",
+    target: ["[data-tour=customize]", "[data-tour=nav-dashboard]", "[data-tour=menu-button]"],
+    body: ({ accounts }) =>
+      `The Dashboard opens on a country or a US state to pick, the most developed countries and the news. Its Customize button makes it yours: place any section of any other page on it, then move it, size it or take it off.${accounts ? " Signed in, it is kept in this browser for your account; without an account it lasts until you close the tab." : " It lasts until you close the tab."}`,
   },
   {
     title: "Search",
@@ -95,7 +101,13 @@ const STEPS: Step[] = [
     title: "Compare",
     target: ["[data-tour=nav-rankings]", "[data-tour=menu-button]"],
     body: ({ phone }) =>
-      `Compare${phone ? ", in the menu," : ""} sets up to six countries or states side by side, figure by figure.`,
+      `Compare${phone ? ", in the menu," : ""} sets up to six countries or states side by side, figure by figure, and ranks them all.`,
+  },
+  {
+    title: "News",
+    target: ["[data-tour=nav-news]", "[data-tour=menu-button]"],
+    body: () =>
+      "Headlines by region and by what they say of the condition of a place, each linking to the outlet that published it. A story's bookmark saves it to My Notes, and Customize, at the top of the page, chooses the categories you see.",
   },
   {
     title: "The calendar",
@@ -119,7 +131,7 @@ const STEPS: Step[] = [
     title: "Settings",
     target: ["[data-tour=nav-settings]", "[data-tour=menu-button]"],
     body: ({ phone }) =>
-      `Your profile, the area the calendar opens on, the page buttons, election season, your watch list, the theme and security are all in Settings${phone ? ", in the menu" : ""} - and this tour, whenever you want it again.`,
+      `Your profile, your Dashboard, the news categories you see, election season, the page buttons, the area the calendar opens on, your watch list, the theme and security are all in Settings${phone ? ", in the menu" : ""} - and this tour, whenever you want it again.`,
   },
 ];
 

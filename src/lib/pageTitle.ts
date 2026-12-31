@@ -39,7 +39,7 @@ export const PAGE_ABOUT_ID = "page-about";
    plan goes on sale, the lines for those two pages change too. */
 const PAGE_ABOUT: Record<string, string> = {
   "/dashboard":
-    "Your own page of the site. Pick a place, search the Data Explorer and read the latest headlines, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
+    "Your own page of the site. Pick a country or a US state, see the most developed countries and read the latest headlines, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
   "/dashboard/worldview":
     "The world as a whole. Pick a place on the map to see its figures and current status, or read down for the world's economy, people, planet, rights, technology and security.",
   "/dashboard/states":
@@ -69,7 +69,7 @@ const PAGE_ABOUT: Record<string, string> = {
     "Living conditions mapped by country, then the United States by state, then counties and municipalities. The world map and the United States map have layers to choose from.",
   "/dashboard/indexes":
     "Published indexes and indicators grouped by subject, from quality of life to international position. Show the core ones, the extended ones or both.",
-  "/dashboard/settings": "Your profile, page buttons, calendar, watch list and alerts, appearance, maps, the tour of the site, and security.",
+  "/dashboard/settings": "Your profile, Dashboard, news categories, election season, page buttons, calendar, watch list and alerts, appearance, maps, the tour of the site, and security.",
   "/dashboard/membership":
     "The plans and what each one includes. Everything the site offers today is free, and the paid plans are not on sale yet. Other views cover official analysts, students and educators, and advertising.",
   "/dashboard/legal":

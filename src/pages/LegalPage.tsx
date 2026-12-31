@@ -494,6 +494,28 @@ export function LegalPage() {
               Eurostat figures are used under CC BY 4.0.
             </P>
             <P>
+              The History page's line, and each country's historic events, are
+              read from the US National Archives, the Office of the Historian,
+              the Nobel Prize's open data, the German National Library, ParlGov
+              and Wikidata (all CC0), NOAA and the US Geological Survey (public
+              domain), the Uppsala Conflict Data Program (CC BY 4.0) and
+              Wikipedia (CC BY-SA 4.0). How each country has been governed, year
+              by year, is V-Dem's classification, by way of Our World in Data
+              (CC BY).
+            </P>
+            <P>
+              The laws, orders and programmes on the Policy page, and what is
+              under consideration, are read from GovInfo and the Federal
+              Register of the United States, EUR-Lex (CC BY 4.0),
+              legislation.gov.uk (Open Government Licence v3.0), the UK
+              Parliament (Open Parliament Licence v3.0), the Houses of the
+              Oireachtas (its Open Data PSI Licence), the Law Library of
+              Congress, Climate Change Laws of the World, the World Bank and the
+              OECD (CC BY 4.0), and US federal agencies. Each names its record
+              and links to it. They say what a record says, and are not legal
+              advice.
+            </P>
+            <P>
               Where a country's entry had no breakdown of religions or
               languages, those come from the CIA World Factbook (public
               domain), labelled with the year of the figures it cites. Where it

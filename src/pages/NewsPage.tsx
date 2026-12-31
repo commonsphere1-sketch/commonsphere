@@ -32,7 +32,8 @@ export function NewsPage() {
   const { where, setWhere, subject, days, setDays, view, q, off, choose, done, followed, mine, here } = news;
   const every = useRef<HTMLDivElement>(null);
   useStayPut(every, `${where}|${subject}|${days}|${view}|${q}`, { start: SECTION_TOP });
-  const [customizing, setCustomizing] = useState(false);
+  // Settings leads here with the list of categories open.
+  const [customizing, setCustomizing] = useState(() => window.location.hash === "#categories");
   // From a region's banner to its condition, once the page is laid out for it: the list of stories above is shorter by then,
   // and the banners between are drawn, which is why it looks again.
   const [toCondition, setToCondition] = useState(0);
