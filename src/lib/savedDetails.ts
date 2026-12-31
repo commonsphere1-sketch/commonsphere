@@ -14,7 +14,9 @@ export type SavedFacts = [label: string, value: string][];
 const pct = (v: number, signed = false) => `${signed && v > 0 ? "+" : ""}${Number(v.toFixed(2))}%`;
 
 async function factsOf(id: string): Promise<SavedFacts | null> {
-  const [kind, key] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
+  // A city's own id has no colon, and so no kind.
+  const at = id.indexOf(":");
+  const [kind, key] = at < 0 ? ["", id] : [id.slice(0, at), id.slice(at + 1)];
   if (kind === "leader") {
     const { LEADERS } = await import("../pages/WorldleadersPage");
     const l = LEADERS.find((x) => x.id === key);

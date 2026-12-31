@@ -46,6 +46,8 @@ const EnergyOutlook = lazy(() => import("../components/EnergyOutlook"));
 const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 const NewsSection = lazy(() => import("../components/EveryHeadline"));
 const DevelopedCountries = lazy(() => import("../components/DevelopedCountries"));
+const HistoryGoverned = lazy(() => import("../components/HistoryGoverned"));
+const SavedEverything = lazy(() => import("../components/SavedEverything"));
 import { cardAccent } from "../lib/cardTokens";
 import { parseStored } from "../lib/security";
 
@@ -2435,7 +2437,7 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
-  // The standard page has the first three and the Data Explorer, as asked; those after them stood on it and were taken off, and are drawn where a
+  // The standard page has the first six, as asked; those after them stood on it and were taken off, and are drawn where a
   // reader has added one (lib/dashboardLayout).
   const sections: Record<SectionRef, ReactNode> = {
     // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
@@ -2444,10 +2446,26 @@ export function DashboardPage() {
         <FocusCarousel mutedText={mutedText} headText={headText} isLight={isLight} onOpen={(p) => navigate(p)} />
       </div>
     ),
+    // Each subject under a tab. Under the carousel again, as asked.
+    explorer: <DataExplorer />,
+    // Everything the reader follows, has bookmarked and has written, as asked.
+    saved: (
+      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[6rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Reading what you have saved…</div>}>
+        <SavedEverything />
+      </Suspense>
+    ),
     // The Countries page's own cards, the most developed first and from every region, with the US states' and the cities', under the carousel, as asked.
     developed: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the countries…</div>}>
         <DevelopedCountries />
+      </Suspense>
+    ),
+    // The History page's section of the same name, as asked: a country pressed in it opens there. The space it keeps under itself on that page is the board's to give here.
+    governed: (
+      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading how the world is governed…</div>}>
+        <div className="min-w-0 [&>section]:mb-0">
+          <HistoryGoverned placeKey="world" name="The world" onPlace={(key) => navigate(`/dashboard/elections?place=${encodeURIComponent(key)}`)} />
+        </div>
       </Suspense>
     ),
     // The News page's own panel, as asked: its carousel, its stories, and its bar.
@@ -2462,8 +2480,6 @@ export function DashboardPage() {
         <NewsSection />
       </Suspense>
     ),
-    // Its headlines follow the tab that is open, as asked (ExplorerHeadlines). Under the carousel again, as asked.
-    explorer: <DataExplorer />,
     // The four drop-down cards, each the full width of the page, under the Data Explorer, as asked. They open on published series.
     industries: <DashboardDrops only={["industries"]} />,
     funding: <DashboardDrops only={["funding"]} />,
@@ -2580,6 +2596,9 @@ export function DashboardPage() {
               { label: "BLS", url: "https://www.bls.gov/data/" },
               { label: "Uppsala Conflict Data Program", url: "https://ucdp.uu.se/" },
               { label: "UNHCR", url: "https://www.unhcr.org/refugee-statistics/" },
+              { label: "WHO", url: "https://www.who.int/data/gho" },
+              { label: "OECD", url: "https://data-explorer.oecd.org/" },
+              { label: "V-Dem Institute", url: "https://www.v-dem.net/" },
             ]}
           />
         </div>

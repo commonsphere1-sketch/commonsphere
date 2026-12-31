@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Buildings, CaretDown, CaretLeft, CaretRight, CaretUp, City, CurrencyDollar, Handshake, Star, User } from "@phosphor-icons/react";
 import { useWatchlist, type WatchItem } from "@/contexts/WatchlistContext";
@@ -194,11 +194,13 @@ export function FollowedCard({
 const DOCK_KEY = "cs-followed-dock-open";
 
 /** The kinds of thing the bar holds, in its order, each a filter of its own. */
-type Kind = "Countries" | "States" | "Cities & municipalities" | "Leaders" | "Alliances" | "Economies";
-const KINDS: Kind[] = ["Countries", "States", "Cities & municipalities", "Leaders", "Alliances", "Economies"];
+export type FollowedKind = "Countries" | "States" | "Cities & municipalities" | "Leaders" | "Alliances" | "Economies";
+type Kind = FollowedKind;
+export const FOLLOWED_KINDS: FollowedKind[] = ["Countries", "States", "Cities & municipalities", "Leaders", "Alliances", "Economies"];
+const KINDS = FOLLOWED_KINDS;
 
 /** One thing followed: a country or state of the watch list, or what a star keeps in this browser. */
-type Saved = {
+export type Saved = {
   key: string;
   kind: Kind;
   name: string;
@@ -216,7 +218,7 @@ function localKind(id: string): Kind {
  *  the bar: its flag or its kind's mark, its name, the line kept with it (a leader's office and country), its details as the
  *  site's data gives them now (lib/savedDetails - office, term, party; GDP, growth, inflation; members, founded), as asked,
  *  and its kind. The whole card opens it. */
-function SavedCard({ s, onOpen, onUnfollow }: { s: Saved; onOpen: () => void; onUnfollow: () => void }) {
+export function SavedCard({ s, onOpen, onUnfollow }: { s: Saved; onOpen: () => void; onUnfollow: () => void }) {
   const kind = followedKind(s.local!.id);
   const Mark = kind === "Leader" ? User : kind === "Alliance" ? Handshake : kind === "Economy" ? CurrencyDollar : kind === "City" ? City : Buildings;
   const facts = useSavedFacts(s.local!.id);
@@ -274,6 +276,44 @@ function SavedCard({ s, onOpen, onUnfollow }: { s: Saved; onOpen: () => void; on
   );
 }
 
+/** Everything the reader follows, and the means to open each and to stop following what a star keeps in this browser: for the bar below, and the Dashboard's section of all that is saved (SavedEverything). */
+export function useEverythingFollowed() {
+  const watch = useWatchlist();
+  const local = useFollowedCities();
+  const navigate = useNavigate();
+  const { ids } = local;
+  const items = useMemo(
+    (): Saved[] => [
+      ...watch.items
+        .filter((w) => lookup(w.type, w.id))
+        .map((w): Saved => ({ key: w.key, kind: w.type === "country" ? "Countries" : "States", name: w.name, flag: flagFor(w), watch: w })),
+      ...ids.map((id): Saved => {
+        const about = local.about(id);
+        return {
+          key: id,
+          kind: localKind(id),
+          name: about?.name ?? followedFallback(id),
+          flag: about?.flag ? `https://flagcdn.com/w40/${about.flag}.png` : null,
+          local: { id, about, to: about?.to ?? followedLink(id) },
+        };
+      }),
+    ],
+    // What is kept of a followed thing changes only with the list of them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [watch.items, ids],
+  );
+  const open = useCallback(
+    (s: Saved) => {
+      if (s.watch) navigate(`${PAGE[s.watch.type]}?open=${encodeURIComponent(s.watch.id)}`);
+      else if (s.local?.to) navigate(s.local.to);
+    },
+    [navigate],
+  );
+  const { toggle } = local;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => ({ items, open, unfollow: (id: string) => toggle(id) }), [items, open]);
+}
+
 /**
  * Everything the reader follows, on a bar at the foot of every page, as asked: the countries and states of the watch list
  * with their figures and what has changed, and the cities, municipalities, leaders and economies followed with a star.
@@ -284,9 +324,8 @@ function SavedCard({ s, onOpen, onUnfollow }: { s: Saved; onOpen: () => void; on
  */
 export function SavedBar() {
   const watch = useWatchlist();
-  const local = useFollowedCities();
+  const { items, open: openSaved, unfollow } = useEverythingFollowed();
   const { isConfigured, openAuth } = useAuth();
-  const navigate = useNavigate();
   const { lastChecked } = useLiveStatus();
   const [filter, setFilter] = useState<Kind | "All">("All");
   const [open, setOpen] = useState(() => {
@@ -305,21 +344,6 @@ export function SavedBar() {
     }
   };
 
-  const items: Saved[] = [
-    ...watch.items
-      .filter((w) => lookup(w.type, w.id))
-      .map((w): Saved => ({ key: w.key, kind: w.type === "country" ? "Countries" : "States", name: w.name, flag: flagFor(w), watch: w })),
-    ...local.ids.map((id): Saved => {
-      const about = local.about(id);
-      return {
-        key: id,
-        kind: localKind(id),
-        name: about?.name ?? followedFallback(id),
-        flag: about?.flag ? `https://flagcdn.com/w40/${about.flag}.png` : null,
-        local: { id, about, to: about?.to ?? followedLink(id) },
-      };
-    }),
-  ];
   const count = (k: Kind) => items.filter((s) => s.kind === k).length;
   const kinds = KINDS.filter((k) => count(k) > 0);
   // A filter whose kind has gone (its last one unfollowed) shows them all.
@@ -359,10 +383,6 @@ export function SavedBar() {
   const step = (dir: 1 | -1) => {
     const el = row.current;
     if (el) el.scrollBy({ left: dir * Math.max(272, el.clientWidth * 0.8), behavior: "smooth" });
-  };
-  const openSaved = (s: Saved) => {
-    if (s.watch) navigate(`${PAGE[s.watch.type]}?open=${encodeURIComponent(s.watch.id)}`);
-    else if (s.local?.to) navigate(s.local.to);
   };
   const updated = items.filter((s) => s.watch && s.watch.changes.length > 0).length;
   const flags = items.flatMap((s) => (s.flag ? [s.flag] : [])).slice(0, 6);
@@ -481,7 +501,7 @@ export function SavedBar() {
             s.watch ? (
               <FollowedCard key={s.key} item={s.watch} showType onOpen={() => openSaved(s)} />
             ) : (
-              <SavedCard key={s.key} s={s} onOpen={() => openSaved(s)} onUnfollow={() => local.toggle(s.local!.id)} />
+              <SavedCard key={s.key} s={s} onOpen={() => openSaved(s)} onUnfollow={() => unfollow(s.local!.id)} />
             ),
           )}
         </div>

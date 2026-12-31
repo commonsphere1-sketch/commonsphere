@@ -155,7 +155,8 @@ export const SOURCES: Source[] = [
         return [
           row(placedBlock("history", p.key, `${p.name}: history`), `${p.name}: history on a line`, p.kind, flag, p.key),
           section(`events/${p.key}`, `${p.name}: events in order`, p.kind, flag, p.key),
-          section(`governed/${p.key}`, `${p.name}: how it has been governed`, p.kind, flag, p.key),
+          // The world's is one of the Dashboard's own cards, and is among those.
+          ...(p.key === "world" ? [] : [section(`governed/${p.key}`, `${p.name}: how it has been governed`, p.kind, flag, p.key)]),
           section(`accounts/${p.key}`, `${p.name}: historic accounts`, p.kind, flag, p.key),
         ];
       });
