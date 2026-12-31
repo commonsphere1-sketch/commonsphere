@@ -1637,6 +1637,7 @@ const SECTIONS: NavSection[] = [
   { id: "place-standing", label: "Standing" },
   { id: "place-history", label: "Historic accounts" },
   { id: "history-line", label: "History" },
+  { id: "history-governed", label: "How it is governed" },
 ];
 
 /** How many of a pillar's measures improved, worsened, or have no verdict, over about ten years. */
@@ -3259,6 +3260,7 @@ export function WorldviewPage() {
   const [modal, setModal] = useState<ModalState | null>(null);
   // The place chosen on the map, which the climate strip and the species follow, as asked.
   const [where, setWhere] = useState<SpeciesWhere | undefined>(undefined);
+  const goTo = useNavigate();
   /* The search of every place, in the sticky bar as asked: a place chosen is found on the map, which is brought back into
      sight, since the bar is at hand from anywhere down the page. The map is read after the page: it is waited for. */
   const finder = useRef<FindPlace | null>(null);
@@ -3277,6 +3279,14 @@ export function WorldviewPage() {
     if (done) document.getElementById("world-map")?.scrollIntoView({ block: "start", behavior: "smooth" });
     return done;
   }, []);
+  /** A country pressed in the section on how places are governed: found on the map, or, where the map cannot draw it, its History page. */
+  const toCountry = useCallback(
+    async (cc: string) => {
+      const name = countriesData.find((c) => c.code === cc)?.name ?? cc;
+      if (!(await find({ key: cc, name, sub: "", type: "Country", to: "", at: { kind: "country", cc } }))) goTo(`/dashboard/elections?place=${cc}`);
+    },
+    [find, goTo],
+  );
   const openWindow = useCallback((pillar: Pillar, figure?: Figure) => setModal({ pillar, figure: figure ?? null }), []);
   const closeWindow = useCallback(() => setModal(null), []);
   return (
@@ -3317,10 +3327,10 @@ export function WorldviewPage() {
 
         {/* The Geopolitics explorer stood here and was taken off this page, as asked; the Dashboard keeps it under its Geopolitics and Ideologies tabs. */}
 
-        {/* The place's history on a line and its events in order, as the History page has them: last on the page, as asked. */}
+        {/* The place's history on a line, its events in order and how it has been governed, as the History page has them: last on the page, as asked. */}
         <section id="history-line" className="scroll-mt-36 mt-4" aria-label="History">
           <Suspense fallback={<div className="rounded-2xl h-[36rem] modal-tile" aria-hidden />}>
-            <HistoryAtFoot placeKey={historyOf(where)} />
+            <HistoryAtFoot placeKey={historyOf(where)} onPlace={toCountry} />
           </Suspense>
         </section>
 

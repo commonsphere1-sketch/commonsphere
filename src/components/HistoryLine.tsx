@@ -601,10 +601,11 @@ function LineAndOrder({ place, pins }: { place: Place; pins: Pin[] | null | unde
 }
 
 /**
- * The same two cards at the foot of the Worldview page, as asked: the world's history until a place is picked on its map,
- * then that country's, or the US state's pressed in it. Read once the reader is near it.
+ * The same two cards at the foot of the Worldview page, as asked, and under them how the place has been governed, as asked
+ * too: the world's history until a place is picked on its map, then that country's, or the US state's pressed in it. Read
+ * once the reader is near it. `onPlace` is what a country pressed in it does: there, it is found on the map.
  */
-export function HistoryAtFoot({ placeKey }: { placeKey: string }) {
+export function HistoryAtFoot({ placeKey, onPlace }: { placeKey: string; onPlace: (key: string) => void }) {
   const place = BY_KEY.get(placeKey);
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
@@ -625,15 +626,20 @@ export function HistoryAtFoot({ placeKey }: { placeKey: string }) {
           History page →
         </Link>
       </div>
-      {place ? near && <ReadLine place={place} /> : <p className="px-1 text-[12px] font-sans text-muted-foreground">The records hold no events for this place.</p>}
+      {place ? near && <ReadLine place={place} onPlace={onPlace} /> : <p className="px-1 text-[12px] font-sans text-muted-foreground">The records hold no events for this place.</p>}
     </div>
   );
 }
-function ReadLine({ place }: { place: Place }) {
+function ReadLine({ place, onPlace }: { place: Place; onPlace: (key: string) => void }) {
   return (
     <>
       <LineAndOrder place={place} pins={useHistory(place.key)} />
       <SourceLink sources={SOURCES} className="px-1" />
+      <div id="history-governed" className="scroll-mt-36 mt-4">
+        <Suspense fallback={null}>
+          <Governed placeKey={place.key} name={place.name} onPlace={onPlace} />
+        </Suspense>
+      </div>
     </>
   );
 }

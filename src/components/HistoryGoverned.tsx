@@ -1,6 +1,6 @@
 /**
- * How a place has been governed, on the History page under its events in order: the Dashboard's "How the world is
- * governed", as asked (30 Dec 2026), told of the place the page is on.
+ * How a place has been governed, on the History page under its events in order, and at the foot of the Worldview page the
+ * same: the Dashboard's "How the world is governed", as asked (30 Dec 2026), told of the place the page is on.
  *
  *   - The world or a continent: how its people are shared among V-Dem's four kinds of regime, in any year from 1789, and
  *     the countries that changed kind in the ten years to it.
