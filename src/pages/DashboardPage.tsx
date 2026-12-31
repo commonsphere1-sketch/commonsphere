@@ -46,7 +46,6 @@ const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 const NewsSection = lazy(() => import("../components/EveryHeadline"));
 const DevelopedCountries = lazy(() => import("../components/DevelopedCountries"));
 const LargestEconomies = lazy(() => import("../components/LargestEconomies"));
-const WorldGuess = lazy(() => import("../components/WorldGuess"));
 const SavedEverything = lazy(() => import("../components/SavedEverything"));
 const RegionsMap = lazy(() => import("../components/RegionsMap"));
 const IdeaWindow = lazy(() => import("../components/IdeaWindow"));
@@ -2471,12 +2470,6 @@ export function DashboardPage() {
     economies: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the economies…</div>}>
         <LargestEconomies />
-      </Suspense>
-    ),
-    // The world's figures as questions, guessed before they are shown, where how the world is governed stood, as asked.
-    guess: (
-      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading today's questions…</div>}>
-        <WorldGuess />
       </Suspense>
     ),
     // The News page's own panel, as asked: its carousel, its stories, and its bar.

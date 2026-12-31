@@ -1,6 +1,6 @@
 /**
  * Every country and every US state as one row of figures: what the Compare page ranks and sets side by side, what its chart's
- * measures read (lib/compareMeasures), and what the Dashboard's questions are made of (lib/worldGuess).
+ * measures read (lib/compareMeasures).
  */
 import { countriesData } from "../data/countriesData";
 import { COUNTRY_PANELS } from "../data/countryPanels";
