@@ -61,7 +61,7 @@ export function loadFiner(code: string, order: 1 | 2): Promise<Finer[]> {
   if (!FILES.has(key)) {
     const got: Promise<Finer[]> =
       order === 1
-        ? fetch(`/geo/admin1/${code}.json`)
+        ? fetchAgain(`/geo/admin1/${code}.json`)
             .then((r) => (r.ok && /json/.test(r.headers.get("content-type") ?? "") ? (r.json() as Promise<Topology>) : Promise.reject(new Error(String(r.status)))))
             .then((topo) =>
               (feature(topo, topo.objects[Object.keys(topo.objects)[0]]) as unknown as { features: FinerGeo[] }).features.flatMap((f, index): Finer[] =>
@@ -89,7 +89,11 @@ export function loadFiner(code: string, order: 1 | 2): Promise<Finer[]> {
             });
     FILES.set(
       key,
-      got.catch(() => []),
+      got.catch((e) => {
+        // Asked for again the next time, where it was the line that failed.
+        if (dropped(e)) FILES.delete(key);
+        return [];
+      }),
     );
   }
   return FILES.get(key)!;
