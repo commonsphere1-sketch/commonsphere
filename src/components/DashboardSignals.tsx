@@ -36,7 +36,7 @@ import { BOUNDARIES, PHC_2026, TRANSGRESSED, type Zone } from "../data/planetary
 import { WORLD, type WorldIndicator } from "../data/worldview";
 import { Card, Go, Head, Kicker } from "./DashboardCitiesSectors";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { PlanetaryBoundariesRadialChart } from "./PlanetaryBoundariesWheel";
 import { figureText } from "./FigureText";

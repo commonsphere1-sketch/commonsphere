@@ -56,7 +56,7 @@ import { ArrowSquareOut, MagnifyingGlass, MagnifyingGlassMinus, MagnifyingGlassP
 import { LEGISLATURE_PRESIDENTS, NATIONAL_HEADS, REGIONAL_ASSEMBLIES, REPRESENTATIVES, REPRESENTATIVE_COUNTRIES, REPRESENTATIVES_SOURCES as SRC, TERRITORY_HEADS } from "../data/representatives";
 import { CONTINENTS, PLACE_COUNTRIES, PLACE_KINDS, PLACES_LEVELS, PLACES_SOURCE, PLACES_TOTAL, PLACES_WORLD, type PlacesFile, type PlaceRow } from "../data/placesIndex";
 import { countriesData } from "../data/countriesData";
-import { Block, Empty, GoButton, Kpi, Label, Row, useTokens } from "./DataExplorer";
+import { Block, Empty, GoButton, Kpi, Label, Row, useTokens } from "./PaneParts";
 import { PlacePanel } from "./HistoryPanel";
 import { SourceLink } from "./SourceLink";
 import { commonsThumb } from "../lib/commons";

@@ -17,7 +17,7 @@ import { LIMITS, validateNotePayload } from "../lib/security";
 import { SUBJECT_COLOR, SUBJECT_NAME } from "../lib/subjectColors";
 import { subjectGroups, type SubjectId } from "../lib/subjectFigures";
 import { chipLook } from "./ChipLine";
-import type { Tokens } from "./DataExplorer";
+import type { Tokens } from "./PaneParts";
 import { figureText } from "./FigureText";
 import type { StatCardData } from "./StatCard";
 import { ROWS, SeriesChart, WHOLE } from "./StatExplorer";

@@ -15,7 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Database } from "@phosphor-icons/react";
 import { DATA_LOG, DATA_LOG_FILES } from "../data/dataLog";
 import { useLiveStatus } from "../lib/liveFigures";
-import { useTokens } from "./DataExplorer";
+import { useTokens } from "./PaneParts";
 
 const COLOR = "#0ea5e9";
 /** How many data sets the card lists before "Show all". */

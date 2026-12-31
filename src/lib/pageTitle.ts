@@ -39,7 +39,7 @@ export const PAGE_ABOUT_ID = "page-about";
    plan goes on sale, the lines for those two pages change too. */
 const PAGE_ABOUT: Record<string, string> = {
   "/dashboard":
-    "Your own page of the site. Pick a country or a US state, look through the Data Explorer's technology, health, education, resources, rights and more, with a notes board to write on and set charts, data and your old notes beside your words, find everything you have saved and bookmarked, see the most developed countries of every region, the US states and the largest cities, the latest headlines from everywhere, the largest economies, and how the world is governed, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
+    "Your own page of the site. Pick a country or a US state, find everything you have saved and bookmarked, swipe through the world region by region on its map, take it apart and put it together, or draw out one country on its own, see the most developed countries of every region, the US states and the largest cities, the latest headlines from everywhere, the largest economies, and how the world is governed, then add any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
   "/dashboard/worldview":
     "The world as a whole. Pick a place on the map to see its figures and current status, or read down for the world's economy, people, planet, rights, technology and security.",
   "/dashboard/states":
@@ -53,7 +53,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/dashboard/economies":
     "World output, growth and inflation, the current status of the world economy and a currency converter, then headlines, a card for the global economy and one for each economy. A second view lists natural resources and commodities.",
   "/dashboard/world-leaders":
-    "Current and former leaders by country, royal families and monarchies, and alliances and international agencies, each in its own view. Leaders can be filtered by region and by ideology.",
+    "The ideologies, governments, philosophies and doctrines people are led by, then current and former leaders by country, royal families and monarchies, and alliances and international agencies, each in its own view. Leaders can be filtered by region and by ideology.",
   "/dashboard/elections":
     "The history of the world, its continents, its countries and the US states on a line of pins, from the first societies to today: their politics, leaders, ideologies and laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters, all together or one at a time. Below it, every protest, revolution, war, attack, disaster and epidemic the records hold for a country.",
   "/dashboard/policy":

@@ -3,7 +3,7 @@
  * public bodies names - a travel ban, deadly conflict, a red disaster alert, a UN humanitarian appeal - with what each
  * says and a link to it, those named by the most first. Pressing a country picks it on the map.
  */
-import type { Tokens } from "./DataExplorer";
+import type { Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { CONFLICT_SOURCES } from "../data/conflictEventsMeta";
 import { GDACS_SOURCES } from "../lib/gdacsLive";

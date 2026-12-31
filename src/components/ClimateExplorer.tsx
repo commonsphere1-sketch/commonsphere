@@ -25,7 +25,7 @@ import { FLASHPOINTS, TIPPING_POINTS, TREATIES, TREATIES_CHECKED, type ContextIt
 import { FIGURE_CARDS, type FigureCard } from "../data/climateFigures";
 import { CLIMATE_CAUSES } from "../data/climateCauses";
 import { LIFE_CARDS } from "../data/lifeOnEarth";
-import { Block, Empty, GoButton, Kpi, Label, Row, useTokens } from "./DataExplorer";
+import { Block, Empty, GoButton, Kpi, Label, Row, useTokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
 

@@ -28,7 +28,7 @@ import { COMMODITY_PRICES, COMMODITY_PRICE_SOURCES } from "../data/commodityPric
 import { SourceLink } from "./SourceLink";
 import { RESOURCES } from "../data/resourceList";
 import { Card, Caret, Go, Head, Kicker } from "./DashboardCitiesSectors";
-import { useTokens } from "./DataExplorer";
+import { useTokens } from "./PaneParts";
 
 /** What a commodity is used for and who has it, with the country tables it reads: loaded when the card is shown. */
 const CommodityBackground = lazy(() => import("./CommodityBackground"));

@@ -18,7 +18,7 @@ type Cite = { label: string; url: string };
 export type Field = "gdpTrillions" | "gdpGrowthRate" | "gdpPerCapita" | "inflationRate" | "unemploymentRate" | "debtToGDPRatio";
 
 /** Those whose GDP is inside another economy's, by code, and whose it is inside. */
-const WITHIN: Record<string, string> = { GF: "France", GP: "France", MQ: "France", RE: "France", YT: "France", AX: "Finland" };
+export const WITHIN: Record<string, string> = { GF: "France", GP: "France", MQ: "France", RE: "France", YT: "France", AX: "Finland" };
 
 const CONTINENT = new Map(countriesData.map((c) => [c.code, c.continent as string]));
 
@@ -27,7 +27,7 @@ export const yearOf = (e: Economy, field: Field): string | undefined =>
   (ECONOMY_FIGURE_SOURCES[e.id] as Partial<Record<Field, { year: string }>> | undefined)?.[field]?.year ?? e.figureYears?.[field];
 
 /** Who publishes an economy's GDP. */
-const citesOf = (e: Economy): Cite[] => {
+export const citesOf = (e: Economy): Cite[] => {
   const own = ECONOMY_FIGURE_SOURCES[e.id]?.gdpTrillions;
   return own ? [{ label: own.label, url: own.url }] : (e.dataSources ?? [MORE_ECONOMIES_SOURCE.worldBank]);
 };

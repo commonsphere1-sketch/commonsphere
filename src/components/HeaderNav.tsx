@@ -95,18 +95,15 @@ const TYPE_ICON: Record<SearchType, React.ReactNode> = {
   Resource: <Tree size={14} weight="fill" className="text-secondary shrink-0" />,
 };
 
-/** What each kind of political idea is called in an answer's line. */
-const IDEA_KIND: Record<string, string> = { theory: "Political theory", governance: "Form of governance", philosophy: "Philosophy", doctrine: "Doctrine" };
-
 /** The site's pages, by the names the side menu gives them. */
 const PAGES: [label: string, to: string, about: string][] = [
-  ["Dashboard", "/dashboard", "The Data Explorer and its notes board, all you have saved, countries, US states and cities from everywhere, the news, the largest economies, how the world is governed, and any section you add"],
+  ["Dashboard", "/dashboard", "All you have saved, the world's regions on a map, countries, US states and cities from everywhere, the news, the largest economies, how the world is governed, and any section you add"],
   ["US States", "/dashboard/states", "The fifty states"],
   ["Countries", "/dashboard/countries", "Every country and territory"],
   ["Municipalities", "/dashboard/subnations", "States, provinces, counties, districts and towns"],
   ["Cities", "/dashboard/cities", "Every city the United Nations counts"],
   ["Economies", "/dashboard/economies", "Economies, markets and sectors"],
-  ["World Leaders", "/dashboard/world-leaders", "Heads of state and government, royal houses and alliances"],
+  ["World Leaders", "/dashboard/world-leaders", "Ideologies, governments, philosophies and doctrines, heads of state and government, royal houses and alliances"],
   ["History", "/dashboard/elections", "Politics, ideologies, people, laws, science, culture and more through the ages, and each country's historic accounts"],
   ["Policy", "/dashboard/policy", "Laws, agendas and spending, place by place"],
   ["Compare", "/dashboard/rankings", "Places side by side"],
@@ -168,7 +165,7 @@ const more = () =>
     import("@/data/royalFamiliesData"),
     import("@/data/alliances"),
     import("@/data/countryIndexes"),
-    import("@/data/politicalTheories"),
+    import("@/lib/ideas"),
     import("@/data/resourceList"),
     // The towns: a file of its own, and the search goes on without it should it not come.
     fetch("/search/towns.json")
@@ -229,23 +226,23 @@ const more = () =>
         ...towns.towns
           .filter((t) => !cityNames.has(`${t[1]}|${fold(t[0])}`))
           .map((t) => entry({ id: `town-${t[2]}`, label: t[0], sublabel: `${[t[4], country.get(t[1]) ?? t[1]].filter(Boolean).join(" · ")} · ${people_(t[3])} people (GeoNames)`, type: "Town", to: `/dashboard/subnations?open=place:${t[1]}:${t[2]}` })),
-        // The alliances and blocs open on their own entry in the Dashboard's Geopolitics tab: the Worldview page no longer carries them.
+        // The alliances and blocs open in their own window on the World leaders page.
         ...groups.ALLIANCES.flatMap((a) => {
-          const to = `/dashboard?explore=geopolitics&pick=${encodeURIComponent(`a-${a.id}`)}`;
+          const to = `/dashboard/world-leaders?alliance=${encodeURIComponent(a.id)}`;
           return [
             entry({ id: `group-${a.id}`, label: a.name, sublabel: `${a.kind}${a.short && a.short !== a.name ? ` · ${a.short}` : ""}`, type: "Group", to }),
             // By its short name too: "NATO" answers as well as its full name.
             ...(a.short && a.short !== a.name ? [entry({ id: `group-${a.id}-short`, label: a.short, sublabel: `${a.kind} · ${a.name}`, type: "Group", to })] : []),
           ];
         }),
-        // The political theories, forms of governance, philosophies and doctrines, each opening on its entry in the Ideologies tab.
-        ...ideas.POLITICAL_IDEAS.map((p) =>
+        // The political theories, forms of governance, philosophies and doctrines, each opening in its window on the World Leaders page.
+        ...ideas.IDEAS.map((p) =>
           entry({
             id: `idea-${p.kind}-${p.name}`,
             label: p.name,
-            sublabel: `${IDEA_KIND[p.kind] ?? "Idea"} · ${p.classed}`,
+            sublabel: `${ideas.IDEA_KINDS[p.kind].one} · ${p.classed}`,
             type: "Idea",
-            to: `/dashboard?explore=ideologies&pick=${encodeURIComponent(`p-${p.kind}-${p.name}`)}`,
+            to: ideas.ideaPath(p),
           }),
         ),
         ...resources.RESOURCES.map((r) => entry({ id: `resource-${r.name}`, label: r.name, sublabel: "Commodity · its prices, producers and holders", type: "Resource", to: "/dashboard/economies?view=resources" })),

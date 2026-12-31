@@ -62,7 +62,7 @@ export const SITE_SECTIONS: { to: string; label: string; holds: string; was?: st
   { to: "/dashboard/subnations", label: "Municipalities", holds: "states, provinces, counties, towns" },
   { to: "/dashboard/cities", label: "Cities", holds: "the world's cities" },
   { to: "/dashboard/economies", label: "Economies", holds: "output, tax, inflation, resources" },
-  { to: "/dashboard/world-leaders", label: "World Leaders", holds: "who governs, and the royal houses" },
+  { to: "/dashboard/world-leaders", label: "World Leaders", holds: "the ideas people are led by, who governs, and the royal houses" },
   { to: "/dashboard/elections", label: "History", holds: "each place's events in order", was: ["Polls & Elections"] },
   { to: "/dashboard/policy", label: "Policy", holds: "laws, agendas and spending, by area" },
   { to: "/dashboard/rankings", label: "Compare", holds: "places side by side" },

@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { HOUSE_VOTES_SOURCES, HOUSE_VOTES_THROUGH, type HouseMemberVotes, type HouseVote } from "../data/houseVotesMeta";
-import { Kpi, type Tokens } from "./DataExplorer";
+import { Kpi, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 
 const json = <T,>(url: string) => fetch(url).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(String(r.status)))));

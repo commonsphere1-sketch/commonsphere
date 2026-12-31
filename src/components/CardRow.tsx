@@ -22,14 +22,14 @@ export const RowMark = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
-export function CardRow<K extends string>({ id, title, how, to, all, scopes, scope, onPick, items, width, sources, counted, waiting }: {
+export function CardRow<K extends string>({ id, title, how, to, all, scopes, scope, onPick, items, width, sources, counted, waiting, chips = "Where the cards are from", noun = "places", tools, list, foot }: {
   id: string;
   title: string;
   /** What the row is ordered by. */
   how: string;
-  /** The page that has them all, and what its link says. */
-  to: string;
-  all: string;
+  /** The page that has them all, and what its link says; none where the row has them all itself. */
+  to?: string;
+  all?: string;
   scopes: LineChip<K>[];
   scope: K;
   onPick: (k: K) => void;
@@ -41,6 +41,15 @@ export function CardRow<K extends string>({ id, title, how, to, all, scopes, sco
   counted: string;
   /** Said in place of the cards while there are none. */
   waiting?: string;
+  /** What the chips choose, and what they are where only their list fits. */
+  chips?: string;
+  noun?: string;
+  /** Set at the end of the chips' line: a search, another way to see them. */
+  tools?: ReactNode;
+  /** Drawn in the row's place: the same things as a list. */
+  list?: ReactNode;
+  /** Said after how many there are. */
+  foot?: string;
 }) {
   const side = useSideways();
   const { ref } = side;
@@ -63,10 +72,12 @@ export function CardRow<K extends string>({ id, title, how, to, all, scopes, sco
           </h2>
           <p className="text-[11px] font-sans leading-snug text-muted-foreground">{how}</p>
         </div>
-        <Link to={to} className="inline-flex items-center gap-1 text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
-          {all} <ArrowRight size={11} weight="bold" aria-hidden />
-        </Link>
-        <div className="flex gap-1.5">
+        {to && (
+          <Link to={to} className="inline-flex items-center gap-1 text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
+            {all} <ArrowRight size={11} weight="bold" aria-hidden />
+          </Link>
+        )}
+        <div className={list ? "hidden" : "flex gap-1.5"}>
           {([-1, 1] as const).map((by) => (
             <button
               key={by}
@@ -82,9 +93,18 @@ export function CardRow<K extends string>({ id, title, how, to, all, scopes, sco
           ))}
         </div>
       </div>
-      <ChipLine items={scopes} value={scope} onPick={pick} label="Where the cards are from" noun="places" className="mb-2 px-1" />
+      {tools ? (
+        <div className="flex items-center gap-x-3 gap-y-2 flex-wrap mb-2 px-1">
+          <ChipLine items={scopes} value={scope} onPick={pick} label={chips} noun={noun} className="flex-1 basis-full xl:basis-72" />
+          {tools}
+        </div>
+      ) : (
+        <ChipLine items={scopes} value={scope} onPick={pick} label={chips} noun={noun} className="mb-2 px-1" />
+      )}
+      {list}
       <div
         ref={ref}
+        hidden={!!list}
         role="group"
         aria-label={`${title} - scrolls sideways`}
         tabIndex={0}
@@ -109,7 +129,7 @@ export function CardRow<K extends string>({ id, title, how, to, all, scopes, sco
       </div>
       <div className="flex items-center gap-x-3 gap-y-1 flex-wrap px-1">
         {sources.length > 0 && <SourceLink sources={sources} />}
-        <p className="text-[11px] font-sans text-muted-foreground">{items.length > 0 && `${items.length.toLocaleString("en-US")} ${counted} on this row.`}</p>
+        <p className="text-[11px] font-sans text-muted-foreground">{items.length > 0 && `${items.length.toLocaleString("en-US")} ${counted}${list ? "" : " on this row"}.`}{foot && ` ${foot}`}</p>
       </div>
     </section>
   );

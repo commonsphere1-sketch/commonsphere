@@ -5,7 +5,7 @@ import { FilterSelect } from "../components/FilterSelect";
 import { PageName } from "../components/PageName";
 import { ChipRow } from "../components/ChipRow";
 import { decodeEntities } from "../lib/security";
-import React, { useState, useMemo, type ReactNode } from "react";
+import React, { Suspense, lazy, useState, useMemo, type ReactNode } from "react";
 import WealthyFamilies, { wealthText, wealthyFamily } from "../components/WealthyFamilies";
 import type { WealthyFamily } from "../data/wealthyFamilies";
 import { createPortal } from "react-dom";
@@ -52,8 +52,11 @@ import { WIKI_ARTICLES } from "../data/wikiArticles";
 import { LEADERS_BY_COUNTRY } from "../data/leaderIndex";
 import { TONE, CHIP_TEXT } from "@/lib/chipTone";
 import { flagColor } from "../lib/flagColor";
-import { Block, Empty, GoButton, Kpi, Label, Row, useTokens, type Tokens } from "../components/DataExplorer";
+import { Block, Empty, GoButton, Kpi, Label, Row, useTokens, type Tokens } from "../components/PaneParts";
 import { figureText } from "../components/FigureText";
+
+const IdeasLibrary = lazy(() => import("../components/IdeasLibrary"));
+const IdeaWindow = lazy(() => import("../components/IdeaWindow"));
 // Globe is used in LeaderDetail tabs — do not remove
 
 // ── Types ──────────────────────────────────────────────────────────────────── v3
@@ -18262,6 +18265,15 @@ export function WorldLeadersPage() {
         </div>
         </PageOnly>
 
+        {/* The ideas people are led by, at the top of the page as asked: they stood on the Dashboard, and a reader can place them there still. */}
+        <Pane id="ideas">
+        <div className="mb-6">
+          <Suspense fallback={<p className="min-h-[24rem] text-[11px] font-sans text-muted-foreground px-1">Loading the ideas…</p>}>
+            <IdeasLibrary />
+          </Suspense>
+        </div>
+        </Pane>
+
         {/* Stat strip */}
         <Pane id="tiles">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
@@ -18485,6 +18497,16 @@ export function WorldLeadersPage() {
           <LeaderDetail key={selected.id} leader={selected} onClose={() => setSelected(null)} />
         )}
 
+        {/* ?idea=<kind:name> opens an idea's window, from its card above or from the header's search. */}
+        <PageOnly>
+        {new URLSearchParams(location.search).has("idea") && (
+          <Suspense fallback={null}>
+            <IdeaWindow />
+          </Suspense>
+        )}
+        </PageOnly>
+
+        <PageOnly>
         <div className="mt-8 flex flex-col items-center gap-1">
           <p className="text-xs text-muted-foreground font-sans text-center">
             One card a country: its current leader, whoever holds the executive power. Those before them, with their dates, are
@@ -18517,6 +18539,7 @@ export function WorldLeadersPage() {
             ]}
           />
         </div>
+        </PageOnly>
       </div>
     </div>
   );

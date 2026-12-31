@@ -27,7 +27,7 @@ import { ArrowRight, ArrowSquareOut, Flag, Globe, Newspaper, TrendDown, TrendUp 
 import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
 import { usStatesData } from "../data/statesData";
 import { IMF_INFLATION, REGIONS, type WorldPoint } from "../data/worldview";
-import { tooltipStyle, useTokens, type Tokens } from "./DataExplorer";
+import { tooltipStyle, useTokens, type Tokens } from "./PaneParts";
 import { ALL_TOPICS, ago, namesAbroad, placeName, spread, useHeadlines, type Headline } from "./HeadlinesBanner";
 import { SourceLink } from "./SourceLink";
 

@@ -12,7 +12,7 @@
 import { Crosshair } from "@phosphor-icons/react";
 import { WORLD, type WorldIndicator } from "../data/worldview";
 import { StatCard, type StatCardData } from "./StatCard";
-import { useTokens } from "./DataExplorer";
+import { useTokens } from "./PaneParts";
 
 const COLOR = "#ef4444";
 

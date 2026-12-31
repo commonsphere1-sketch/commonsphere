@@ -31,7 +31,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, Globe, Lightning, Minus, T
 import { POPULATION_OUTLOOK, POPULATION_VARIANTS, PROJECTIONS_RETRIEVED, PROJECTION_SOURCES, WEO_COUNTRIES, WEO_GROUPS, type CountryOutlook, type Point } from "../data/projections";
 import { RENEWABLE_OUTLOOK, type OutlookRow } from "../data/renewables";
 import { usdFromBillions } from "../lib/money";
-import { Label, useTokens, type Tokens } from "./DataExplorer";
+import { Label, useTokens, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { StyledSelect } from "./StyledSelect";
 import { figureText } from "./FigureText";

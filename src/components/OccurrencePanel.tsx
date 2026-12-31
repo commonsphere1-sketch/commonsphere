@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowSquareOut, MagnifyingGlass } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
-import type { Tokens } from "./DataExplorer";
+import type { Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { CONFLICT_EVENTS_META, CONFLICT_KINDS, CONFLICT_SOURCES } from "../data/conflictEventsMeta";
 import { ADMIN2_SOURCE } from "../lib/admin2";

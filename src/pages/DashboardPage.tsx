@@ -3,7 +3,7 @@ import { na, has, sortKey } from "../lib/na";
 import { legible } from "../lib/legible";
 import { usdFromBillions } from "../lib/money";
 import React, { lazy, Suspense, useMemo, useState, useEffect, useRef, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import {
   Globe,
@@ -28,7 +28,6 @@ import { STATE_INDICATORS as STATE_FIGURES } from "../data/stateIndicators";
 import { SourceLink } from "../components/SourceLink";
 import { DashboardBoard } from "../components/DashboardBoard";
 import type { SectionRef } from "../lib/dashboardLayout";
-import { DataExplorer } from "../components/DataExplorer";
 import { DashboardDrops } from "../components/DashboardDrops";
 import { hdiHex } from "../lib/hdiTier";
 import { CommodityMovers } from "../components/CommodityMovers";
@@ -49,6 +48,8 @@ const DevelopedCountries = lazy(() => import("../components/DevelopedCountries")
 const LargestEconomies = lazy(() => import("../components/LargestEconomies"));
 const HistoryGoverned = lazy(() => import("../components/HistoryGoverned"));
 const SavedEverything = lazy(() => import("../components/SavedEverything"));
+const RegionsMap = lazy(() => import("../components/RegionsMap"));
+const IdeaWindow = lazy(() => import("../components/IdeaWindow"));
 import { cardAccent } from "../lib/cardTokens";
 import { parseStored } from "../lib/security";
 
@@ -2423,6 +2424,7 @@ function FocusCarousel({
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { theme } = useTheme();
   const isLight = theme === "light";
 
@@ -2447,8 +2449,12 @@ export function DashboardPage() {
         <FocusCarousel mutedText={mutedText} headText={headText} isLight={isLight} onOpen={(p) => navigate(p)} />
       </div>
     ),
-    // Each subject under a tab. Under the carousel again, as asked.
-    explorer: <DataExplorer />,
+    // The continents, three at a time by what is next to what, and the world put together from them and taken apart, as asked.
+    regions: (
+      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[30rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the map of the regions…</div>}>
+        <RegionsMap />
+      </Suspense>
+    ),
     // Everything the reader follows, has bookmarked and has written, as asked.
     saved: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[6rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Reading what you have saved…</div>}>
@@ -2487,7 +2493,7 @@ export function DashboardPage() {
         <NewsSection />
       </Suspense>
     ),
-    // The four drop-down cards, each the full width of the page, under the Data Explorer, as asked. They open on published series.
+    // The four drop-down cards, each the full width of the page, as asked. They open on published series.
     industries: <DashboardDrops only={["industries"]} />,
     funding: <DashboardDrops only={["funding"]} />,
     alliances: <DashboardDrops only={["alliances"]} />,
@@ -2572,6 +2578,12 @@ export function DashboardPage() {
           }
           sections={sections}
         />
+        {/* An idea's window, for a reader who placed the World Leaders page's section of them here. */}
+        {params.has("idea") && (
+          <Suspense fallback={null}>
+            <IdeaWindow />
+          </Suspense>
+        )}
 
         {/* ── FOOTER ────────────────────────────────────────────────────── */}
         <div className="text-center py-3 flex flex-col items-center gap-1">

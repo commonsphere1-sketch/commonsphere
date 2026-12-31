@@ -27,7 +27,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { ArrowSquareOut, MagnifyingGlass, UsersThree, X } from "@phosphor-icons/react";
 import { BIG_CITY_MAYORS, STATE_OFFICES, STATE_OFFICES_SOURCES } from "../data/stateOffices";
 import { usStatesData } from "../data/statesData";
-import { Block, Empty, GoButton, Kpi, Label, Row, useTokens, type Tokens } from "./DataExplorer";
+import { Block, Empty, GoButton, Kpi, Label, Row, useTokens, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
 

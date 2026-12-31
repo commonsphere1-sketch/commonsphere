@@ -105,7 +105,7 @@ import { firstBorders, inView, useFiner, usePlacesOf, type Bounds, type Finer } 
 import { COUNTRY_LIVING, LIVING_DARK, LIVING_LIGHT, STATE_LIVING, UNSCORED, sixths, stepOf } from "../lib/livingScore";
 import type { PlaceRow } from "../data/placesIndex";
 import { Card, Go, Head } from "./DashboardCitiesSectors";
-import { useTokens } from "./DataExplorer";
+import { useTokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import PlaceSearch, { type Hit, type Locate } from "./PlaceSearch";
 import { MapLabels, anchorOf, placeLabels, type Anchor, type LabelCandidate } from "./MapLabels";

@@ -15,7 +15,7 @@
  * carry them before then.
  */
 import { RESOURCE_DETAILS } from "../data/resourceDetails";
-import type { Tokens } from "./DataExplorer";
+import type { Tokens } from "./PaneParts";
 import { leadingHolders, leadingProducers, producerFacts, producerSources } from "./ResourceModal";
 import { SourceLink } from "./SourceLink";
 import { SLIM_TRACK, slimFill } from "./SlimBars";

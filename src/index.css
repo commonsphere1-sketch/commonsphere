@@ -2052,3 +2052,18 @@ html.light .modal-tile:has(> div > .card-flag) :is(span.rounded-full.border:not(
 .cs-figlines.grid-cols-3 > :nth-child(3n + 1) {
   padding-left: 0 !important;
 }
+
+/* A country coming onto the map of the regions (RegionsMap): it fades in where it stands. */
+@keyframes cs-land-in {
+  from {
+    opacity: 0;
+  }
+}
+.cs-land-in {
+  animation: cs-land-in 0.45s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-land-in {
+    animation: none;
+  }
+}

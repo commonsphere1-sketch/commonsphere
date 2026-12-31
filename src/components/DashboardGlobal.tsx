@@ -40,7 +40,7 @@ import { MILITARY_MEASURED, MILITARY_SOURCES } from "../data/militarySpending";
 import { WORLD, type WorldIndicator } from "../data/worldview";
 import { EXPLAIN } from "../data/worldviewExplain";
 import { type Tip, TipCard } from "./TipCard";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { REGIME_KINDS } from "../lib/regimeColors";
 import { SourceLink } from "./SourceLink";
 import { SLIM_TRACK, slimFill } from "./SlimBars";

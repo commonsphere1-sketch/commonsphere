@@ -16,7 +16,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, Lightning } from "@phosphor-icons/react";
 import { RENEWABLE_OUTLOOK, type OutlookRow } from "../data/renewables";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
 

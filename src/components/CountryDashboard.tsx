@@ -27,7 +27,7 @@ import { GDP_HISTORY, GDP_HISTORY_SOURCE } from "../data/gdpHistory";
 import { TAX_HISTORY, TAX_HISTORY_SOURCES, TAX_REVENUE_WORLD } from "../data/taxHistory";
 import { BUDGET_DIVISIONS, BUDGET_SOURCE, COUNTRY_BUDGET } from "../data/countryBudget";
 import { COUNTRY_PANELS, PANEL_SOURCES, type PanelField } from "../data/countryPanels";
-import { useTokens } from "./DataExplorer";
+import { useTokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { SlimColumns, gradId } from "./SlimBars";
 import CountryFigures, { INK, None, OneSection, Panel, SeriesRows } from "./CountryFigures";

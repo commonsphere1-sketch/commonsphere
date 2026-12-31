@@ -25,7 +25,7 @@
 import { useMemo, useState } from "react";
 import { Megaphone, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { UNREST_ERAS, UNREST_EVENTS, UNREST_KINDS, UNREST_SOURCES, type UnrestEvent, type UnrestKind } from "../data/unrest";
-import { Block, Empty, Label, Row, useTokens } from "./DataExplorer";
+import { Block, Empty, Label, Row, useTokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
 

@@ -19,7 +19,7 @@ import { GENOME_COST } from "../data/technology";
 import { BATTERY_CELL_PRICE } from "../data/renewables";
 import { SATELLITES, SATELLITES_LAUNCHED, SATELLITES_WORKING, RD_BUDGETS, RD_BUDGET_SERIES, RD_OBJECTIVES, SCANNERS, SCANNER_KINDS, FRONTIER2_SOURCES } from "../data/frontiers2";
 import { AI_COMPUTE_MAX, AI_LATEST, AI_COUNTRIES, SOLAR_PRICE, SOLAR_GW, WIND_GW, RENEWABLE_SHARE, RENEWABLE_KINDS, LCOE, EV_SHARE, ROBOTS, FASTEST_SUPERCOMPUTER, NUCLEAR_WARHEADS, NOBEL_SCIENCE, FRONTIER_SOURCES } from "../data/frontiers";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { INK, Panel, Note, Foot, Tiles, usePanelTitle } from "./CountryFigures";
 import SlimBars, { SlimColumns } from "./SlimBars";
 

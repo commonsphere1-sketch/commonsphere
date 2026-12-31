@@ -56,7 +56,7 @@ import { COUNTRY_LAW_HELD, COUNTRY_LAW_SOURCES, type CountryLawFile } from "../d
 import { COUNTRY_PEOPLE, COUNTRY_PEOPLE_SOURCES } from "../data/countryPeople";
 import { RESOURCE_PRODUCERS, type Share } from "../data/resourceProducers";
 import { ENERGY_PRODUCERS } from "../data/energyProducers";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import CountryDashboard, { headlineOf } from "./CountryDashboard";
 import PlaceFigures, { type PressedPlace } from "./PlaceFigures";

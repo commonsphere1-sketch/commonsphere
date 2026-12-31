@@ -40,7 +40,7 @@ import { unCityId } from "../lib/profiledCities";
 import { RENEWABLE_GENERATION, RENEWABLE_GENERATION_SOURCE } from "../data/renewables";
 import { TSMC_REVENUE } from "../data/technology";
 import { WORLD } from "../data/worldview";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import SlimBars, { SLIM_TRACK, slimFill } from "./SlimBars";
 import { figureText } from "./FigureText";

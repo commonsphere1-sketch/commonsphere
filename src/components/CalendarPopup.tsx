@@ -20,7 +20,7 @@ import { CIVIC_ELECTIONS, COUNCIL_CITIES, COUNCIL_RETRIEVED } from "../data/civi
 const US_GENERAL_HELD = CIVIC_ELECTIONS.some((e) => e.cc === "US");
 import { AREA_OPTIONS, CALENDAR_ENTRIES, areaLabel, inArea, useCalendarArea, type CalendarEntry, type EntryKind } from "../lib/calendarArea";
 import { StyledSelect } from "./StyledSelect";
-import { useTokens } from "./DataExplorer";
+import { useTokens } from "./PaneParts";
 import { QuarterTracker } from "./QuarterTracker";
 import { SourceLink } from "./SourceLink";
 import { useFloatingButton } from "../lib/floatingButtons";

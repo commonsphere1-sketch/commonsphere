@@ -24,7 +24,7 @@ import { lazy, Suspense, useState, type ReactNode } from "react";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { COMMITTEES, IDEOLOGY_REFERENCE, OFFICIAL_PROFILES, OFFICIAL_PROFILE_SOURCES as SRC, type Campaign } from "../data/officialProfiles";
 import { TONE } from "../lib/chipTone";
-import { Block, Kpi, Label, type Tokens } from "./DataExplorer";
+import { Block, Kpi, Label, type Tokens } from "./PaneParts";
 import { ArticlePanel } from "./HistoryPanel";
 import { MeasureBars } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";

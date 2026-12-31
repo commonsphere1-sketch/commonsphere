@@ -21,7 +21,7 @@
 import { SLIM_TRACK, slimFill } from "./SlimBars";
 import { semanticColor } from "../lib/semanticColors";
 import { inSentence, qualityHeadlines } from "./CountryQuality";
-import type { Tokens } from "./DataExplorer";
+import type { Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
 

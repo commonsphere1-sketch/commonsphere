@@ -10,7 +10,7 @@
  * its culture as they stand now; and its history part by part.
  *
  * The events are read from static/history (build-history-pins.cjs, which says how each is chosen, dated and placed; the
- * ideologies are the Ideologies tab's, put on the line by build-history-ideas.cjs).
+ * ideologies are those of the World Leaders page's section of them, put on the line by build-history-ideas.cjs).
  * Nothing is drawn that no record gives.
  */
 import { type KeyboardEvent, type ReactNode, Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -60,7 +60,7 @@ type Strand = "rule" | "vote" | "ideas" | "law" | "rights" | "people" | "econ" |
 export const STRANDS: { id: Strand; label: string; one: string; ink: string; Icon: typeof Bank }[] = [
   { id: "rule", label: "States & politics", one: "State or politics", ink: "#2563eb", Icon: Bank },
   { id: "vote", label: "Leaders & elections", one: "Leader or election", ink: "#0369a1", Icon: CheckSquareOffset },
-  // As asked: the ideologies of the Ideologies tab, at the time each began.
+  // As asked: the site's ideologies, at the time each began.
   { id: "ideas", label: "Ideologies", one: "Ideology", ink: "#86198f", Icon: Lightbulb },
   { id: "law", label: "Laws & treaties", one: "Law or treaty", ink: "#b45309", Icon: Scales },
   { id: "rights", label: "Rights & movements", one: "Right or movement", ink: "#db2777", Icon: HandFist },

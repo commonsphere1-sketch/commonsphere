@@ -53,7 +53,7 @@ import { countryForFeature } from "../data/mapJoin";
 import { ALLIANCES, ALLIANCE_KIND_PLURAL } from "../data/alliances";
 import { SURVEILLANCE, SURVEILLANCE_SCALES, SURVEILLANCE_SOURCE, type SurveillanceMeasure } from "../data/surveillance";
 import { COUNTRY_LABOUR, COUNTRY_LABOUR_SOURCES } from "../data/countryLabour";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import SlimBars, { SlimColumns, gradId } from "./SlimBars";
 import { LegalStatusList } from "./LegalStatusList";

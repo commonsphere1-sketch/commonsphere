@@ -1,6 +1,6 @@
 /**
  * Puts the ideologies on the History page's line, as asked: the political theories, forms of government, philosophies and
- * doctrines of the Ideologies tab (src/data/politicalTheories.ts, compassMoreIdeas.ts), each at the time its record gives.
+ * doctrines of the World Leaders page's section of them (src/data/politicalTheories.ts, compassMoreIdeas.ts), each at the time its record gives.
  *
  * Run after build-history-pins.cjs, which writes the files of static/history afresh; it can be run again by itself.
  *
@@ -252,6 +252,7 @@ const STRETCHES = [-Infinity, -2999, -999, 1, 500, 1000, 1500, 1700, 1800, 1850,
 const plain = (s) => s.replace(/\s+/g, " ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase();
 const isWiki = (u) => /en\.wikipedia\.org\/wiki\//.test(u);
 const titleOf = (u) => decodeURIComponent(u.split("/wiki/")[1]).replace(/_/g, " ");
+const wikiOf = (x) => x.sources.find((s) => isWiki(s.url)).url;
 const wikiKey = (l) => {
   const w = l.find((x) => isWiki(x[1]));
   return w ? titleOf(w[1]).toLowerCase() : "";
@@ -287,17 +288,31 @@ const get = async (url) => {
   }
 };
 
+/** The same dates by the idea's name, for the World Leaders page's section of the ideas (src/lib/ideas.ts): [the year it stands at, its date in words, what the date is of]. Read off the world's line; `--began` does this alone. */
+function began(ideas) {
+  const pins = JSON.parse(fs.readFileSync(path.join(OUT, "world.json"), "utf8")).filter((p) => p.k === "ideas");
+  const at = new Map(pins.map((p) => [wikiKey(p.l), p]));
+  const out = {};
+  for (const idea of ideas) {
+    const p = at.get(titleOf(wikiOf(idea)).toLowerCase());
+    if (p) out[idea.name] = [p.y, p.w, p.o ?? ""];
+  }
+  fs.mkdirSync(path.join(__dirname, "static/ideas"), { recursive: true });
+  fs.writeFileSync(path.join(__dirname, "static/ideas/began.json"), JSON.stringify(out));
+  console.log(`static/ideas/began.json: ${Object.keys(out).length} ideas`);
+}
+
 (async () => {
   const ideas = fs.readFileSync(path.join(__dirname, "src/data/politicalTheories.ts"), "utf8").split("\n").filter((l) => l.startsWith('  {"kind"')).map((l) => JSON.parse(l.replace(/,\s*$/, "")));
   const text = fs.readFileSync(path.join(__dirname, "src/data/compassMoreIdeas.ts"), "utf8");
   ideas.push(...JSON.parse(text.slice(text.indexOf("= [") + 2).trim().replace(/;\s*$/, "").replace(/,(\s*[\]}])/g, "$1")));
+  if (process.argv.includes("--began")) return began(ideas);
   const byName = new Map(ideas.map((x) => [x.name, x]));
 
   const unknown = DATED.filter((d) => !byName.has(d[0]));
   if (unknown.length) throw new Error(`not among the ideas: ${unknown.map((d) => d[0]).join(", ")}`);
 
   // The openings, and in how many languages each has an article.
-  const wikiOf = (x) => x.sources.find((s) => isWiki(s.url)).url;
   const titles = DATED.map((d) => titleOf(wikiOf(byName.get(d[0]))));
   const opening = new Map();
   const tongues = new Map();
@@ -390,6 +405,7 @@ const get = async (url) => {
   }
   fs.writeFileSync(INDEX, index.slice(0, index.lastIndexOf("= {") + 2) + JSON.stringify(held) + ";\n");
 
+  began(ideas);
   console.log(`${told.length} of ${ideas.length} ideas have a dated beginning; ${moved} told already are listed with them`);
   console.log(Object.entries(wrote).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", "));
   if (dropped.length) console.log(`left out:\n  ${dropped.join("\n  ")}`);

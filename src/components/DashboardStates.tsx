@@ -19,7 +19,7 @@ import { MapTrifold } from "@phosphor-icons/react";
 import { STATE_INDICATORS, STATE_SOURCES, type StateIndicators } from "../data/stateIndicators";
 import { usStatesData } from "../data/statesData";
 import { Card, Caret, Go, Head, Kicker } from "./DashboardCitiesSectors";
-import { useTokens } from "./DataExplorer";
+import { useTokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import SlimBars, { SLIM_TRACK, slimFill } from "./SlimBars";
 import { figureText } from "./FigureText";

@@ -32,7 +32,7 @@ import { usStatesData } from "../data/statesData";
 import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
 import { citiesData } from "../data/citiesData";
 import { CITY_FIGURES, CITY_FIGURES_SOURCE } from "../data/cityFigures";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { INK, InOneCard, Panel, Note, Foot, Tiles, Stack, Ring, Section, usePanelTitle } from "./CountryFigures";
 import { BordersPanel, COUNTY_LINES, CrossingPanel, FightingPanel, LiesPanel, NearPanel, OpeningPanel, PostalPanel, districtSentence, useDistrict } from "./DistrictPanels";
 import { LocalTime, type ZoneOf } from "./LocalTime";

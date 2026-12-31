@@ -8,9 +8,8 @@
  *                  comes back at each sign-in, and goes when the account is deleted.
  *   A visitor's    for the visit: until the tab is closed. Signing in takes it into an account that has none of its own.
  *
- * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick, the Data
- * Explorer with its tabs, everything the reader has saved and bookmarked, the most developed countries' cards
- * from every region, the news from everywhere, the largest economies' cards, and how the world is governed. The cards that stood among and under those, and any section of the
+ * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick,
+ * everything the reader has saved and bookmarked, the world region by region on a map, the most developed countries' cards from every region, the news from everywhere, the largest economies' cards, and how the world is governed. The cards that stood among and under those, and any section of the
  * site's pages of information, are a reader's to place (dashboardPanes).
  */
 import { useCallback, useEffect, useState } from "react";
@@ -32,8 +31,8 @@ export type Block = { id: string; kind: BlockKind; ref: string; w: Width; h?: nu
 /** The Dashboard's own cards: those of the standard page first, then those a reader can add, which stood there. `min` is the narrowest each reads well at, in pixels - measured. */
 export const SECTIONS = [
   { ref: "focus", name: "Pick a place", w: 12, min: 340 },
-  { ref: "explorer", name: "Data Explorer", w: 12, min: 860 },
   { ref: "saved", name: "Saved and bookmarked", w: 12, min: 330 },
+  { ref: "regions", name: "The world, region by region", w: 12, min: 330 },
   { ref: "developed", name: "The most developed countries", w: 12, min: 330 },
   { ref: "economies", name: "The largest economies", w: 12, min: 330 },
   { ref: "governed", name: "How the world is governed", w: 12, min: 480 },
@@ -56,8 +55,8 @@ export const SECTIONS = [
   { ref: "world", name: "The World", w: 12, min: 580 },
 ] as const satisfies readonly { ref: string; name: string; w: Width; min: number }[];
 export type SectionRef = (typeof SECTIONS)[number]["ref"];
-/** The cards of the standard page, as asked: the carousel, the Data Explorer under it again, all that is saved, the most developed countries, the news, and the largest economies from everywhere, and how the world is governed. The rest were taken off it, and are a reader's to add. */
-const ON_PAGE: SectionRef[] = ["focus", "explorer", "saved", "developed", "news", "economies", "governed"];
+/** The cards of the standard page, as asked: the carousel, all that is saved, the map of the regions, the most developed countries, the news, and the largest economies from everywhere, and how the world is governed. The rest were taken off it, and are a reader's to add. */
+const ON_PAGE: SectionRef[] = ["focus", "saved", "regions", "developed", "news", "economies", "governed"];
 const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
 export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;
 

@@ -17,7 +17,7 @@ import { crossingOf, districtRecord, kmBetween, placeOfDistrict, windFrom, type 
 import { inSentence } from "../lib/inSentence";
 import { usePlacePostal, POSTAL_PARTIAL, POSTAL_SOURCE, type PostalEntry } from "../lib/placePostal";
 import { Foot, INK, Note, Panel, SeriesRows, Tiles } from "./CountryFigures";
-import type { Tokens } from "./DataExplorer";
+import type { Tokens } from "./PaneParts";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
 
 type Source = { label: string; url: string };

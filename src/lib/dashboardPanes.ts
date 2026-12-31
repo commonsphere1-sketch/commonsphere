@@ -46,6 +46,7 @@ export const PANES: PaneDef[] = [
   pane("economies/headlines", "Economy headlines", "The last three days"),
   pane("economies/resources", "Global resource markets", "Every commodity's price, output and largest producer", 860),
   pane("economies/minerals", "Rare earth and critical minerals", "Who mines them, as a share of the world's output", 560),
+  pane("leaders/ideas", "Ideologies, governments, philosophies and doctrines", "As cards or a list, each with a window of its own"),
   pane("leaders/tiles", "World leaders in figures", "How many are in office, and where", 620),
   pane("leaders/headlines", "Leaders in the news", "The last two days"),
   pane("policy/headlines", "Policy headlines", "The last two days"),

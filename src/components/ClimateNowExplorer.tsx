@@ -39,7 +39,7 @@ import {
   type EnsoEpisode,
 } from "../data/climateWatch";
 import { regionName } from "../lib/regionName";
-import { Block, Empty, Kpi, Label, Row, useTokens } from "./DataExplorer";
+import { Block, Empty, Kpi, Label, Row, useTokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
 import { figureText } from "./FigureText";
 

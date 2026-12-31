@@ -49,7 +49,7 @@ import { ALLIANCES, ALLIANCES_CHECKED } from "../data/alliances";
 import { AI_COMPUTE_MAX, NOBEL_SCIENCE, FRONTIER_SOURCES } from "../data/frontiers";
 import { ORBITAL_LAUNCHES, LAUNCHES_PARTIAL_YEAR, INNOVATION_SOURCES } from "../data/innovation";
 import { SATELLITES_WORKING, RD_BUDGETS, RD_BUDGET_SERIES, RD_OBJECTIVES, FRONTIER2_SOURCES } from "../data/frontiers2";
-import { useTokens, type Tokens } from "./DataExplorer";
+import { useTokens, type Tokens } from "./PaneParts";
 import { PartsBar } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
 
