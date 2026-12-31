@@ -40,7 +40,8 @@ export function EconomyFaceCard({ economy, onOpen }: { economy: Economy; /** Ope
       <div className="relative">
       <div className="flex items-start justify-between mb-1">
         <div>
-          <div className="flex items-center gap-1.5 mb-0.5">
+          {/* What it is stands under its name where the card has no room for both on one line. */}
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 mb-0.5">
             <h2 className="text-base font-semibold font-sans text-foreground leading-tight">
               {/* The card opens on a click anywhere; for the keyboard and screen readers, on its name. */}
               <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(); }} className="text-left cursor-pointer focus-visible:outline-none">
@@ -109,7 +110,7 @@ export function EconomyFaceCard({ economy, onOpen }: { economy: Economy; /** Ope
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-2 gap-y-0.5 mb-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-0.5 mb-1.5">
         <div>
           <p className="text-[11px] text-muted-foreground font-sans">
             GDP/Capita
@@ -196,7 +197,7 @@ export function EconomyFaceCard({ economy, onOpen }: { economy: Economy; /** Ope
             },
             {
               label: "GDP Growth",
-              value: na(country.gdpGrowth, (v) => `${v > 0 ? "+" : ""}${v}%`),
+              value: na(country.gdpGrowth, (v) => `${v > 0 ? "+" : ""}${Number(v.toFixed(2))}%`),
               color:
                 country.gdpGrowth >= 0
                   ? "text-success"
@@ -204,12 +205,12 @@ export function EconomyFaceCard({ economy, onOpen }: { economy: Economy; /** Ope
             },
             {
               label: "Unemployment",
-              value: na(country.unemploymentRate, (v) => `${v}%`),
+              value: na(country.unemploymentRate, (v) => `${Number(v.toFixed(2))}%`),
               color: "text-foreground",
             },
             {
               label: "Inflation",
-              value: na(country.inflationRate, (v) => `${v}%`),
+              value: na(country.inflationRate, (v) => `${Number(v.toFixed(2))}%`),
               color: "text-foreground",
             },
             {

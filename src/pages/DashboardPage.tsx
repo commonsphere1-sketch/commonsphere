@@ -46,6 +46,7 @@ const EnergyOutlook = lazy(() => import("../components/EnergyOutlook"));
 const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 const NewsSection = lazy(() => import("../components/EveryHeadline"));
 const DevelopedCountries = lazy(() => import("../components/DevelopedCountries"));
+const LargestEconomies = lazy(() => import("../components/LargestEconomies"));
 const HistoryGoverned = lazy(() => import("../components/HistoryGoverned"));
 const SavedEverything = lazy(() => import("../components/SavedEverything"));
 import { cardAccent } from "../lib/cardTokens";
@@ -2437,7 +2438,7 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
-  // The standard page has the first six, as asked; those after them stood on it and were taken off, and are drawn where a
+  // The standard page has the first seven, as asked; those after them stood on it and were taken off, and are drawn where a
   // reader has added one (lib/dashboardLayout).
   const sections: Record<SectionRef, ReactNode> = {
     // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
@@ -2458,6 +2459,12 @@ export function DashboardPage() {
     developed: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the countries…</div>}>
         <DevelopedCountries />
+      </Suspense>
+    ),
+    // Beneath them, one just like it with the Economies page's cards, as asked.
+    economies: (
+      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the economies…</div>}>
+        <LargestEconomies />
       </Suspense>
     ),
     // The History page's section of the same name, as asked: a country pressed in it opens there. The space it keeps under itself on that page is the board's to give here.

@@ -32,7 +32,7 @@ export const WORLD_PER_PERSON = BY_INCOME.find((x) => x.id === "gdpPerCapita")?.
 /** Whether a search of the economies finds this card: by its name, or by the world's. */
 export const isWorldEconomy = (search: string) => "global economy the world economy".includes(search.trim().toLowerCase());
 
-export function WorldEconomyCard({ onOpen }: { /** Opens the global economy's window. */ onOpen: () => void }) {
+export function WorldEconomyCard({ onOpen, short = false }: { /** Opens the global economy's window. */ onOpen: () => void; /** As tall as an economy's card and no taller, for a row of them: without its contributors and its tiles, which the window has. */ short?: boolean }) {
   const g = globalEconomy();
   const growth = worldLatest("gdpGrowth");
   const head = [
@@ -120,13 +120,13 @@ export function WorldEconomyCard({ onOpen }: { /** Opens the global economy's wi
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-2 gap-y-0.5 mb-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-0.5 mb-1.5">
           {head.map((x) => (
             <div key={x.label}>
               <p className="text-[11px] text-muted-foreground font-sans">{x.label}</p>
               <p className="text-sm font-bold font-mono text-foreground leading-tight">
                 {figureText(x.at?.value ?? "No data")}
-                {x.at && <span className="text-[10px] font-normal font-sans text-muted-foreground"> · {x.at.year}</span>}
+                {x.at && <span className={`text-[10px] font-normal font-sans text-muted-foreground ${short ? "block" : ""}`}>{short ? "" : " · "}{x.at.year}</span>}
               </p>
             </div>
           ))}
@@ -154,6 +154,8 @@ export function WorldEconomyCard({ onOpen }: { /** Opens the global economy's wi
           </ul>
         </div>
 
+        {!short && (
+        <>
         <div className="mt-2 pt-2 border-t border-border/40">
           <p className={small}>Largest Contributors</p>
           <ol className="grid grid-cols-2 sm:grid-cols-5 gap-1">
@@ -176,6 +178,8 @@ export function WorldEconomyCard({ onOpen }: { /** Opens the global economy's wi
           {tiles(world)}
           <div className="mt-1">{tiles(across)}</div>
         </div>
+        </>
+        )}
 
         {/* What the world's output is made of, where an economy's card has what it sells. */}
         <div className="flex flex-wrap items-center gap-1 mt-2">

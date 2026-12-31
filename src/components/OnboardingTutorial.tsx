@@ -72,7 +72,7 @@ const STEPS: Step[] = [
     title: "Your Dashboard",
     target: ["[data-tour=customize]", "[data-tour=nav-dashboard]", "[data-tour=menu-button]"],
     body: ({ accounts }) =>
-      `The Dashboard opens on a country or a US state to pick, the Data Explorer with a tab for each subject, everything you have saved and bookmarked, the most developed countries of every region, with the US states and the world's cities beside them, how the world is governed, and the news from everywhere. Its Customize button makes it yours: place any section of any other page on it, then move it, size it or take it off.${accounts ? " Signed in, it is kept in this browser for your account; without an account it lasts until you close the tab." : " It lasts until you close the tab."}`,
+      `The Dashboard opens on a country or a US state to pick, the Data Explorer with a tab for each subject, everything you have saved and bookmarked, the most developed countries of every region, with the US states and the world's cities beside them, the largest economies, how the world is governed, and the news from everywhere. Its Customize button makes it yours: place any section of any other page on it, then move it, size it or take it off.${accounts ? " Signed in, it is kept in this browser for your account; without an account it lasts until you close the tab." : " It lasts until you close the tab."}`,
   },
   {
     title: "Search",

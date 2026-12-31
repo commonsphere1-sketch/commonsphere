@@ -100,7 +100,7 @@ const IDEA_KIND: Record<string, string> = { theory: "Political theory", governan
 
 /** The site's pages, by the names the side menu gives them. */
 const PAGES: [label: string, to: string, about: string][] = [
-  ["Dashboard", "/dashboard", "The Data Explorer, all you have saved, countries, US states and cities from everywhere, how the world is governed, the news, and any section you add"],
+  ["Dashboard", "/dashboard", "The Data Explorer, all you have saved, countries, US states, cities and economies from everywhere, how the world is governed, the news, and any section you add"],
   ["US States", "/dashboard/states", "The fifty states"],
   ["Countries", "/dashboard/countries", "Every country and territory"],
   ["Municipalities", "/dashboard/subnations", "States, provinces, counties, districts and towns"],

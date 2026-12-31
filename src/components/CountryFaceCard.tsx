@@ -161,12 +161,12 @@ export function CountryFaceCard({ country, onOpen }: { country: Country; /** Ope
           };
           add(has(country.gdp), "GDP", () => fmtGDP(country.gdp));
           add(has(country.population), "Population", () => fmtPop(country.population));
-          add(has(g), "GDP Growth", () => `${g >= 0 ? "+" : ""}${g}%`, g >= 0 ? "text-success" : "text-destructive");
+          add(has(g), "GDP Growth", () => `${g >= 0 ? "+" : ""}${Number(g.toFixed(2))}%`, g >= 0 ? "text-success" : "text-destructive");
           add(has(country.lifeExpectancy), "Life Expect.", () => `${country.lifeExpectancy} yrs`);
           add(has(country.gdpPerCapita), "GDP per capita", () => `$${Math.round(country.gdpPerCapita).toLocaleString()}`);
           add(has(country.areaKm2), "Area", () => fmtArea(country.areaKm2));
-          add(has(country.unemploymentRate), "Unemployment", () => `${country.unemploymentRate}%`);
-          add(has(country.inflationRate), "Inflation", () => `${country.inflationRate}%`);
+          add(has(country.unemploymentRate), "Unemployment", () => `${Number(country.unemploymentRate.toFixed(2))}%`);
+          add(has(country.inflationRate), "Inflation", () => `${Number(country.inflationRate.toFixed(2))}%`);
           add(ext?.medianAge != null, "Median age", () => `${ext!.medianAge} yrs`);
           add(ext?.urbanPct != null, "Urban", () => `${ext!.urbanPct}%`);
           add(ext?.internetPct != null, "Online", () => `${ext!.internetPct}%`);
