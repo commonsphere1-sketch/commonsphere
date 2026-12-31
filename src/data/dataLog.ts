@@ -26,7 +26,7 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "The same, counted here",
     "page": "/dashboard/elections",
     "where": "History",
-    "read": "2026-12-30",
+    "read": "2026-12-31",
     "files": 1
   },
   {

@@ -20,7 +20,9 @@
  * date but words. What was there is kept in `b`, so that a second run starts from the record again.
  *
  * Registers that hold a page on an event (the Library of Congress, the national archives, the National Library of
- * France) are linked by the number Wikidata holds for them; their dates are not compared.
+ * France) are linked by the number Wikidata holds for them; their dates are not compared. An event that would still cite
+ * only Wikidata and Wikipedia is linked to the pages its record or its article cites, where a public body, a reference
+ * work, a museum, a university or an established newsroom is behind them (event-cited.cjs; run that first).
  *
  * A region's list has each event of its countries once, with the countries it is told in, and leaves out what a
  * country's own list tells within another event. Writes, beside the files it adds to:
@@ -34,6 +36,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { REGISTERS, libraryYears } = require("./history-official.cjs");
+const { pagesFor, citedPages, linkedPages } = require("./event-cited.cjs");
 const { yearsIn, daysIn, MONTHS, THIS_YEAR, timeParts, agreed, bestRanked, toldOf, neverWas } = require("./history-dates.cjs");
 
 const CACHE = path.join(os.tmpdir(), "commonsphere-event-checks");
@@ -118,8 +121,23 @@ function standing(e) {
   return e.y * 500 + (p?.m && p.y === e.y ? (MONTHS.indexOf(p.m) + 1) * 31 + (p.d ?? 0) : 0);
 }
 
+/* Events whose record names another country than their own name and description do, found by comparing the three. */
+const MISPLACED = { Q139718908: ["MY", "US"] }; // the hantavirus outbreak "in the United States": its item says Malaysia
+
 (async () => {
   const files = new Map(fs.readdirSync(DIR).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8"))]));
+  // What an earlier run lent an account that had only its own two (marked m) comes off first, so that every run starts from the same.
+  for (const { events } of files.values()) for (const e of events) if (e.m) { e.l = e.l.filter((x) => /^Wiki(?:data|pedia)/.test(x[0])); delete e.m; }
+  for (const [q, [from, to]] of Object.entries(MISPLACED)) {
+    const a = files.get(from), b = files.get(to), i = a.events.findIndex((e) => itemOf(e) === q);
+    if (i < 0) continue;
+    const [e] = a.events.splice(i, 1), kind = a.kinds[e.k];
+    for (const x of a.events) if (x.u === i) delete x.u; else if (x.u > i) x.u--;
+    delete e.u;
+    if (!b.kinds.includes(kind)) b.kinds.push(kind);
+    if (!b.events.some((x) => itemOf(x) === q)) b.events.push({ ...e, k: b.kinds.indexOf(kind) });
+    console.log(`moved from ${from} to ${to}: ${e.t}`);
+  }
   let events = [...files].flatMap(([, j]) => j.events);
   const items = [...new Set(events.map(itemOf).filter(Boolean))];
   const articles = [...new Set(events.map(articleOf).filter(Boolean))];
@@ -333,7 +351,8 @@ function standing(e) {
 
   // 5. Each event held to them. What an earlier run added is taken off first.
   const MINE = /^https:\/\/(?:www\.legislation\.gov\.uk\/|eur-lex\.europa\.eu\/legal-content\/|npgallery\.nps\.gov\/AssetDetail\/|www\.protectedplanet\.net\/|catalog\.archives\.gov\/id\/|discovery\.nationalarchives\.gov\.uk\/details\/c\/|id\.loc\.gov\/authorities\/|catalogue\.bnf\.fr\/ark|d-nb\.info\/gnd\/|earthquake\.usgs\.gov\/earthquakes\/eventpage\/)/;
-  const tally = { any: 0, official: 0, article: 0, differs: 0, only: 0 };
+  const cited = citedPages(), linked = linkedPages();
+  const tally = { any: 0, official: 0, article: 0, differs: 0, only: 0, lent: 0 };
   const differ = [];
   for (const e of events) {
     const own = (e.l ?? []).filter((l) => !MINE.test(l[1]));
@@ -374,10 +393,15 @@ function standing(e) {
     }
     const listed = REGISTERS.filter(([p]) => at[p]).map(([p, label, link]) => [label, link(at[p])]);
     add.push(...listed.filter((l) => !(l[0] === "National Library of France" && listed.some((o) => o[0] === "Library of Congress"))).slice(0, 2));
+    if ([...own, ...add].every((x) => /^Wiki(?:data|pedia)/.test(x[0]))) {
+      const pages = pagesFor({ title: e.t, year: e.y, when: e.w, cited: cited[q], linked: linked[articleOf(e)] });
+      if (pages.length) { add.push(...pages); e.m = 1; tally.lent++; }
+    }
     // Official records first, then the encyclopaedias, Wikipedia last.
     const last = own.findIndex((l) => /^(?:Wikidata|Britannica|Wikipedia)\b/.test(l[0]));
     const cut = last < 0 ? own.length : last;
-    const l = [...own.slice(0, cut), ...add, ...own.slice(cut).sort((x, y) => /^Wiki/.test(x[0]) - /^Wiki/.test(y[0]))];
+    const l = [...own.slice(0, cut), ...add, ...own.slice(cut).sort((x, y) => /^Wiki/.test(x[0]) - /^Wiki/.test(y[0]))]
+      .filter((x, i, all) => all.findIndex((y) => y[1] === x[1]) === i); // the same page once
     if (l.length) e.l = l;
     if (v) e.v = v;
     if (v) tally.any++;
@@ -386,7 +410,7 @@ function standing(e) {
     if (e.r) { tally.differs++; differ.push(`${e.t} | ${e.w} | ${e.r}`); }
     if (l.every((x) => /^Wiki(?:data|pedia)/.test(x[0]))) tally.only++;
   }
-  console.log(`borne out by a second record: ${tally.any} of ${events.length} (${tally.official} by an official one, ${tally.article} by the article alone); another date given for ${tally.differs}; citing only Wikidata and Wikipedia: ${tally.only}`);
+  console.log(`borne out by a second record: ${tally.any} of ${events.length} (${tally.official} by an official one, ${tally.article} by the article alone); another date given for ${tally.differs}; citing only Wikidata and Wikipedia: ${tally.only}; linked to a page their record or article cites: ${tally.lent}`);
   if (process.env.SHOW) for (let i = 0; i < differ.length; i += Math.ceil(differ.length / 40)) console.log("  " + differ[i]);
   // Newest first again, now that some have moved, each still within the event it is part of.
   for (const [code, j] of files) {
@@ -466,7 +490,7 @@ function standing(e) {
  */
 export const REGION_COUNTS: Record<string, [number, number][]> = ${JSON.stringify(counts)};
 /** What the checks came to, over every country's list. */
-export const CHECKED = ${JSON.stringify({ accounts: events.length, second: tally.any, official: tally.official, article: tally.article, differs: tally.differs })};
+export const CHECKED = ${JSON.stringify({ accounts: events.length, second: tally.any, official: tally.official, article: tally.article, differs: tally.differs, lent: tally.lent })};
 `,
   );
   console.log(`regions: ${(bytes / 1e6).toFixed(1)} MB; the world has ${counts.world.map(([n], i) => `${n} ${KINDS[i]}`).join(", ")}`);

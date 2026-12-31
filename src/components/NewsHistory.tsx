@@ -33,6 +33,7 @@ type Ev = {
   /** The event it is part of. */ o?: string;
   /** Set where the country took part in it rather than its being fought there. */ f?: 1;
   /** Its sources, Wikipedia last. */ l?: [string, string][];
+  /** Set where its other sources are pages its record or article cites, each of them on the event. */ m?: 1;
   /** The event it is listed within, by its place in the file. */ u?: number;
   /** The other records whose dates agree, a letter for each (BORNE). */ v?: string;
   /** What another record gives instead. */ r?: string;
@@ -110,7 +111,7 @@ const loadRegion = async (region: string, kind: string): Promise<File> => {
 type Extra = {
   counts: Record<string, number[]>;
   regions: Record<string, [number, number][]>;
-  checked: { accounts: number; second: number; official: number; article: number; differs: number };
+  checked: { accounts: number; second: number; official: number; article: number; differs: number; lent: number };
   conflict: Record<string, [number, number][]>;
   ucdp: { label: string; url: string };
   ucdpTo: number;
@@ -190,7 +191,7 @@ const field = "bg-transparent border border-border rounded-full px-3 py-1.5 text
 const moreButton = "show-more self-start text-[11px] font-semibold font-sans px-4 py-1.5 rounded-full border border-border text-foreground hover:bg-muted/60 cursor-pointer";
 
 /* Where an event's name leads, as asked: of its own sources, the first that is a page about it - an encyclopedia's article
-   on it, then the official record of it, then its Wikidata item, which holds its description. A source's front page is not
+   on it, then the official record of it, then a page its record cites for it, then its Wikidata item. A source's front page is not
    one, and neither is a work cited for a part of it: those stay among the sources under it. */
 const STORIES = [
   /^https?:\/\/(www\.)?britannica\.com\/(event|topic|EBchecked)\//,
@@ -198,14 +199,13 @@ const STORIES = [
   /^https?:\/\/(www\.)?ngdc\.noaa\.gov\/hazel\/./,
   /^https?:\/\/ucdp\.uu\.se\/conflict\/./,
   /^https?:\/\/(www\.)?gdacs\.org\/report\.aspx\?./,
-  /^https?:\/\/(www\.)?wikidata\.org\/wiki\/./,
 ];
 const storyOf = (e: Ev) => {
   for (const page of STORIES) {
     const at = e.l?.find(([, url]) => page.test(url));
     if (at) return at;
   }
-  return undefined;
+  return (e.m && e.l?.find(([, url]) => !wiki(url))) || e.l?.find(([, url]) => /^https?:\/\/(www\.)?wikidata\.org\/wiki\/./.test(url));
 };
 
 /** An event's icon on a disc of its kind's colour, as the News page's stories have their subject's. */
@@ -744,6 +744,7 @@ export function NewsHistory({
         gives, inside the country&#39;s outline - so an event in a state that no longer exists is listed under the country where it took place, and a war under each country its
         record names as a party, marked &quot;took part&quot;. Dates are given at the precision the record holds them, in the calendar of the time; where a record gives an event
         several dates, only what they agree on is shown. What was only planned, what its record calls hypothetical and what is dated after today are left out. Records the site may not use - the Global Terrorism Database, ACLED, EM-DAT, WHO&#39;s outbreak news - are left out.
+        An account&#39;s official records and reference works are listed first, Wikidata and Wikipedia last. {extra && extra.checked.lent > 0 && `Where those two were all it had, up to two pages that its record or its article cites are linked before them, for ${fmt(extra.checked.lent)} accounts: of public bodies, reference works, museums, universities, aid and rights organisations and newsrooms. They are there to read; no date is counted as confirmed by them. `}
         These are the events the records hold, not a census: an event with no record, or none placed in a country, is not here.
       </p>
     </section>
