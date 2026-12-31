@@ -2087,7 +2087,7 @@ function CountryWindow({
         {!countyState && (
 
           <>
-            <label className={`flex items-center gap-1.5 ${field} focus-within:border-foreground/40`}>
+            <label className={`flex items-center gap-1.5 ${field}`}>
               <MagnifyingGlass size={13} className="text-muted-foreground shrink-0" aria-hidden />
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search its divisions" aria-label={`Search the divisions of ${row.name} by name, code or capital`} className="bg-transparent w-44 sm:w-56 focus:outline-none placeholder:text-muted-foreground" />
             </label>

@@ -568,7 +568,7 @@ function PlaceFind({ onPick }: { onPick: (key: string) => void }) {
   };
   return (
     <div ref={box} className="relative w-full sm:w-64 shrink-0">
-      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 transition-colors focus-within:border-foreground/40">
+      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5">
         <MagnifyingGlass size={13} className="text-muted-foreground shrink-0" aria-hidden />
         <input
           type="text"

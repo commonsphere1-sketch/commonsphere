@@ -795,7 +795,7 @@ function CountrySearch({
 
   return (
     <div className="relative">
-      <div className={`flex items-center gap-1.5 rounded-full border border-border bg-transparent focus-within:border-foreground/40 transition-colors ${chip ? "px-2.5 py-1" : "px-3 py-2"}`}>
+      <div className={`flex items-center gap-1.5 rounded-full border border-border bg-transparent ${chip ? "px-2.5 py-1" : "px-3 py-2"}`}>
         <MagnifyingGlass size={chip ? 11 : 13} className="text-muted-foreground shrink-0" aria-hidden />
         <input
           type="text"

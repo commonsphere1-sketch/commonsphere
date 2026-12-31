@@ -66,7 +66,7 @@ export function CountryFind({ onPick, label = "Choose a country to see its confl
   };
   return (
     <div ref={box} className="relative w-48 sm:w-56 shrink-0">
-      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 transition-colors focus-within:border-foreground/40">
+      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
         <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
         <input
           type="search"

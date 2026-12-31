@@ -107,7 +107,7 @@ export default function PlaceSearch({ onPlace, width = "w-44 sm:w-56" }: { onPla
   };
   return (
     <div ref={box} className={`relative ${width} ml-auto shrink-0`}>
-      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 transition-colors focus-within:border-foreground/40">
+      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
         <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
         <input
           type="search"

@@ -450,7 +450,7 @@ export function MembershipsPage() {
   ];
 
   const inputCls =
-    "w-full bg-background border border-border focus:border-secondary rounded-lg px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors";
+    "w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors";
 
   const CellValue = ({ val }: { val: boolean | string }) => {
     if (val === false)

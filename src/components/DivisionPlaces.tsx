@@ -258,7 +258,7 @@ export function DivisionPlaces({
         </div>
       )}
 
-      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 mb-2 transition-colors focus-within:border-foreground/40 max-w-sm">
+      <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 mb-2 max-w-sm">
         <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
         <input
           type="search"
@@ -468,7 +468,7 @@ export function PlacesInside({
   return (
     <div>
       {rows.length > 6 && (
-        <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 mb-2 transition-colors focus-within:border-foreground/40 max-w-sm">
+        <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 mb-2 max-w-sm">
           <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
           <input
             type="search"

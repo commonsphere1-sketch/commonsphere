@@ -33,7 +33,7 @@ export function FilterBar({
         {children && <ChipRow className="order-2 sm:order-1 sm:flex-1">{children}</ChipRow>}
         {status && <span className="order-3 hidden lg:block text-[10px] font-sans text-muted-foreground shrink-0 whitespace-nowrap">{status}</span>}
         {search && (
-          <label className="order-1 sm:order-3 sm:ml-auto flex items-center gap-1.5 sm:w-56 lg:w-64 shrink-0 rounded-full border border-border px-3 py-1 transition-colors focus-within:border-foreground/40">
+          <label className="order-1 sm:order-3 sm:ml-auto flex items-center gap-1.5 sm:w-56 lg:w-64 shrink-0 rounded-full border border-border px-3 py-1">
             <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
             <input
               type="text"

@@ -249,7 +249,7 @@ export function EduSignInPage() {
                         }
                       }}
                       placeholder="you@university.edu"
-                      className="w-full bg-[#06101f] border border-slate-700 focus:border-emerald-500 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors"
+                      className="w-full bg-[#06101f] border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors"
                     />
                     {/* An alert, so a screen reader says it as soon as it shows; drawn afresh each time, so a repeat is said again. */}
                     {error && (

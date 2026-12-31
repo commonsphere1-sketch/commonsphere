@@ -187,7 +187,7 @@ const chip = (on: boolean) =>
   `px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-1.5 ${
     on ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
   }`;
-const field = "bg-transparent border border-border rounded-full px-3 py-1.5 text-[12px] font-sans text-foreground focus:outline-none focus:border-foreground/40";
+const field = "bg-transparent border border-border rounded-full px-3 py-1.5 text-[12px] font-sans text-foreground";
 const moreButton = "show-more self-start text-[11px] font-semibold font-sans px-4 py-1.5 rounded-full border border-border text-foreground hover:bg-muted/60 cursor-pointer";
 
 /* Where an event's name leads, as asked: of its own sources, the first that is a page about it - an encyclopedia's article
@@ -614,7 +614,7 @@ export function NewsHistory({
             {g && g.all.length > 0 ? (
               <>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className={`flex items-center gap-1.5 ${field} focus-within:border-foreground/40`}>
+                  <label className={`flex items-center gap-1.5 ${field}`}>
                     <MagnifyingGlass size={13} className="text-muted-foreground shrink-0" aria-hidden />
                     <input
                       type="search"

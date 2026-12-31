@@ -126,7 +126,7 @@ function Converter({ code, t }: { code: string; t: Today }) {
           value={amount}
           onChange={(e) => setAmount(e.target.value.slice(0, 18))}
           aria-label="Amount to convert"
-          className="w-28 rounded-lg border border-border bg-background/60 px-2 py-1.5 text-[12px] font-mono text-foreground focus:outline-none focus:border-foreground/40"
+          className="w-28 rounded-lg border border-border bg-background/60 px-2 py-1.5 text-[12px] font-mono text-foreground focus:outline-none"
         />
         {select(from, setFrom, "From currency")}
         <button

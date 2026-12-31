@@ -109,7 +109,7 @@ export default function PayByJob({ scope, place, ofParent }: { scope: PayScope; 
 
       {/* Any job, by name. */}
       <Tile title={`Find a job · ${detailed.length} with figures here`}>
-        <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 focus-within:border-foreground/40 transition-colors">
+        <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5">
           <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value.slice(0, 60))} placeholder="A job: nurse, electrician, software…" aria-label="Find a job by name" className="flex-1 min-w-0 bg-transparent text-[12px] font-sans text-foreground placeholder:text-muted-foreground focus:outline-none" />
         </label>

@@ -383,7 +383,7 @@ function AddList({
       {tab === NOTES && <NewNote full={full} onAdd={onAdd} />}
       {about && <p className="text-[10px] font-sans text-muted-foreground leading-snug -mb-1">{about}</p>}
       {(tab !== NOTES || notes.length > 0) && tab !== OWN && (
-        <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 focus-within:border-foreground/50">
+        <label className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
           <MagnifyingGlass size={12} className="text-muted-foreground shrink-0" aria-hidden />
           <input
             type="text"
