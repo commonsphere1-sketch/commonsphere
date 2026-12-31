@@ -2444,7 +2444,7 @@ export function DashboardPage() {
         <FocusCarousel mutedText={mutedText} headText={headText} isLight={isLight} onOpen={(p) => navigate(p)} />
       </div>
     ),
-    // The Countries page's own cards of the countries the UNDP ranks highest, under the carousel, as asked.
+    // The Countries page's own cards, the most developed first and from every region, with the US states' and the cities', under the carousel, as asked.
     developed: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the countries…</div>}>
         <DevelopedCountries />

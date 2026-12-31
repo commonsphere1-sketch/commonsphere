@@ -9,7 +9,7 @@
  *   A visitor's    for the visit: until the tab is closed. Signing in takes it into an account that has none of its own.
  *
  * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick, the most
- * developed countries' cards and the news. The cards that stood among and under those, and any section of the site's pages of information, are a
+ * developed countries' cards from every region, and the news from everywhere. The cards that stood among and under those, and any section of the site's pages of information, are a
  * reader's to place (dashboardPanes).
  */
 import { useCallback, useEffect, useState } from "react";
@@ -52,7 +52,7 @@ export const SECTIONS = [
   { ref: "world", name: "The World", w: 12, min: 580 },
 ] as const satisfies readonly { ref: string; name: string; w: Width; min: number }[];
 export type SectionRef = (typeof SECTIONS)[number]["ref"];
-/** The cards of the standard page, as asked: the carousel, the most developed countries and the news. The rest were taken off it, and are a reader's to add. */
+/** The cards of the standard page, as asked: the carousel, the most developed countries from everywhere and the news. The rest were taken off it, and are a reader's to add. */
 const ON_PAGE: SectionRef[] = ["focus", "developed", "news"];
 const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
 export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;

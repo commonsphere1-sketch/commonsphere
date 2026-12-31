@@ -520,6 +520,10 @@ export function CityPlaced({ id, gone }: { id: string; gone: ReactNode }) {
   return c ? <CityCard c={c} onOpen={() => navigate(`/dashboard/cities?open=${encodeURIComponent(id)}`)} /> : <>{gone}</>;
 }
 
+/** Every city by the people in it, the most first, with its country and region: the Dashboard's row of them. A city's place in the list is its rank. */
+export const cityOrder = () => UN_CITIES.map((c, i) => ({ id: unCityId(c), rank: i + 1, country: COUNTRY.get(c[0])?.name ?? c[0], continent: COUNTRY.get(c[0])?.continent ?? "" }));
+export const CITY_ORDER_OF = { year: Y2, source: UN_CITIES_SOURCE };
+
 /** A country's card of its cities on a reader's Dashboard (DashboardPane), as asked: this list's own, opening its cities here. */
 export function CityCountryPlaced({ cc, gone }: { cc: string; gone: ReactNode }) {
   const navigate = useNavigate();

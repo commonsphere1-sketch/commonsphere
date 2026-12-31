@@ -29,8 +29,8 @@ import { parseStored } from "../lib/security";
 
 /**
  * Every headline the news job has read, set out as stories (NewsStories) under one bar - the place, the subject, how far back,
- * and a word to look for: the News page's own panel, and the same one on the Dashboard, as asked. What is picked in one is what
- * the other opens on.
+ * and a word to look for: the News page's own panel, and the same one on the Dashboard, as asked. The Dashboard's opens on
+ * everywhere and every subject each time, as asked, whatever the News page was left on; the categories turned off are both's.
  */
 
 /* A country or a state, for the bar's list of places: the countries by name, then the fifty states. */
@@ -76,11 +76,11 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 /**
  * The headlines, and what is picked of them. `byLink`: the page's address may name the place. `enabled`: nothing is read until
- * the panel is wanted.
+ * the panel is wanted. `everywhere`: it opens on every place and subject, and a place or subject picked in it is not kept.
  */
-export function useNews({ byLink = false, enabled = true }: { byLink?: boolean; enabled?: boolean } = {}) {
+export function useNews({ byLink = false, enabled = true, everywhere = false }: { byLink?: boolean; enabled?: boolean; everywhere?: boolean } = {}) {
   const [kept] = useState(readKept);
-  const [saved] = useState(() => (byLink ? readAsked(kept) : kept));
+  const [saved] = useState(() => (byLink ? readAsked(kept) : everywhere ? { ...kept, where: DEFAULTS.where, subject: DEFAULTS.subject } : kept));
   const [where, setWhere] = useState<Where>(saved.where);
   const [subject, setSubject] = useState(saved.subject);
   const [days, setDays] = useState(saved.days);
@@ -90,7 +90,7 @@ export function useNews({ byLink = false, enabled = true }: { byLink?: boolean; 
   // Kept once something is changed, not for having been looked at.
   const last = useRef(keptAs(kept));
   useEffect(() => {
-    const now = keptAs({ where, subject, days, view, off });
+    const now = keptAs({ ...(everywhere ? { where: kept.where, subject: kept.subject } : { where, subject }), days, view, off });
     if (now === last.current) return;
     last.current = now;
     try {
@@ -98,7 +98,7 @@ export function useNews({ byLink = false, enabled = true }: { byLink?: boolean; 
     } catch {
       /* A browser that keeps nothing opens the panel on its defaults. */
     }
-  }, [where, subject, days, view, off]);
+  }, [where, subject, days, view, off, everywhere, kept]);
   /** The categories turned on and off. What is picked in the bar does not stay on one no longer shown. */
   const choose = (next: Set<string>) => {
     setOff(next);
@@ -257,7 +257,7 @@ export default function NewsSection() {
     watch.observe(el);
     return () => watch.disconnect();
   }, [near]);
-  const news = useNews({ enabled: near });
+  const news = useNews({ enabled: near, everywhere: true });
   return (
     <section ref={box} aria-labelledby={id} className="min-w-0">
       <div className="flex items-center gap-3 px-1 pb-3">
