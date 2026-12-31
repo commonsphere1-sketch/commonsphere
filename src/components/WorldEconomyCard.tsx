@@ -4,7 +4,7 @@
  *
  * It is every economy added up (lib/globalEconomy): the sum of their GDPs, the regions it is made of, and the largest
  * contributors. Its other figures are the world's own, as the World Bank publishes them, and the IMF's for government debt,
- * each with its year - and counts across the economies themselves. The whole card opens the full analytics
+ * each with its year. The whole card opens the full analytics, where the rest of the world's economic figures are, as asked
  * (GlobalEconomyWindow).
  */
 import { TrendDown, TrendUp } from "@phosphor-icons/react";
@@ -32,7 +32,7 @@ export const WORLD_PER_PERSON = BY_INCOME.find((x) => x.id === "gdpPerCapita")?.
 /** Whether a search of the economies finds this card: by its name, or by the world's. */
 export const isWorldEconomy = (search: string) => "global economy the world economy".includes(search.trim().toLowerCase());
 
-export function WorldEconomyCard({ onOpen, short = false }: { /** Opens the global economy's window. */ onOpen: () => void; /** As tall as an economy's card and no taller, for a row of them: without its contributors and its tiles, which the window has. */ short?: boolean }) {
+export function WorldEconomyCard({ onOpen, short = false }: { /** Opens the global economy's window. */ onOpen: () => void; /** As tall as an economy's card and no taller, for a row of them: without its contributors, which the window has. */ short?: boolean }) {
   const g = globalEconomy();
   const growth = worldLatest("gdpGrowth");
   const head = [
@@ -41,36 +41,11 @@ export function WorldEconomyCard({ onOpen, short = false }: { /** Opens the glob
     { label: "Unemployment", at: pct("unemployment") },
     { label: "Debt/GDP", at: pct("govDebt") },
   ];
-  const world = [
-    { label: "Trade", of: "of GDP", at: pct("trade"), note: "Exports and imports of goods and services together" },
-    { label: "Investment", of: "of GDP", at: pct("investment"), note: "Spent on buildings, machinery, infrastructure and stocks" },
-    { label: "Foreign Investment", of: "of GDP", at: pct("fdi"), note: "Foreign direct investment, net inflows" },
-    { label: "Youth Unemployment", of: "aged 15-24", at: pct("youthUnemployment"), note: "Of the labour force aged 15 to 24, as the ILO models it" },
-    { label: "Extreme Poverty", of: "of people", at: pct("extremePoverty"), note: "Living on less than $3.00 a day, in 2021 purchasing power" },
-  ].map((s) => ({ label: s.label, value: s.at?.value ?? "No data", sub: s.at ? `${s.of} · ${s.at.year}` : "", note: s.note }));
-  const across = [
-    { label: "Economies Growing", value: `${g.grew.n}`, sub: `of ${g.grew.of} with a figure`, note: "Real GDP rose in its latest year" },
-    { label: "Prices Falling", value: `${g.priced.falling}`, sub: `of ${g.priced.of} with a figure`, note: "Consumer prices fell in its latest year" },
-    { label: "Over Twice World Inflation", value: `${g.priced.high}`, sub: `of ${g.priced.of} with a figure`, note: "Consumer prices rose by more than twice the world's rate for the same year" },
-    { label: "Make Half of It", value: `${g.half}`, sub: `of ${g.list.length} economies`, note: `The ${g.half} largest economies make half the world's output` },
-    { label: "Ten Largest Make", value: `${g.topShare(10).toFixed(1)}%`, sub: "of the world's GDP", note: "The ten largest economies' GDP together" },
-  ];
   const made = [
     { label: "Services", at: pct("servicesVA") },
     { label: "Industry", at: pct("industryVA") },
     { label: "Farming", at: pct("agricultureVA") },
   ];
-  const tiles = (rows: typeof world) => (
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1">
-      {rows.map((s) => (
-        <div key={s.label} title={s.note} className="rounded-md bg-background/50 border border-border/40 px-1.5 py-1 text-center">
-          <p className="text-[8px] text-muted-foreground font-sans leading-tight mb-0.5">{s.label}</p>
-          <p className="text-xs font-bold font-mono leading-tight text-foreground">{figureText(s.value)}</p>
-          <p className="text-[8px] text-muted-foreground font-sans leading-tight mt-0.5">{s.sub}</p>
-        </div>
-      ))}
-    </div>
-  );
   const small = "text-[11px] font-bold font-sans text-muted-foreground uppercase tracking-widest mb-1.5";
   return (
     <article
@@ -155,7 +130,6 @@ export function WorldEconomyCard({ onOpen, short = false }: { /** Opens the glob
         </div>
 
         {!short && (
-        <>
         <div className="mt-2 pt-2 border-t border-border/40">
           <p className={small}>Largest Contributors</p>
           <ol className="grid grid-cols-2 sm:grid-cols-5 gap-1">
@@ -172,13 +146,6 @@ export function WorldEconomyCard({ onOpen, short = false }: { /** Opens the glob
             ))}
           </ol>
         </div>
-
-        <div className="mt-2 pt-2 border-t border-border/40">
-          <p className={small}>Global Economic Stats</p>
-          {tiles(world)}
-          <div className="mt-1">{tiles(across)}</div>
-        </div>
-        </>
         )}
 
         {/* What the world's output is made of, where an economy's card has what it sells. */}

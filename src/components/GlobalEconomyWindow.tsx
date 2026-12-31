@@ -2,7 +2,7 @@
  * The global economy's window, as asked: every economy in the world added up, the largest contributors, and the analytics of
  * the whole - laid out as an economy's own window is, in tabs.
  *
- *   Overview       how it stands now, its key figures, how the total is added up, and what it is made of by region and income
+ *   Overview       how it stands now, its key figures, the world's economic stats (off the card, as asked), how the total is added up, and what it is made of by region and income
  *   Contributors   every economy by its share, the largest first, all regions or one, and who added the most in a year
  *   Growth         its output since 1990, its growth to the IMF's outlook, and which economies grow fastest and shrink most
  *   Prices, Jobs & Debt   the degrees of inflation the economies are at, and the highest and lowest of each
@@ -143,16 +143,33 @@ function Overview({ g }: { g: GlobalEconomy }) {
       <Section icon={<GlobeHemisphereWest {...I} />} title="Key economic metrics" sub="The world as one economy">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <FigureTile label="GDP, every economy added up" value={fmtUsdT(g.total)} sub={`${g.list.length} economies, each its latest`} />
-          <FigureTile label="GDP, the World Bank's world total" value={fmtUsdT(WORLD_GDP_T)} sub={`current US$ · ${WORLD_GDP_YEAR}`} />
           {WORLD_PER_PERSON && <FigureTile label="GDP per person" value={`$${WORLD_PER_PERSON[1].toLocaleString("en-US")}`} sub={`current US$ · ${WORLD_PER_PERSON[0]}`} />}
           {tile("Real growth", "gdpGrowth", "a year")}
           {tile("Inflation", "inflation", "consumer prices, a year")}
           {tile("Unemployment", "unemployment", "of the labour force")}
           {tile("Government debt", "govDebt", "of GDP")}
+        </div>
+        <SourceLink sources={[WORLD.gdp.source, WORLD.gdpGrowth.source, WORLD.inflation.source, WORLD.unemployment.source, WORLD.govDebt.source]} className="mt-3" />
+      </Section>
+
+      <Section icon={<ListBullets {...I} />} title="Global economic stats" sub="The world's own figures, and counts across its economies">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {tile("Trade", "trade", "of GDP")}
           {tile("Investment", "investment", "of GDP")}
+          {tile("Foreign investment", "fdi", "of GDP")}
+          {tile("Youth unemployment", "youthUnemployment", "aged 15–24")}
+          {tile("Extreme poverty", "extremePoverty", "of people")}
+          <FigureTile label="Economies growing" value={`${g.grew.n}`} sub={`of ${g.grew.of} with a figure`} />
+          <FigureTile label="Prices falling" value={`${g.priced.falling}`} sub={`of ${g.priced.of} with a figure`} />
+          <FigureTile label="Over twice world inflation" value={`${g.priced.high}`} sub={`of ${g.priced.of} with a figure`} />
+          <FigureTile label="Make half the output" value={`${g.half}`} sub={`of ${g.list.length} economies`} />
+          <FigureTile label="Ten largest make" value={pct(g.topShare(10))} sub="of the world's GDP" />
         </div>
-        <SourceLink sources={[WORLD.gdp.source, WORLD.gdpGrowth.source, WORLD.inflation.source, WORLD.unemployment.source, WORLD.govDebt.source, WORLD.trade.source, WORLD.investment.source]} className="mt-3" />
+        <ChartNote className="mt-2">
+          Trade is exports and imports of goods and services together; investment, what is spent on buildings, machinery, infrastructure and stocks; foreign investment, direct investment from abroad, net. Youth unemployment is as the ILO
+          models it, and extreme poverty is living on less than $3.00 a day in 2021 purchasing power. The counts are worked out here from each economy's latest year.
+        </ChartNote>
+        <SourceLink sources={[WORLD.trade.source, WORLD.investment.source, WORLD.fdi.source, WORLD.youthUnemployment.source, WORLD.extremePoverty.source, ECONOMY_INDICATORS_SOURCE.worldBank]} className="mt-2" />
       </Section>
 
       <Section icon={<Plus {...I} />} title="How the total is added up" sub="Each economy's own latest published GDP, put together here">
