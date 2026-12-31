@@ -497,7 +497,16 @@ function indicator(id, o) {
 
 (async () => {
   const W = {};
-  const add = (id, o) => (W[id] = indicator(id, o));
+  /* A share of anything the world has is not in the thousands of percent. The World Bank's own file had research spending at
+     millions of percent of the world's GDP for 2005 to 2016 (read 31 Dec 2026): such years are left out, and the figure says so. */
+  const add = (id, o) => {
+    const wrong = o.format === "pct" ? o.series.filter(([, v]) => Math.abs(v) > 1000).map(([y]) => y) : [];
+    if (!wrong.length) return (W[id] = indicator(id, o));
+    const years = wrong.length === 1 ? `${wrong[0]}` : `${wrong[0]} to ${wrong[wrong.length - 1]}`;
+    console.warn(`${id}: impossible percentages in the publisher's file, left out: ${years}`);
+    const fault = `The publisher's own file has impossible world figures for ${years}, in the millions of percent; they are left out here.`;
+    return (W[id] = indicator(id, { ...o, series: o.series.filter(([y]) => !wrong.includes(y)), note: o.note ? `${o.note} ${fault}` : fault }));
+  };
 
   // Population.
   add("population", { label: "World population", unit: "people", format: "count", dp: 0, upIsGood: null, series: pts(await wbSeries("SP.POP.TOTL"), 0), source: WB("SP.POP.TOTL") });
