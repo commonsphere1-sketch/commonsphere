@@ -820,7 +820,7 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
 }
 
 /** Inflation, deficits and tariffs: three sections with their own series, loaded when a window opens. */
-/** The Dashboard's card of commodity prices, at the foot of the page. */
+/** The Dashboard's card of commodity prices, at the foot of the Resources view. */
 const CommodityMovers = React.lazy(() => import("../components/CommodityMovers").then((m) => ({ default: m.CommodityMovers })));
 const CurrentStatus = React.lazy(() => import("../components/CurrentStatus"));
 const EconomyDetails = React.lazy(() => import("../components/EconomyDetails"));
@@ -2507,12 +2507,14 @@ export function EconomiesPage() {
           </div>
         )}
 
-        {/* The commodity prices of the Dashboard, last on the page under both views, as asked. */}
-        <section aria-label="Commodity prices" className="mt-8">
-          <React.Suspense fallback={<div className="min-h-[40rem]" />}>
-            <CommodityMovers onPage />
-          </React.Suspense>
-        </section>
+        {/* The commodity prices of the Dashboard, last in the Resources view and only there, as asked. */}
+        {viewMode === "resources" && (
+          <section aria-label="Commodity prices" className="mt-8">
+            <React.Suspense fallback={<div className="min-h-[40rem]" />}>
+              <CommodityMovers onPage />
+            </React.Suspense>
+          </section>
+        )}
       </div>
       {selectedResource && (
         <ResourceModal

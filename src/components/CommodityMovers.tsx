@@ -1,5 +1,5 @@
 /**
- * Commodity prices, on the Dashboard and, as asked, at the foot of the Economies page: each commodity's latest published
+ * Commodity prices, on the Dashboard and, as asked, at the foot of the Economies page's Resources view: each commodity's latest published
  * monthly average, the year behind it as a line, and its change on the same
  * month a year before - the largest rise first.
  *
@@ -72,7 +72,7 @@ function YearLine({ points, color }: { points: [string, number][]; color: string
   );
 }
 
-/** `onPage`: it stands on the Economies page itself, so a commodity opens its own window there instead of the page. */
+/** `onPage`: it stands in the Resources view itself, so a commodity opens its own window there instead of the page. */
 export function CommodityMovers({ onPage = false }: { onPage?: boolean }) {
   const t = useTokens();
   const navigate = useNavigate();
