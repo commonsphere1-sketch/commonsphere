@@ -45,6 +45,7 @@ import { figureText } from "../components/FigureText";
 const EnergyOutlook = lazy(() => import("../components/EnergyOutlook"));
 const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 const NewsSection = lazy(() => import("../components/EveryHeadline"));
+const DevelopedCountries = lazy(() => import("../components/DevelopedCountries"));
 import { cardAccent } from "../lib/cardTokens";
 import { parseStored } from "../lib/security";
 
@@ -2434,7 +2435,7 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
-  // The standard page has the first three, as asked; those after them stood below and were taken off it, and are drawn where a
+  // The standard page has the first three, as asked; those after them stood on it and were taken off, and are drawn where a
   // reader has added one (lib/dashboardLayout).
   const sections: Record<SectionRef, ReactNode> = {
     // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
@@ -2443,8 +2444,12 @@ export function DashboardPage() {
         <FocusCarousel mutedText={mutedText} headText={headText} isLight={isLight} onOpen={(p) => navigate(p)} />
       </div>
     ),
-    // Its headlines follow the tab that is open, as asked (ExplorerHeadlines).
-    explorer: <DataExplorer />,
+    // The Countries page's own cards of the countries the UNDP ranks highest, under the carousel, as asked.
+    developed: (
+      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the countries…</div>}>
+        <DevelopedCountries />
+      </Suspense>
+    ),
     // The News page's own panel, as asked: its carousel, its stories, and its bar.
     news: (
       <Suspense
@@ -2457,6 +2462,8 @@ export function DashboardPage() {
         <NewsSection />
       </Suspense>
     ),
+    // Its headlines follow the tab that is open, as asked (ExplorerHeadlines).
+    explorer: <DataExplorer />,
     // The four drop-down cards, each the full width of the page, under the Data Explorer, as asked. They open on published series.
     industries: <DashboardDrops only={["industries"]} />,
     funding: <DashboardDrops only={["funding"]} />,
@@ -2568,10 +2575,9 @@ export function DashboardPage() {
               { label: "World Bank", url: "https://data.worldbank.org/" },
               { label: "IMF", url: "https://www.imf.org/en/Data" },
               { label: "UN", url: "https://population.un.org/wpp/" },
+              { label: "UNDP", url: "https://hdr.undp.org/data-center/documentation-and-downloads" },
               { label: "BEA", url: "https://www.bea.gov/" },
               { label: "BLS", url: "https://www.bls.gov/data/" },
-              { label: "Uppsala Conflict Data Program", url: "https://ucdp.uu.se/" },
-              { label: "UNHCR", url: "https://www.unhcr.org/refugee-statistics/" },
             ]}
           />
         </div>

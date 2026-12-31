@@ -8,8 +8,8 @@
  *                  comes back at each sign-in, and goes when the account is deleted.
  *   A visitor's    for the visit: until the tab is closed. Signing in takes it into an account that has none of its own.
  *
- * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick, the
- * Data Explorer and the news. The cards that stood under those, and any section of the site's pages of information, are a
+ * The standard page is the default, and signing out sets the page back to it. It is short, as asked: a place to pick, the most
+ * developed countries' cards and the news. The cards that stood among and under those, and any section of the site's pages of information, are a
  * reader's to place (dashboardPanes).
  */
 import { useCallback, useEffect, useState } from "react";
@@ -28,11 +28,12 @@ export type BlockKind = "section" | PlacedKind;
  */
 export type Block = { id: string; kind: BlockKind; ref: string; w: Width; h?: number; n?: string };
 
-/** The Dashboard's own cards: those of the standard page first, then those a reader can add, which stood under them. `min` is the narrowest each reads well at, in pixels - measured. */
+/** The Dashboard's own cards: those of the standard page first, then those a reader can add, which stood there. `min` is the narrowest each reads well at, in pixels - measured. */
 export const SECTIONS = [
   { ref: "focus", name: "Pick a place", w: 12, min: 340 },
-  { ref: "explorer", name: "Data Explorer", w: 12, min: 860 },
+  { ref: "developed", name: "The most developed countries", w: 12, min: 330 },
   { ref: "news", name: "News stories", w: 12, min: 580 },
+  { ref: "explorer", name: "Data Explorer", w: 12, min: 860 },
   { ref: "industries", name: "Up-and-coming Industries", w: 12, min: 330 },
   { ref: "funding", name: "Funding Raised", w: 12, min: 330 },
   { ref: "alliances", name: "Alliances", w: 12, min: 330 },
@@ -51,8 +52,8 @@ export const SECTIONS = [
   { ref: "world", name: "The World", w: 12, min: 580 },
 ] as const satisfies readonly { ref: string; name: string; w: Width; min: number }[];
 export type SectionRef = (typeof SECTIONS)[number]["ref"];
-/** The cards of the standard page, as asked: what stood below the news was taken off it, and is a reader's to add. */
-const ON_PAGE: SectionRef[] = ["focus", "explorer", "news"];
+/** The cards of the standard page, as asked: the carousel, the most developed countries and the news. The rest were taken off it, and are a reader's to add. */
+const ON_PAGE: SectionRef[] = ["focus", "developed", "news"];
 const SECTION = new Map<string, (typeof SECTIONS)[number]>(SECTIONS.map((s) => [s.ref, s]));
 export const sectionName = (ref: string) => SECTION.get(ref)?.name ?? ref;
 
@@ -107,7 +108,7 @@ export const STANDARD: Block[] = ON_PAGE.map(sectionBlock);
 
 /**
  * What is kept: the cards, and which of the standard page's existed when it was saved, so that one added to the site since can
- * be told from one the reader took off. The first form was kept while the standard page had nineteen cards: the sixteen since
+ * be told from one the reader took off. The first form was kept while the standard page had nineteen cards: the seventeen since
  * taken off it are in it because they stood there, not because the reader placed them, and are left out when it is read.
  */
 type Saved = { v: 1 | 2; known: string[]; blocks: Block[] };

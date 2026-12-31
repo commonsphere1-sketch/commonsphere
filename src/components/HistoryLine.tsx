@@ -12,7 +12,7 @@
  * The events are read from static/history (build-history-pins.cjs, which says how each is chosen, dated and placed).
  * Nothing is drawn that no record gives.
  */
-import { type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
@@ -24,6 +24,7 @@ import { SourceLink } from "./SourceLink";
 import { ChipLine, chipLook } from "./ChipLine";
 import { HistoryPanel } from "./HistoryPanel";
 import { type Tip, TipCard } from "./TipCard";
+import { still, useSideways } from "../lib/useSideways";
 
 const PlaceNow = lazy(() => import("./HistoryNow"));
 const Governed = lazy(() => import("./HistoryGoverned"));
@@ -180,45 +181,13 @@ function laid(pins: Seen[], room: number, until: number) {
   return { marks, xs, width: x };
 }
 
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** A row wider than its room, moved left and right: how much room it has, whether there is more each way, and the means to bring a place on it into sight. */
-function useSideways() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [is, setIs] = useState({ room: 0, left: false, right: false });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const look = () => {
-      const room = el.clientWidth;
-      const left = el.scrollLeft > 1;
-      const right = el.scrollLeft + room < el.scrollWidth - 1;
-      setIs((was) => (was.room === room && was.left === left && was.right === right ? was : { room, left, right }));
-    };
-    look();
-    el.addEventListener("scroll", look, { passive: true });
-    const ro = new ResizeObserver(look);
-    ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
-    return () => {
-      el.removeEventListener("scroll", look);
-      ro.disconnect();
-    };
-  }, []);
-  const show = useCallback((from: number, to: number) => {
-    const el = ref.current;
-    if (!el || (from >= el.scrollLeft && to <= el.scrollLeft + el.clientWidth)) return;
-    el.scrollTo({ left: (from + to - el.clientWidth) / 2, behavior: still() ? "auto" : "smooth" });
-  }, []);
-  return { ref, ...is, show };
-}
 /** Such a row, with an arrow at each end while it is longer than its room; a finger or its scrollbar moves it too. */
 function Sideways({ of, label, top, children }: { of: ReturnType<typeof useSideways>; label: string; /** The arrows level with a line at the row's top, not with its middle. */ top?: boolean; children: ReactNode }) {
   const longer = of.left || of.right;
-  const step = (by: 1 | -1) => of.ref.current?.scrollBy({ left: by * of.ref.current.clientWidth * 0.8, behavior: still() ? "auto" : "smooth" });
   const arrow = (by: 1 | -1, on: boolean) => (
     <button
       type="button"
-      onClick={() => step(by)}
+      onClick={() => of.step(by)}
       disabled={!on}
       aria-label={by < 0 ? "Earlier" : "Later"}
       title={by < 0 ? "Earlier" : "Later"}
