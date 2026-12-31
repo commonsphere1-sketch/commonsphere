@@ -868,7 +868,7 @@ export default function RegionsMap() {
             ) : (
               <>
                 {figures.whole
-                  ? "The seven regions as the site files their countries and territories, each in its own colour: press one to draw it out on its own. Antarctica runs along the foot of the map, stretched wide but of its true area; on its own it is seen from above the Pole. "
+                  ? "The seven regions as the site files their countries and territories, each in its own colour: press one to draw it out on its own. Antarctica runs along the foot of the map, stretched wide but of its true area; on its own it is seen from above the Pole. North America is drawn about its own middle, so that Alaska keeps its shape. "
                   : `${figures.name} with the borders of its countries and territories, as the site files them, and its ${regions![at].cities.length} largest cities as dots, by the United Nations' count - point at one for its name, and press a country to draw it out on its own. `}
                 People and GDP are each place's latest published figure added up here; France's overseas departments and Åland are counted within France and Finland. Russia is drawn whole, with Europe.
               </>

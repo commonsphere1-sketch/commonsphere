@@ -2,10 +2,14 @@
  * The world's continents as pieces that fit together: static/geo/regions.json, for the World Maps page's map of the regions
  * (src/components/RegionsMap.tsx), which puts the world together, takes it apart and sets one continent beside its neighbours.
  *
+ * And src/data/countryPoints.ts: the middle of each country's largest piece, for the Dashboard's globe with a ray for each
+ * (src/components/CountryBurst.tsx).
+ *
  * Run: node build-region-map.cjs    - no network; after a change to a country's continent, to world-atlas or to the UN's cities.
  *
  * Every outline is Natural Earth's 1:50m (world-atlas), the tracing the site's other maps use, drawn once on one projection
  * (Equal Earth) and set to one grid, so that two neighbours hold the very same line and the pieces meet when they are together.
+ * North America is drawn about a meridian of its own (OWN_MIDDLE): at the far edge of the world's, Alaska was a thin slant.
  *
  *   which continent   the one the site files the country under (countriesData), so that Russia is whole and in Europe;
  *   overseas parts    France's, the Netherlands' and Norway's are drawn as the places the site has them as - French Guiana,
@@ -65,11 +69,31 @@ const REACH = {
 const NAME_AT = { Africa: [19, 6], Europe: [55, 60], Asia: [92, 33], Oceania: [134, -25], "North America": [-101, 46], "South America": [-58, -11], Antarctica: [70, -79] };
 /** The meridian the world map is centred on: so that its edge falls in the Bering Strait, and Russia is whole. */
 const MIDDLE = 11;
+/**
+ * A continent drawn about its own meridian, as an interrupted map draws it: the same projection, so that areas stay true to
+ * the rest, but upright, where the edge of the world map leans everything over. It is set so that nothing moves at the one
+ * latitude where it has a border with another - at Panama, where the two still meet.
+ */
+const OWN_MIDDLE = { "North America": { lon: -100, meets: 8.4 } };
 const UNITS = 10000 / (2 * Math.PI);
 let raw;
-const px = (lon, lat) => {
-  const [x, y] = raw(((lon - MIDDLE) * Math.PI) / 180, (lat * Math.PI) / 180);
-  return [Math.round((x * UNITS) / 2) * 2, Math.round((-y * UNITS) / 2) * 2];
+const rad = (d) => (d * Math.PI) / 180;
+const deg = (r) => (r * 180) / Math.PI;
+/** The meridian a continent is drawn about, and how far along that is from the middle of the map. */
+const about = (where) => {
+  const own = OWN_MIDDLE[where];
+  return own ? [own.lon, raw(rad(own.lon - MIDDLE), rad(own.meets))[0]] : [MIDDLE, 0];
+};
+const px = (lon, lat, where) => {
+  const [middle, along] = about(where);
+  const [x, y] = raw(rad(lon - middle), rad(lat));
+  return [Math.round(((x + along) * UNITS) / 2) * 2, Math.round((-y * UNITS) / 2) * 2];
+};
+/** The longitude and latitude of a place on the map. */
+const whereIs = ([x, y], where) => {
+  const [middle, along] = about(where);
+  const [l, f] = raw.invert(x / UNITS - along, -y / UNITS);
+  return [((((deg(l) + middle + 180) % 360) + 360) % 360) - 180, deg(f)];
 };
 /** A ring whose longitudes run on past 180 rather than jump. */
 const unrolled = (ring) => {
@@ -151,21 +175,21 @@ const ringsOn = (geoPath, projection, shape) => {
       while (lon + by >= from + 360) by -= 360;
       rings = rings.map((r) => { const d = by + 360 * Math.round((lon - middleOf(r)[0]) / 360); return r.map(([x, y]) => [x + d, y]); });
       const region = regions[where];
-      const drawn = rings.map((r) => r.map(([x, y]) => px(x, y)).filter((p, i, all) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]));
+      const drawn = rings.map((r) => r.map(([x, y]) => px(x, y, where)).filter((p, i, all) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]));
       const key = own ?? name;
       if (!region.lands.has(key)) region.lands.set(key, { code: own, name: own ? SITE.get(own).name : name, id: own ? SITE.get(own).id : null, d: "", best: 0, a: null });
       const land = region.lands.get(key);
       // An island smaller than the grid is still there: a point, which the map marks.
       const outer = drawn[0].length > 3 ? drawn[0] : null;
       if (outer) land.d += drawn.filter((r) => r.length > 3).map(dOf).join("");
-      const pts = outer ?? [px(...middleOf(rings[0]))];
+      const pts = outer ?? [px(...middleOf(rings[0]), where)];
       const b = [1e9, 1e9, -1e9, -1e9];
       grow(b, pts);
       grow(region.box, pts);
       const [mx, my] = [lon + by, lat];
       if (mx >= frame[0] && mx <= frame[2] && my >= frame[1] && my <= frame[3]) {
         // Of a piece that runs past the frame only what is inside it counts.
-        grow(region.frame, rings[0].filter(([x, y]) => x >= frame[0] && x <= frame[2] && y >= frame[1] && y <= frame[3]).map(([x, y]) => px(x, y)));
+        grow(region.frame, rings[0].filter(([x, y]) => x >= frame[0] && x <= frame[2] && y >= frame[1] && y <= frame[3]).map(([x, y]) => px(x, y, where)));
       }
       // Its name goes on the middle of its largest piece.
       const size = outer ? Math.abs(areaOf(outer)) : 0;
@@ -206,7 +230,7 @@ const ringsOn = (geoPath, projection, shape) => {
       let lon = c[4];
       while (lon < REACH[name].from) lon += 360;
       while (lon >= REACH[name].from + 360) lon -= 360;
-      return { n: c[2], c: c[0], u: c[1], p: c[8], at: px(lon, c[3]) };
+      return { n: c[2], c: c[0], u: c[1], p: c[8], at: px(lon, c[3], name) };
     });
     // The countries drawn on their own.
     const own = [...SITE].filter(([, v]) => v.continent === name).flatMap(([code]) => {
@@ -219,12 +243,24 @@ const ringsOn = (geoPath, projection, shape) => {
       const [w, s, e, n] = JSON.parse(fs.readFileSync(file, "utf8")).bbox;
       let lon = (w + e) / 2;
       while (lon < REACH[name].from) lon += 360;
-      return [{ code, at: px(lon, (s + n) / 2) }];
+      return [{ code, at: px(lon, (s + n) / 2, name) }];
     });
-    return { name, box: r.box, frame: r.frame, at: px(...NAME_AT[name]), lands, cities: top, own: own.map((x) => ({ c: x.code, at: x.at, near: [] })), ...(name === "Antarctica" ? { pole } : {}) };
+    return { name, box: r.box, frame: r.frame, at: px(...NAME_AT[name], name), lands, cities: top, own: own.map((x) => ({ c: x.code, at: x.at, near: [] })), ...(name === "Antarctica" ? { pole } : {}) };
   });
   const drawnOut = out.flatMap((r) => r.own);
   for (const x of drawnOut) x.near = drawnOut.filter((y) => y !== x && touching.has(`${x.c}|${y.c}`)).map((y) => y.c);
+  const points = drawnOut.map((x) => {
+    const [lon, lat] = whereIs(x.at, SITE.get(x.c).continent);
+    return `  ${x.c}: [${lon.toFixed(1)}, ${lat.toFixed(1)}],`;
+  });
+  points.push("  AQ: [0, -90],"); // drawn from above the Pole on the regions' map; here it is the Pole itself
+  points.sort();
+  fs.writeFileSync(at("src/data/countryPoints.ts"), `// Generated by build-region-map.cjs - do not edit by hand. Outlines: Natural Earth (public domain).
+/** Where each country and territory is: the longitude and latitude of the middle of its largest piece. */
+export const COUNTRY_POINTS: Record<string, [lon: number, lat: number]> = {
+${points.join("\n")}
+};
+`);
   const file = at("static/geo/regions.json");
   fs.writeFileSync(file, JSON.stringify({ regions: out }));
   for (const r of out) console.log(r.name.padEnd(14), String(r.lands.length).padStart(3), "lands,", r.lands.filter((l) => !l.d).length, "as points only · box", r.box.join(" "), "· frame", r.frame.join(" "), "· largest city", r.cities[0]?.n ?? "none", r.cities[0]?.p ?? "");
