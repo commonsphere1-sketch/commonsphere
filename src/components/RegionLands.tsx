@@ -4,7 +4,7 @@
  * sides. The outlines are the ones a country's window has (static/geo/admin1), fine enough for the smallest of them.
  */
 import { geoAzimuthalEqualArea, geoCentroid, geoPath } from "d3-geo";
-import { memo, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import type { UnCity } from "../data/unCities";
 import { loadAdmin1, outlineParts, type Outline } from "../lib/outlines";
 import { anchorOf, type Anchor } from "./MapLabels";
@@ -19,6 +19,8 @@ export type LandDrawn = {
   cities: { name: string; people: number; x: number; y: number }[];
   /** The largest city of the whole country, whichever part is drawn. */
   top?: { name: string; people: number };
+  /** Whether the list of cities came with it: without it the country is drawn all the same, and nothing is said of its cities. */
+  counted: boolean;
   /** Its parts that lie apart, by name, the main one first; `part` is the one drawn. */
   parts: string[];
   part: number;
@@ -28,7 +30,8 @@ const CITIES = 15;
 /** The part of a label after "Main part · ". */
 const short = (s: string) => s.replace(/^Main part · /, "");
 
-function draw(code: string, all: Outline[], cities: UnCity[], part: number): LandDrawn {
+function draw(code: string, all: Outline[], un: UnCity[] | null, part: number): LandDrawn {
+  const cities = (un ?? []).filter((c) => c[0] === code);
   const parts = outlineParts(all);
   const at = Math.min(part, parts.length - 1);
   const shapes = parts[at].features;
@@ -44,6 +47,7 @@ function draw(code: string, all: Outline[], cities: UnCity[], part: number): Lan
     code,
     w,
     h,
+    counted: !!un,
     top: cities[0] && { name: cities[0][2], people: cities[0][8] },
     divs: shapes.map((f) => ({ n: f.properties.n ?? "", d: path(f as never) ?? "", a: anchorOf(path as never, f) })),
     cities: cities
@@ -64,16 +68,26 @@ const load = (code: string, part: number) => {
   const key = `${code}:${part}`;
   let p = held.get(key);
   if (!p) {
-    p = Promise.all([loadAdmin1(code), import("../data/unCities")]).then(([shapes, un]) => (shapes?.length ? draw(code, shapes, un.UN_CITIES.filter((c) => c[0] === code), part) : null));
+    p = Promise.all([loadAdmin1(code), import("../data/unCities").catch(() => null)]).then(([shapes, un]) => (shapes?.length ? draw(code, shapes, un?.UN_CITIES ?? null, part) : null));
     held.set(key, p);
-    p.catch(() => held.delete(key));
+    // Only a country drawn whole is kept: one that did not come is asked for again the next time.
+    p.then((l) => l?.counted || held.delete(key), () => held.delete(key));
   }
   return p;
 };
 
-/** The countries asked for, drawn: undefined while one is on its way, null where it has no outline. */
-export function useLands(codes: string[], part: number): Record<string, LandDrawn | null | undefined> {
+/** The countries asked for, drawn: undefined while one is on its way, null where it did not come; and the means to ask for those again, which is done unasked when the line comes back. */
+export function useLands(codes: string[], part: number): [lands: Record<string, LandDrawn | null | undefined>, again: () => void] {
   const [got, setGot] = useState<Record<string, LandDrawn | null>>({});
+  const [tries, setTries] = useState(0);
+  const again = useCallback(() => {
+    setGot((was) => Object.fromEntries(Object.entries(was).filter(([, l]) => l)));
+    setTries((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [again]);
   const wanted = codes.map((c, i) => `${c}:${i ? 0 : part}`).join(",");
   useEffect(() => {
     let on = true;
@@ -87,8 +101,8 @@ export function useLands(codes: string[], part: number): Record<string, LandDraw
     return () => {
       on = false;
     };
-  }, [wanted]);
-  return got;
+  }, [wanted, tries]);
+  return [got, again];
 }
 
 /** A country's divisions: drawn once, and not again as it is moved. */

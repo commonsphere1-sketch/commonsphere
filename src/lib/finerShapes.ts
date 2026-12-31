@@ -21,6 +21,7 @@ import { feature, mesh } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import type { PlacesFile } from "../data/placesIndex";
 import { loadAdmin2 } from "./admin2";
+import { dropped, fetchAgain } from "./fetchAgain";
 
 export type FinerGeo = { type: string; id?: string | number; properties: Record<string, string | undefined>; geometry: { type: string; coordinates: unknown[] } };
 /** One of a country's divisions, of the first order or the second. */
@@ -126,9 +127,12 @@ export function loadPlaces(code: string): Promise<PlacesFile | null> {
   if (!PLACES.has(code))
     PLACES.set(
       code,
-      fetch(`/places/${code}.json`)
+      fetchAgain(`/places/${code}.json`)
         .then((r) => (r.ok && /json/.test(r.headers.get("content-type") ?? "") ? (r.json() as Promise<PlacesFile>) : null))
-        .catch(() => null),
+        .catch((e) => {
+          if (dropped(e)) PLACES.delete(code);
+          return null;
+        }),
     );
   return PLACES.get(code)!;
 }

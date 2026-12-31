@@ -91,6 +91,7 @@ export default function RegionsMap() {
   const stage = useRef<HTMLDivElement>(null);
   const [regions, setRegions] = useState<Region[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [at, setAt] = useState(0);
   const [mode, setMode] = useState<Mode>("one");
   /** The country drawn out on its own, by its code, and which of its parts that lie apart. */
@@ -131,7 +132,7 @@ export default function RegionsMap() {
       off = true;
       io.disconnect();
     };
-  }, [regions]);
+  }, [regions, tries]);
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -178,7 +179,7 @@ export default function RegionsMap() {
   const spot = land ? ring.indexOf(land) : -1;
   const beside = (by: number) => (spot < 0 ? null : ring[(spot + by + ring.length) % ring.length]);
   const trio = land ? [land, beside(1)!, beside(-1)!] : [];
-  const lands = useLands(trio, part);
+  const [lands, landsAgain] = useLands(trio, part);
   const alone = land ? lands[land] : undefined;
 
   /** Where each continent is and how large it is drawn: `x`, `y` its frame's middle on the map in pixels, `k` pixels to a unit. */
@@ -537,9 +538,10 @@ export default function RegionsMap() {
         }}
       >
         {!regions && (
-          <p className="absolute inset-0 flex items-center justify-center text-[11px] font-sans" style={{ color: t.mutedText }}>
-            {failed ? "The map did not load. Reload the page to try again." : "Drawing the map…"}
-          </p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[11px] font-sans" style={{ color: t.mutedText }}>
+            <p>{failed ? "The map did not load." : "Drawing the map…"}</p>
+            {failed && <button type="button" onClick={() => { setFailed(false); setTries((x) => x + 1); }} className={chipLook(true)}>Try again</button>}
+          </div>
         )}
         {regions && places.map((p, i) => {
           const r = regions[i];
@@ -677,9 +679,10 @@ export default function RegionsMap() {
           ) : null,
         )}
         {land && !alone && (
-          <p className="absolute inset-0 flex items-center justify-center text-[11px] font-sans" style={{ color: t.mutedText }}>
-            {alone === null ? "Its outline did not load. Try another, or go back." : `Drawing ${COUNTRY.get(land)?.name ?? "it"}…`}
-          </p>
+          <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-2 text-[11px] font-sans" style={{ color: t.mutedText }}>
+            <p>{alone === null ? `The outline of ${COUNTRY.get(land)?.name ?? "this place"} did not load.` : `Drawing ${COUNTRY.get(land)?.name ?? "it"}…`}</p>
+            {alone === null && <button type="button" onClick={(e) => { e.stopPropagation(); landsAgain(); }} className={chipLook(true)}>Try again</button>}
+          </div>
         )}
         {/* Any country of the continent, by its name: for one too small to press, and without a pointer. */}
         {mode === "one" && regions && (
@@ -734,7 +737,7 @@ export default function RegionsMap() {
             {fact("People", own.p ? people(own.p.v) : "Not published", own.p ? `${own.p.y}` : "")}
             {fact("GDP", own.gdp ? dollars(own.gdp.v) : "Not published", own.gdp?.sub ?? "")}
             {fact("Capital", own.c.capital || "None", alone ? `${alone.divs.length} ${alone.divs.length === 1 ? "division" : "divisions"} drawn` : "")}
-            {fact("Largest city", alone?.top ? people(alone.top.people) : alone ? "None counted" : "…", alone?.top ? `${alone.top.name}, 2025` : alone ? "the United Nations counts cities of 50,000 people or more" : "")}
+            {fact("Largest city", alone?.top ? people(alone.top.people) : alone?.counted ? "None counted" : alone ? "Not loaded" : "…", alone?.top ? `${alone.top.name}, 2025` : alone?.counted ? "the United Nations counts cities of 50,000 people or more" : alone ? "the list of cities did not come" : "")}
           </div>
           <p className="text-[10px] font-sans text-muted-foreground leading-snug mt-2">
             {own.c.name} and its divisions as the site's maps draw them{alone?.cities.length ? `, with ${alone.cities.length === 1 ? "the one city the United Nations counts there as a dot" : `the ${alone.cities.length} largest cities the United Nations counts there as dots`}` : ""}: press a division to open it. The two beside it are the next on the shortest way round {regions?.[at].name} that keeps to shared borders where it can, worked out here.

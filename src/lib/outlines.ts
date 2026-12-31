@@ -11,6 +11,7 @@ import { geoArea, geoBounds, geoCentroid, geoContains, geoDistance } from "d3-ge
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import type { PlaceRow, PlacesFile } from "../data/placesIndex";
+import { dropped, fetchAgain } from "./fetchAgain";
 
 export type Outline = { type: string; id?: string | number; properties: Record<string, string | undefined>; geometry: { type: string; coordinates: unknown[] } };
 
@@ -93,10 +94,13 @@ const admin1 = (cc: string) => {
   if (!ADMIN1.has(cc))
     ADMIN1.set(
       cc,
-      fetch(`/geo/admin1/${cc}.json`)
+      fetchAgain(`/geo/admin1/${cc}.json`)
         .then((r) => (r.ok ? (r.json() as Promise<Topology>) : Promise.reject(new Error(String(r.status)))))
         .then((topo) => (feature(topo, topo.objects[Object.keys(topo.objects)[0]]) as unknown as { features: Outline[] }).features.map(rewind))
-        .catch(() => null),
+        .catch((e) => {
+          if (dropped(e)) ADMIN1.delete(cc);
+          return null;
+        }),
     );
   return ADMIN1.get(cc)!;
 };
@@ -195,9 +199,12 @@ const placesFile = (cc: string) => {
   if (!PLACES.has(cc))
     PLACES.set(
       cc,
-      fetch(`/places/${cc}.json`)
+      fetchAgain(`/places/${cc}.json`)
         .then((r) => (r.ok ? (r.json() as Promise<PlacesFile>) : null))
-        .catch(() => null),
+        .catch((e) => {
+          if (dropped(e)) PLACES.delete(cc);
+          return null;
+        }),
     );
   return PLACES.get(cc)!;
 };

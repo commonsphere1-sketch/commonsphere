@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { geoArea } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
+import { dropped, fetchAgain } from "./fetchAgain";
 
 /** What is recorded of a country's boundaries: how many, the publisher's word for them, whose they are, the year they show and their licence. */
 export type Admin2Info = { n: number; kind?: string; by: string; licence: string; year: string };
@@ -37,9 +38,12 @@ export function rewind(f: Admin2Shape): Admin2Shape {
 
 let MANIFEST: Promise<Record<string, Admin2Info>> | null = null;
 const manifest = (): Promise<Record<string, Admin2Info>> =>
-  (MANIFEST ??= fetch("/geo/admin2/manifest.json")
+  (MANIFEST ??= fetchAgain("/geo/admin2/manifest.json")
     .then((r): Promise<Record<string, Admin2Info>> | Record<string, Admin2Info> => (r.ok ? (r.json() as Promise<Record<string, Admin2Info>>) : {}))
-    .catch((): Record<string, Admin2Info> => ({})));
+    .catch((e): Record<string, Admin2Info> => {
+      if (dropped(e)) MANIFEST = null;
+      return {};
+    }));
 
 const FILES = new Map<string, Promise<Admin2File | null>>();
 /** A country's second-order divisions, fetched once and kept: null where none are held. */
@@ -50,10 +54,13 @@ export const loadAdmin2 = (cc: string) => {
       // Asked for only where the manifest has the country: a file that is not there is not fetched.
       manifest().then((m) =>
         m[cc]
-          ? fetch(`/geo/admin2/${cc}.json`)
+          ? fetchAgain(`/geo/admin2/${cc}.json`)
               .then((r) => (r.ok ? (r.json() as Promise<Topology>) : Promise.reject(new Error(String(r.status)))))
               .then((topo) => ({ topo, shapes: (feature(topo, topo.objects.a) as unknown as { features: Admin2Shape[] }).features.map(rewind) }))
-              .catch(() => null)
+              .catch((e) => {
+                if (dropped(e)) FILES.delete(cc);
+                return null;
+              })
           : null,
       ),
     );
