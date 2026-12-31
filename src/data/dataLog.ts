@@ -46,8 +46,16 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "The laws, executive orders and programmes in each policy area, for each country and US state, each with its date, its record's own summary and its link",
-    "from": "GovInfo, Federal Register, EUR-Lex, legislation.gov.uk, Climate Change Laws of the World, World Bank, OECD, Law Library of Congress, CIA World Factbook, US Department of Energy, US Department of Agriculture",
+    "what": "The fifty states: people, incomes, budgets and power",
+    "from": "US Census Bureau, BEA, BLS, BJS, U.S. EIA and others",
+    "page": "/dashboard/states",
+    "where": "US states",
+    "read": "2026-12-30",
+    "files": 4
+  },
+  {
+    "what": "The laws, executive orders and programmes in each of thirteen policy areas, for each country and US state, each with its date, its record's own summary and its link, and the bills, proposals and draft rules still under consideration",
+    "from": "GovInfo, Federal Register, EUR-Lex, legislation.gov.uk, Climate Change Laws of the World, World Bank, OECD, Law Library of Congress, CIA World Factbook, US Department of Energy, US Department of Agriculture, Centers for Disease Control and Prevention, UK Parliament, Houses of the Oireachtas, UNESCO Institute for Statistics",
     "page": "/dashboard/policy",
     "where": "Policy",
     "read": "2026-12-30",
@@ -188,14 +196,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "where": "Calendar",
     "read": "2026-12-08",
     "files": 1
-  },
-  {
-    "what": "The fifty states: people, incomes, budgets and power",
-    "from": "US Census Bureau, BEA, BLS, BJS, U.S. EIA and others",
-    "page": "/dashboard/states",
-    "where": "US states",
-    "read": "2026-12-08",
-    "files": 3
   },
   {
     "what": "Each city's population, land and built-up area, 1975 to 2050",
@@ -760,4 +760,4 @@ export const DATA_LOG: DataLogEntry[] = [
 ];
 
 /** How many data files the log covers. */
-export const DATA_LOG_FILES = 113;
+export const DATA_LOG_FILES = 114;

@@ -1,49 +1,27 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { PageName } from "../components/PageName";
 
 /** The policy calculator: a part of a government's spending moved from one area to another. Loaded after the page. */
 const PolicyCalculator = React.lazy(() => import("../components/PolicyCalculator"));
 import { createPortal } from "react-dom";
-import {
-  Leaf,
-  Heart,
-  Wrench,
-  BookOpen,
-  TrendUp,
-  ShieldCheck,
-  Desktop,
-  Users,
-  Buildings,
-  Globe,
-  CaretDown,
-  CaretRight,
-  ArrowSquareOut,
-  X,
-} from "@phosphor-icons/react";
+import { Buildings, Globe, CaretDown, CaretRight, ArrowSquareOut, Coins, X } from "@phosphor-icons/react";
 import { usStatesData } from "../data/statesData";
 import { SUBNATION_FLAG_COLOR } from "../data/subnationFlagColors";
 import { flagColor, seen } from "../lib/flagColor";
-import { countryMilitaryUsd, countryPolicyFigures, countrySpendingUsd, policyCountry, statePolicyFigures, type PolicyFigures } from "../data/policyFigures";
+import { countryMilitaryUsd, countryPolicyFigures, countrySpendingUsd, policyCountry, statePolicyFigures, stateTaxes, type PolicyFigures } from "../data/policyFigures";
 import { usdFromBillions } from "../lib/money";
 import type { DataSource } from "../data/countriesData";
 import { has } from "../lib/na";
 import { SourceLink } from "../components/SourceLink";
 import { FilterBar } from "../components/FilterBar";
 import { HeadlinesBanner } from "../components/HeadlinesBanner";
-import { inGroups, namesPolicy, policyCount, policyKey, policyLine, usePolicies, usePolicyNames, type PlacePolicies, type Policy } from "../lib/policies";
+import { inGroups, namesPolicy, policyCount, policyKey, policyLine, useAgenda, usePolicies, usePolicyNames, type Pending, type PlacePolicies, type Policy } from "../lib/policies";
+import { AREA_TITLE, CATEGORIES, CATEGORY_CONFIG, areaShort, type PolicyCategory } from "../components/policyAreas";
+import { PendingEntry, PolicyAgenda } from "../components/PolicyAgenda";
+import { ChipLine } from "../components/ChipLine";
 import { POLICIES_RETRIEVED, POLICY_COUNTS, POLICY_SOURCES } from "../data/policyList";
 
 // ── Types ───────────────────────────────────────────────────────────────────
-
-type PolicyCategory =
-  | "Climate"
-  | "Healthcare"
-  | "Infrastructure"
-  | "Education"
-  | "Economy"
-  | "Defense"
-  | "Technology"
-  | "Social";
 
 /**
  * A card: a place and a policy area. Neither its figures nor its policies are
@@ -1354,89 +1332,6 @@ const MINI_COUNTRIES: MiniCountry[] = [
   },
 ];
 
-// ── Category config ──────────────────────────────────────────────────────────
-
-const CATEGORY_CONFIG: Record<
-  PolicyCategory,
-  { icon: React.ElementType; color: string; bg: string; bar: string }
-> = {
-  Climate: {
-    icon: Leaf,
-    color: "text-emerald-700 dark:text-emerald-400",
-    bg: "bg-emerald-400/15",
-    bar: "bg-emerald-400",
-  },
-  Healthcare: {
-    icon: Heart,
-    color: "text-pink-700 dark:text-pink-400",
-    bg: "bg-pink-400/15",
-    bar: "bg-pink-400",
-  },
-  Infrastructure: {
-    icon: Wrench,
-    color: "text-orange-700 dark:text-orange-400",
-    bg: "bg-orange-400/15",
-    bar: "bg-orange-400",
-  },
-  Education: {
-    icon: BookOpen,
-    color: "text-yellow-700 dark:text-yellow-400",
-    bg: "bg-yellow-400/15",
-    bar: "bg-yellow-400",
-  },
-  Economy: {
-    icon: TrendUp,
-    color: "text-purple-700 dark:text-purple-400",
-    bg: "bg-purple-400/15",
-    bar: "bg-purple-400",
-  },
-  Defense: {
-    icon: ShieldCheck,
-    color: "text-red-700 dark:text-red-400",
-    bg: "bg-red-400/15",
-    bar: "bg-red-400",
-  },
-  Technology: {
-    icon: Desktop,
-    color: "text-cyan-700 dark:text-cyan-400",
-    bg: "bg-cyan-400/15",
-    bar: "bg-cyan-400",
-  },
-  Social: {
-    icon: Users,
-    color: "text-rose-700 dark:text-rose-400",
-    bg: "bg-rose-400/15",
-    bar: "bg-rose-400",
-  },
-};
-
-
-
-// ── Policy areas ─────────────────────────────────────────────────────────────
-
-const CATEGORIES: PolicyCategory[] = [
-  "Climate",
-  "Healthcare",
-  "Infrastructure",
-  "Education",
-  "Economy",
-  "Defense",
-  "Technology",
-  "Social",
-];
-
-/** What an area is called on a card no record names a policy for. */
-const AREA_TITLE: Record<PolicyCategory, string> = {
-  Climate: "Climate and environment",
-  Healthcare: "Health",
-  Infrastructure: "Infrastructure and economic affairs",
-  Education: "Education",
-  Economy: "The economy and public finances",
-  Defense: "Defence",
-  Technology: "Technology",
-  Social: "Social protection",
-};
-
 /**
  * A card for every place and policy area.
  *
@@ -1454,9 +1349,11 @@ function countryCards(): PolicyCard[] {
   );
 }
 
+const FEDERAL = new Set<PolicyCategory>(["Defense", "Immigration"]);
 function stateCards(): PolicyCard[] {
   return usStatesData.flatMap((state) =>
-    CATEGORIES.map((cat): PolicyCard => ({ id: `state-${state.id}-${cat}`, entityId: state.id, code: state.id, entityName: state.name, entityType: "state", category: cat })),
+    // A state has no defence or immigration policy of its own to show: both are the federal government's.
+    CATEGORIES.filter((cat) => !FEDERAL.has(cat) || policyCount(policyKey("state", state.id), cat) > 0).map((cat): PolicyCard => ({ id: `state-${state.id}-${cat}`, entityId: state.id, code: state.id, entityName: state.name, entityType: "state", category: cat })),
   );
 }
 
@@ -1547,18 +1444,6 @@ function groupByEntity(policies: PolicyCard[]): EntityGroup[] {
 const TABS = ["All", "US States", "Countries"] as const;
 type Tab = (typeof TABS)[number];
 
-const CATEGORY_FILTERS: ("All" | PolicyCategory)[] = [
-  "All",
-  "Climate",
-  "Healthcare",
-  "Infrastructure",
-  "Education",
-  "Economy",
-  "Defense",
-  "Technology",
-  "Social",
-];
-
 /**
  * A card: the area, its published figure with a bar where the figure is a
  * share, the policy the page has written for the place, and a Details
@@ -1627,6 +1512,7 @@ function TotalSpendingCard({ group, open, onToggle, panelId }: { group: EntityGr
   const { head, parts } = total;
   return (
     <div
+      data-area="total"
       onClick={onToggle}
       className={`bg-card rounded-2xl border p-4 flex flex-col gap-2.5 transition-all duration-200 hover:scale-[1.01] hover:shadow-lg w-64 shrink-0 snap-start cursor-pointer ${
         open ? "border-foreground shadow-sm" : "border-border/50 hover:border-secondary/40"
@@ -1742,19 +1628,20 @@ function onFace(list: Policy[] | undefined): Policy[] {
   return inGroups(list ?? []).flatMap(([, l]) => l).slice(0, 3);
 }
 
-function PolicyCardItem({ card, policies, open, onToggle, panelId }: { card: PolicyCard; /** The area's policies: undefined while they are read, null where they could not be. */ policies: Policy[] | null | undefined; open: boolean; onToggle: () => void; panelId: string }) {
+function PolicyCardItem({ card, policies, pending, open, onToggle, panelId }: { card: PolicyCard; /** The area's policies: undefined while they are read, null where they could not be. */ policies: Policy[] | null | undefined; /** How many bills and proposals are under consideration in it. */ pending: number; open: boolean; onToggle: () => void; panelId: string }) {
   const cfg = CATEGORY_CONFIG[card.category];
   const Icon = cfg.icon;
   const fig = figuresOf(card);
   const head = fig.head;
   const count = policyCount(keyOf(card), card.category);
   const shown = onFace(policies ?? undefined);
-  const newest = (policies ?? []).map((p) => (p.k === "eu" ? "" : (p.d ?? "").slice(0, 4))).sort().reverse()[0];
+  const newest = (policies ?? []).map((p) => (["eu", "wbl", "uis"].includes(p.k) ? "" : (p.d ?? "").slice(0, 4))).sort().reverse()[0];
 
   return (
     // The whole card opens its details, as asked - a press anywhere on it. The button at its foot is still there for a
     // keyboard and says whether the details are open; its press reaches the card, so it is answered once.
     <div
+      data-area={card.category}
       onClick={onToggle}
       // The hover of the site's other cards (a country's, on its page): a slight lift, a deeper shadow, the accent on its border.
       className={`bg-card rounded-2xl border p-4 flex flex-col gap-2.5 transition-all duration-200 hover:scale-[1.01] hover:shadow-lg w-64 shrink-0 snap-start cursor-pointer ${
@@ -1792,6 +1679,7 @@ function PolicyCardItem({ card, policies, open, onToggle, panelId }: { card: Pol
             <p className="mt-auto text-[10px] font-semibold text-muted-foreground">
               {count.toLocaleString("en-US")} {count === 1 ? "policy" : "policies"}
               {newest ? `, the newest of ${newest}` : ""}
+              {pending > 0 ? ` · ${pending} under consideration` : ""}
             </p>
           </>
         ) : (
@@ -1871,19 +1759,41 @@ function PolicyGroupList({ name, list }: { name: string; list: Policy[] }) {
   );
 }
 
+/** What is under consideration in the area: bills, proposals and draft rules, none of them law yet. */
+function PendingGroup({ list }: { list: Pending[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all || list.length <= FIRST + 1 ? list : list.slice(0, FIRST);
+  return (
+    <section className="min-w-0">
+      <h4 className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1.5">Under consideration, not yet law · {list.length}</h4>
+      <ul className="md:columns-2 gap-x-6">
+        {shown.map((p) => (
+          <PendingEntry key={p.k + p.u + p.t} of={p} />
+        ))}
+      </ul>
+      {shown.length < list.length && (
+        <button type="button" onClick={() => setAll(true)} className="mt-1.5 text-[11px] font-semibold text-foreground underline underline-offset-2 cursor-pointer">
+          Show all {list.length}
+        </button>
+      )}
+    </section>
+  );
+}
+
 /**
- * A card's details, under the row of cards and the full width of it: every
+ * A card's details, under the row of cards and the full width of it: what is
+ * under consideration in the area and not yet law, then every
  * policy held for the area, in the words of its own record, laws before orders
  * and programmes and each the newest first; then what the figure covers, every
  * figure held for the area with its year, and the sources.
  */
-function PolicyDetails({ card, policies, id, onClose }: { card: PolicyCard; policies: Policy[] | null | undefined; id: string; onClose: () => void }) {
+function PolicyDetails({ card, policies, pending, id, onClose }: { card: PolicyCard; policies: Policy[] | null | undefined; pending: Pending[]; id: string; onClose: () => void }) {
   const cfg = CATEGORY_CONFIG[card.category];
   const Icon = cfg.icon;
   const fig = figuresOf(card);
   const list = policies ?? [];
   const count = policyCount(keyOf(card), card.category);
-  const sources = [...[...new Set(list.map((p) => p.k))].map((k) => POLICY_SOURCES[k]), ...(fig.covers ? [fig.covers.source] : []), ...fig.figures.map((x) => x.source)];
+  const sources = [...[...new Set([...list.map((p) => p.k), ...pending.map((p) => p.k)])].map((k) => POLICY_SOURCES[k]), ...(fig.covers ? [fig.covers.source] : []), ...fig.figures.map((x) => x.source)];
   return (
     <div id={id} role="region" aria-label={`${card.category} details for ${card.entityName}`} className="mt-3 bg-card rounded-2xl border border-border/50 overflow-hidden animate-fade-in">
       <div className={`h-1 ${cfg.bar}`} aria-hidden />
@@ -1908,6 +1818,7 @@ function PolicyDetails({ card, policies, id, onClose }: { card: PolicyCard; poli
         </div>
 
         <div className="flex flex-col gap-4 mt-3">
+          {pending.length > 0 && <PendingGroup list={pending} />}
           {inGroups(list).map(([name, l]) => (
             <PolicyGroupList key={name} name={name} list={l} />
           ))}
@@ -1992,21 +1903,59 @@ function EntityFlag({ group }: { group: EntityGroup }) {
 }
 
 /**
- * A place's policy areas: its cards in a row that scrolls sideways, the whole of what it spends after them, and the
+ * A place's policy areas: its current agenda, a button for each area, its cards in a row that scrolls sideways, the whole of what it spends after them, and the
  * details of the one pressed under the row - on its row here, and on the Worldview page for the country picked there.
  */
 function PolicyAreaCards({ group }: { group: EntityGroup }) {
   /* The card whose details are open under the row of cards: one at a time. */
   const [detail, setDetail] = useState<string | null>(null);
   const held = usePolicies(keyOf(group.policies[0]));
-  const heldIn = (c: PolicyCard) => (held ? (held[c.category] ?? []) : held);
   const detailCard = group.policies.find((p) => p.id === detail) ?? null;
+  const heldIn = (c: PolicyCard) => (held ? (held[c.category] ?? []) : held);
+  const first = group.policies[0];
+  const pending = useAgenda(keyOf(first));
+  const pendingIn = (c: PolicyCard) => (pending ?? []).filter((p) => p.a === c.category);
+  const total = useMemo(() => totalSpending(group), [group]);
+  /* An area's button opens its details and brings its card into the row's sight: with thirteen of them, most stand beyond its edge. */
+  const row = useRef<HTMLDivElement>(null);
+  const goTo = (area: PolicyCategory | "total") => {
+    const id = area === "total" ? "total" : (group.policies.find((p) => p.category === area)?.id ?? null);
+    const opening = detail !== id;
+    setDetail(opening ? id : null);
+    const el = row.current;
+    const card = el?.querySelector<HTMLElement>(`[data-area="${area}"]`);
+    if (opening && el && card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft - 8, behavior: "smooth" });
+  };
+  const chips = [
+    ...group.policies.map((p) => {
+      const { icon: Icon, color } = CATEGORY_CONFIG[p.category];
+      return { k: p.category as PolicyCategory | "total", label: areaShort(p.category), icon: <Icon size={11} weight="fill" className={detail === p.id ? "" : color} aria-hidden />, n: policyCount(keyOf(p), p.category) };
+    }),
+    ...(total ? [{ k: "total" as const, label: "Total spending", icon: <Coins size={11} weight="fill" aria-hidden /> }] : []),
+  ];
   // A state and a country can share an id ("ca"), so the panel's is made from both.
   const panelId = `policy-details-${group.entityType}-${group.entityId}`;
   return (
     <>
+      <PolicyAgenda
+        type={group.entityType}
+        code={first.code}
+        name={group.entityName}
+        held={held}
+        pending={pending}
+        areas={group.policies.map((p) => p.category)}
+        whole={group.policies.length > 1}
+        money={(total?.parts ?? []).map((p) => ({ cat: p.cat, share: p.share }))}
+        whose={group.entityType === "country" ? "government" : "state"}
+        when={total?.head.when}
+        raised={group.entityType === "state" ? stateTaxes(first.code) : null}
+        moneySources={total?.sources ?? []}
+      />
+      {/* Every area by name, on one line and the rest in a list at its end: the row of cards under it holds more than fit in sight. */}
+      {chips.length > 2 && <ChipLine items={chips} value={detail === "total" ? "total" : (detailCard?.category ?? null)} onPick={goTo} label="Policy areas" noun="areas" className="mt-3" />}
       {/* Stretched, so every card is as tall as the tallest. */}
       <div
+        ref={row}
         // Room round the cards, so the row does not cut off a card that lifts or its shadow.
         className="flex items-stretch gap-3 mt-1 -mx-1 px-1 pt-2 pb-3 overflow-x-auto snap-x"
         tabIndex={0}
@@ -2014,13 +1963,13 @@ function PolicyAreaCards({ group }: { group: EntityGroup }) {
         aria-label="Policy areas — scrolls sideways"
       >
         {group.policies.map((card) => (
-          <PolicyCardItem key={card.id} card={card} policies={heldIn(card)} open={detail === card.id} onToggle={() => setDetail((d) => (d === card.id ? null : card.id))} panelId={panelId} />
+          <PolicyCardItem key={card.id} card={card} policies={heldIn(card)} pending={pendingIn(card).length} open={detail === card.id} onToggle={() => setDetail((d) => (d === card.id ? null : card.id))} panelId={panelId} />
         ))}
         {/* The whole of what it spends, after its areas, as asked. */}
         <TotalSpendingCard group={group} open={detail === "total"} onToggle={() => setDetail((d) => (d === "total" ? null : "total"))} panelId={panelId} />
       </div>
       {/* Outside the sideways-scrolling row, so nothing cuts it off. */}
-      {detailCard && <PolicyDetails key={detailCard.id} card={detailCard} policies={heldIn(detailCard)} id={panelId} onClose={() => setDetail(null)} />}
+      {detailCard && <PolicyDetails key={detailCard.id} card={detailCard} policies={heldIn(detailCard)} pending={pendingIn(detailCard)} id={panelId} onClose={() => setDetail(null)} />}
       {detail === "total" && <TotalSpendingDetails group={group} held={held} id={panelId} onClose={() => setDetail(null)} />}
     </>
   );
@@ -2090,8 +2039,9 @@ function EntityRow({ group }: { group: EntityGroup }) {
     const economy = group.policies.find((p) => p.category === "Economy") ?? group.policies[0];
     const head = (group.entityType === "country" ? countryPolicyFigures(economy.code, "Economy") : statePolicyFigures(economy.code, "Economy")).head;
     if (!head) return null;
-    if (group.entityType === "state") return { value: head.value, label: `state spending · ${head.when}` };
-    return head.share !== undefined ? { value: head.value, label: `spending / GDP · ${head.when}` } : null;
+    // Fiscal 2024 is the newest published of what the states spend; what they raise in taxes is published to 2026, and stands under it.
+    if (group.entityType === "state") return { value: head.value, label: `state spending · ${head.when}`, taxes: stateTaxes(economy.code) };
+    return head.share !== undefined ? { value: head.value, label: `spending / GDP · ${head.when}`, taxes: null } : null;
   }, [group.policies, group.entityType]);
 
   /* Lit in its flag's colour when pointed at, as the state pages' cards are, as asked: a country's flag's, a state's own (subnationFlagColors), lifted where too dark to show. */
@@ -2192,6 +2142,12 @@ function EntityRow({ group }: { group: EntityGroup }) {
             <div className="text-right hidden sm:block">
               <div className="text-[13px] font-bold text-foreground leading-tight">{total.value}</div>
               <div className="text-[10px] text-muted-foreground">{total.label}</div>
+              {total.taxes && (
+                <>
+                  <div className="text-[13px] font-bold text-foreground leading-tight mt-1">{total.taxes.value}</div>
+                  <div className="text-[10px] text-muted-foreground">taxes raised · {total.taxes.when}</div>
+                </>
+              )}
             </div>
           )}
           <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full whitespace-nowrap">
@@ -2231,6 +2187,8 @@ function EntityRow({ group }: { group: EntityGroup }) {
     </div>
   );
 }
+
+const AREA_CHIPS: ("All" | PolicyCategory)[] = ["All", ...CATEGORIES];
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
@@ -2343,29 +2301,18 @@ export function PolicyPage() {
           </button>
         ))}
         <div className="w-px h-4 bg-border shrink-0" />
-        {/* Category pills */}
-        {CATEGORY_FILTERS.map((c) => {
-          if (c === "All") return null;
-          const isActive = categoryFilter === c;
-          const cfg = CATEGORY_CONFIG[c];
-          const Icon = cfg.icon;
-          return (
-            <button
-                aria-pressed={isActive}
-              key={c}
-              onClick={() => handleCatChange(isActive ? "All" : c)}
-              className={`flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 ${
-                isActive
-                  ? "chip-selected"
-                  : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              {/* Black and white like every other filter chip: the icon takes the chip's own ink. */}
-              <Icon size={11} weight="fill" className={isActive ? "" : "text-muted-foreground"} />
-              {c === "Infrastructure" ? "Infra" : c}
-            </button>
-          );
-        })}
+        {/* The areas: as many as fit on the line, and the rest in a list at its end. The icon of the one chosen takes the chip's own ink. */}
+        <ChipLine
+          items={AREA_CHIPS.map((c) => {
+            const Icon = c === "All" ? null : CATEGORY_CONFIG[c].icon;
+            return { k: c, label: c === "All" ? "All areas" : areaShort(c), icon: Icon ? <Icon size={11} weight="fill" className={categoryFilter === c ? "" : "text-muted-foreground"} aria-hidden /> : undefined };
+          })}
+          value={categoryFilter}
+          onPick={(c) => handleCatChange(c === categoryFilter ? "All" : c)}
+          label="Policy areas"
+          noun="areas"
+          className="flex-1 basis-28"
+        />
       </FilterBar>
 
       {/* Policy headlines: national politics desks and US statehouse coverage */}
