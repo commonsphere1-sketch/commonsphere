@@ -45,6 +45,20 @@ async function factsOf(id: string): Promise<SavedFacts | null> {
     if (a.headquarters) out.push(["Headquarters", a.headquarters]);
     return out;
   }
+  if (id === "economy:world") {
+    // The global economy: the world's own figures, as its card has them.
+    const { BY_INCOME, WORLD } = await import("../data/worldview");
+    const last = (m: string) => WORLD[m]?.series[WORLD[m].series.length - 1]?.[1];
+    const out: SavedFacts = [];
+    const [gdp, growth, inflation, jobs] = [last("gdp"), last("gdpGrowth"), last("inflation"), last("unemployment")];
+    if (has(gdp)) out.push(["GDP", usdFromBillions(gdp / 1e9)]);
+    if (has(growth)) out.push(["GDP growth", pct(growth, true)]);
+    if (has(inflation)) out.push(["Inflation", pct(inflation)]);
+    if (has(jobs)) out.push(["Unemployment", pct(jobs)]);
+    const each = BY_INCOME.find((x) => x.id === "gdpPerCapita")?.values.WLD?.[1];
+    if (has(each)) out.push(["GDP per person", `$${each.toLocaleString("en-US")}`]);
+    return out;
+  }
   if (kind === "economy") {
     const { economiesData } = await import("../data/economiesData");
     const e = economiesData.find((x) => x.id === key);

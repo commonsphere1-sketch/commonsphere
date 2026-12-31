@@ -51,7 +51,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/dashboard/cities":
     "The cities the United Nations counts, listed by country. Filter by continent, then open a country to see its cities.",
   "/dashboard/economies":
-    "World output, growth and inflation, the current status of the world economy and a currency converter, then headlines and a card for each economy. A second view lists natural resources and commodities.",
+    "World output, growth and inflation, the current status of the world economy and a currency converter, then headlines, a card for the global economy and one for each economy. A second view lists natural resources and commodities.",
   "/dashboard/world-leaders":
     "Current and former leaders by country, royal families and monarchies, and alliances and international agencies, each in its own view. Leaders can be filtered by region and by ideology.",
   "/dashboard/elections":

@@ -30,7 +30,7 @@ const at = (s: YearSeries | undefined, year: number) => (s ? (s[1][year - s[0]] 
 const outturn = (s: YearSeries | undefined) => points(s).filter(([y]) => y < FIRST).pop() ?? null;
 const lastOf = (s: YearSeries | undefined) => points(s).pop() ?? null;
 
-function Section({ icon, title, sub, children }: { icon: ReactNode; title: string; sub: string; children: ReactNode }) {
+export function Section({ icon, title, sub, children }: { icon: ReactNode; title: string; sub: string; children: ReactNode }) {
   return (
     <div className="modal-tile rounded-lg p-4">
       <div className="flex items-start gap-2 mb-3">
@@ -61,7 +61,7 @@ type Row = { year: number; a: number | null; p: number | null; w?: number | null
  * where there is one. The scale is the data's own, and zero is marked where
  * the series crosses it.
  */
-function OutlookChart({ series, world, name, fmt, projected, label }: { series: YearSeries; world?: YearSeries; name: string; fmt: (v: number) => string; projected: boolean; label: string }) {
+export function OutlookChart({ series, world, name, fmt, projected, label, tick = (v) => `${Number(v.toFixed(1))}%` }: { series: YearSeries; world?: YearSeries; name: string; fmt: (v: number) => string; projected: boolean; label: string; /** How the scale's own figures are written. */ tick?: (v: number) => string }) {
   const pts = points(series);
   const rows: Row[] = pts.map(([year, v]) => ({
     year,
@@ -79,7 +79,7 @@ function OutlookChart({ series, world, name, fmt, projected, label }: { series: 
         <LineChart aria-label={label} figures={fmt} data={rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="currentColor" strokeOpacity={0.15} vertical={false} />
           <XAxis dataKey="year" type="number" domain={["dataMin", "dataMax"]} tickCount={8} tick={{ fill: "currentColor", fontSize: 10, fontFamily: "Figures, IBM Plex Mono" }} axisLine={false} tickLine={false} />
-          <YAxis tick={{ fill: "currentColor", fontSize: 10, fontFamily: "Figures, IBM Plex Mono" }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => `${Number(v.toFixed(1))}%`} domain={["auto", "auto"]} />
+          <YAxis tick={{ fill: "currentColor", fontSize: 10, fontFamily: "Figures, IBM Plex Mono" }} axisLine={false} tickLine={false} width={44} tickFormatter={tick} domain={["auto", "auto"]} />
           {(crossesZero || allBelow) && <ReferenceLine y={0} stroke="currentColor" strokeOpacity={0.6} />}
           {projected && pts.some(([y]) => y >= FIRST) && <ReferenceLine x={FIRST - 0.5} stroke="currentColor" strokeOpacity={0.5} strokeDasharray="2 3" label={{ value: "projected", position: "insideTopLeft", fill: "currentColor", fontSize: 9 }} />}
           <Tooltip

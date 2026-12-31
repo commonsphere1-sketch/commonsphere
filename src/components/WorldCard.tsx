@@ -59,11 +59,9 @@ import { WindowTitle } from "./WindowTitle";
 import { SourceLink } from "./SourceLink";
 import { ChartNote, ChartTitle, FigureRow, FigureTile, HdiScale, MeasureBars, PartsDonut } from "./ModalCharts";
 import { lockScroll } from "../lib/scrollLock";
+import { WORLD_FLAG as FLAG, WORLD_FLAG_BLUE as FLAG_BLUE } from "../lib/worldFlag";
 import { figureText } from "./FigureText";
 
-const FLAG = "/flags/planet-earth.svg";
-/** The flag's own blue, for the card's glow. */
-const FLAG_BLUE = "#013ba6";
 const FLAG_PAGE = { label: "The International Flag of Planet Earth Organization - the flag", url: "https://www.flagofplanetearth.com/the-flag" };
 const FLAG_FILE = { label: "Wikimedia Commons - International Flag of Planet Earth.svg (public domain)", url: "https://commons.wikimedia.org/wiki/File:International_Flag_of_Planet_Earth.svg" };
 

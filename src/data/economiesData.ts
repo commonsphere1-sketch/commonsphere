@@ -3853,13 +3853,14 @@ export const economiesData: Economy[] = [
     id: "taiwan-eco",
     name: "Taiwan",
     entityType: "Country",
-    gdpTrillions: 0.76,
-    gdpGrowthRate: 3.0,
-    gdpPerCapita: 32600,
+    // Its headline figures are the IMF's, set below (TAIWAN): the World Bank covers no Taiwan.
+    gdpTrillions: NaN,
+    gdpGrowthRate: NaN,
+    gdpPerCapita: NaN,
     cpi: 113.6,
-    inflationRate: 2.2,
-    unemploymentRate: 3.6,
-    debtToGDPRatio: 30,
+    inflationRate: NaN,
+    unemploymentRate: NaN,
+    debtToGDPRatio: NaN,
     tradeVolumeTrillions: 0.92,
     fdiInflowBillions: 12,
     stockMarketCap: 2.3,
@@ -3883,11 +3884,11 @@ export const economiesData: Economy[] = [
     tradingPartners: ["China", "USA", "Japan", "South Korea", "Singapore"],
     creditRating: "AA-",
     trends: [
-      { year: "2022", gdp: 0.76, growth: 2.5, inflation: 3.0 },
-      { year: "2023", gdp: 0.75, growth: 1.3, inflation: 2.5 },
-      { year: "2024", gdp: 0.76, growth: 2.8, inflation: 2.2 },
-      { year: "2025", gdp: 0.75, growth: 2.9, inflation: 2.2 },
-      { year: "2026", gdp: 0.76, growth: 3.0, inflation: 2.2 },
+      // IMF, World Economic Outlook, October 2026.
+      { year: "2022", gdp: 0.766, growth: 2.7, inflation: 2.9 },
+      { year: "2023", gdp: 0.757, growth: 1.1, inflation: 2.5 },
+      { year: "2024", gdp: 0.801, growth: 5.3, inflation: 2.2 },
+      { year: "2025", gdp: 0.921, growth: 8.8, inflation: 1.7 },
     ],
     maritime: {
       majorPorts: [
@@ -4089,8 +4090,8 @@ export function economyForCountry(c: { code: string; name: string }): Economy | 
  *
  * Debt moves the furthest, and mostly because the measure changed rather than
  * the country: the IMF reports general government gross debt, which is wider
- * than the central-government figure some of these were. Taiwan is in neither
- * body's data and keeps what it had.
+ * than the central-government figure some of these were. Taiwan is not in the
+ * World Bank's data; the IMF's has it, and gives it every figure (TAIWAN).
  */
 export const ECONOMY_FIGURE_SOURCES: Record<
   string,
@@ -4114,4 +4115,15 @@ for (const e of economiesData) {
     cites[field] = { label: src.label, url: src.url, year: hit.y };
   }
   ECONOMY_FIGURE_SOURCES[e.id] = cites;
+}
+
+/** Taiwan's headline figures for 2025, from the IMF's World Economic Outlook of October 2026, as its page among the countries has them. They were written by hand - a GDP of $760 billion, for no year said. */
+const TAIWAN = { gdpTrillions: 0.921, gdpPerCapita: 39512, gdpGrowthRate: 8.8, inflationRate: 1.7, unemploymentRate: 3.4, debtToGDPRatio: 23.6 };
+{
+  const e = economiesData.find((x) => x.id === "taiwan-eco");
+  if (e) {
+    Object.assign(e, TAIWAN);
+    const cite = { label: "IMF — World Economic Outlook", url: "https://www.imf.org/external/datamapper/", year: "2025" };
+    ECONOMY_FIGURE_SOURCES[e.id] = Object.fromEntries(Object.keys(TAIWAN).map((k) => [k, cite]));
+  }
 }

@@ -8,7 +8,8 @@ import { PageName } from "../components/PageName";
 import { na, has, sortKey } from "../lib/na";
 import React, { useState, useCallback } from "react";
 import { EconomyFaceCard } from "../components/EconomyFaceCard";
-import { CURRENCY_SYMBOLS, SMALL_ECONOMY_T, economyCode, fmtUsdB, fmtUsdT, rateLabel, ratingColor } from "../lib/economyFace";
+import { WorldEconomyCard, isWorldEconomy } from "../components/WorldEconomyCard";
+import { CURRENCY_SYMBOLS, SMALL_ECONOMY_T, WORLD_GDP_T, WORLD_GDP_YEAR, economyCode, fmtUsdB, fmtUsdT, rateLabel, ratingColor } from "../lib/economyFace";
 import {
   CurrencyDollar,
   ArrowsLeftRight,
@@ -824,6 +825,7 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
 /** The Dashboard's card of commodity prices, at the foot of the Resources view. */
 const CommodityMovers = React.lazy(() => import("../components/CommodityMovers").then((m) => ({ default: m.CommodityMovers })));
 const CurrentStatus = React.lazy(() => import("../components/CurrentStatus"));
+const GlobalEconomyWindow = React.lazy(() => import("../components/GlobalEconomyWindow"));
 const EconomyDetails = React.lazy(() => import("../components/EconomyDetails"));
 // The Tax tab: the rates an economy sets, what it takes in tax, and each over the years. Loaded when the tab is opened.
 const EconomyTax = React.lazy(() => import("../components/EconomyTax"));
@@ -2002,6 +2004,10 @@ export function EconomiesPage() {
     "gdpTrillions" | "gdpGrowthRate" | "inflationRate" | "stockMarketCap"
   >("gdpTrillions");
   const [modalEconomy, setModalEconomy] = useState<Economy | null>(null);
+  // The global economy's own window: every economy added up, and its analytics.
+  const [worldOpen, setWorldOpen] = useState(false);
+  const closeWorld = useCallback(() => setWorldOpen(false), []);
+  const navigate = useNavigate();
   const { rents: resourceRents } = useResourceRents();
   // On a Dashboard, the view that has the section placed there.
   const pane = usePane();
@@ -2025,6 +2031,7 @@ export function EconomiesPage() {
     if (openId) {
       const found = economiesData.find((e) => e.id === openId);
       if (found) setModalEconomy(found);
+      if (openId === "world") setWorldOpen(true);
       const url = new URL(window.location.href);
       url.searchParams.delete("open");
       window.history.replaceState({}, "", url.toString());
@@ -2070,6 +2077,8 @@ export function EconomiesPage() {
     currentPage * ECONOMIES_PER_PAGE,
     (currentPage + 1) * ECONOMIES_PER_PAGE,
   );
+  // The global economy stands first, as asked, whatever the cards are sorted by: on the first page of all of them, and where a search is for it.
+  const showWorld = typeFilter === "All" && currentPage === 0 && isWorldEconomy(search);
   const goToPage = (n: number) => {
     setPage(n);
     // Back to the first card of the new page, below the sticky search bar.
@@ -2126,10 +2135,9 @@ export function EconomiesPage() {
           {[
             {
               label: "Global GDP",
-              value: "$118.4T",
-              // World Bank world aggregate for 2025, the latest completed year
-              // the source publishes. Was $104.5T labelled "estimated 2024".
-              sub: "World Bank · 2025",
+              // The World Bank's world aggregate, the latest year it publishes: the figure the global economy's card has.
+              value: fmtUsdT(WORLD_GDP_T),
+              sub: `World Bank · ${WORLD_GDP_YEAR}`,
               color: "text-secondary",
             },
             {
@@ -2180,6 +2188,24 @@ export function EconomiesPage() {
           <CurrentStatus card of={{ kind: "world-economy" }} name="the world economy" className="mb-6" />
         </React.Suspense>
         </Pane>
+
+        {/* The global economy's card, placed on a Dashboard: on this page it is the first of the cards below. */}
+        {pane === "world" && (
+          <Pane id="world">
+            <WorldEconomyCard onOpen={() => navigate("/dashboard/economies?open=world")} />
+          </Pane>
+        )}
+        {worldOpen && (
+          <React.Suspense fallback={null}>
+            <GlobalEconomyWindow
+              onClose={closeWorld}
+              onPick={(e) => {
+                setWorldOpen(false);
+                setModalEconomy(e);
+              }}
+            />
+          </React.Suspense>
+        )}
 
         <Pane id="converter">
         <CurrencyConverter />
@@ -2443,7 +2469,9 @@ export function EconomiesPage() {
             <div ref={listTop} className="scroll-mt-40" />
             <p className="text-[11px] text-muted-foreground font-sans mb-2">
               {filtered.length === 0
-                ? "No economies match."
+                ? showWorld
+                  ? "Showing the global economy"
+                  : "No economies match."
                 : `Showing ${currentPage * ECONOMIES_PER_PAGE + 1}–${Math.min((currentPage + 1) * ECONOMIES_PER_PAGE, filtered.length)} of ${filtered.length} economies`}
             </p>
             {/* What the tab down a card's side says, before any is read: the degree of inflation the economy is at. */}
@@ -2461,6 +2489,11 @@ export function EconomiesPage() {
               </span>
             </div>
             <div className="space-y-4 min-w-0">
+              {showWorld && (
+                <div className="flex gap-3 items-stretch min-w-0">
+                  <WorldEconomyCard onOpen={() => setWorldOpen(true)} />
+                </div>
+              )}
               {pageItems.map((economy) => (
                 <div
                   key={economy.id}

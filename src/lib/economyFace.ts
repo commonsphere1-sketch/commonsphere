@@ -5,13 +5,16 @@
  */
 import { countriesData } from "../data/countriesData";
 import { ECONOMY_FIGURE_SOURCES, economiesData, type Economy } from "../data/economiesData";
+import { WORLD } from "../data/worldview";
 import { TONE } from "./chipTone";
 import { economyStatus } from "./economyStatus";
 import { usdFromBillions } from "./money";
 import { has } from "./na";
 
-/** World GDP, the World Bank aggregate for 2025 — the figure the summary strip shows. */
-export const WORLD_GDP_T = 118.4;
+/** World GDP and its year: the World Bank's aggregate, as the Worldview page has it (data/worldview.ts). It was written in here, and fell behind the Bank's own revision. */
+const [worldYear, worldUsd] = WORLD.gdp.series[WORLD.gdp.series.length - 1];
+export const WORLD_GDP_T = worldUsd / 1e12;
+export const WORLD_GDP_YEAR = worldYear;
 
 /**
  * A dollar amount given in billions, scaled so it always reads as a real

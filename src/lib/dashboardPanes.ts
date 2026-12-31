@@ -40,6 +40,7 @@ export const PANES: PaneDef[] = [
   pane("cities/tiles", "Cities in figures", "The largest, the densest and the fastest grown", 620),
   pane("cities/headlines", "City headlines", "The last two days"),
   pane("economies/tiles", "The world economy in figures", "Output, growth, the largest market and inflation", 620),
+  pane("economies/world", "Global economy", "Every economy added up, by region and by the largest contributors, with the world's prices, jobs and debt", 440),
   pane("economies/status", "Current status of the world economy", "The latest published on it, subject by subject"),
   pane("economies/converter", "Currency converter", "At the European Central Bank's reference rates", 560),
   pane("economies/headlines", "Economy headlines", "The last three days"),
