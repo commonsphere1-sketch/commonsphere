@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { HeaderNav } from "./HeaderNav";
 import { SidebarNav } from "./SidebarNav";
 import { NotesPopup } from "./NotesPopup";
+import { Notepad } from "./Notepad";
 import { FigureNotes } from "./FigureNotes";
 import { CalendarPopup } from "./CalendarPopup";
 import { ElectionBroadcast } from "./ElectionBroadcast";
@@ -185,6 +186,8 @@ export function DashboardLayout() {
       <div role="status" aria-live="polite" className="sr-only">
         {said}
       </div>
+      {/* The reader's own notepad, brought up on any page and kept open from one to the next, as asked. */}
+      <Notepad />
       <NotesPopup />
       {/* The reader's notes on figures: each figure marked, and its note shown under the pointer, as asked. */}
       <FigureNotes />

@@ -188,6 +188,13 @@ export function figureName(a: FigureAnchor): string {
   return `${a.label} · ${page}`.slice(0, 120);
 }
 
+/** What a picked figure says on the page now, in one line, for the notepad: its name, its number and its year as they are printed. */
+export function figureSays(a: FigureAnchor): string {
+  const el = matches(a)[a.n] as HTMLElement | undefined;
+  const lines = (el?.innerText ?? "").split("\n").map(clean).filter(Boolean);
+  return lines.filter((x, i) => x !== lines[i - 1]).join(" · ").slice(0, 300) || a.label;
+}
+
 let picking: Promise<FigureAnchor | null> | null = null;
 
 /**
@@ -195,7 +202,7 @@ let picking: Promise<FigureAnchor | null> | null = null;
  * to do. A press picks it; Escape, or Stop, gives up. Nothing on the page answers a press while it lasts, so picking a
  * figure in a window does not close the window. The keyboard can pick too: Tab to something in the figure, then Enter.
  */
-export function pickFigure(): Promise<FigureAnchor | null> {
+export function pickFigure(ask = "Point at the figure your note is on, and press it"): Promise<FigureAnchor | null> {
   if (picking) return picking;
   picking = new Promise((resolve) => {
     const html = document.documentElement;
@@ -206,7 +213,7 @@ export function pickFigure(): Promise<FigureAnchor | null> {
     bar.className = "cs-pick-bar";
     bar.setAttribute("role", "status");
     const words = document.createElement("span");
-    words.textContent = "Point at the figure your note is on, and press it";
+    words.textContent = ask;
     const stop = document.createElement("button");
     stop.type = "button";
     stop.textContent = "Stop";

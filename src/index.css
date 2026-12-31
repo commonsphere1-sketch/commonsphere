@@ -379,6 +379,12 @@ html.light .modal-glass {
     inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
 }
 
+/* The notepad (Notepad) stands on a page with no scrim behind it, and is written on: its glass is near solid, so that the
+   page's flags and pictures do not colour what is read on it. */
+.cs-pad.modal-glass {
+  background: color-mix(in srgb, var(--color-background) 92%, transparent) !important;
+}
+
 /* The overlay scrim sits behind the glass, so it decides how much of the
    page shows through. bg-black/60 is right for dark mode but turns the
    light theme muddy, so lighten it there. */
@@ -1986,39 +1992,10 @@ html.light .modal-tile:has(> div > .card-flag) :is(span.rounded-full.border:not(
   min-width: 0;
 }
 
-/* ── The notes board (NotesBoard) ── On the explorer's own ground, in the site's type: a page of notes, its pieces parted by
-   hairlines and space. What it can hold side by side goes by its own width, not the window's. */
-.cs-board {
-  container-type: inline-size;
-}
-/* One column, and two where the board itself has the room for them. */
-.cs-board-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.35rem 1.75rem;
-  align-items: start;
-}
-.cs-board-widen {
-  display: none;
-}
-@container (min-width: 36rem) {
-  .cs-board-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cs-board-grid > .is-wide {
-    grid-column: 1 / -1;
-  }
-  .cs-board-widen {
-    display: inline-flex;
-  }
-}
-/* Where a dragged piece will go. */
-.cs-board-grid > .is-before {
-  box-shadow: 0 -10px 0 -8px var(--color-foreground);
-}
-.cs-board-grid > .is-after,
-.cs-board-grid.is-over > :last-child {
-  box-shadow: 0 10px 0 -8px var(--color-foreground);
+/* ── The notepad (Notepad) ── Its words are in the ink the reader picked, and so is the place that says to write, fainter. */
+.cs-pad-words::placeholder {
+  color: currentColor;
+  opacity: 0.6;
 }
 
 /* Figures set out in rows parted by lines, not in boxes - the Data Explorer, as asked, as the Compare table is. On a grid of

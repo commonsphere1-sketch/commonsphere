@@ -1415,7 +1415,7 @@ function FloatingButtonsSetting() {
   const [notes, setNotes] = useFloatingButton("notes");
   const rows: [string, boolean, (v: boolean) => void][] = [
     ["Show the calendar button, at the top right", calendar, setCalendar],
-    ["Show the notes button, at the bottom right", notes, setNotes],
+    ["Show the notepad button, at the bottom right", notes, setNotes],
   ];
   return (
     <section aria-labelledby="floating-buttons" className="bg-card border border-border rounded-lg p-6 mb-6">
@@ -1426,8 +1426,9 @@ function FloatingButtonsSetting() {
         </h2>
       </div>
       <p className="text-xs text-muted-foreground font-sans mb-4 leading-relaxed">
-        The round buttons at the edge of every page. Take either off here, and turn it on here to bring it back. With the notes
-        button off, a note can still be written from a place's window, a comparison or My Notes. Saved in this browser.
+        The round buttons at the edge of every page. Take either off here, and turn it on here to bring it back. With the notepad
+        button off, your notepad still opens from My Notes, and a note can still be written from a place's window, a comparison or
+        My Notes. Saved in this browser.
       </p>
       <div className="flex flex-col gap-3">
         {rows.map(([label, on, set]) => (

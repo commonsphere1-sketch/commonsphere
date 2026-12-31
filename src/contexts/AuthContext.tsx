@@ -17,7 +17,7 @@ import {
 import { accountImagesHere, deleteOwnAccount } from "@/lib/supabaseData";
 import { clearImagesOf } from "@/lib/noteImages";
 import { syncPinsFor } from "@/lib/pins";
-import { forgetBoard } from "@/lib/board";
+import { forgetNotepad } from "@/lib/notepad";
 import { forgetDashboard, forgetVisit, takeVisit } from "@/lib/dashboardLayout";
 import { AuthModal, type AuthMode, type AuthPrefill } from "@/components/AuthModal";
 import { TwoStepGate } from "@/components/TwoStepGate";
@@ -374,10 +374,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await deleteOwnAccount();
         if (!result.ok) return result;
         if (images.length && !(await clearImagesOf(images))) setLeaving({ kind: "stuck", done: () => setLeaving(null) });
-        // How it had its Dashboard arranged, and its notes board, kept in this browser.
+        // How it had its Dashboard arranged, and the notepad, kept in this browser.
         if (user) {
           forgetDashboard(user.id);
-          forgetBoard(user.id);
+          forgetNotepad(user.id);
         }
         left();
         // The access token outlives the account until it expires, so it is

@@ -342,6 +342,6 @@ export const SITE_PAGES = [
   { icon: <Article size={18} weight="fill" />, label: "Policy", to: "/dashboard/policy", desc: "Laws and programmes in thirteen areas, each place's current agenda, and what it spends", color: "text-violet-400", bg: "bg-violet-500/10" },
   { icon: <Ranking size={18} weight="fill" />, label: "Compare", to: "/dashboard/rankings", desc: "Figures and systems of government, side by side, and every place ranked", color: "text-secondary", bg: "bg-secondary/10" },
   { icon: <Newspaper size={18} weight="fill" />, label: "News", to: "/dashboard/news", desc: "Every headline, by region and by what it says of the condition of a place, in the categories you choose", color: "text-yellow-400", bg: "bg-yellow-500/10" },
-  { icon: <BookOpen size={18} weight="fill" />, label: "My Notes", to: "/dashboard/notes", desc: "A note on any place or page, and the headlines you save", color: "text-purple-400", bg: "bg-purple-500/10" },
+  { icon: <BookOpen size={18} weight="fill" />, label: "My Notes", to: "/dashboard/notes", desc: "A note on any place or page, the headlines you save, and a notepad that opens on every page", color: "text-purple-400", bg: "bg-purple-500/10" },
   { icon: <MapPin size={18} weight="fill" />, label: "World Maps", to: "/dashboard/maps", desc: "Maps to the county and the district", color: "text-lime-400", bg: "bg-lime-500/10" },
 ];

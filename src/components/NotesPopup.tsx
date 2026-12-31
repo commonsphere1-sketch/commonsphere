@@ -16,9 +16,11 @@ import { followedNow } from "../lib/followedCities";
 import { ARTICLE_KIND, NOTE_KINDS, followedKind, sectionOf, type NoteKind } from "../lib/noteKinds";
 import { useFloatingButton } from "../lib/floatingButtons";
 import { FIGURE_KIND, figureLink, figureName, isFigureLink, pickFigure } from "../lib/figureNotes";
+import { setNotepadOpen, useNotepadOpen } from "../lib/notepad";
 import { usePanelFocus } from "../lib/panelFocus";
 import { StyledSelect } from "./StyledSelect";
 import {
+  Notebook,
   NotePencil,
   X,
   CaretDown,
@@ -41,6 +43,7 @@ export function NotesPopup() {
   const panelRef = useRef<HTMLDivElement>(null);
   usePanelFocus(open, panelRef, "[data-tour='notes']");
   const [buttonShown] = useFloatingButton("notes");
+  const padOpen = useNotepadOpen();
   const [minimized, setMinimized] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -170,7 +173,14 @@ export function NotesPopup() {
         links?: string[];
         /** A note to edit, from its card on My Notes: its fields are filled in, and Save keeps it where it lives. */
         edit?: Note;
+        /** From the notepad: as it was left, with whatever was being written. */
+        keep?: boolean;
       };
+      if (detail.keep) {
+        setOpen(true);
+        setMinimized(false);
+        return;
+      }
       if (detail.edit) {
         const n = detail.edit;
         setEditing({ id: n.id, source: n.source, voicePath: n.voicePath });
@@ -442,9 +452,12 @@ export function NotesPopup() {
       <button
         data-tour="notes"
         data-floating
-        onClick={() => setOpen(true)}
+        // The reader's own notepad, as asked, which has a way to Quick Note; pressed again, it is put away.
+        onClick={() => setNotepadOpen(!padOpen)}
         className="notes-fab fixed bottom-4 right-4 z-50 w-9 h-9 rounded-full flex items-center justify-center hover:scale-105"
-        aria-label="Open notes"
+        aria-label={padOpen ? "Close your notepad" : "Open your notepad"}
+        title={padOpen ? "Close your notepad" : "Your notepad"}
+        aria-expanded={padOpen}
       >
         <NotePencil size={16} weight="fill" />
       </button>
@@ -482,6 +495,17 @@ export function NotesPopup() {
           </span>
         </div>
         <div className="flex items-center gap-1">
+          <button
+            onClick={() => {
+              close();
+              setNotepadOpen(true);
+            }}
+            className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors duration-150"
+            aria-label="Open your notepad instead"
+            title="Open your notepad instead"
+          >
+            <Notebook size={16} weight="bold" />
+          </button>
           <button
             onClick={() => setMinimized((v) => !v)}
             className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors duration-150"

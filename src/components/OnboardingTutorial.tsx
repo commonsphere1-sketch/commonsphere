@@ -119,7 +119,7 @@ const STEPS: Step[] = [
     title: "Notes",
     target: ["[data-tour=notes]"],
     body: ({ found }) =>
-      `Write a note on any place, person or page, with links and images; your notes are kept under My Notes.${found ? "" : " Its button is off at the moment: Page buttons, in Settings, brings it back, and a note can still be written from a place's window or from My Notes."}`,
+      `Your own notepad opens here on every page, and stays open as you move about. Type in it, drag it where you want it, and set its name, paper, typeface and ink; it keeps as many as twenty pages in this browser. From it you can save a page to My Notes, or write a Quick Note on a place, a person or a page, with links and images.${found ? "" : " Its button is off at the moment: Page buttons, in Settings, brings it back, and the notepad still opens from My Notes."}`,
   },
   {
     title: "Your view and your account",

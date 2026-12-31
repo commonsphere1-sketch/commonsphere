@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotesStore, type Note } from "@/lib/notesStore";
 import {
   NotePencil,
+  Notebook,
   Trash,
   Spinner,
 } from "@phosphor-icons/react";
@@ -14,6 +15,8 @@ import { ArrowRight, Plus, Star } from "@phosphor-icons/react";
 import { FilterBar } from "@/components/FilterBar";
 import { NoteCard } from "@/components/NoteCard";
 import { useNotes } from "@/contexts/NotesContext";
+import { setNotepadOpen } from "@/lib/notepad";
+import { chipLook } from "@/components/ChipLine";
 import { useFollowedCities } from "@/lib/followedCities";
 import { NOTE_KINDS, SITE_SECTIONS, followedFallback, followedKind, followedLink } from "@/lib/noteKinds";
 
@@ -77,10 +80,14 @@ export function NotesPage() {
     <div className="min-h-screen bg-background text-foreground animate-fade-in">
       <div className="px-6 py-8 max-w-screen-2xl mx-auto">
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex items-center gap-3 mb-6 flex-wrap">
           <div>
             <PageName>My Notes</PageName>
           </div>
+          {/* The notepad, from here too: its corner button can be taken off in Settings. */}
+          <button type="button" onClick={() => setNotepadOpen(true)} className={`${chipLook(false)} ml-auto`}>
+            <Notebook size={13} weight="fill" aria-hidden /> Open my notepad
+          </button>
         </div>
 
         {/* The banner of headlines about the places you follow stood here; it was taken off, as asked. */}

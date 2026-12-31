@@ -4,8 +4,8 @@
  * buttons themselves carry no × (they did, and it was taken off, as asked). Kept in this browser; every button and switch
  * hears a change at once.
  *
- * Taking the notes button off does not take notes away: a note can still be opened from a place's window, a comparison or
- * My Notes, and the popup opens where the button stood.
+ * The notes' opens the reader's notepad. Taking it off does not take notes away: the notepad still opens from My Notes, and a
+ * note from a place's window, a comparison or My Notes, where the button stood.
  */
 import { useSyncExternalStore } from "react";
 
