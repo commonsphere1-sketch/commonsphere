@@ -90,14 +90,14 @@ export const DIVISION_MEASURES: DivisionMeasure[] = [
 ];
 
 let SUBS: Promise<Subnation[]> | null = null;
-const subnations = () => (SUBS ??= import("../data/subnations").then((m) => m.SUBNATIONS));
+export const subnations = () => (SUBS ??= import("../data/subnations").then((m) => m.SUBNATIONS));
 
 type UsFigure = { i?: number; p?: number; h?: number; hm?: 1 };
 type UsFile = { years: Record<string, string>; sources: Record<string, Source>; states: Record<string, UsFigure>; counties: Record<string, UsFigure> };
 type UsHeld = { counties: UsCounty[]; place: UsFile | null };
 let US: Promise<UsHeld> | null = null;
 /* The United States' counties' population, and its states' and counties' income, poverty and homicide: read when first wanted. A file not read leaves its figures out. */
-const usHeld = () =>
+export const usHeld = () =>
   (US ??= Promise.all([
     import("../data/usCounties").then((m) => m.US_COUNTIES),
     fetch("/us/place-figures.json")
@@ -106,10 +106,10 @@ const usHeld = () =>
   ]).then(([counties, place]) => ({ counties, place })));
 
 const BY = { wp: "Wikipedia", wpOnly: "Wikipedia", wikidata: "Wikidata, citing the statistics office" } as const;
-const WIKIDATA: Source = { label: "Wikidata (CC0) — each division's population, citing its statistics office", url: "https://www.wikidata.org/" };
-const WIKIPEDIA: Source = { label: "Wikipedia — a division's population where its Wikidata record has none", url: "https://en.wikipedia.org/" };
-const ESTIMATES: Source = { label: "US Census Bureau — Vintage 2025 county population estimates", url: "https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html" };
-const GAZETTEER: Source = { label: "US Census Bureau — 2025 Gazetteer files, counties (land area)", url: "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" };
+export const WIKIDATA: Source = { label: "Wikidata (CC0) — each division's population, citing its statistics office", url: "https://www.wikidata.org/" };
+export const WIKIPEDIA: Source = { label: "Wikipedia — a division's population where its Wikidata record has none", url: "https://en.wikipedia.org/" };
+export const ESTIMATES: Source = { label: "US Census Bureau — Vintage 2025 county population estimates", url: "https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html" };
+export const GAZETTEER: Source = { label: "US Census Bureau — 2025 Gazetteer files, counties (land area)", url: "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" };
 /* The counties the map draws on older lines than the figures are counted on, and so left plain - from matching the map's
    counties (us-atlas) to each file by FIPS code: Connecticut's eight, Valdez-Cordova, and for SAIPE Kalawao too. */
 const OLD_LINES =

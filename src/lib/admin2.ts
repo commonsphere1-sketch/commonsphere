@@ -67,6 +67,9 @@ export const loadAdmin2 = (cc: string) => {
   return FILES.get(cc)!;
 };
 
+/** Whether a country's second-order divisions are held at all: rejects where the list of them did not come, so that "none" is not said for want of an answer. */
+export const admin2Held = (cc: string): Promise<boolean> => manifest().then((m) => (Object.keys(m).length ? cc in m : Promise.reject(new Error("the list of districts did not come"))));
+
 /** Which countries have second-order boundaries, and whose they are: null while it is fetched. */
 export function useAdmin2Manifest(): Record<string, Admin2Info> | null {
   const [m, setM] = useState<Record<string, Admin2Info> | null>(null);

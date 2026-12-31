@@ -14,10 +14,10 @@
  *   one piece         a continent the 180th meridian cuts - Oceania, and North America at the Aleutians - is carried on past
  *                     it, so that it is not in two halves at the two edges of the map;
  *   cities            the largest of each continent by the United Nations' count for 2025 (unCities);
- *   countries         each continent's in a round, so that one drawn out on its own has the one before it and the one after it
- *                     at its sides: the shortest way through them all that keeps to shared borders where it can, worked out
- *                     here (`ring`), with whether each has a border with the next (`by`), as the outlines have it. Those with
- *                     an outline of their own (static/geo/admin1) are in it, on the map above or too small for it.
+ *   countries         each continent's that can be drawn out on its own (`own`): where it is, and which it has a border with
+ *                     (`near`), on its own continent or another, as the outlines have it - so that one drawn out has its real
+ *                     neighbours at its sides. Those with an outline of their own (static/geo/admin1) are in it, on the map
+ *                     above or too small for it.
  */
 const fs = require("fs");
 const path = require("path");
@@ -87,36 +87,6 @@ const dOf = (pts) => {
     first = false;
   }
   return `${s}z`;
-};
-
-/** The way round a set of points that is about as short as can be, a step between two that touch counting for less: from the nearest-next way, then with every crossing taken out and every one moved to where it fits best. */
-const roundOf = (pts, touch) => {
-  const n = pts.length;
-  if (n < 4) return pts.map((_, i) => i);
-  const cost = pts.map((a, i) => pts.map((b, j) => Math.hypot(a[0] - b[0], a[1] - b[1]) * (touch(i, j) ? 0.35 : 1)));
-  const long = (t) => t.reduce((sum, x, i) => sum + cost[x][t[(i + 1) % n]], 0);
-  let best = null;
-  for (let start = 0; start < n; start++) {
-    let t = [start];
-    const left = new Set(pts.map((_, i) => i).filter((i) => i !== start));
-    while (left.size) { const from = t[t.length - 1]; const to = [...left].sort((a, b) => cost[from][a] - cost[from][b] || a - b)[0]; t.push(to); left.delete(to); }
-    for (let better = true; better; ) {
-      better = false;
-      for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
-        const [a, b, c, d] = [t[(i + n - 1) % n], t[i], t[j], t[(j + 1) % n]];
-        if (a === c || b === d) continue;
-        if (cost[a][c] + cost[b][d] < cost[a][b] + cost[c][d] - 1e-9) { t = [...t.slice(0, i), ...t.slice(i, j + 1).reverse(), ...t.slice(j + 1)]; better = true; }
-      }
-      for (let i = 0; i < n; i++) {
-        const x = t[i], rest = t.filter((y) => y !== x), was = long(t);
-        let to = null;
-        for (let j = 0; j < n - 1; j++) { const u = [...rest.slice(0, j + 1), x, ...rest.slice(j + 1)]; const l = long(u); if (l < was - 1e-9 && (!to || l < to.l)) to = { u, l }; }
-        if (to) { t = to.u; better = true; }
-      }
-    }
-    if (!best || long(t) < best.l - 1e-9) best = { t, l: long(t) };
-  }
-  return best.t;
 };
 
 (async () => {
@@ -195,7 +165,7 @@ const roundOf = (pts, touch) => {
       while (lon >= REACH[name].from + 360) lon -= 360;
       return { n: c[2], c: c[0], u: c[1], p: c[8], at: px(lon, c[3]) };
     });
-    // The countries drawn on their own, and the way round them.
+    // The countries drawn on their own.
     const own = [...SITE].filter(([, v]) => v.continent === name).flatMap(([code]) => {
       const file = at(`static/geo/admin1/${code}.json`);
       if (!fs.existsSync(file)) { alone.push(SITE.get(code).name); return []; }
@@ -206,15 +176,14 @@ const roundOf = (pts, touch) => {
       while (lon < REACH[name].from) lon += 360;
       return [{ code, at: px(lon, (s + n) / 2) }];
     });
-    const touch = (i, j) => touching.has(`${own[i].code}|${own[j].code}`);
-    const round = roundOf(own.map((x) => x.at), touch);
-    const by = round.map((x, i) => (touch(x, round[(i + 1) % round.length]) ? 1 : 0)).join("");
-    return { name, box: r.box, frame: r.frame, at: px(...NAME_AT[name]), lands, cities: top, ring: round.map((i) => own[i].code), by };
+    return { name, box: r.box, frame: r.frame, at: px(...NAME_AT[name]), lands, cities: top, own: own.map((x) => ({ c: x.code, at: x.at, near: [] })) };
   });
+  const drawnOut = out.flatMap((r) => r.own);
+  for (const x of drawnOut) x.near = drawnOut.filter((y) => y !== x && touching.has(`${x.c}|${y.c}`)).map((y) => y.c);
   const file = at("static/geo/regions.json");
   fs.writeFileSync(file, JSON.stringify({ regions: out }));
   for (const r of out) console.log(r.name.padEnd(14), String(r.lands.length).padStart(3), "lands,", r.lands.filter((l) => !l.d).length, "as points only · box", r.box.join(" "), "· frame", r.frame.join(" "), "· largest city", r.cities[0].n, r.cities[0].p);
-  for (const r of out) console.log(`${r.name}, round: ${r.ring.map((c, i) => c + (r.by[i] === "1" ? "–" : " ")).join("")}`);
+  for (const r of out) console.log(`${r.name}: ${r.own.length} to draw out, ${r.own.filter((x) => !x.near.length).length} with no land border. ${r.own.filter((x) => x.near.length).map((x) => `${x.c}(${x.near.join(" ")})`).join(" ")}`);
   console.log("With no outline of their own, so not drawn out alone:", alone.join(", ") || "none");
   if (left.length) console.log("Left out:", left.join(", "));
   const drawnCodes = new Set(out.flatMap((r) => r.lands.map((l) => l.c)));

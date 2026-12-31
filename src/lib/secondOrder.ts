@@ -30,9 +30,9 @@
  * divisions (properties.s, build-admin2-place.cjs) makes up none of them.
  */
 import { useEffect, useMemo, useState } from "react";
-import { feature, merge, mesh } from "topojson-client";
+import { feature, merge, mesh, neighbors } from "topojson-client";
 import type { Topology } from "topojson-specification";
-import { ADMIN2_SOURCE, useAdmin2, type Admin2File } from "./admin2";
+import { ADMIN2_SOURCE, admin2Held, loadAdmin2, useAdmin2, type Admin2File } from "./admin2";
 import { rewind, type Outline } from "./outlines";
 import { ADMIN2_UNTILED } from "../data/admin2Untiled";
 
@@ -144,6 +144,65 @@ export function useSecondOrder(cc: string | null, division?: string): SecondOrde
     return MADE.get(key)!;
   }, [cc, us, usa, second, division]);
 }
+
+/** A country's counties or districts, all of them in their file's order. */
+export type SecondList = {
+  shapes: Outline[];
+  name: (i: number) => string;
+  /** The division it lies in: none for one placed in no division, or that holds several itself. */
+  parent: (i: number) => string | undefined;
+  /** Where its own window is. */
+  open: (i: number) => string;
+  /** A county of the United States: its FIPS code. */
+  fips?: (i: number) => string;
+  /** For each, those that hold the same line. */
+  near: () => number[][];
+  are: "counties" | "districts";
+  source: Source;
+};
+const LISTS = new Map<string, Promise<SecondList | null>>();
+/** Those of a country, fetched once: null where none are held. Rejects where they are held and did not come. */
+export const loadSecondList = (cc: string): Promise<SecondList | null> => {
+  if (!LISTS.has(cc)) {
+    const got: Promise<SecondList | null> =
+      cc === "US"
+        ? counties().then(({ topo, state }) => {
+            const all = (topo.objects.counties as unknown as { geometries: Named[] }).geometries;
+            const fips = (i: number) => String(all[i].id).padStart(5, "0");
+            let near: number[][] | null = null;
+            return {
+              shapes: (feature(topo, topo.objects.counties) as unknown as { features: Outline[] }).features.map((f) => rewind({ ...f, properties: { n: f.properties.name ?? "" } })),
+              name: (i) => all[i].properties?.name ?? "",
+              parent: (i) => state.get(fips(i).slice(0, 2)) || undefined,
+              open: (i) => `/dashboard/subnations?open=county:${fips(i)}`,
+              fips,
+              near: () => (near ??= neighbors(all as never)),
+              are: "counties",
+              source: US_SOURCE,
+            };
+          })
+        : Promise.all([loadAdmin2(cc), admin2Held(cc)]).then(([second, held]) => {
+            if (!second) {
+              if (held) throw new Error(`${cc}: its districts did not come`);
+              return null;
+            }
+            const all = (second.topo.objects.a as unknown as { geometries: Named[] }).geometries;
+            let near: number[][] | null = null;
+            return {
+              shapes: second.shapes as unknown as Outline[],
+              name: (i) => all[i].properties?.n ?? "",
+              parent: (i) => (all[i].properties?.s ? undefined : all[i].properties?.p || undefined),
+              open: (i) => `/dashboard/subnations?open=district:${cc}:${i}`,
+              near: () => (near ??= neighbors(all as never)),
+              are: "districts",
+              source: ADMIN2_SOURCE,
+            };
+          });
+    LISTS.set(cc, got);
+    got.catch(() => LISTS.delete(cc));
+  }
+  return LISTS.get(cc)!;
+};
 
 /**
  * The listed outlines with each division that the second order holds put together from its own districts, the rest as

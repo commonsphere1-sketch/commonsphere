@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { geoArea, geoBounds, geoCentroid, geoContains, geoDistance } from "d3-geo";
-import { feature } from "topojson-client";
+import { feature, neighbors } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import type { PlaceRow, PlacesFile } from "../data/placesIndex";
 import { dropped, fetchAgain } from "./fetchAgain";
@@ -90,13 +90,20 @@ export function placesWithin(shape: Outline, places: PlaceRow[]): PlaceRow[] {
 export const outlineKm2 = (shape: Outline) => geoArea(shape as never) * 6371.0088 ** 2;
 
 const ADMIN1 = new Map<string, Promise<Outline[] | null>>();
+/* Which of a country's divisions hold the same line as which, worked out when first asked for. */
+const NEAR = new Map<string, () => number[][]>();
 const admin1 = (cc: string) => {
   if (!ADMIN1.has(cc))
     ADMIN1.set(
       cc,
       fetchAgain(`/geo/admin1/${cc}.json`)
         .then((r) => (r.ok ? (r.json() as Promise<Topology>) : Promise.reject(new Error(String(r.status)))))
-        .then((topo) => (feature(topo, topo.objects[Object.keys(topo.objects)[0]]) as unknown as { features: Outline[] }).features.map(rewind))
+        .then((topo) => {
+          const all = topo.objects[Object.keys(topo.objects)[0]];
+          let near: number[][] | null = null;
+          NEAR.set(cc, () => (near ??= neighbors((all as unknown as { geometries: never[] }).geometries)));
+          return (feature(topo, all) as unknown as { features: Outline[] }).features.map(rewind);
+        })
         .catch((e) => {
           if (dropped(e)) ADMIN1.delete(cc);
           return null;
@@ -106,6 +113,8 @@ const admin1 = (cc: string) => {
 };
 /** A country's first-order divisions' outlines, fetched once and shared with useAdmin1: for a map that needs several countries' at once. */
 export const loadAdmin1 = admin1;
+/** For each of a country's divisions, in the order loadAdmin1 gives them, the places in that order of those it has a border with. */
+export const loadAdmin1Near = (cc: string): Promise<number[][]> => admin1(cc).then(() => NEAR.get(cc)?.() ?? []);
 
 /** A country's first-order divisions, each named in `properties.n`: undefined while they are fetched, null where none are drawn. */
 export function useAdmin1(cc: string | null): Outline[] | null | undefined {
