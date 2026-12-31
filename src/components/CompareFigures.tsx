@@ -13,8 +13,11 @@
  * the same, or the figure is one of the old ones. The years the figures are for stand under the measure's name,
  * and under a figure that is three or more years behind the newest beside it;
  * a figure's own year, rank and source are in its tooltip.
+ *
+ * The places' names stay in sight as their figures are scrolled, as asked: held
+ * under the site's bar as far down as the figures go, and not below them.
  */
-import { type ElementType, useMemo } from "react";
+import { type ElementType, useMemo, useRef } from "react";
 import { BookOpen, Heart, House, Leaf, ListBullets, Megaphone, Scales, ShieldCheck, SquaresFour, TrendUp, Users } from "@phosphor-icons/react";
 import { useTheme } from "../contexts/ThemeContext";
 import { type Fig, type GroupId, type Measure, MEASURES, OVERVIEW, OVERVIEW_STATES, STANDOUTS, OLDEST, yearIn } from "../lib/compareMeasures";
@@ -134,10 +137,16 @@ export function CompareFigures({
     .slice(0, 4);
 
   const sources = blocks.flatMap((b) => b.rows.flatMap((m) => selected.flatMap((r) => data.get(m.id)!.get(r.id)?.s ?? [])));
+  const wide = `${118 + selected.length * 88}px`;
   const cols = `clamp(118px, 28%, 220px) repeat(${selected.length}, minmax(5.5rem, 1fr))`;
   const long = view === "all";
+  /** Room kept for the figures' scrollbar over the names as well, so that each stands over its own column. */
+  const gutter = long ? "[scrollbar-gutter:stable]" : "";
 
-  const row = (m: Measure) => {
+  /** The names stand apart from the figures so as to be held under the site's bar; on a narrow screen they are moved sideways with them. */
+  const names = useRef<HTMLDivElement>(null);
+
+  const row = (m: Measure, top: boolean) => {
     const { first, last } = endsOf(m);
     const figs = data.get(m.id)!;
     const years = selected.flatMap((r) => yearIn(figs.get(r.id)?.y) ?? []);
@@ -145,7 +154,7 @@ export function CompareFigures({
     const oldest = Math.min(...years);
     const color = colorOf(m);
     return (
-      <div key={m.id} role="row" className="grid" style={{ gridTemplateColumns: cols, borderTop: line }}>
+      <div key={m.id} role="row" className="grid" style={{ gridTemplateColumns: cols, borderTop: top ? undefined : line }}>
         <div
           role="rowheader"
           className="compare-head sticky left-0 z-[5] px-3 py-2.5 flex items-center gap-2 min-w-0"
@@ -203,10 +212,9 @@ export function CompareFigures({
       {blocks.length === 0 ? (
         <p className="text-[12px] font-sans text-muted-foreground px-3 py-6 text-center">None of the pinned places has a figure in this category. Another category, or another place, will have.</p>
       ) : (
-        /* With every category open the table scrolls in its own space, so that whose column is whose stays in sight. */
-        <div className={long ? "overflow-auto max-h-[70vh]" : "overflow-x-auto"} tabIndex={0} role="group" aria-label={`The pinned places: ${LOOK[view].label.toLowerCase()}`}>
-          <div role="table" aria-label={LOOK[view].label} style={{ minWidth: `${118 + selected.length * 88}px` }}>
-            <div role="row" className={`grid ${long ? "compare-head sticky top-0 z-10" : ""}`} style={{ gridTemplateColumns: cols }}>
+        <div role="table" aria-label={`The pinned places: ${LOOK[view].label.toLowerCase()}`}>
+          <div ref={names} className={`compare-head sticky top-16 z-20 overflow-hidden ${gutter}`} style={{ borderBottom: line }}>
+            <div role="row" className="grid" style={{ gridTemplateColumns: cols, minWidth: wide }}>
               <div role="columnheader" className="compare-head sticky left-0 z-[5] px-3 py-2.5 flex items-center">
                 <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Metric</span>
               </div>
@@ -220,22 +228,35 @@ export function CompareFigures({
                 </div>
               ))}
             </div>
-            {blocks.map(({ head, rows }) => {
-              const Icon = head && LOOK[head].icon;
-              return (
-                <div key={head ?? "only"} role="rowgroup">
-                  {head && Icon && (
-                    <div role="row" className="bg-muted/50" style={{ borderTop: line }}>
-                      <div role="columnheader" className="sticky left-0 w-fit px-3 py-1.5 flex items-center gap-1.5 text-[11px] font-bold font-sans text-foreground">
-                        <Icon size={12} weight="fill" style={{ color: LOOK[head].color }} aria-hidden />
-                        {LOOK[head].label}
+          </div>
+          {/* With every category open the figures scroll in their own space, so that the rest of the page is not far below them. */}
+          <div
+            className={`${long ? "overflow-auto max-h-[70vh]" : "overflow-x-auto"} ${gutter}`}
+            tabIndex={0}
+            role="group"
+            aria-label="Their figures"
+            onScroll={(e) => {
+              if (names.current) names.current.scrollLeft = e.currentTarget.scrollLeft;
+            }}
+          >
+            <div style={{ minWidth: wide }}>
+              {blocks.map(({ head, rows }, bi) => {
+                const Icon = head && LOOK[head].icon;
+                return (
+                  <div key={head ?? "only"} role="rowgroup">
+                    {head && Icon && (
+                      <div role="row" className="bg-muted/50" style={{ borderTop: bi ? line : undefined }}>
+                        <div role="columnheader" className="sticky left-0 w-fit px-3 py-1.5 flex items-center gap-1.5 text-[11px] font-bold font-sans text-foreground">
+                          <Icon size={12} weight="fill" style={{ color: LOOK[head].color }} aria-hidden />
+                          {LOOK[head].label}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  {rows.map(row)}
-                </div>
-              );
-            })}
+                    )}
+                    {rows.map((m, i) => row(m, !head && i === 0))}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
