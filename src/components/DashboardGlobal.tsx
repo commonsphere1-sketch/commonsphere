@@ -41,6 +41,7 @@ import { WORLD, type WorldIndicator } from "../data/worldview";
 import { EXPLAIN } from "../data/worldviewExplain";
 import { type Tip, TipCard } from "./TipCard";
 import { useTokens, type Tokens } from "./DataExplorer";
+import { REGIME_KINDS } from "../lib/regimeColors";
 import { SourceLink } from "./SourceLink";
 import { SLIM_TRACK, slimFill } from "./SlimBars";
 import { figureText } from "./FigureText";
@@ -160,14 +161,7 @@ function WorldTile({ t, x, onHover, onLeave }: { t: Tokens; x: Tile; /** Pointed
 
 // ── How the world is governed ───────────────────────────────────────────────
 
-/** V-Dem's four kinds of regime, from the least open to the most, each with its colour. */
-const REGIMES = [
-  { label: "Closed autocracy", color: "#b91c1c" },
-  { label: "Electoral autocracy", color: "#f59e0b" },
-  { label: "Electoral democracy", color: "#38bdf8" },
-  { label: "Liberal democracy", color: "#2563eb" },
-] as const;
-const openness = (regime: string) => REGIMES.findIndex((r) => r.label === regime);
+const openness = (regime: string) => REGIME_KINDS.findIndex((r) => r.label === regime);
 
 function Regimes({ t }: { t: Tokens }) {
   const ind = WORLD.democracyShare;
@@ -175,7 +169,7 @@ function Regimes({ t }: { t: Tokens }) {
   const m = ind?.members;
   if (!ind || !people || !m) return null;
   const total = people.reduce((a, [, n]) => a + n, 0);
-  const rows = REGIMES.flatMap((r) => {
+  const rows = REGIME_KINDS.flatMap((r) => {
     const n = people.find(([l]) => l === r.label)?.[1];
     const countries = m.groups.find(([l]) => l === r.label)?.[1].length ?? m.others.find(([l]) => l === r.label)?.[1];
     return n === undefined ? [] : [{ ...r, n, share: (100 * n) / total, countries }];

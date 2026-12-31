@@ -70,8 +70,8 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "The line of history: the states, leaders, elections, laws, rights, people, economy, science, building, culture, religion, migrations, sport, parks, wars and disasters each country, continent and US state is told by, from the first societies to today",
-    "from": "US National Archives, Office of the Historian, Nobel Prize, German National Library, NOAA NCEI, UCDP, Wikidata, ParlGov, CIA World Factbook, United Nations, V-Dem, Wikipedia",
+    "what": "The line of history: the states, leaders, elections, laws, rights, people, economy, science, building, culture, religion, migrations, sport, parks, wars and disasters each country, continent and US state is told by, from the first societies to today; and how each has been governed since 1789, or, for a state, how it has voted for president",
+    "from": "US National Archives, Office of the Historian, Nobel Prize, German National Library, NOAA NCEI, UCDP, Wikidata, ParlGov, CIA World Factbook, United Nations, V-Dem (Regimes of the World, via Our World in Data), Wikipedia",
     "page": "/dashboard/elections",
     "where": "History",
     "read": "2026-12-30",

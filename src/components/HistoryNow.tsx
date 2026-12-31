@@ -5,7 +5,7 @@
  * source's own: the CIA World Factbook (static/law, data/countryPeople), V-Dem (data/regimes, static/elections/history)
  * and the United Nations (data/countryUn).
  */
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Bank, Palette, Scales } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { COUNTRY_LAW_HELD, COUNTRY_LAW_SOURCES, type CountryLawFile } from "../data/countryLaw";
@@ -13,30 +13,15 @@ import { COUNTRY_PEOPLE, COUNTRY_PEOPLE_SOURCES, type Shares } from "../data/cou
 import { COUNTRY_UN, COUNTRY_UN_SOURCES } from "../data/countryUn";
 import { REGIME_SOURCE, REGIME_TYPES, REGIMES } from "../data/regimes";
 import { ELECTION_HISTORY_INDEX } from "../data/electionHistory";
-import { LIVING_DARK, LIVING_LIGHT } from "../lib/livingScore";
 import { useTheme } from "../contexts/ThemeContext";
 import { legible } from "../lib/legible";
+import { REGIME_KINDS } from "../lib/regimeColors";
+import { useFile } from "../lib/useFile";
 import { SourceLink } from "./SourceLink";
 
 type Regimes = [from: number, to: number, type: 0 | 1 | 2 | 3][];
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** A file of the site's own, read once a country is chosen: null while it is read, or where there is none. */
-function useFile<T>(url: string | null): T | null {
-  const [held, setHeld] = useState<{ url: string; got: T } | null>(null);
-  useEffect(() => {
-    if (!url) return;
-    let live = true;
-    fetch(url)
-      .then((r) => (r.ok && /json/.test(r.headers.get("content-type") ?? "") ? (r.json() as Promise<T>) : null))
-      .then((got) => live && got && setHeld({ url, got }))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [url]);
-  return held && held.url === url ? held.got : null;
-}
 
 function Card({ icon, ink, title, children, sources }: { icon: ReactNode; ink: string; title: string; children: ReactNode; sources: { label: string; url: string }[] }) {
   const { theme } = useTheme();
@@ -73,9 +58,7 @@ const clauses = (s: string, max = 340) => {
 
 /** A country's regimes since 1789 as a strip: each stretch as long as its years. */
 function RegimeStrip({ regimes, name }: { regimes: Regimes; name: string }) {
-  const { theme } = useTheme();
-  const ramp = theme === "light" ? LIVING_LIGHT : LIVING_DARK;
-  const ink = (r: number) => ramp[[0, 2, 4, 5][r]];
+  const ink = (r: number) => REGIME_KINDS[r].color;
   const lo = regimes[0][0], hi = regimes[regimes.length - 1][1];
   const met = [...new Set(regimes.map((r) => r[2]))].sort();
   return (

@@ -5,7 +5,8 @@
  * leaders, laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters.
  *
  * Under the line, the event chosen: when it was, what it was, in the words of its record, and where to read more. Then
- * the events in order, told side by side on a rail that is moved the same way; for a country, its laws, its politics and
+ * the events in order, told side by side on a rail that is moved the same way; how the place has been governed, year by
+ * year (HistoryGoverned); for a country, its laws, its politics and
  * its culture as they stand now; and its history part by part.
  *
  * The events are read from static/history (build-history-pins.cjs, which says how each is chosen, dated and placed).
@@ -25,6 +26,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import { type Tip, TipCard } from "./TipCard";
 
 const PlaceNow = lazy(() => import("./HistoryNow"));
+const Governed = lazy(() => import("./HistoryGoverned"));
 
 /** An event as its file holds it. */
 type Pin = {
@@ -675,6 +677,11 @@ export function HistoryLine({
 
         <LineAndOrder place={place} pins={pins} />
       </div>
+
+      {/* How the place has been governed, after the Dashboard's, as asked: under its events in order. */}
+      <Suspense fallback={null}>
+        <Governed placeKey={place.key} name={place.name} onPlace={onPlace} />
+      </Suspense>
 
       {country && (
         <Suspense fallback={null}>
