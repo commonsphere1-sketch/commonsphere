@@ -25,7 +25,7 @@
  * than the outline of a place is held, the section says that and no more.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { geoContains } from "d3-geo";
+import { insideOf } from "../lib/outlines";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import type { Subnation } from "../data/subnations";
 import { usStatesData } from "../data/statesData";
@@ -173,7 +173,7 @@ function Inside({ t, cc, geo, name }: { t: Tokens; cc: string; geo: unknown; nam
   }, [cc]);
   const at = useMemo(() => {
     if (!got) return null;
-    const inn = (lon: number, lat: number) => geoContains(geo as never, [lon, lat]);
+    const inn = insideOf(geo);
     const places = (got.places?.places ?? []).filter((p) => inn(p[2], p[1]));
     const mines = (got.mines?.rows ?? []).filter((m) => inn(m[5], m[6]));
     const airports = (got.infra?.airports ?? []).filter((a) => inn(a[1], a[2]));

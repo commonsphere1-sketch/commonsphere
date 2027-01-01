@@ -78,12 +78,28 @@ export function outlineParts<T extends Outline>(features: T[]): OutlinePart<T>[]
   });
 }
 
+/**
+ * Whether a point lies inside an outline, made ready for many of them. A point is tried against a piece of land only where
+ * it falls in the box round that piece: most are in none, and tried against every coast of Alaska's islands instead, the
+ * country's places kept the page still for most of a minute.
+ */
+export function insideOf(shape: unknown): (lon: number, lat: number) => boolean {
+  const g = ((shape as { geometry?: unknown }).geometry ?? shape) as { type: string; coordinates: unknown[] };
+  const pieces = (g.type === "MultiPolygon" ? g.coordinates : [g.coordinates]).map((coordinates) => {
+    const land = { type: "Polygon", coordinates };
+    const [[w, s], [e, n]] = geoBounds(land as never);
+    // Measured round from its western edge: a piece across the 180th meridian ends east of where it begins, or is written on past it (190).
+    return { land, w, s, n, wide: e - w >= 359.99 ? 360 : (((e - w) % 360) + 360) % 360 };
+  });
+  const hair = 1e-6;
+  return (lon, lat) =>
+    pieces.some(({ land, w, s, n, wide }) => lat >= s - hair && lat <= n + hair && (((lon - w + hair) % 360) + 360) % 360 <= wide + 2 * hair && geoContains(land as never, [lon, lat]));
+}
+
 /** The places of a list whose point lies inside an outline, in the list's own order. */
 export function placesWithin(shape: Outline, places: PlaceRow[]): PlaceRow[] {
-  const [[w, s], [e, n]] = geoBounds(shape as never);
-  // The box first: most of a country's places are nowhere near.
-  const near = (lon: number, lat: number) => lat >= s && lat <= n && (w <= e ? lon >= w && lon <= e : lon >= w || lon <= e);
-  return places.filter((p) => near(p[2], p[1]) && geoContains(shape as never, [p[2], p[1]]));
+  const inside = insideOf(shape);
+  return places.filter((p) => inside(p[2], p[1]));
 }
 
 /** The area of an outline in km², on a sphere of the Earth's mean radius. Used only to tell whether a record is of the same place - never shown as the place's area. */

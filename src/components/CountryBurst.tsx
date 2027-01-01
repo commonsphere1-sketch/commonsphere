@@ -10,8 +10,11 @@
  *
  * The figures, their years and their publishers are the Compare page's (lib/compareMeasures); where each place is,
  * data/countryPoints. Only measures that cannot be below zero are here: a ray cannot be shorter than nothing.
+ *
+ * The Worldview page's map turns into it at a press, as asked (WorldviewMap): there it stands inside the map's own card
+ * (`inMap`), the place pressed is the place the page is about, and what the page says of it stands where the list was.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ElementType } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ElementType, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
@@ -159,12 +162,14 @@ const TURNS = [
 /** Degrees the globe turns in a second. */
 const PACE = 5;
 
-export default function CountryBurst() {
+export default function CountryBurst({ inMap }: { inMap?: { picked: string; onPick: (code: string) => void; /** What is told of the place picked, beside the globe. */ told: ReactNode } }) {
   const t = useTokens();
   const navigate = useNavigate();
   const [id, setId] = useState("lifeExpectancy");
   const [scope, setScope] = useState("all");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [kept, setKept] = useState<string | null>(null);
+  const picked = inMap ? (INDEX.has(inMap.picked) ? inMap.picked : null) : kept;
+  const setPicked = (c: string | null) => (inMap ? inMap.onPick(c ?? "") : setKept(c));
   const [over, setOver] = useState<{ c: string; left?: number; top?: number } | null>(null);
   const [turning, setTurning] = useState(() => !still());
   const [holding, setHolding] = useState(false);
@@ -578,8 +583,10 @@ export default function CountryBurst() {
     setTurning(false);
     swingTo((s.swing?.toLon ?? s.lon) + lon * NUDGE, (s.swing?.toLat ?? s.lat) + lat * NUDGE, NUDGED);
   };
+  const turnedTo = useRef<string | null>(null);
   const pick = useCallback(
     (c: string | null, listed = false) => {
+      turnedTo.current = c;
       setPicked(c);
       setOver(null);
       if (!c) return;
@@ -590,20 +597,35 @@ export default function CountryBurst() {
       const row = list.current?.querySelector<HTMLElement>(`[data-c="${c}"]`);
       if (row && list.current && !listed) list.current.scrollTop = row.offsetTop - list.current.clientHeight / 2;
     },
-    [s, swingTo],
+    [s, swingTo, inMap], // eslint-disable-line react-hooks/exhaustive-deps
   );
   /**
    * A place pressed: it is picked, or let go of if it was; pressed twice, its window opens, as asked. The second press is
-   * known by where it is on the screen, not by what is under it: after the first the globe turns and the list moves.
+   * known by where it is on the screen, not by what is under it: after the first the globe turns and the list moves. Two
+   * that come slower than that are two presses, unless the reader's own computer counts them as one double press.
    */
-  const pressed = useRef<{ c: string; x: number; y: number; at: number } | null>(null);
+  type Kept = { c: string; x: number; y: number; at: number };
+  const pressed = useRef<Kept | null>(null);
+  const slow = useRef<Kept | null>(null);
   type Pressed = { clientX: number; clientY: number; timeStamp: number };
+  const by = (e: Pressed, was: Kept | null) => !!was && Math.hypot(e.clientX - was.x, e.clientY - was.y) <= 24;
+  const openPlace = (c: string) => navigate(`/dashboard/countries?open=${encodeURIComponent(SPOTS[INDEX.get(c)!].id)}`);
   const again = (e: Pressed) => {
     const was = pressed.current;
     pressed.current = null;
-    if (!was || e.timeStamp - was.at > 500 || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 24) return false;
-    navigate(`/dashboard/countries?open=${encodeURIComponent(SPOTS[INDEX.get(was.c)!].id)}`);
+    slow.current = null;
+    if (!was || !by(e, was)) return false;
+    if (e.timeStamp - was.at > 500) {
+      slow.current = was;
+      return false;
+    }
+    openPlace(was.c);
     return true;
+  };
+  const doubled = (e: Pressed) => {
+    const was = slow.current;
+    slow.current = null;
+    if (was && by(e, was)) openPlace(was.c);
   };
   const pressOn = (c: string | null, e: Pressed, how: { listed?: boolean; key?: boolean } = {}) => {
     if (!how.key && again(e)) return;
@@ -626,6 +648,23 @@ export default function CountryBurst() {
     }
     swingTo(Math.atan2(y, x) / DEG, Math.atan2(z, Math.hypot(x, y)) / DEG);
   };
+
+  // Opened over a place already picked on the map, it stands turned to it; one found by the page's search, it turns to.
+  const opened = useRef(false);
+  useEffect(() => {
+    const first = !opened.current;
+    opened.current = true;
+    if (!picked || picked === turnedTo.current) {
+      turnedTo.current = picked;
+      return;
+    }
+    turnedTo.current = picked;
+    const p = SPOTS[INDEX.get(picked)!];
+    if (!first) return swingTo(p.lon - 54, p.lat * 0.4);
+    s.lon = turned(p.lon - 54);
+    s.lat = p.lat * 0.4;
+    draw();
+  }, [picked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The keyboard turns it while the pointer is over it, or once it has been pressed or tabbed to; anywhere else the keys do what they always do.
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -727,8 +766,13 @@ export default function CountryBurst() {
   const place = scope === "all" ? "the world" : scope;
 
   return (
-    <section aria-labelledby="country-burst" className="rounded-2xl p-4 sm:p-5 min-w-0" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
-      <div className="flex items-end gap-3 flex-wrap mb-3">
+    <section
+      {...(inMap ? { "aria-label": "The world as a starburst" } : { "aria-labelledby": "country-burst" })}
+      onDoubleClick={doubled}
+      className={inMap ? "p-4 min-w-0" : "rounded-2xl p-4 sm:p-5 min-w-0"}
+      style={inMap ? undefined : { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}
+    >
+      {!inMap && <div className="flex items-end gap-3 flex-wrap mb-3">
         <div className="min-w-0 flex-1 basis-64">
           <h2 id="country-burst" className="text-base font-bold font-sans text-foreground">The world in one burst</h2>
           <p className="text-[11px] font-sans leading-snug text-muted-foreground">
@@ -738,7 +782,7 @@ export default function CountryBurst() {
         <Link to="/dashboard/rankings" className="inline-flex items-center gap-1 text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
           Compare them <ArrowRight size={11} weight="bold" aria-hidden />
         </Link>
-      </div>
+      </div>}
       <div className="space-y-2">
         <ChipLine items={CHIPS} value={id} onPick={setId} label="What the rays stand for" noun="measures" />
         <ChipLine
@@ -751,7 +795,7 @@ export default function CountryBurst() {
       </div>
 
       <div ref={box} className={`mt-3 min-w-0 ${size.wide ? "flex gap-5" : ""}`}>
-        <div data-tour="globe" className="relative shrink-0 scroll-my-4" style={{ width: W || "100%", height: size.wide ? H : undefined }}>
+        <div data-tour={inMap ? undefined : "globe"} className="relative shrink-0 scroll-my-4" style={{ width: W || "100%", height: size.wide ? H : undefined }}>
           {/* A finger turns it any way at all where the page is beside it to scroll by; on a phone, where it fills the width, a finger moved up or down still scrolls the page, and one moved sideways turns it. */}
           <canvas
             ref={canvas}
@@ -885,7 +929,7 @@ export default function CountryBurst() {
             ) : (
               <>
                 <div className="flex items-start gap-2">
-                  <img src={flagOf(SPOTS[own].c)} alt="" width={28} height={19} className="rounded-[3px] shrink-0 mt-0.5" />
+                  <img src={flagOf(SPOTS[own].c)} alt="" width={28} height={19} className="rounded-[3px] shrink-0 mt-0.5" style={{ border: t.cardBorder }} />
                   <h3 className="flex-1 min-w-0 text-sm font-bold font-sans text-foreground leading-snug">
                     <span style={{ borderBottom: `2px solid ${colorOf(own)}` }}>{SPOTS[own].name}</span>
                   </h3>
@@ -905,6 +949,19 @@ export default function CountryBurst() {
             )}
           </div>
 
+          {inMap && own !== null ? (
+            <div className={`-mx-3 border-t border-border overflow-y-auto overscroll-contain min-h-0 ${size.wide ? "flex-1" : "max-h-96"}`} role="region" tabIndex={0} aria-label={`${SPOTS[own].name}, as the map tells it`}
+              // It takes the list's place at the first press on a row: the second still opens that row's window, and nothing that now lies under it.
+              onClickCapture={(e) => {
+                if (!again(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            >
+              {inMap.told}
+            </div>
+          ) : (
+          <>
           <label className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-border w-full shrink-0">
             <MagnifyingGlass size={12} className="shrink-0 text-muted-foreground" aria-hidden />
             <input
@@ -947,6 +1004,8 @@ export default function CountryBurst() {
             ))}
             {!rows.length && <p className="text-[11px] font-sans text-muted-foreground px-1.5 py-1">No country here is called “{find.trim()}”.</p>}
           </div>
+          </>
+          )}
         </div>
       </div>
 

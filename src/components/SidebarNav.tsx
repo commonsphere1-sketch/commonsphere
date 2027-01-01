@@ -119,7 +119,7 @@ const DATA_SOURCES = [
 /* What each of the menu's pages is for: the features are the menu's own pages, so that the window cannot list a page that has gone. */
 const FEATURE_ABOUT: Record<string, string> = {
   "/dashboard": "The world at a glance: a map to press, the headlines, countries, states and cities, and an explorer of the site's figures.",
-  "/dashboard/worldview": "A wheel of countries, and for the one picked its economy, industry, people, health, security and standing - down to its states, counties and cities.",
+  "/dashboard/worldview": "The world as a starburst globe or a map, and for the country picked its economy, industry, people, health, security and standing - down to its states, counties and cities.",
   "/dashboard/states": "Each US state's people, economy, politics and laws.",
   "/dashboard/countries": "A window on every country and territory: its leaders, economy, people, law and divisions.",
   "/dashboard/subnations": "States, provinces, counties, districts and towns the world over, each with its record.",

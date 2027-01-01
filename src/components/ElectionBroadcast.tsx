@@ -105,7 +105,7 @@ export function ElectionBroadcast() {
           {data === undefined ? "reading…" : data === null ? "could not be read just now" : `races called by news organisations, per Wikipedia · ${read} states' own counts read, unofficial until certified`}
         </span>
         <span className="flex items-center gap-1.5 ml-auto">
-          <button type="button" onClick={() => navigate("/dashboard/worldview")} className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border border-border text-foreground hover:bg-muted/60 transition-colors cursor-pointer">
+          <button type="button" onClick={() => navigate("/dashboard/worldview?drawn=map")} className="px-2.5 py-0.5 rounded-full text-[10px] font-sans border border-border text-foreground hover:bg-muted/60 transition-colors cursor-pointer">
             The map
           </button>
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer" aria-label={open ? "Fewer details" : "More details"} title={open ? "Fewer" : "More"}>

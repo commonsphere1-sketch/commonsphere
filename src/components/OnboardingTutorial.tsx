@@ -87,7 +87,7 @@ const STEPS: Step[] = [
     title: "Search",
     target: ["[data-tour=search]"],
     body: () =>
-      "Type two letters or more to find a country, a state, a city or town, a person, an alliance, an economy or a page, and press a result to go straight to it.",
+      "Type two letters or more to find anything the site holds: a place, a leader now or before, a law, an event in history, a measure, a commodity, an idea or a section of a page. Put a place and a measure together, as in “life expectancy Japan”, and the figure is the answer. The buttons over the list keep it to one kind.",
   },
   {
     title: "Every place has a window",
@@ -115,7 +115,7 @@ const STEPS: Step[] = [
     title: "Worldview and World Maps",
     target: ["[data-tour=nav-maps]", "[data-tour=menu-button]"],
     body: () =>
-      "World Maps opens on the world region by region: swipe to the region next door, press a country to go into it, then a state, a county and a town, or take the continents apart and put them together. On Worldview's map a place you press shows its figures and its current status, with its history at the foot of the page.",
+      "World Maps opens on the world region by region: swipe to the region next door, press a country to go into it, then a state, a county and a town, or take the continents apart and put them together. Worldview opens on the Dashboard's starburst globe, the buttons over it turn it into a map and back, and a place you press on either shows its figures and its current status, with its history at the foot of the page.",
   },
   {
     title: "World Leaders",

@@ -41,7 +41,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/dashboard":
     "Your own page of the site. Pick a country or a US state, turn a globe with a ray for every country, as long as its life expectancy, its GDP or another figure, see the latest headlines from everywhere, the most developed countries of every region, the US states and the largest cities, then add everything you have saved and bookmarked, or any section of any other page: a country's figures, a map, a comparison, a history or its news. The Customize button adds, moves and sizes the cards.",
   "/dashboard/worldview":
-    "The world as a whole. Pick a place on the map to see its figures and current status, or read down for the world's economy, people, planet, rights, technology and security.",
+    "The world as a whole. Pick a country on the starburst globe, or any place on the map it turns into, to see its figures and current status, or read down for the world's economy, people, planet, rights, technology and security.",
   "/dashboard/states":
     "The fifty US states. National highs and lows come first, then filters by region and party, headlines, and a card for each state that opens its people, economy, politics and laws.",
   "/dashboard/countries":

@@ -337,6 +337,8 @@ async function sections(): Promise<SearchResult[]> {
   return [starburst, ...PANES.filter((p) => !DASHBOARD_ONLY.has(p.ref)).map((p) => {
     if (p.ref === "news/saved") return entry({ id: `section-${p.ref}`, label: p.name, sublabel: `My Notes · ${p.sub}`, type: "Section", to: "/dashboard/notes" });
     const [page, id] = p.ref.split("/");
+    // The page opens on the starburst: who looks for the map is shown the map.
+    if (p.ref === "worldview/map") return entry({ id: `section-${p.ref}`, label: p.name, sublabel: `Worldview · ${p.sub}`, type: "Section", to: "/dashboard/worldview?drawn=map&section=map" });
     return entry({ id: `section-${p.ref}`, label: p.name, sublabel: `${PANE_PAGES[page as keyof typeof PANE_PAGES]} · ${p.sub}`, type: "Section", to: `/dashboard/${PANE_PATH[page]}?${PANE_VIEW[p.ref] ?? ""}section=${id}` });
   })];
 }

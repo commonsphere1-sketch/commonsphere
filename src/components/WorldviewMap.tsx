@@ -33,13 +33,19 @@ import { PageOnly, usePane } from "./Pane";
  *
  * A country pressed on the map fills the panels
  * under the map with its own figures (CountryDashboard), as asked; the page
- * opens on the United States.
+ * opens on the whole world.
+ *
+ * The page opens on the Dashboard's starburst in the map's place, as asked: a
+ * globe with a ray for every country (CountryBurst), whose place pressed is the
+ * page's too. The map is a press away, and is what a Dashboard it is put on shows.
+ * Alaska has its own name and its own press on the map, as asked: it lies a
+ * country away from the rest of the United States.
  */
 import { WorldCard, WorldColumn, WorldFigures } from "./WorldCard";
 import { inSentence } from "../lib/inSentence";
 import { type MutableRefObject, type ReactNode, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SiteLoading } from "./SiteLoading";
-import { ArrowCounterClockwise, CaretRight, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CaretRight, GlobeHemisphereWest, MagnifyingGlassMinus, MagnifyingGlassPlus, MapTrifold } from "@phosphor-icons/react";
 import { CountryHoverCard, type CountryHoverHandle } from "./CountryHoverCard";
 import type { FindPlace, Hit, Locate } from "./PlaceSearch";
 import { geoArea, geoBounds, geoContains, geoEqualEarth, geoGraticule10, geoPath } from "d3-geo";
@@ -74,7 +80,8 @@ import { criticalRows, namedBy, useCriticalZones } from "../lib/criticalZones";
 import { conflictAreaRows, conflictsByCountry, countryConflictRow, countryDisastersRow, disastersByCountry, hazardName, hazardPinRows } from "../lib/layerSaid";
 import { HAZARD_KINDS } from "../lib/gdacsLive";
 import { CriticalZonesPanel } from "./CriticalZonesPanel";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { COUNTRY_POINTS } from "../data/countryPoints";
 import { usStatesData } from "../data/statesData";
 import { citiesData } from "../data/citiesData";
 import { ChipRow } from "./ChipRow";
@@ -171,16 +178,59 @@ const PROJECTION = geoEqualEarth().fitExtent(
 const PATH = geoPath(PROJECTION);
 const SPHERE = PATH({ type: "Sphere" } as never) ?? "";
 const GRID = PATH(geoGraticule10() as never) ?? "";
+type Boxed = [[number, number], [number, number]];
+/**
+ * The box the map is drawn to for a place: the whole of it, but for what lies across the 180th meridian, at the map's other
+ * edge - Alaska's last islands, the end of Russia's Chukotka. With those in it, it was the width of the world.
+ */
+const mainBox = (geo: unknown): Boxed => {
+  const whole = PATH.bounds(geo as never) as Boxed;
+  if (whole[1][0] - whole[0][0] < W * 0.6) return whole;
+  // The pieces as they are drawn, not as they are kept: Russia's mainland is one outline, cut in two at the meridian by the map.
+  const pieces = (PATH(geo as never) ?? "").split("M").slice(1).map((ring) => {
+    const at = ring.replace("Z", "").split("L").map((p) => p.split(",").map(Number));
+    const xs = at.map((p) => p[0]);
+    const ys = at.map((p) => p[1]);
+    const b: Boxed = [
+      [xs.reduce((a, x) => Math.min(a, x)), ys.reduce((a, y) => Math.min(a, y))],
+      [xs.reduce((a, x) => Math.max(a, x)), ys.reduce((a, y) => Math.max(a, y))],
+    ];
+    const a = Math.abs(at.reduce((sum, p, i) => sum + p[0] * at[(i + 1) % at.length][1] - at[(i + 1) % at.length][0] * p[1], 0)) / 2;
+    return { b, a, mid: (b[0][0] + b[1][0]) / 2 };
+  });
+  if (pieces.length < 2) return whole;
+  const main = pieces.reduce((x, y) => (y.a > x.a ? y : x));
+  const near = pieces.filter((p) => Math.abs(p.mid - main.mid) < W * 0.4);
+  return [
+    [Math.min(...near.map((p) => p.b[0][0])), Math.min(...near.map((p) => p.b[0][1]))],
+    [Math.max(...near.map((p) => p.b[1][0])), Math.max(...near.map((p) => p.b[1][1]))],
+  ];
+};
 /** Each shape once: its outline, and the country of the site's it is. */
 const SHAPES = WORLD.features.flatMap((f) => {
   const d = PATH(f as never);
   if (!d || f.properties.name === "Antarctica") return [];
   const c = countryForFeature(f.properties.name);
-  return [{ name: c?.name ?? f.properties.name, code: c?.code ?? null, d, b: PATH.bounds(f as never), a: anchorOf(PATH, f), area: PATH.area(f as never) }];
+  return [{ name: c?.name ?? f.properties.name, code: c?.code ?? null, d, b: PATH.bounds(f as never), main: mainBox(f), a: anchorOf(PATH, f), area: PATH.area(f as never) }];
 });
 type Shape = (typeof SHAPES)[number];
+/**
+ * Alaska, which the outlines have as a part of the United States: the pieces of it, for where its name goes and how close it
+ * is drawn; and the part of the map in which whatever of the United States is drawn is Alaska's - west of its panhandle's
+ * end, north of the other states and of nothing else's.
+ */
+const ALASKA = (() => {
+  const us = WORLD.features.find((f) => countryForFeature(f.properties.name)?.code === "US") as unknown as { geometry: { coordinates: [number, number][][][] } } | undefined;
+  const pieces = (us?.geometry.coordinates ?? []).filter((c) => c[0].every(([lon, lat]) => lon < -129 && lat > 50));
+  if (!pieces.length) return null;
+  const geo = { type: "MultiPolygon", coordinates: pieces };
+  const b = PATH.bounds(geo as never) as Boxed;
+  return { b, a: anchorOf(PATH, geo), part: { w: b[1][0] + 2, h: PROJECTION([-150, 50.7])![1] } };
+})();
 /** What is happening now in the place picked, or the world: under the map, as asked. */
 const CurrentStatus = lazy(() => import("./CurrentStatus"));
+/** The Dashboard's starburst, as asked, in the map's place at a press: fetched when first asked for. */
+const CountryBurst = lazy(() => import("./CountryBurst"));
 /** The Policy page's policy areas, as asked, for the country picked: fetched with that page's code when first shown. */
 const CountryPolicyAreas = lazy(() => import("../pages/countiresPolicyPage").then((m) => ({ default: m.CountryPolicyAreas })));
 
@@ -222,18 +272,21 @@ const LIT_REACH = 0.3;
  * publishers' tracings of one border, a few kilometres apart, so the place's own shape alone would stop short of it or run
  * over: its light reaches a little past its shape, is trimmed to the country, and is kept off every other place beside it.
  */
-function Lit({ id, d, b, others, clip, ink, opacity, within }: { id: string; d: string; b: Box; others: { d: string; b: Box }[]; clip?: string; ink: string; opacity: number; /** It lies inside another of them, drawn over it: its light is its own shape, and no more. */ within?: boolean }) {
-  const [x, y] = [b[0][0] - LIT_REACH, b[0][1] - LIT_REACH];
+function Lit({ id, d, b, seen, others, clip, ink, opacity, within }: { id: string; d: string; b: Box; /** What of the map is in view: no more is lit than that. */ seen: Box; others: { d: string; b: Box }[]; clip?: string; ink: string; opacity: number; /** It lies inside another of them, drawn over it: its light is its own shape, and no more. */ within?: boolean }) {
   if (within) return <path d={d} fill={ink} fillOpacity={opacity} pointerEvents="none" aria-hidden clipPath={clip} />;
+  const [x, y] = [Math.max(b[0][0], seen[0][0]) - LIT_REACH, Math.max(b[0][1], seen[0][1]) - LIT_REACH];
+  const [width, height] = [Math.min(b[1][0], seen[1][0]) + LIT_REACH - x, Math.min(b[1][1], seen[1][1]) + LIT_REACH - y];
+  if (width <= 0 || height <= 0) return null;
+  const lit: Box = [[x, y], [x + width, y + height]];
   return (
     <g pointerEvents="none" aria-hidden clipPath={clip}>
-      <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={b[1][0] - b[0][0] + 2 * LIT_REACH} height={b[1][1] - b[0][1] + 2 * LIT_REACH}>
+      <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={width} height={height}>
         <path d={d} fill="#fff" stroke="#fff" strokeWidth={2 * LIT_REACH} strokeLinejoin="round" />
-        {others.filter((o) => o.d !== d && boxesMeet(o.b, b, LIT_REACH)).map((o, i) => (
+        {others.filter((o) => o.d !== d && boxesMeet(o.b, lit)).map((o, i) => (
           <path key={i} d={o.d} fill="#000" />
         ))}
       </mask>
-      <rect x={x} y={y} width={b[1][0] - b[0][0] + 2 * LIT_REACH} height={b[1][1] - b[0][1] + 2 * LIT_REACH} fill={ink} fillOpacity={opacity} mask={`url(#${id})`} />
+      <rect x={x} y={y} width={width} height={height} fill={ink} fillOpacity={opacity} mask={`url(#${id})`} />
     </g>
   );
 }
@@ -266,6 +319,22 @@ function rewind(f: Geo): Geo {
   else if (f.geometry.type === "MultiPolygon") for (const p of f.geometry.coordinates as number[][][][]) fix(p);
   return f;
 }
+/**
+ * Several outlines as one, for what is trimmed to them all, so that the browser is given one shape to trim to and has none
+ * to join. No two of them overlap, so one after another in one path they are the same ground. Kept, as the map asks for the
+ * same ones each time it is drawn.
+ */
+const JOINED = new Map<string, string>();
+const joined = (of: Land[]) => {
+  if (of.length === 1) return of[0].d();
+  const key = of.map((s) => `${s.key}:${s.d().length}`).join("|");
+  let d = JOINED.get(key);
+  if (d === undefined) {
+    if (JOINED.size > 40) JOINED.clear();
+    JOINED.set(key, (d = of.map((s) => s.d()).join("")));
+  }
+  return d;
+};
 /** The outline map's round buttons, for its zoom. */
 const TOOL = "w-7 h-7 rounded-full border border-border bg-background/70 text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default";
 /** A city on the map, told apart from another of its name in its country by where it is drawn. */
@@ -290,7 +359,7 @@ const PRODUCED = Object.entries({ ...RESOURCE_PRODUCERS, ...ENERGY_PRODUCERS });
  */
 /** Each country's type of government, once read: a country pointed at again is told at once, and the column does not jump. */
 const GOV_TYPES = new Map<string, string>();
-function PickedColumn({ code, name, t, region, onClearRegion, pressed, onClearPressed, pointing = null }: { code: string; name: string; t: Tokens; region: string | null; onClearRegion: () => void; pressed: Pressed | null; onClearPressed: () => void; /** What the column tells is under the pointer, not picked: a country, or a place within the country picked. */ pointing?: "country" | "place" | null }) {
+function PickedColumn({ code, name, t, region, onClearRegion, pressed, onClearPressed, pointing = null, named = true }: { code: string; name: string; t: Tokens; region: string | null; onClearRegion: () => void; pressed: Pressed | null; onClearPressed: () => void; /** What the column tells is under the pointer, not picked: a country, or a place within the country picked. */ pointing?: "country" | "place" | "within" | null; /** Whether the flag and the name head it: not where they stand over it already. */ named?: boolean }) {
   // The divisions' records - Natural Earth's divisions, each with its own Wikidata record - read when a division is first pressed.
   const [subs, setSubs] = useState<{ list: Subnation[]; sources: Record<string, { label: string; url: string }> } | null>(null);
   useEffect(() => {
@@ -367,15 +436,15 @@ function PickedColumn({ code, name, t, region, onClearRegion, pressed, onClearPr
   // In place of Back while the column tells what the pointer is on: a press on the map keeps it.
   const pointedTag = <span className="px-2 h-6 inline-flex items-center rounded-full border border-dashed border-border text-[9px] font-mono uppercase tracking-wider text-muted-foreground shrink-0">Pointed at</span>;
   return (
-    <div className="flex flex-col gap-2 p-4">
-      <div className="flex items-center gap-2.5">
+    <div className={`flex flex-col gap-2 ${named ? "p-4" : "px-3 pt-1 pb-3"}`}>
+      <div className={named ? "flex items-center gap-2.5" : "hidden"}>
         <img src={`https://flagcdn.com/w80/${code.toLowerCase()}.png`} alt="" className="w-9 h-6 rounded object-cover shrink-0" style={{ border: t.cardBorder }} />
         <div className="min-w-0">
           <p className="text-sm font-bold font-sans leading-tight truncate" style={{ color: t.headText }}>
             {name}
           </p>
           <p className="text-[10px] font-sans" style={{ color: t.mutedText }}>
-            {pointing === "country" ? "under the pointer · press to pick it" : "picked on the map"}
+            {pointing === "country" ? "under the pointer · press to pick it" : pointing === "within" ? "the country it is in" : "picked on the map"}
           </p>
         </div>
       </div>
@@ -690,6 +759,22 @@ function AreaMiniMap({ t, code, country, place, city }: { t: Tokens; code: strin
 export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?: (where: { cc: string; country: string; divisions: string[]; state?: string } | undefined) => void; worldFoot?: ReactNode; finder?: MutableRefObject<FindPlace | null> } = {}) {
   const t = useTokens();
   const [hover, setHover] = useState<string | null>(null);
+  // On a Dashboard the map stands alone, with no page under it to fill.
+  const alone = usePane() !== null;
+  // A link can ask for either: ?drawn=starburst or ?drawn=map, as the header's search does.
+  const { search, key: visit } = useLocation();
+  const asked = new URLSearchParams(search).get("drawn");
+  /** Drawn as the starburst, as the page opens, as asked, and not as the flat map. */
+  const [globe, setGlobe] = useState(asked ? asked === "starburst" : !alone);
+  useEffect(() => {
+    const drawn = new URLSearchParams(search).get("drawn");
+    if (!drawn) return;
+    setGlobe(drawn === "starburst");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("drawn");
+    window.history.replaceState(window.history.state, "", url);
+  }, [search, visit]);
+  const [overAlaska, setOverAlaska] = useState(false);
   /** The country whose figures fill the panels under the map: "" is the whole world, picked when the page opens, as asked. */
   const [picked, setPicked] = useState("");
   /* The small countries the coarse world leaves out - island nations of the Pacific and the Caribbean, Malta, Singapore and
@@ -710,7 +795,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
             const d = PATH(f as never);
             if (!d) return [];
             const c = countryForFeature(f.properties.name);
-            return [{ name: c?.name ?? f.properties.name, code: c?.code ?? null, d, b: PATH.bounds(f as never), a: anchorOf(PATH, f as never), area: PATH.area(f as never) }];
+            return [{ name: c?.name ?? f.properties.name, code: c?.code ?? null, d, b: PATH.bounds(f as never), main: mainBox(f), a: anchorOf(PATH, f as never), area: PATH.area(f as never) }];
           }),
         );
       })
@@ -1118,6 +1203,8 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
   const labels = useMemo(() => {
     const cands: LabelCandidate[] = [];
     for (const s of SHAPES) if (s.code && s.a) cands.push({ key: `c-${s.name}`, text: s.name, ...s.a, size: 10, weight: 700, rank: 1 });
+    // Alaska's, as asked, until it is named among the states of the country picked.
+    if (ALASKA?.a && !(picked === "US" && view.k >= REGIONS_FROM)) cands.push({ key: "alaska", text: "Alaska", ...ALASKA.a, size: 10, weight: 700, rank: 1 });
     if (!countiesShown && view.k >= REGIONS_FROM && regions?.code === picked)
       for (const [i, r] of regions.list.entries()) if (r.a) cands.push({ key: `r-${r.name}-${i}`, text: r.name, ...r.a, size: 8.5, weight: 500, rank: 3 });
     if (countiesShown) for (const c of counties!.list) if (c.a) cands.push({ key: `k-${c.id}`, text: c.name, ...c.a, size: 8, weight: 500, rank: 4 });
@@ -1195,7 +1282,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
     setManualPress("state");
     const s = shapeOf(code);
     if (!s) return;
-    const [[x0, y0], [x1, y1]] = s.b;
+    const [[x0, y0], [x1, y1]] = s.main;
     const k = Math.min(MAX_K, 0.8 * Math.min(W / Math.max(1, x1 - x0), H / Math.max(1, y1 - y0)));
     glideTo({ k: Math.max(1.4, k), x: (x0 + x1) / 2, y: (y0 + y1) / 2 });
   };
@@ -1214,7 +1301,17 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
     const next: PressKind = picked === "US" || !admin2 || admin2[picked] ? "county" : "city";
     setManualPress(next);
     const r = geo ?? regions?.list.find((x) => x.name === name)?.geo;
-    if (r) drawTo(PATH.bounds(r as never) as County["b"], PRESS_NEEDS[next], 0.85);
+    if (r) drawTo(mainBox(r), PRESS_NEEDS[next], 0.85);
+  };
+  /** Alaska pressed on the map of the world, as asked: into it, as a press on a state goes once its country is picked. */
+  const pressAlaska = () => {
+    if (!ALASKA) return;
+    setOverAlaska(false);
+    card.current?.hide();
+    setPicked("US");
+    setManualPress("state");
+    drawTo(ALASKA.b, REGIONS_FROM, 0.85);
+    setToFind({ cc: "US", kind: "region", name: "Alaska", pressed: true });
   };
   /* A place found by the search in the page's sticky bar, as asked: the map drawn to it, centred - a country picked, as a press
      on it picks it; a state or province picked out in its country, its details beside the map; a county pressed once its
@@ -1222,7 +1319,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
      centred - with a ring round where it lies. A place near the map's edge (Japan) is drawn as close as centring it needs.
      Where a place cannot be found on this map, its own page opens instead. */
   const [found, setFound] = useState<{ x: number; y: number } | null>(null);
-  const [toFind, setToFind] = useState<{ cc: string; kind: "region" | "county"; name?: string; fips?: string; at?: { x: number; y: number } } | null>(null);
+  const [toFind, setToFind] = useState<{ cc: string; kind: "region" | "county"; name?: string; fips?: string; at?: { x: number; y: number }; /** Pressed on the map, not searched for: no ring is needed to show where it lies. */ pressed?: boolean } | null>(null);
   /** As close as a place at x, y must be drawn for the map, which is never moved past its edge, to be centred on it. */
   const centred = (k: number, x: number, y: number) => Math.min(MAX_K, Math.max(k, W / (2 * Math.max(1e-6, Math.min(x, W - x))), H / (2 * Math.max(1e-6, Math.min(y, H - y)))));
   const pointOf = (lon: number, lat: number) => {
@@ -1232,6 +1329,14 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
   const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   const findPlace = async (h: Hit & { at: Locate }): Promise<boolean> => {
     const a = h.at;
+    // A country is found on the starburst while it is what is drawn, the globe turning to it. A state, a county or a town is
+    // shown on the map, which has them.
+    if (a.kind === "country" && globe && COUNTRY_POINTS[a.cc]) {
+      setToFind(null);
+      pick(a.cc);
+      return true;
+    }
+    setGlobe(false);
     const glideOn = (k: number, p: { x: number; y: number }) => {
       glideTo({ k: centred(k, p.x, p.y), x: p.x, y: p.y });
       setFound(p);
@@ -1243,7 +1348,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
       setPicked(a.cc);
       setManualPress("state");
       // Sized to the whole country, as a press on it draws it; centred on its mainland.
-      const [[x0, y0], [x1, y1]] = s.b;
+      const [[x0, y0], [x1, y1]] = s.main;
       glideOn(Math.max(1.4, Math.min(MAX_K, 0.8 * Math.min(W / Math.max(1, x1 - x0), H / Math.max(1, y1 - y0)))), s.a);
       return true;
     }
@@ -1303,10 +1408,10 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
   };
   /** What a press does now, said on the bar: led by the country picked, by its name as the map has it. */
   const here = picked ? (shapeOf(picked)?.name ?? picked) : "Pick a country first";
-  // On a Dashboard the map stands alone, with no page under it to fill.
-  const alone = usePane() !== null;
   const pressHint =
-    press === "country"
+    globe
+      ? `A ray for every country and territory, as long as its figure. Press one to pick it${alone ? "" : ", and the page below fills with its figures"}; press it twice to open its window.`
+      : press === "country"
       ? `Point at a country and the panel by the map tells it; press it to pick it${alone ? "." : ", and the page below fills with its figures."}`
       : press === "state"
         ? regions?.code !== picked
@@ -1398,7 +1503,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
       if (regions?.code !== toFind.cc) return;
       const r = regions.list.find((x) => fold(x.name) === fold(toFind.name ?? ""));
       if (r?.a) {
-        setFound({ x: r.a.x, y: r.a.y });
+        if (!toFind.pressed) setFound({ x: r.a.x, y: r.a.y });
         pressRegion(r.name, r.geo);
       }
       setToFind(null);
@@ -1415,7 +1520,9 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
      a press selects them - a state or province, a county or district, or a city of the country picked (named with it, so
      that one of the country picked before is never told as this one's). Settled a little after the pointer stops, so that
      crossing the map does not flicker the column; off the map, the column tells the place picked again. */
-  const pointedNow = hoverRegion
+  const pointedNow = overAlaska
+    ? "alaska"
+    : hoverRegion
     ? hoverRegion.startsWith("town:")
       ? `town:${picked}:${hoverRegion.slice(5)}`
       : hoverRegion.startsWith("city:")
@@ -1464,7 +1571,9 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
   const pointedRegion = regions?.code === picked ? pointedIn("region") : null;
   const pointedPlace = pointed && pointedRecord?.at === pointed ? pointedRecord.p : null;
   const column =
-    pointedCountry && pointedCountry !== picked && shapeOf(pointedCountry)
+    pointed === "alaska" && !(picked === "US" && region === "Alaska")
+      ? { code: "US", name: shapeOf("US")?.name ?? "United States", region: "Alaska", pressed: null, pointing: picked === "US" ? ("place" as const) : ("within" as const) }
+      : pointedCountry && pointedCountry !== picked && shapeOf(pointedCountry)
       ? { code: pointedCountry, name: shapeOf(pointedCountry)!.name, region: null, pressed: null, pointing: "country" as const }
       : pointedRegion && !(region === pointedRegion && !pressed)
         ? { code: picked, name: pickedName, region: pointedRegion, pressed: null, pointing: "place" as const }
@@ -1494,7 +1603,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
     <CountryHoverCard ref={card} />
     <section id="world-map" className="scroll-mt-36 rounded-2xl overflow-hidden" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }} aria-label="The world, country by country">
       {/* One line, as asked: the whole world and what is drawn over it, then what a press on the map selects. Where it runs out of room it scrolls, as every row of chips does. */}
-      <div className="px-4 py-2.5 border-b" style={{ borderColor: t.gridLine }}>
+      <div className={globe ? "hidden" : "px-4 py-2.5 border-b"} style={{ borderColor: t.gridLine }}>
         <ChipRow label="The map">
         <p className="hidden xl:block text-[10px] font-mono uppercase tracking-widest mr-2" style={{ color: t.mutedText }}>
           The world, country by country
@@ -1513,6 +1622,8 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
         >
           The whole world
         </button>
+        {!globe && (
+        <>
         {/* The conflicts and the disasters going on, as asked: each switched on and off here, in the layers' own chip. */}
         <div className="flex items-center gap-1.5" role="group" aria-label="What is drawn over the map">
           {(
@@ -1573,14 +1684,16 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
             </button>
           ))}
         </div>
+        </>
+        )}
         </ChipRow>
       </div>
       {/* Where the map has gone down to, and what a press does now. The search of every place stood here; it is in the page's sticky bar now, as asked. */}
-      <div className="px-4 py-2 border-b" style={{ borderColor: t.gridLine }}>
+      <div className="px-4 py-2 border-b flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-2" style={{ borderColor: t.gridLine }}>
         {/* The trail and the words in a space of one height, whatever they say, so that the map under them does not move. */}
-        <div className="min-w-0 h-10 flex flex-col justify-center gap-0.5">
+        <div className={`min-w-0 sm:flex-1 flex flex-col justify-center gap-0.5 ${globe ? "min-h-10" : "h-10"}`}>
         {/* The way down gone so far, as asked: each step pressed goes back up to it. */}
-        {picked && (
+        {picked && !globe && (
           <nav aria-label="Where the map is" className="cs-chip-row flex items-center gap-1 overflow-x-auto text-[11px] font-sans" style={{ color: t.mutedText }}>
             {[
               { name: pickedName, go: () => pick(picked), on: !trail.state && !trail.county && pressed?.kind !== "city" },
@@ -1603,21 +1716,69 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
             ))}
           </nav>
         )}
-        <p className={`min-w-0 text-[12px] font-sans leading-snug ${picked ? "truncate" : "line-clamp-2"}`} style={{ color: t.bodyText }} title={pressHint} aria-live="polite">
+        <p className={`min-w-0 text-[12px] font-sans leading-snug ${globe ? "" : picked ? "truncate" : "line-clamp-2"}`} style={{ color: t.bodyText }} title={pressHint} aria-live="polite">
           {pressHint}
         </p>
+        </div>
+        {/* The flat map, or the Dashboard's starburst in its place, as asked. */}
+        <div className="flex items-center gap-1.5 shrink-0" role="group" aria-label="How the world is drawn">
+          {(
+            [
+              [false, "Map", MapTrifold, "The world on a flat map, down to the county and the town"],
+              [true, "Starburst", GlobeHemisphereWest, "The world on a globe that turns, with a ray for every country as long as its figure"],
+            ] as const
+          ).map(([to, label, Icon, title]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => {
+                setGlobe(to);
+                if (!to) return;
+                // What is drawn over the map, and told under it, goes with it.
+                setLive({ conflicts: false, hazards: false, critical: false });
+                setOccurrence(null);
+                setHover(null);
+                setHoverRegion(null);
+                setOverAlaska(false);
+                card.current?.hide();
+              }}
+              aria-pressed={globe === to}
+              title={title}
+              className={`px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 ${globe === to ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}
+            >
+              <Icon size={12} weight="fill" aria-hidden />
+              {label}
+            </button>
+          ))}
         </div>
       </div>
       {/* What the map tells of a place on its right, as asked, and under it on a narrower screen. The map alone sets the height:
           the column takes it and scrolls inside, so that the map and its container keep one size whatever is picked. */}
-      <div className="grid grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[900px]:min-h-[19rem] xl:grid-cols-[minmax(0,1fr)_19rem]">
+      {globe && (
+        <Suspense fallback={<div className="h-[36rem] flex items-center justify-center"><SiteLoading /></div>}>
+          <CountryBurst
+            inMap={{
+              picked,
+              onPick: (code) => {
+                if (code) return pick(code);
+                setPicked("");
+                setManualPress("country");
+                glideTo({ k: 1, x: W / 2, y: H / 2 });
+              },
+              told: picked ? <PickedColumn named={false} code={picked} name={pickedName} t={t} region={region} onClearRegion={() => setRegion(null)} pressed={pressed} onClearPressed={() => setPressed(null)} /> : null,
+            }}
+          />
+        </Suspense>
+      )}
+      {/* The map keeps its place, unseen, while the starburst stands in it: as close, and on what it was on, when it comes back. */}
+      <div className={globe ? "hidden" : "grid grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[900px]:min-h-[19rem] xl:grid-cols-[minmax(0,1fr)_19rem]"}>
         <div className="relative p-3 min-w-0">
           <svg
             ref={svgRef}
             viewBox={`${view.x - W / (2 * view.k)} ${view.y - H / (2 * view.k)} ${W / view.k} ${H / view.k}`}
             className={`w-full h-auto block touch-none select-none ${view.k > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}
             role="img"
-            aria-label="World map, each country in its flag's colour. Scroll or pinch to zoom, drag to move, press a country for its figures."
+            aria-label="World map, every country in one colour. Scroll or pinch to zoom, drag to move, press a country for its figures."
             onPointerDown={(e) => {
               drag.current = { x: e.clientX, y: e.clientY, moved: false };
               dragged.current = false;
@@ -1671,6 +1832,36 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
                 />
               );
             })}
+            {/* Alaska, as asked: pointed at and pressed as itself, by the United States' own outline as it is drawn at this scale. Its states drawn, it is one of them. */}
+            {ALASKA && !(picked === "US" && view.k >= REGIONS_FROM) && (
+              <g clipPath="url(#worldview-alaska)">
+                <clipPath id="worldview-alaska">
+                  <rect x={0} y={0} width={ALASKA.part.w} height={ALASKA.part.h} />
+                </clipPath>
+                {land.flatMap((s) =>
+                  s.code === "US"
+                    ? [
+                        <path
+                          key={`alaska-${s.key}`}
+                          d={s.d()}
+                          className="cursor-pointer"
+                          fill={MAP_INK}
+                          fillOpacity={overAlaska ? 0.32 : 0}
+                          onClick={() => {
+                            if (!dragged.current) pressAlaska();
+                          }}
+                          onMouseEnter={() => setOverAlaska(true)}
+                          onMouseMove={(e) => !drag.current?.moved && card.current?.show(e, { name: "Alaska", kicker: s.name, zone: { kind: "division", cc: "US", name: "Alaska" } }, PROJECTION)}
+                          onMouseLeave={() => {
+                            setOverAlaska(false);
+                            card.current?.hide();
+                          }}
+                        />,
+                      ]
+                    : [],
+                )}
+              </g>
+            )}
             {/* The critical zones, as asked: each country named drawn in red over its own colour - the more of the four that name it, the more solid - and not pressed itself. */}
             {live.critical && critical && (
               <g pointerEvents="none" aria-hidden>
@@ -1726,24 +1917,18 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
             {/* The borders inside each country, in its own colour and dimmer than its edge, kept inside the land as drawn here: inside all
                 of it while the map is far out; drawn closer, each country's inside its own outline, so that none runs over a border. */}
             <defs>
-              <clipPath id="worldview-land">
-                {land.map((s) => (
-                  <path key={s.key} d={s.d()} />
-                ))}
-              </clipPath>
+              {(!finest || live.conflicts) && (
+                <clipPath id="worldview-land">
+                  <path d={joined(land)} />
+                </clipPath>
+              )}
               <clipPath id="worldview-picked">
-                {ownLand.map((s) => (
-                  <path key={s.key} d={s.d()} />
-                ))}
+                <path d={joined(ownLand)} />
               </clipPath>
               {finest &&
                 [...new Set(land.flatMap((s) => (s.code ? [s.code] : [])))].map((code) => (
                   <clipPath key={code} id={`worldview-in-${code}`}>
-                    {land
-                      .filter((s) => s.code === code)
-                      .map((s) => (
-                        <path key={s.key} d={s.d()} />
-                      ))}
+                    <path d={joined(land.filter((s) => s.code === code))} />
                   </clipPath>
                 ))}
             </defs>
@@ -1835,7 +2020,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
               view.k >= REGIONS_FROM &&
               regions.list.flatMap((r, i) => {
                 const opacity = press === "state" ? (region === r.name ? 0.5 : hoverRegion === r.name ? 0.28 : 0) : trail.state === r.name ? 0.2 : 0;
-                return opacity ? [<Lit key={`lit-r-${i}`} id={`worldview-lit-r-${i}`} d={r.d} b={r.b} others={regions.list} clip={ownClip} ink={inkOf(picked)} opacity={opacity} within={r.within} />] : [];
+                return opacity ? [<Lit key={`lit-r-${i}`} id={`worldview-lit-r-${i}`} d={r.d} b={r.b} seen={seen} others={regions.list} clip={ownClip} ink={inkOf(picked)} opacity={opacity} within={r.within} />] : [];
               })}
             {countiesShown &&
               press !== "state" &&
@@ -1843,7 +2028,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
               counties!.list.flatMap((c) => {
                 const on = (pressed?.kind === "county" && pressed.key === c.id) || (press === "city" && trail.county?.id === c.id);
                 const opacity = on ? (press === "city" ? 0.42 : 0.6) : hoverRegion === c.id ? 0.32 : 0;
-                return opacity ? [<Lit key={`lit-c-${c.id}`} id={`worldview-lit-c-${c.at ?? c.id}`} d={c.d} b={c.b as Box} others={counties!.list as { d: string; b: Box }[]} clip={ownClip} ink={inkOf(picked)} opacity={opacity} />] : [];
+                return opacity ? [<Lit key={`lit-c-${c.id}`} id={`worldview-lit-c-${c.at ?? c.id}`} d={c.d} b={c.b as Box} seen={seen} others={counties!.list as { d: string; b: Box }[]} clip={ownClip} ink={inkOf(picked)} opacity={opacity} />] : [];
               })}
             {/* The towns and villages of the county gone into, each pressed for its record. */}
             {press === "city" &&
@@ -1932,6 +2117,11 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
                 <span className="font-sans font-semibold text-foreground truncate">{hoverRegion.startsWith("town:") ? (towns.find((x) => `town:${x.id}` === hoverRegion)?.name ?? "") : hoverRegion.startsWith("city:") ? (cityByKey.get(hoverRegion.slice(5))?.name ?? "") : countiesShown ? (counties!.list.find((c) => c.id === hoverRegion)?.name ?? hoverRegion) : hoverRegion}</span>
                 <span>press for its record</span>
               </>
+            ) : overAlaska ? (
+              <>
+                <span className="font-sans font-semibold text-foreground truncate">Alaska</span>
+                <span>press to go into it</span>
+              </>
             ) : shown ? (
               <>
                 <span className="font-sans font-semibold text-foreground truncate">{shown.name}</span>
@@ -1945,7 +2135,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
         {/* The place pointed at or picked, or the world until one is: what it is and who leads it, as asked. */}
         <div className="relative min-w-0 border-t min-[900px]:border-t-0 min-[900px]:border-l" style={{ borderColor: t.gridLine }}>
           <div ref={columnRef} className="min-[900px]:absolute min-[900px]:inset-0 min-[900px]:overflow-y-auto" role="region" tabIndex={0} aria-label="The place on the map">
-            {column.code ? (
+            {globe ? null : column.code ? (
               <PickedColumn code={column.code} name={column.name} t={t} region={column.region} onClearRegion={() => setRegion(null)} pressed={column.pressed} onClearPressed={() => setPressed(null)} pointing={column.pointing} />
             ) : (
               <WorldColumn overviewFoot={worldFoot} />
@@ -1953,7 +2143,7 @@ export default function WorldviewMap({ onPlace, worldFoot, finder }: { onPlace?:
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-t" style={{ borderColor: t.gridLine }}>
+      <div className={globe ? "hidden" : "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-t"} style={{ borderColor: t.gridLine }}>
         <p className="text-[10px] font-sans flex-1 min-w-[12rem]" style={{ color: t.mutedText }}>
           Every country in one colour, the one picked drawn more solid; point at one and the panel by the map tells it, press it for its own figures. The {new Set(shapes.flatMap((s) => (s.code ? [s.code] : []))).size} countries the map draws; the smallest, the island nations among them, from a finer tracing, each with a heavier edge so that it shows.
         </p>
