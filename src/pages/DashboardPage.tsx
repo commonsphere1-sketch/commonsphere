@@ -2460,7 +2460,7 @@ export function DashboardPage() {
         <CountryBurst />
       </Suspense>
     ),
-    // The Countries page's own cards, the most developed first and from every region, with the US states' and the cities', under the carousel, as asked.
+    // The Countries page's own cards, the most developed first and from every region, with the US states' and the cities', below the news, as asked.
     developed: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the countries…</div>}>
         <DevelopedCountries />

@@ -1,5 +1,5 @@
 /**
- * The most developed countries, from everywhere, as asked, on the Dashboard under its carousel: the site's own cards on one row
+ * The most developed countries, from everywhere, as asked, on the Dashboard below its news: the site's own cards on one row
  * that moves sideways, and one line of what it shows - every region, one of them, the US states or the world's cities.
  *
  * "Everywhere" takes each region's in turn, so that no part of the world waits behind another; a region alone is in the order the

@@ -97,7 +97,7 @@ const TYPE_ICON: Record<SearchType, React.ReactNode> = {
 
 /** The site's pages, by the names the side menu gives them. */
 const PAGES: [label: string, to: string, about: string][] = [
-  ["Dashboard", "/dashboard", "Every country on one globe, countries, US states and cities from everywhere, the news, and any section you add, all you have saved among them"],
+  ["Dashboard", "/dashboard", "Every country on one globe, the news, countries, US states and cities from everywhere, and any section you add, all you have saved among them"],
   ["US States", "/dashboard/states", "The fifty states"],
   ["Countries", "/dashboard/countries", "Every country and territory"],
   ["Municipalities", "/dashboard/subnations", "States, provinces, counties, districts and towns"],
