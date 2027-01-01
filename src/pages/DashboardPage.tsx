@@ -44,6 +44,7 @@ import { figureText } from "../components/FigureText";
 const EnergyOutlook = lazy(() => import("../components/EnergyOutlook"));
 const YearlyEvents = lazy(() => import("../components/YearlyEvents"));
 const NewsSection = lazy(() => import("../components/EveryHeadline"));
+const CountryBurst = lazy(() => import("../components/CountryBurst"));
 const DevelopedCountries = lazy(() => import("../components/DevelopedCountries"));
 const LargestEconomies = lazy(() => import("../components/LargestEconomies"));
 const SavedEverything = lazy(() => import("../components/SavedEverything"));
@@ -2438,7 +2439,7 @@ export function DashboardPage() {
   const headText = isLight ? "#0f172a" : "#f1f0ff";
   const gridLine = isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.12)";
 
-  // The standard page has the first five, as asked; those after them stood on it and were taken off, and are drawn where a
+  // The standard page has four of these, as asked; the others stood on it and were taken off, and are drawn where a
   // reader has added one (lib/dashboardLayout).
   const sections: Record<SectionRef, ReactNode> = {
     // The flags that circle the site's globe, centred under it on a wide screen as on a narrow one, as asked: they open the pages they stand for.
@@ -2453,13 +2454,19 @@ export function DashboardPage() {
         <SavedEverything />
       </Suspense>
     ),
+    // Every country at once: a globe that turns, with a ray out of each as long as its figure, as asked.
+    burst: (
+      <Suspense fallback={<div className="rounded-2xl p-5 min-h-[36rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the globe…</div>}>
+        <CountryBurst />
+      </Suspense>
+    ),
     // The Countries page's own cards, the most developed first and from every region, with the US states' and the cities', under the carousel, as asked.
     developed: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the countries…</div>}>
         <DevelopedCountries />
       </Suspense>
     ),
-    // Beneath them, one just like it with the Economies page's cards, as asked.
+    // One just like it with the Economies page's cards; it stood beneath the news until it was taken off, as asked.
     economies: (
       <Suspense fallback={<div className="rounded-2xl p-5 min-h-[24rem] text-[11px] font-sans" style={{ background: cardBg, border: cardBorder, color: mutedText }}>Loading the economies…</div>}>
         <LargestEconomies />

@@ -1,5 +1,5 @@
 /**
- * The largest economies, from everywhere, on the Dashboard beneath its countries in a row just like theirs, as asked: the
+ * The largest economies, from everywhere, for a reader to place on their Dashboard (it stood there until it was taken off), in a row just like its countries': the
  * Economies page's own cards, the global economy first, then each region's largest in turn; or one region's alone - Europe's
  * after the European Union's, the one group of countries with an economy of its own here.
  *

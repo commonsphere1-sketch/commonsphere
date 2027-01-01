@@ -330,7 +330,7 @@ export const SITE_SOURCES = [
 /* The pages of the site, as the side menu names them, each with the address the menu gives it: Climate
    and Crime are off the menu (Climate has no page of its own, Crime's goes to the Dashboard) and History (which was Polls & Elections) on it. */
 export const SITE_PAGES = [
-  { icon: <SquaresFour size={18} weight="fill" />, label: "Dashboard", to: "/dashboard", desc: "All you have saved, countries, US states and cities from everywhere, the news, the largest economies, and any section of any page you add", color: "text-orange-400", bg: "bg-orange-500/10" },
+  { icon: <SquaresFour size={18} weight="fill" />, label: "Dashboard", to: "/dashboard", desc: "Every country on one globe, countries, US states and cities from everywhere, the news, and any section of any page you add, all you have saved among them", color: "text-orange-400", bg: "bg-orange-500/10" },
   { icon: <Globe size={18} weight="fill" />, label: "Worldview", to: "/dashboard/worldview", desc: "The world as a whole, and a map down to the town", color: "text-teal-400", bg: "bg-teal-500/10" },
   { icon: <Buildings size={18} weight="fill" />, label: "US States", to: "/dashboard/states", desc: "All fifty, with their counties", color: "text-blue-400", bg: "bg-blue-500/10" },
   { icon: <Globe size={18} weight="fill" />, label: "Countries", to: "/dashboard/countries", desc: `${countriesData.length} countries and territories`, color: "text-emerald-400", bg: "bg-emerald-500/10" },
