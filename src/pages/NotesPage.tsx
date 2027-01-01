@@ -256,15 +256,15 @@ export function NotesPage() {
           </section>
         )}
 
-        {/* Every page of the site: a note can be about the whole of one, and each says how many are. */}
+        {/* The pages of the site: a note can be about the whole of one, and each says how many are. Not the Dashboard, taken off as asked: it is made of the others. */}
         {(filterType === "All" || filterType === "Page") && !search && (
           <section className="mb-6" aria-label="A note on any page of the site">
             <div className="flex items-center gap-2 mb-2">
               <h2 className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">A note on any page of the site</h2>
               <div className="flex-1 h-px bg-border/60" />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2">
-              {SITE_SECTIONS.map((s) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+              {SITE_SECTIONS.filter((s) => s.to !== "/dashboard").map((s) => {
                 const n = aboutPage(s);
                 return (
                   <div key={s.to} className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 min-w-0">
