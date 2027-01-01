@@ -12,7 +12,7 @@
  * data/countryPoints. Only measures that cannot be below zero are here: a ray cannot be shorter than nothing.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ElementType } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Baby, BookOpen, Coins, CurrencyDollar, Drop, GlobeHemisphereWest, HandCoins, HandGrabbing, Heart, Hourglass, Leaf, MagnifyingGlass, Megaphone, Pause, Play, ShieldCheck, Users, UsersThree, WifiHigh, Wind, X } from "@phosphor-icons/react";
@@ -161,6 +161,7 @@ const PACE = 5;
 
 export default function CountryBurst() {
   const t = useTokens();
+  const navigate = useNavigate();
   const [id, setId] = useState("lifeExpectancy");
   const [scope, setScope] = useState("all");
   const [picked, setPicked] = useState<string | null>(null);
@@ -578,7 +579,7 @@ export default function CountryBurst() {
     swingTo((s.swing?.toLon ?? s.lon) + lon * NUDGE, (s.swing?.toLat ?? s.lat) + lat * NUDGE, NUDGED);
   };
   const pick = useCallback(
-    (c: string | null) => {
+    (c: string | null, listed = false) => {
       setPicked(c);
       setOver(null);
       if (!c) return;
@@ -587,10 +588,28 @@ export default function CountryBurst() {
       const side = turned(p.lon - s.lon) < 0 ? -1 : 1;
       swingTo(p.lon - side * 54, p.lat * 0.4);
       const row = list.current?.querySelector<HTMLElement>(`[data-c="${c}"]`);
-      if (row && list.current) list.current.scrollTop = row.offsetTop - list.current.clientHeight / 2;
+      if (row && list.current && !listed) list.current.scrollTop = row.offsetTop - list.current.clientHeight / 2;
     },
     [s, swingTo],
   );
+  /**
+   * A place pressed: it is picked, or let go of if it was; pressed twice, its window opens, as asked. The second press is
+   * known by where it is on the screen, not by what is under it: after the first the globe turns and the list moves.
+   */
+  const pressed = useRef<{ c: string; x: number; y: number; at: number } | null>(null);
+  type Pressed = { clientX: number; clientY: number; timeStamp: number };
+  const again = (e: Pressed) => {
+    const was = pressed.current;
+    pressed.current = null;
+    if (!was || e.timeStamp - was.at > 500 || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 24) return false;
+    navigate(`/dashboard/countries?open=${encodeURIComponent(SPOTS[INDEX.get(was.c)!].id)}`);
+    return true;
+  };
+  const pressOn = (c: string | null, e: Pressed, how: { listed?: boolean; key?: boolean } = {}) => {
+    if (!how.key && again(e)) return;
+    if (c && !how.key) pressed.current = { c, x: e.clientX, y: e.clientY, at: e.timeStamp };
+    pick(c === picked ? null : c, how.listed);
+  };
   const pickScope = (c: string) => {
     setScope(c);
     setFind("");
@@ -713,7 +732,7 @@ export default function CountryBurst() {
         <div className="min-w-0 flex-1 basis-64">
           <h2 id="country-burst" className="text-base font-bold font-sans text-foreground">The world in one burst</h2>
           <p className="text-[11px] font-sans leading-snug text-muted-foreground">
-            A ray for every country and territory, as long as its figure. Turn the globe with the mouse, a finger or the arrow keys, and press a ray for its place.
+            A ray for every country and territory, as long as its figure. Turn the globe with the mouse, a finger or the arrow keys, and press a ray for its place, or press it twice to open its window.
           </p>
         </div>
         <Link to="/dashboard/rankings" className="inline-flex items-center gap-1 text-[11px] font-semibold font-sans text-foreground hover:underline underline-offset-2">
@@ -795,8 +814,7 @@ export default function CountryBurst() {
                 run();
                 return;
               }
-              const u = under(e);
-              pick(u && u.c !== picked ? u.c : null);
+              pressOn(under(e)?.c ?? null, e);
             }}
             onPointerCancel={() => {
               press.current = null;
@@ -841,7 +859,12 @@ export default function CountryBurst() {
         </div>
 
         <div className={`min-w-0 flex-1 flex flex-col ${size.wide ? "" : "mt-3"}`} style={size.wide ? { height: H } : undefined}>
-          <div className="mb-2.5" aria-live="polite">
+          <div
+            className="mb-2.5"
+            aria-live="polite"
+            // The first press puts the place's card where its figure was: the second lands on whatever of the card is there.
+            onClickCapture={(e) => again(e) && (e.preventDefault(), e.stopPropagation())}
+          >
             {own === null ? (
               <>
                 <h3 className="text-sm font-bold font-sans text-foreground leading-snug">{m.label}</h3>
@@ -851,7 +874,7 @@ export default function CountryBurst() {
                 </p>
                 <div className="cs-figlines grid grid-cols-3 mt-2.5">
                   {marks.map(([k, i]) => (
-                    <button key={k} type="button" onClick={() => pick(SPOTS[i].c)} className="text-left min-w-0 cursor-pointer group" title={SPOTS[i].name}>
+                    <button key={k} type="button" onClick={(e) => pressOn(SPOTS[i].c, e, { key: !e.detail })} className="text-left min-w-0 cursor-pointer group" title={SPOTS[i].name}>
                       <span className="block text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{k}</span>
                       <span className="block text-[12px] font-mono font-bold text-foreground leading-tight">{figureOf(i)}</span>
                       <span className="block text-[10px] font-sans text-muted-foreground truncate group-hover:underline underline-offset-2">{SPOTS[i].name}</span>
@@ -908,7 +931,7 @@ export default function CountryBurst() {
                 type="button"
                 data-c={SPOTS[i].c}
                 aria-pressed={picked === SPOTS[i].c}
-                onClick={() => pick(picked === SPOTS[i].c ? null : SPOTS[i].c)}
+                onClick={(e) => pressOn(SPOTS[i].c, e, { listed: true, key: !e.detail })} // a press of the Enter key has no count of clicks
                 onPointerEnter={(e) => e.pointerType === "mouse" && setOver({ c: SPOTS[i].c })}
                 onPointerLeave={() => setOver(null)}
                 className="w-full flex items-center gap-2 px-1.5 py-1 text-left cursor-pointer rounded-md hover:bg-foreground/5"
