@@ -147,7 +147,8 @@ function Atlas({ code: above, country: aboveName, division, color: aboveColor, c
   /** "county" or "district": what one of them is called. */
   const one = second ? second.are.replace(/ies$/, "y").replace(/s$/, "") : "";
   const t = useTokens();
-  const card = { background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow };
+  // No outline round a map's container, as on the page's other maps.
+  const card = { background: t.cardBg, boxShadow: "none" };
 
   const head = (
     <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
@@ -363,7 +364,7 @@ function DivisionAtlas(props: Props) {
       {seen ? (
         <Atlas {...props} />
       ) : (
-        <div className="rounded-2xl p-4 mb-6" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
+        <div className="rounded-2xl p-4 mb-6" style={{ background: t.cardBg, boxShadow: "none" }}>
           <p className="text-xs font-sans text-muted-foreground">Counties and municipalities · {props.country}: the map is drawn when the page reaches it.</p>
         </div>
       )}

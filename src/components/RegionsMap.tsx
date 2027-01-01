@@ -494,7 +494,7 @@ export default function RegionsMap() {
         : "Swipe to the region next to it, press a country to go into it, or put the world together and take it apart.";
 
   return (
-    <section ref={root} aria-labelledby="regions-map" className="rounded-2xl p-4 sm:p-5 min-w-0" style={{ background: t.cardBg, border: t.cardBorder, boxShadow: t.cardShadow }}>
+    <section ref={root} aria-labelledby="regions-map" className="rounded-2xl p-4 sm:p-5 min-w-0" style={{ background: t.cardBg, boxShadow: "none" }}>
       <div className="flex items-end gap-3 flex-wrap mb-3">
         <div className="min-w-0 flex-1 basis-64">
           <h2 id="regions-map" className="text-base font-bold font-sans text-foreground">The world, region by region</h2>

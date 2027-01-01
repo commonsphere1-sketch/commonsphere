@@ -1954,6 +1954,9 @@ export function WorldMapsPage() {
   const cardShadow = isLight
     ? "var(--card-glow), 0 1px 10px rgba(0,0,0,0.07)"
     : "var(--card-glow)";
+  /* A map's own container has no outline, as asked (31 Dec 2026): neither the border nor the glow the site's own style puts along the top of every rounded card. The cards
+     that hold no map keep theirs. */
+  const mapCard = { background: cardBg, boxShadow: "none" };
 
   /* ── Geometry ── */
   const world = useMemo(() => {
@@ -4461,7 +4464,7 @@ export function WorldMapsPage() {
         {/* ── The world, region by region ── at the top of the page as asked: it stood on the Dashboard, and a reader can place it there still. */}
         <Pane id="regions">
         <div className="mb-6">
-          <Suspense fallback={<div className="rounded-2xl p-5 min-h-[36rem] text-[11px] font-sans text-muted-foreground" style={{ background: cardBg, border: cardBorder }}>Loading the map of the regions…</div>}>
+          <Suspense fallback={<div className="rounded-2xl p-5 min-h-[36rem] text-[11px] font-sans text-muted-foreground" style={mapCard}>Loading the map of the regions…</div>}>
             <RegionsMap />
           </Suspense>
         </div>
@@ -4495,7 +4498,7 @@ export function WorldMapsPage() {
         <Pane id="world">
         <div
           className="rounded-2xl p-5 mb-6"
-          style={{ background: cardBg, border: cardBorder, boxShadow: cardShadow }}
+          style={mapCard}
         >
           <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
             <div className="flex items-center gap-2">
@@ -5280,7 +5283,7 @@ export function WorldMapsPage() {
         <div
           ref={focusCardRef}
           className="rounded-2xl p-5 mb-6"
-          style={{ background: cardBg, border: cardBorder, boxShadow: cardShadow }}
+          style={mapCard}
         >
           <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
             <div className="flex items-center gap-2">
@@ -6211,7 +6214,7 @@ export function WorldMapsPage() {
         <Pane id="division">
         <Suspense
           fallback={
-            <div className="rounded-2xl p-4 mb-6" style={{ background: cardBg, border: cardBorder, boxShadow: cardShadow }}>
+            <div className="rounded-2xl p-4 mb-6" style={mapCard}>
               <p className="text-xs font-sans text-muted-foreground">Loading the map of counties and municipalities…</p>
             </div>
           }
