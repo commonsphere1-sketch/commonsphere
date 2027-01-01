@@ -12,7 +12,7 @@
  * before, where the series reaches back, is the site's own sum and said as such. Nothing is estimated: a figure the
  * source does not give is not drawn. Parts are drawn as a ring only where they are of one whole and one year.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Atom,
   Bank,
@@ -61,6 +61,7 @@ import { ChartNote, ChartTitle, FigureRow, FigureTile, HdiScale, MeasureBars, Pa
 import { lockScroll } from "../lib/scrollLock";
 import { WORLD_FLAG as FLAG, WORLD_FLAG_BLUE as FLAG_BLUE } from "../lib/worldFlag";
 import { figureText } from "./FigureText";
+import { Landing } from "./Landing";
 
 const FLAG_PAGE = { label: "The International Flag of Planet Earth Organization - the flag", url: "https://www.flagofplanetearth.com/the-flag" };
 const FLAG_FILE = { label: "Wikimedia Commons - International Flag of Planet Earth.svg (public domain)", url: "https://commons.wikimedia.org/wiki/File:International_Flag_of_Planet_Earth.svg" };
@@ -1087,7 +1088,10 @@ export function WorldFigures({ inline = false, overviewFoot }: { inline?: boolea
             {t.id === "overview" && <FlagIntro />}
             <div className="flex flex-col">
               {t.panels.map((p) => (
-                <Panel key={p.title} p={p} />
+                <Fragment key={p.title}>
+                  <Landing id={panelRef(t.id, p.title)} />
+                  <Panel p={p} />
+                </Fragment>
               ))}
             </div>
           </section>
@@ -1133,6 +1137,19 @@ export function WorldFigures({ inline = false, overviewFoot }: { inline?: boolea
 
 /** A panel's name in an address: "Output and growth" is "output-and-growth". */
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** Where a link lands on it on the Worldview page. */
+const panelRef = (tab: string, title: string) => `world-${tab}-${slug(title)}`;
+/** Each panel of the world's figures by name, and each figure with its latest, for the header's search: where it stands on the Worldview page. */
+export const WORLD_FIGURES = ALL_TABS.flatMap((t) =>
+  t.panels.flatMap((p) =>
+    [...new Set(p.blocks.flatMap(idsOf))].flatMap((id) => {
+      const ind = held(id);
+      const last = lastOf(ind ?? undefined);
+      return ind && last ? [{ id, label: ind.label, value: `${fmt(ind, last[1])}${ind.format === "pct" ? "" : ` ${ind.unit}`}`, year: last[0], source: ind.source.label, panel: panelRef(t.id, p.title) }] : [];
+    }),
+  ),
+).filter((f, i, all) => all.findIndex((x) => x.id === f.id) === i);
+export const WORLD_PANEL_LINKS = ALL_TABS.flatMap((t) => t.panels.map((p) => ({ name: p.title, sub: p.sub, panel: panelRef(t.id, p.title) })));
 /** Every panel of the world's figures that a reader can place on their Dashboard (dashboardLists), as asked: the flag's first, then each subject's. */
 export const WORLD_PANELS = [
   { ref: "flag", name: "The world at a glance", sub: "The flag of planet Earth, and what it stands for" },

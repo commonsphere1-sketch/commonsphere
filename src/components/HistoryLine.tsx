@@ -15,6 +15,7 @@
  */
 import { type KeyboardEvent, type ReactNode, Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Landing } from "./Landing";
 import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, Lightbulb, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
@@ -509,8 +510,10 @@ const SOURCES = [
 ];
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** An event a link asks for, by its title and its date as told. */
+type Asked = { title: string; when: string };
 /** The two cards of a place's history: the line with the event chosen on it, and its events in order. */
-function LineAndOrder({ place, pins }: { place: Place; pins: Pin[] | null | undefined }) {
+function LineAndOrder({ place, pins, event }: { place: Place; pins: Pin[] | null | undefined; event?: Asked }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const by = useNarrowed(pins);
   const { setKind, setAge } = by;
@@ -520,6 +523,18 @@ function LineAndOrder({ place, pins }: { place: Place; pins: Pin[] | null | unde
     setKind(null);
     setAge("all");
   }, [place.key, setKind, setAge]);
+  // The event a link asked for is chosen once the place's events are in, on its own sort's line where it is not a highlight.
+  const wanted = useRef(event);
+  useEffect(() => {
+    const e = wanted.current;
+    if (!pins || !e) return;
+    wanted.current = undefined;
+    const i = pins.findIndex((p) => p.t === e.title && p.w === e.when);
+    const at = i >= 0 ? i : pins.findIndex((p) => p.t === e.title);
+    if (at < 0) return;
+    if (!pins[at].h && pins.some((p) => p.h)) setKind(pins[at].k);
+    setChosen(at);
+  }, [pins, setKind]);
   return (
     <>
       {/* While it is read it keeps the room it will fill, so that what stands below is not taken as near, and does not jump. */}
@@ -596,11 +611,13 @@ function ReadLine({ place, onPlace }: { place: Place; onPlace: (key: string) => 
 export function HistoryLine({
   placeKey,
   onPlace,
+  event,
   bar,
   children,
 }: {
   placeKey: string;
   onPlace: (key: string) => void;
+  /** The event a link asked for, chosen as the page opens. */ event?: Asked;
   /** The page's sticky bar, over the line: it goes down as far as the events in order, and not below them. */ bar?: ReactNode;
   /** What the page sets under the place's history, above the notes on the line. */ children?: ReactNode;
 }) {
@@ -629,10 +646,11 @@ export function HistoryLine({
           <PlaceFind onPick={onPlace} />
         </section>
 
-        <LineAndOrder place={place} pins={pins} />
+        <LineAndOrder place={place} pins={pins} event={event} />
       </div>
 
       {/* How the place has been governed, after the Dashboard's, as asked: under its events in order. */}
+      <Landing id="governed" />
       <Suspense fallback={null}>
         <Governed placeKey={place.key} name={place.name} onPlace={onPlace} />
       </Suspense>

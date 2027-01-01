@@ -32,6 +32,7 @@ import {
   SlidersHorizontal,
 } from "@phosphor-icons/react";
 import { FilterBar } from "../components/FilterBar";
+import { Landing } from "../components/Landing";
 import { HeadlinesBanner } from "../components/HeadlinesBanner";
 import { figureText } from "../components/FigureText";
 
@@ -386,12 +387,14 @@ export function IndexPlaced({ id, gone }: { id: string; gone: React.ReactNode })
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function GlobalIndexesPage() {
-  const [searchQ, setSearchQ] = useState("");
+  // ?find=<a measure or a field> is a link to it, as the header's search makes: the page opens on it.
+  const [asked] = useState(() => new URLSearchParams(window.location.search).get("find") ?? "");
+  const [searchQ, setSearchQ] = useState(asked);
   const [tierFilter, setTierFilter] = useState<"all" | "primary" | "secondary">(
     "all",
   );
   const [openDomains, setOpenDomains] = useState<Set<DomainId>>(
-    new Set(["quality_of_life", "economic", "governance"]),
+    new Set(asked ? DOMAINS.map((d) => d.id) : ["quality_of_life", "economic", "governance"]),
   );
   const [expandAll, setExpandAll] = useState(false);
 
@@ -666,11 +669,13 @@ export function GlobalIndexesPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
+          <Landing id="found" />
           {visibleDomains.map((domain) => (
             <DomainSection
               key={domain.id}
               domain={domain}
-              searchQ={searchQ}
+              // A field found by its own name is shown whole.
+              searchQ={domain.label.toLowerCase().includes(searchQ.trim().toLowerCase()) ? "" : searchQ}
               tierFilter={tierFilter}
               isOpen={openDomains.has(domain.id)}
               onToggle={() => toggleDomain(domain.id)}

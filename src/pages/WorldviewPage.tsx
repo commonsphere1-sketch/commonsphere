@@ -1,4 +1,5 @@
 import { PageOnly, Pane, usePane } from "../components/Pane";
+import { Landing } from "../components/Landing";
 import { PageHeader } from "../components/PageHeader";
 import { WindowTitle } from "../components/WindowTitle";
 import { ChipRow } from "../components/ChipRow";
@@ -3308,6 +3309,9 @@ export function WorldviewPage() {
         {/* The wheel of the world's pillars stood in its own overview section at the foot of the page; it is at the foot of
             the World window's Overview now, as asked, opened from The World card under the map or the column beside it. */}
         {/* What it draws under the map is the page's alone (PageOnly, in WorldviewMap). */}
+        <PageOnly>
+          <Landing id="map" />
+        </PageOnly>
         {(pane === null || pane === "map") && (
           <Suspense fallback={<div className="rounded-2xl h-[28rem] modal-tile animate-pulse" aria-hidden />}>
             <WorldviewMap onPlace={setWhere} worldFoot={<WorldWheel inWindow />} finder={finder} />

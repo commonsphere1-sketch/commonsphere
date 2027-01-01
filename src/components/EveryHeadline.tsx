@@ -59,10 +59,16 @@ function readKept(): Saved {
     return DEFAULTS;
   }
 }
-/** A link to the News page can name the place (?where=c:FR), as a card on a reader's Dashboard does: all of its news then, over what was last picked. */
+/**
+ * A link to the News page can name the place (?where=c:FR), as a card on a reader's Dashboard does, or what the news is about
+ * (?about=climate), as the header's search does: all of it then, over what was last picked.
+ */
 function readAsked(kept: Saved): Saved {
-  const asked = new URLSearchParams(window.location.search).get("where");
-  return isWhere(asked) ? { ...kept, where: asked, subject: "all" } : kept;
+  const asked = new URLSearchParams(window.location.search);
+  const where = asked.get("where");
+  const about = asked.get("about");
+  if (isCondition(about)) return { ...kept, where: isWhere(where) ? where : DEFAULTS.where, subject: about };
+  return isWhere(where) ? { ...kept, where, subject: "all" } : kept;
 }
 const keptAs = ({ where, subject, days, view, off }: Omit<Saved, "off"> & { off: Iterable<string> }) => JSON.stringify({ where, subject, days, view, off: [...off] });
 
@@ -105,14 +111,16 @@ export function useNews({ byLink = false, enabled = true, everywhere = false }: 
     if (where.startsWith("cont:") && next.has(`region:${where.slice(5)}`)) setWhere("global");
     if (next.has(`condition:${subject}`)) setSubject("all");
   };
-  // Once another place is picked, the address no longer names the one a link opened.
+  // Once another place or subject is picked, the address no longer names the one a link opened.
   useEffect(() => {
     if (!byLink) return;
     const u = new URL(window.location.href);
-    if (!u.searchParams.has("where") || u.searchParams.get("where") === where) return;
+    const [w, a] = [u.searchParams.get("where"), u.searchParams.get("about")];
+    if ((w === null || w === where) && (a === null || a === subject)) return;
     u.searchParams.delete("where");
+    u.searchParams.delete("about");
     window.history.replaceState(window.history.state, "", u);
-  }, [byLink, where]);
+  }, [byLink, where, subject]);
 
   const { rows, done, capped } = useHeadlineRead(ALL_TOPICS, days, ALL_READ, true, undefined, enabled);
   const followed = useFollowedTags();

@@ -24,11 +24,13 @@
   Strict-Transport-Security: max-age=31536000
 
 # The saved histories (static/wiki), the map shapes (static/geo) and the
-# places on the maps (static/places): kept by the browser for a day, so a
+# places on the maps (static/places) and the search's lists (static/search): kept by the browser for a day, so a
 # window opened again shows them at once; vercel.json carries the same.
 /wiki/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /geo/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /places/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/search/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

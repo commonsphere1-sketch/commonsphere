@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { HeaderNav } from "./HeaderNav";
@@ -34,12 +34,17 @@ export function DashboardLayout() {
      ?open=) is the same page. Back/forward (POP) is left to the browser.
      A page that scrolls itself on arrival (the maps page's ?country=) does
      so a frame later, after this. */
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  /* A page that reads its address once, as it opens, is opened anew by a result of the header's search that leads to the
+     page the reader is on (lib/siteSearch, opensAnew). */
+  const [fresh, setFresh] = useState(0);
+  const anew = (state as { fresh?: number } | null)?.fresh ?? 0;
+  if (anew && anew !== fresh) setFresh(anew);
   const navigationType = useNavigationType();
   useLayoutEffect(() => {
     if (navigationType === "POP") return;
     window.scrollTo(0, 0);
-  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pathname, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The tab's title names the page, as the side menu does.
   useEffect(() => {
@@ -179,7 +184,9 @@ export function DashboardLayout() {
         >
           {/* Election season: the 2026 midterm counts at the head of every page while it is on. */}
           <ElectionBroadcast />
-          <Outlet />
+          <Fragment key={fresh}>
+            <Outlet />
+          </Fragment>
         </main>
       </div>
       {/* The page's name, said to a screen reader when a page with no heading opens (above). */}

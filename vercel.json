@@ -61,7 +61,7 @@
       ]
     },
     {
-      "source": "/(wiki|geo|places)/(.*)",
+      "source": "/(wiki|geo|places|search)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

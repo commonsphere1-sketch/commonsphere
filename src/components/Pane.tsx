@@ -2,10 +2,11 @@
  * A page's sections by name, as asked, so that a reader can place any one of them on their Dashboard: the page itself is
  * drawn there with that one section showing, so what they see is the page's own and never a copy of it.
  *
- * On its page a Pane draws what it holds and nothing more. On the Dashboard (OnePane) the one named is drawn, and the
+ * On its page a Pane draws what it holds and nothing more, and a link can land on it (?section=<its name>, Landing). On the Dashboard (OnePane) the one named is drawn, and the
  * others and what is the page's alone (PageOnly) are not made at all. The names are listed in lib/dashboardPanes.
  */
 import { createContext, useContext, type ReactNode } from "react";
+import { Landing } from "./Landing";
 
 const Only = createContext<string | null>(null);
 
@@ -24,7 +25,13 @@ export function OnePane({ id, children }: { id: string; children: ReactNode }) {
 /** One section of a page, or a part of one: those with the same name are placed together. */
 export function Pane({ id, children }: { id: string; children: ReactNode }) {
   const only = useContext(Only);
-  if (only === null) return <>{children}</>;
+  if (only === null)
+    return (
+      <>
+        <Landing id={id} />
+        {children}
+      </>
+    );
   if (only !== id) return null;
   return (
     <Only.Provider value={null}>

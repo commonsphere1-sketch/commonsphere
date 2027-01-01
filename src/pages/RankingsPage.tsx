@@ -1,4 +1,5 @@
 import { PageOnly, Pane, usePane } from "../components/Pane";
+import { Landing } from "../components/Landing";
 import { useNavigate } from "react-router-dom";
 import { ChipRow } from "../components/ChipRow";
 import { PageName } from "../components/PageName";
@@ -397,6 +398,9 @@ const METRICS: MetricDef[] = [
   },
 ];
 
+
+/** The measures the list is always ranked by. */
+const RANKED_BY = new Set<string>([...METRICS.map((m) => m.id as string), M_ENERGY_OUTPUT.id as string, M_SELF_SUFFICIENCY.id as string]);
 
 /** A metric is unavailable for a row when its value is not a finite number. */
 export function hasMetric(row: RankRow, id: keyof RankRow): boolean {
@@ -1470,6 +1474,35 @@ export function RankingsPage() {
   const [searchQ, setSearchQ] = useState("");
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   /**
+   * ?rank=<measure> opens the page ranked by it, as the header's search does: any the chart above compares places on
+   * (lib/compareMeasures). One the list is not ranked by otherwise joins its menu. Where countries and US states count it
+   * differently only those who count it alike are ranked, as the chart does.
+   */
+  const [joined, setJoined] = useState<CategoryMetric | null>(null);
+  useEffect(() => {
+    if (pane !== null) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("rank");
+    if (!id) return;
+    url.searchParams.delete("rank");
+    window.history.replaceState(window.history.state, "", url);
+    let live = true;
+    import("../lib/compareMeasures").then(
+      ({ MEASURES }) => {
+        const m = MEASURES.find((x) => x.id === id);
+        if (!live || !m) return;
+        if (!RANKED_BY.has(id))
+          setJoined({ id: id as CategoryMetric["id"], label: m.label, shortLabel: m.label, description: m.about, higherIsBetter: m.good >= 0, format: m.show, color: "text-foreground", accessor: (r) => m.read(r)?.v ?? NaN });
+        setEntityFilter(m.alike === "states" ? "state" : m.alike === "kind" ? "country" : "all");
+        setRankBy(id);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [pane]);
+  /**
    * The pinned comparison, mirrored in ?compare= so a set can be linked and so
    * the dashboard's compare card can hand its own pins over when you follow
    * "Full explorer".
@@ -1580,9 +1613,10 @@ export function RankingsPage() {
       ...METRICS.filter((m) => m.id !== "composite").map((m) => ({ ...m, accessor: (r: RankRow) => r[m.id] as number })),
       M_ENERGY_OUTPUT,
       M_SELF_SUFFICIENCY,
+      ...(joined ? [joined] : []),
     ];
     return all.filter((m) => scopedRows.filter((r) => isFinite(m.accessor(r))).length > 1);
-  }, [scopedRows]);
+  }, [scopedRows, joined]);
   const measure = measures.find((m) => m.id === rankBy) ?? CATEGORY_METRICS[activeCategory][0];
 
   /**
@@ -1872,6 +1906,9 @@ export function RankingsPage() {
       {/* ── The ranking ────────────────────────────────────────────────── */}
       {/* Drawn again as asked, in place of a table with a column for a bare score: what it is ranked by at its head, the
           first three on cards of their own, then a row a place, with the figure it is ranked by and its score as a ring. */}
+      <PageOnly>
+        <Landing id="ranked" />
+      </PageOnly>
       <Pane id="ranking">
         <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 pt-4 pb-3">

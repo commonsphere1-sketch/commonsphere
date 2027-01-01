@@ -15623,12 +15623,15 @@ const CURRENT_LEADERS: Leader[] = (() => {
 
 function LeaderDetail({
   leader,
+  start,
   onClose,
 }: {
   leader: Leader;
+  /** The part of the window a link asks for: "cabinet" or "predecessors". */
+  start?: string | null;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "cabinet" | "predecessors" | "views" | "history">("overview");
+  const [asked, setTab] = useState<"overview" | "cabinet" | "predecessors" | "views" | "history">(start === "cabinet" || start === "predecessors" ? start : "overview");
   const born = ageOf(leader.id, leader.birthYear);
   /* The politicians nearest to a leader, as asked: for whoever is in office at the head of a country, not of a part of one or of the UN. */
   const hasCabinet = leader.status !== "Former" && leader.countryCode !== "UN" && !PART_OF_A_COUNTRY.has(leader.id);
@@ -15651,6 +15654,8 @@ function LeaderDetail({
     },
     { id: "history" as const, label: "History", icon: <ClockCounterClockwise size={13} /> },
   ];
+  // Not every leader's window has each part.
+  const tab = tabs.some((t) => t.id === asked) ? asked : "overview";
 
   const totalYears = leader.termsInOffice.reduce((acc, t) => {
     const end = t.to === "present" ? new Date().getFullYear() : t.to;
@@ -18167,6 +18172,8 @@ export function WorldLeadersPage() {
   const [allianceKind, setAllianceKind] = useState<"All" | AllianceKind>("All");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Leader | null>(null);
+  /** Where in a leader's window a link opens it: ?open=<leader id>&tab=predecessors, from the header's search. */
+  const [startAt, setStartAt] = useState<{ id: string; tab: string } | null>(null);
   const [viewMode, setViewMode] = useState<
     "list" | "monarchies" | "alliances"
   >("list");
@@ -18188,6 +18195,8 @@ export function WorldLeadersPage() {
     if (!open && !monarch && !alliance) return;
     if (open) {
       const found = LEADERS.find((l) => l.id === open);
+      const tab = q.get("tab");
+      setStartAt(found && tab ? { id: found.id, tab } : null);
       if (found) setSelected(found);
     }
     if (monarch) {
@@ -18494,7 +18503,15 @@ export function WorldLeadersPage() {
 
         {/* Leader modal — overlay and width now owned by the component. */}
         {selected && (
-          <LeaderDetail key={selected.id} leader={selected} onClose={() => setSelected(null)} />
+          <LeaderDetail
+            key={`${selected.id}-${startAt?.id === selected.id ? startAt.tab : ""}`}
+            leader={selected}
+            start={startAt?.id === selected.id ? startAt.tab : null}
+            onClose={() => {
+              setSelected(null);
+              setStartAt(null);
+            }}
+          />
         )}
 
         {/* ?idea=<kind:name> opens an idea's window, from its card above or from the header's search. */}

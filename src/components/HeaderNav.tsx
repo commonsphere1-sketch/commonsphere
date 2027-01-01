@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   MagnifyingGlass,
   Moon,
@@ -16,11 +16,22 @@ import {
   SquaresFour,
   House,
   UserCircle,
-  Crown,
   Handshake,
   ChartBar,
   Lightbulb,
   Tree,
+  Rows,
+  GearSix,
+  GlobeHemisphereWest,
+  Gauge,
+  Briefcase,
+  ClockCounterClockwise,
+  CalendarBlank,
+  Scales,
+  Scroll,
+  Newspaper,
+  GraduationCap,
+  type Icon,
 } from "@phosphor-icons/react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Input } from "@/components/ui/input";
@@ -38,10 +49,7 @@ import {
   GLASS_AVATAR,
 } from "@/contexts/ProfilePhotoContext";
 import { useProfile } from "@/contexts/ProfileContext";
-import { usStatesData } from "@/data/statesData";
-import { countriesData } from "@/data/countriesData";
-import { citiesData } from "@/data/citiesData";
-import { economiesData } from "@/data/economiesData";
+import { GROUPS, askForSearch, opensAnew, searchIsWhole, searchSite, useSearchParts, type GroupId, type SearchResult, type SearchType } from "@/lib/siteSearch";
 import { LIMITS } from "@/lib/security";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROW_GLOW } from "@/lib/rowGlow";
@@ -53,216 +61,35 @@ interface HeaderNavProps {
   mobileSidebarOpen: boolean;
 }
 
-type SearchType = "Page" | "Country" | "State" | "City" | "Division" | "Economy" | "County" | "Town" | "Person" | "Family" | "Group" | "Index" | "Idea" | "Resource";
-
-interface SearchResult {
-  id: string;
-  label: string;
-  sublabel: string;
-  type: SearchType;
-  /** Where choosing it goes: the page, with the thing itself opened on it. */
-  to: string;
-  /** The label and the line under it as they are compared: without accents or case. */
-  key: string;
-  subkey: string;
-}
-
-/** A name as it is compared: "Tōkyō" answers "tokyo". */
-const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
-const entry = (r: Omit<SearchResult, "key" | "subkey">): SearchResult => ({ ...r, key: fold(r.label), subkey: fold(r.sublabel) });
-
-/** Which kind comes first where two answer equally well. */
-const TYPE_ORDER: Record<SearchType, number> = { Page: 0, Country: 1, State: 2, Person: 3, City: 4, Division: 5, Group: 6, Idea: 6.5, Economy: 7, Resource: 7.5, County: 8, Town: 9, Family: 10, Index: 11 };
-
-const TYPE_ICON: Record<SearchType, React.ReactNode> = {
-  Page: <SquaresFour size={14} weight="fill" className="text-secondary shrink-0" />,
-  State: <MapPin size={14} weight="fill" className="text-secondary shrink-0" />,
-  Country: <Flag size={14} weight="fill" className="text-secondary shrink-0" />,
-  City: <Buildings size={14} weight="fill" className="text-secondary shrink-0" />,
-  Division: <TreeStructure size={14} weight="fill" className="text-secondary shrink-0" />,
-  Economy: <ChartLine size={14} weight="fill" className="text-secondary shrink-0" />,
-  County: <MapTrifold size={14} weight="fill" className="text-secondary shrink-0" />,
-  Town: <House size={14} weight="fill" className="text-secondary shrink-0" />,
-  Person: <UserCircle size={14} weight="fill" className="text-secondary shrink-0" />,
-  Family: <Crown size={14} weight="fill" className="text-secondary shrink-0" />,
-  Group: <Handshake size={14} weight="fill" className="text-secondary shrink-0" />,
-  Index: <ChartBar size={14} weight="fill" className="text-secondary shrink-0" />,
-  Idea: <Lightbulb size={14} weight="fill" className="text-secondary shrink-0" />,
-  Resource: <Tree size={14} weight="fill" className="text-secondary shrink-0" />,
+/** The mark of each kind of thing the search finds (lib/siteSearch). */
+const TYPE_MARK: Record<SearchType, Icon> = {
+  Page: SquaresFour,
+  Section: Rows,
+  Setting: GearSix,
+  State: MapPin,
+  Country: Flag,
+  City: Buildings,
+  Division: TreeStructure,
+  County: MapTrifold,
+  Town: House,
+  Map: GlobeHemisphereWest,
+  Person: UserCircle,
+  Figure: ChartBar,
+  Index: Gauge,
+  Economy: ChartLine,
+  Commodity: Tree,
+  Company: Briefcase,
+  History: ClockCounterClockwise,
+  Event: CalendarBlank,
+  Policy: Scales,
+  Law: Scroll,
+  News: Newspaper,
+  Group: Handshake,
+  Idea: Lightbulb,
+  University: GraduationCap,
 };
-
-/** The site's pages, by the names the side menu gives them. */
-const PAGES: [label: string, to: string, about: string][] = [
-  ["Dashboard", "/dashboard", "Every country on one globe, the news, countries, US states and cities from everywhere, and any section you add, all you have saved among them"],
-  ["US States", "/dashboard/states", "The fifty states"],
-  ["Countries", "/dashboard/countries", "Every country and territory"],
-  ["Municipalities", "/dashboard/subnations", "States, provinces, counties, districts and towns"],
-  ["Cities", "/dashboard/cities", "Every city the United Nations counts"],
-  ["Economies", "/dashboard/economies", "Economies, markets and sectors"],
-  ["World Leaders", "/dashboard/world-leaders", "Ideologies, governments, philosophies and doctrines, heads of state and government, royal houses and alliances"],
-  ["History", "/dashboard/elections", "Politics, ideologies, people, laws, science, culture and more through the ages, and each country's historic accounts"],
-  ["Policy", "/dashboard/policy", "Laws, agendas and spending, place by place"],
-  ["Compare", "/dashboard/rankings", "Places side by side"],
-  ["Worldview", "/dashboard/worldview", "The world as a whole, and any place on its map"],
-  ["World Maps", "/dashboard/maps", "The world region by region, down to the county and the town, and mapped by measure"],
-  ["News", "/dashboard/news", "The latest headlines, by place and subject"],
-  ["My Notes", "/dashboard/notes", "A note on any place or page, and the headlines you save"],
-  ["Settings", "/dashboard/settings", "Your profile, Dashboard, news categories, calendar, watch list and theme"],
-  ["Membership", "/dashboard/membership", "The plans, and what each holds"],
-  ["Terms & Policies", "/dashboard/legal", "The site's terms, its privacy and its sources"],
-  ["About", "/dashboard/about", "What the site is, and where its figures come from"],
-];
-
-/** What can be searched as soon as the page is up: the pages, the countries, the US states, the profiled cities and the economies. */
-function buildSearchIndex(): SearchResult[] {
-  const results: SearchResult[] = PAGES.map(([label, to, about]) => entry({ id: `page-${to}`, label, sublabel: about, type: "Page", to }));
-  countriesData.forEach((c) =>
-    results.push(entry({ id: `country-${c.id}`, label: c.name, sublabel: `${c.continent} · ${c.capital}`, type: "Country", to: `/dashboard/countries?open=${encodeURIComponent(c.id)}` })),
-  );
-  usStatesData.forEach((s) =>
-    results.push(entry({ id: `state-${s.id}`, label: s.name, sublabel: `${s.region} · ${s.capital}`, type: "State", to: `/dashboard/states?open=${encodeURIComponent(s.id)}` })),
-  );
-  citiesData.forEach((c) =>
-    results.push(entry({ id: `city-${c.id}`, label: c.name, sublabel: `${c.country} · ${c.region}`, type: "City", to: `/dashboard/cities?open=${encodeURIComponent(c.id)}` })),
-  );
-  economiesData.forEach((e) =>
-    results.push(entry({ id: `economy-${e.id}`, label: e.name, sublabel: `${e.entityType} · ${e.currencyCode}`, type: "Economy", to: `/dashboard/economies?open=${encodeURIComponent(e.id)}` })),
-  );
-  return results;
-}
-
-const SEARCH_INDEX = buildSearchIndex();
-
-/**
- * The rest of what the site holds, fetched when the search is first used - too many names to carry on every page:
- *
- *   places   every division of every country, every city the United Nations counts, every US county, and every town
- *            GeoNames lists with 15,000 people or more (static/search/towns.json). A smaller town or a village is
- *            found inside its country's or its division's window on the Municipalities page.
- *   people   the leaders the World Leaders page profiles, every country's head of state and of government as the
- *            Maps page lists them, each US state's governor and senators, and the royal houses' members.
- *   others   the alliances and blocs and the political theories, forms of governance, philosophies and doctrines of
- *            the Dashboard's explorer, each opening on its own entry there; the commodities; and the published indexes.
- *            The wealthiest families were here too, and went with their tab of the World Leaders page.
- *
- * Once they are in, the UN's cities stand for the few profiled ones, which they include, and a town that is one of
- * the UN's cities by the same name in the same country is not listed twice. Each answer goes to the window or the
- * page that holds the thing; a person with no profile of their own goes to their country's or their state's window.
- */
-let MORE: Promise<SearchResult[]> | null = null;
-const more = () =>
-  (MORE ??= Promise.all([
-    import("@/data/subnations"),
-    import("@/data/unCities"),
-    import("@/data/usCounties"),
-    import("@/data/leaderIndex"),
-    import("@/data/representatives"),
-    import("@/data/stateIndicators"),
-    import("@/data/royalFamiliesData"),
-    import("@/data/alliances"),
-    import("@/data/countryIndexes"),
-    import("@/lib/ideas"),
-    import("@/data/resourceList"),
-    // The towns: a file of its own, and the search goes on without it should it not come.
-    fetch("/search/towns.json")
-      .then((r) => (r.ok && /json/.test(r.headers.get("content-type") ?? "") ? (r.json() as Promise<{ towns: [name: string, cc: string, id: number, people: number, region: string][] }>) : { towns: [] }))
-      .catch(() => ({ towns: [] as [name: string, cc: string, id: number, people: number, region: string][] })),
-  ])
-    .then(([sub, un, us, leaders, reps, states, royals, groups, indexes, ideas, resources, towns]) => {
-      const country = new Map(countriesData.map((c) => [c.code, c.name]));
-      const countryId = new Map(countriesData.map((c) => [c.code, c.id]));
-      /* ── People ── */
-      const people: SearchResult[] = [];
-      const named = new Set<string>();
-      const person = (r: Omit<SearchResult, "key" | "subkey" | "type">) => {
-        // One answer a person: the profile first, then the office they are listed under.
-        const k = fold(r.label);
-        if (!r.label || named.has(k)) return;
-        named.add(k);
-        people.push(entry({ ...r, type: "Person" }));
-      };
-      for (const [cc, list] of Object.entries(leaders.LEADERS_BY_COUNTRY))
-        for (const l of list) person({ id: `leader-${l.id}`, label: l.name, sublabel: `${l.title} · ${country.get(cc) ?? cc}`, to: `/dashboard/world-leaders?open=${encodeURIComponent(l.id)}` });
-      for (const [cc, name, , , lines] of reps.NATIONAL_HEADS)
-        for (const [, said] of lines) {
-          // "President – Badra Gunba": the office, a dash, the name.
-          const cut = said.split(" – ");
-          if (cut.length !== 2) continue;
-          const id = countryId.get(cc);
-          person({ id: `head-${cc || name}-${cut[1]}`, label: cut[1], sublabel: `${cut[0]} · ${name}`, to: id ? `/dashboard/countries?open=${encodeURIComponent(id)}` : "/dashboard/maps" });
-        }
-      for (const s of usStatesData) {
-        const i = states.STATE_INDICATORS[s.id];
-        if (!i) continue;
-        const to = `/dashboard/states?open=${encodeURIComponent(s.id)}`;
-        if (i.governor?.name) person({ id: `governor-${s.id}`, label: i.governor.name, sublabel: `Governor · ${s.name}`, to });
-        for (const x of i.senators ?? []) person({ id: `senator-${s.id}-${x.name}`, label: x.name, sublabel: `US Senator · ${s.name}`, to });
-      }
-      for (const r of royals.ROYAL_FAMILIES) person({ id: `royal-${r.id}`, label: r.name, sublabel: `Royal house · ${r.country}`, to: "/dashboard/world-leaders" });
-      /* ── Towns: not one that is a city of the UN's by the same name in the same country ── */
-      const cityNames = new Set(un.UN_CITIES.map((c) => `${c[0]}|${fold(c[2])}`));
-      const stateOf = new Map(usStatesData.map((s) => [s.abbreviation, s.name]));
-      const people_ = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.round(v).toLocaleString("en-US"));
-      return [
-        ...un.UN_CITIES.map((c) =>
-          entry({ id: `un-${c[0]}-${c[1]}`, label: c[2], sublabel: `${country.get(c[0]) ?? c[0]} · ${people_(c[8])} people, 2025 (UN)${c[5] ? " · capital" : ""}`, type: "City", to: `/dashboard/cities?open=un-${c[0]}-${c[1]}` }),
-        ),
-        // A US state is found as a state: its division's record is left out of the list, so that it is not there twice.
-        ...sub.SUBNATIONS.filter((s) => !(s.cc === "US" && s.code && stateOf.has(s.code.slice(3)))).map((s) =>
-          entry({
-            id: `division-${s.id}`,
-            label: s.name,
-            sublabel: [s.kind || "Division", country.get(s.cc) ?? s.cc, s.capital ? `capital ${s.capital}` : ""].filter(Boolean).join(" · "),
-            type: "Division",
-            to: `/dashboard/subnations?open=${encodeURIComponent(s.id)}`,
-          }),
-        ),
-        ...us.US_COUNTIES.map((x) => entry({ id: `county-${x[0]}`, label: x[1], sublabel: `County · ${stateOf.get(x[2]) ?? x[2]}`, type: "County", to: `/dashboard/subnations?open=county:${x[0]}` })),
-        ...people,
-        ...towns.towns
-          .filter((t) => !cityNames.has(`${t[1]}|${fold(t[0])}`))
-          .map((t) => entry({ id: `town-${t[2]}`, label: t[0], sublabel: `${[t[4], country.get(t[1]) ?? t[1]].filter(Boolean).join(" · ")} · ${people_(t[3])} people (GeoNames)`, type: "Town", to: `/dashboard/subnations?open=place:${t[1]}:${t[2]}` })),
-        // The alliances and blocs open in their own window on the World leaders page.
-        ...groups.ALLIANCES.flatMap((a) => {
-          const to = `/dashboard/world-leaders?alliance=${encodeURIComponent(a.id)}`;
-          return [
-            entry({ id: `group-${a.id}`, label: a.name, sublabel: `${a.kind}${a.short && a.short !== a.name ? ` · ${a.short}` : ""}`, type: "Group", to }),
-            // By its short name too: "NATO" answers as well as its full name.
-            ...(a.short && a.short !== a.name ? [entry({ id: `group-${a.id}-short`, label: a.short, sublabel: `${a.kind} · ${a.name}`, type: "Group", to })] : []),
-          ];
-        }),
-        // The political theories, forms of governance, philosophies and doctrines, each opening in its window on the World Leaders page.
-        ...ideas.IDEAS.map((p) =>
-          entry({
-            id: `idea-${p.kind}-${p.name}`,
-            label: p.name,
-            sublabel: `${ideas.IDEA_KINDS[p.kind].one} · ${p.classed}`,
-            type: "Idea",
-            to: ideas.ideaPath(p),
-          }),
-        ),
-        ...resources.RESOURCES.map((r) => entry({ id: `resource-${r.name}`, label: r.name, sublabel: "Commodity · its prices, producers and holders", type: "Resource", to: "/dashboard/economies?view=resources" })),
-        ...indexes.INDEX_DEFS.map((d) => entry({ id: `index-${d.id}`, label: d.name, sublabel: `${d.by} · ${d.what}`, type: "Index", to: "/dashboard/indexes" })),
-      ];
-    })
-    .catch(() => {
-      // Asked for again the next time, should it not have come.
-      MORE = null;
-      return [] as SearchResult[];
-    }));
-
-/** How well an entry answers: its name itself, its name's beginning, a word of its name, somewhere in its name, or only the line under it. */
-function answers(r: SearchResult, q: string): number {
-  if (r.key === q) return 0;
-  if (r.key.startsWith(q)) return 1;
-  const at = r.key.indexOf(q);
-  if (at > 0) return /[\s(\-/]/.test(r.key[at - 1]) ? 2 : 3;
-  return r.subkey.includes(q) ? 4 : -1;
-}
+/** How many answers are listed: of every kind at once, or of the one kept to. */
+const LISTED = { all: 14, one: 60 };
 
 export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
   const { theme, toggleTheme } = useTheme();
@@ -271,15 +98,15 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
   const { photo, avatarColor } = useProfilePhoto();
   const { displayName: savedName } = useProfile();
   const [searchValue, setSearchValue] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
+  /** The kind of thing the list is kept to: every kind until one is chosen, and again once the words are new. */
+  const [group, setGroup] = useState<GroupId>("all");
+  const parts = useSearchParts();
+  const typed = searchValue.slice(0, LIMITS.SEARCH_QUERY).trim();
+  // Read again as each part of the list comes in.
+  const { counts, results } = useMemo(() => searchSite(typed, group, group === "all" ? LISTED.all : LISTED.one), [typed, group, parts]); // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(false);
   /** The result the arrow keys are on, -1 for none: a screen reader hears it through aria-activedescendant. */
   const [at, setAt] = useState(-1);
-  /** The larger list, once it has been fetched. */
-  const [extra, setExtra] = useState<SearchResult[] | null>(null);
-  const wantMore = () => {
-    if (!extra) more().then((list) => list.length && setExtra(list));
-  };
   const wrapperRef = useRef<HTMLDivElement>(null);
   /** A phone's width: the search's words are shortened to fit the bar, and its list spans the screen. */
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches);
@@ -299,7 +126,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
     if (!open) return;
     const vv = window.visualViewport;
     const fit = () => {
-      const list = document.getElementById("global-search-results");
+      const list = document.getElementById("global-search-panel");
       if (!list) return;
       const bottom = vv ? vv.height + vv.offsetTop : window.innerHeight;
       setRoom(Math.max(160, Math.min(544, Math.floor(bottom - list.getBoundingClientRect().top - 12))));
@@ -315,32 +142,21 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
     };
   }, [open, narrow]);
   const navigate = useNavigate();
+  /** The kinds that answer: the one kept to stays, though the last of it has gone. */
+  const groups = GROUPS.filter((g) => counts[g.id] || g.id === group);
 
   useEffect(() => {
-    // Cap query length to prevent runaway string operations on large pastes
-    const raw = searchValue.slice(0, LIMITS.SEARCH_QUERY);
-    const q = raw.trim().toLowerCase();
-    if (q.length < 2) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
-    if (!extra) more().then((list) => list.length && setExtra(list));
-    const key = fold(q);
-    // With the larger list in, the UN's cities stand for the profiled few.
-    const list = extra ? [...SEARCH_INDEX.filter((r) => r.type !== "City"), ...extra] : SEARCH_INDEX;
-    const found: { r: SearchResult; score: number; at: number }[] = [];
-    list.forEach((r, at) => {
-      const score = answers(r, key);
-      if (score >= 0) found.push({ r, score, at });
-    });
-    // The best answer first; among equals, the kind of thing, and then the list's own order - the cities are in it largest first.
-    found.sort((a, b) => a.score - b.score || TYPE_ORDER[a.r.type] - TYPE_ORDER[b.r.type] || a.at - b.at);
-    const matches = found.slice(0, 12).map((x) => x.r);
-    setResults(matches);
-    setOpen(matches.length > 0);
-    setAt(-1);
-  }, [searchValue, extra]);
+    const asked = typed.length >= 2;
+    if (asked) askForSearch();
+    setOpen(asked);
+    setGroup("all");
+  }, [typed]);
+  useEffect(() => setAt(-1), [typed, group]);
+  // The result the arrow keys are on is kept in sight: the list holds more than it shows.
+  useEffect(() => {
+    if (at >= 0) document.getElementById(`global-search-result-${at}`)?.scrollIntoView({ block: "nearest" });
+  }, [at]);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -356,7 +172,7 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
   }, []);
 
   const handleSelect = (result: SearchResult) => {
-    navigate(result.to);
+    navigate(result.to, opensAnew(result.to, pathname) ? { state: { fresh: Date.now() } } : undefined);
     setSearchValue("");
     setOpen(false);
   };
@@ -423,16 +239,16 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
           />
           <Input
             type="search"
-            placeholder={narrow ? "Search…" : "Search places, people, alliances, pages…"}
+            placeholder={narrow ? "Search…" : "Search places, people, figures, history, policy…"}
             value={searchValue}
             onChange={(e) =>
               setSearchValue(e.target.value.slice(0, LIMITS.SEARCH_QUERY))
             }
             onFocus={() => {
               // The larger list is asked for as the search is first reached, so that it is in by the time something is typed.
-              wantMore();
+              askForSearch();
               setFocused(true);
-              if (results.length > 0) setOpen(true);
+              if (typed.length >= 2) setOpen(true);
             }}
             onBlur={() => setFocused(false)}
 
@@ -444,15 +260,15 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
             aria-activedescendant={open && at >= 0 ? `global-search-result-${at}` : undefined}
             aria-autocomplete="list"
             onKeyDown={(e) => {
-              // Down and up move through the results, Enter opens the one chosen, Escape closes the list.
+              // Down and up move through the results, Enter opens the one chosen or, with none chosen, the first; Escape closes the list.
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 if (!results.length) return;
                 e.preventDefault();
                 setOpen(true);
                 setAt((i) => (e.key === "ArrowDown" ? (i + 1) % results.length : i <= 0 ? results.length - 1 : i - 1));
-              } else if (e.key === "Enter" && open && at >= 0 && results[at]) {
+              } else if (e.key === "Enter" && open && results.length) {
                 e.preventDefault();
-                handleSelect(results[at]);
+                handleSelect(results[at] ?? results[0]);
               } else if (e.key === "Escape" && open) {
                 e.preventDefault();
                 setOpen(false);
@@ -478,44 +294,76 @@ export function HeaderNav({ onMenuToggle, mobileSidebarOpen }: HeaderNavProps) {
           {open && (
             <div
               // On a phone it hangs under the whole bar, from edge to edge, not under the narrow box alone.
-              className="search-dropdown-glass absolute top-full mt-2 left-0 right-0 max-sm:fixed max-sm:top-[4.25rem] max-sm:left-2 max-sm:right-2 max-sm:mt-0 rounded-xl shadow-xl z-50 overflow-x-hidden overflow-y-auto overscroll-contain animate-fade-in
+              className="search-dropdown-glass absolute top-full mt-2 left-0 right-0 max-sm:fixed max-sm:top-[4.25rem] max-sm:left-2 max-sm:right-2 max-sm:mt-0 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col
                 bg-card border border-border"
               style={{ maxHeight: room }}
-              role="listbox"
-              id="global-search-results"
-              aria-label="Search results"
+              id="global-search-panel"
             >
-              {results.map((r, i) => (
-                <button
-                  key={r.id}
-                  id={`global-search-result-${i}`}
-                  aria-selected={i === at}
-                  tabIndex={-1}
-                  onMouseEnter={() => setAt(i)}
-                  onClick={() => handleSelect(r)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 sm:px-4 text-left transition-colors duration-100 group border-b border-border/40 last:border-b-0 ${i === at ? "bg-secondary/10 dark:bg-white/10" : ""}
+              {/* The kinds that answer, and how many of each: one keeps the list to it. On one line that moves sideways. */}
+              {groups.length > 1 && (
+                <div className="cs-chip-row flex items-center gap-1.5 px-3 sm:px-4 py-2 overflow-x-auto shrink-0 border-b border-border/60" role="group" aria-label="What to look among">
+                  {[{ id: "all" as GroupId, label: "All" }, ...groups].map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      aria-pressed={group === g.id}
+                      onClick={() => setGroup(g.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                        group === g.id ? "chip-selected" : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                      }`}
+                    >
+                      {g.label} <span className="font-mono text-[10px] opacity-70">{(counts[g.id] ?? 0).toLocaleString("en-US")}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {results.length === 0 ? (
+                <p className="px-4 py-3 text-[12px] font-sans text-muted-foreground">
+                  {searchIsWhole() ? <>Nothing on the site by the name “{typed}”.</> : "Looking…"}
+                </p>
+              ) : (
+                <div role="listbox" id="global-search-results" aria-label="Search results" className="overflow-y-auto overflow-x-hidden overscroll-contain min-h-0">
+                  {results.map((r, i) => {
+                    const Mark = TYPE_MARK[r.type];
+                    return (
+                      <button
+                        key={r.id}
+                        id={`global-search-result-${i}`}
+                        aria-selected={i === at}
+                        tabIndex={-1}
+                        onMouseEnter={() => setAt(i)}
+                        onClick={() => handleSelect(r)}
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 sm:px-4 text-left transition-colors duration-100 group border-b border-border/40 last:border-b-0 ${i === at ? "bg-secondary/10 dark:bg-white/10" : ""}
                     hover:bg-secondary/10
                     dark:border-white/10 dark:hover:bg-white/10`}
-                  role="option"
-                >
-                  {TYPE_ICON[r.type]}
-                  <div className="flex-1 min-w-0">
-                    <span className="text-sm leading-tight font-sans font-medium text-foreground dark:text-white group-hover:text-secondary transition-colors duration-100 block truncate">
-                      {r.label}
-                    </span>
-                    <span className="text-xs leading-tight font-sans text-muted-foreground dark:text-white/70 block truncate">
-                      {r.sublabel}
-                    </span>
-                  </div>
-                  <span
-                    className="text-[10px] sm:text-xs font-mono shrink-0 px-1.5 py-px rounded
+                        role="option"
+                      >
+                        <Mark size={14} weight="fill" className="text-secondary shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <span className="text-sm leading-tight font-sans font-medium text-foreground dark:text-white group-hover:text-secondary transition-colors duration-100 block truncate">
+                            {r.label}
+                          </span>
+                          <span className="text-xs leading-tight font-sans text-muted-foreground dark:text-white/70 block truncate">
+                            {r.sublabel}
+                          </span>
+                        </div>
+                        <span
+                          className="text-[10px] sm:text-xs font-mono shrink-0 px-1.5 py-px rounded
                     text-foreground bg-muted border border-border
                     dark:text-white/90 dark:bg-white/15 dark:border-white/20"
-                  >
-                    {r.type}
-                  </span>
-                </button>
-              ))}
+                        >
+                          {r.type}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {(counts[group] ?? 0) > results.length && (
+                    <p className="px-3 sm:px-4 py-2 text-[11px] font-sans text-muted-foreground">
+                      The first {results.length} of {(counts[group] ?? 0).toLocaleString("en-US")}. {group === "all" && groups.length > 1 ? "Keep to one kind above, or type more of the name." : "Type more of the name to narrow them."}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {/* How many results there are, said once the list changes, as a sighted reader sees it appear. */}

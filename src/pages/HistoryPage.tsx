@@ -17,6 +17,7 @@ import { PageHeader } from "../components/PageHeader";
 import { FilterBar } from "../components/FilterBar";
 import { HistoryLine, REGIONS, historyPlace } from "../components/HistoryLine";
 import { NewsHistory } from "../components/NewsHistory";
+import { Landing } from "../components/Landing";
 
 const CHIP = "px-3 py-1 rounded-full text-[11px] font-medium font-sans border transition-colors cursor-pointer shrink-0 flex items-center gap-1";
 const CHIP_OFF = "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-muted/60";
@@ -27,9 +28,15 @@ export default function HistoryPage() {
     const asked = new URLSearchParams(window.location.search);
     return historyPlace(asked.get("place") ?? asked.get("country"))?.key ?? "world";
   });
+  // One of its events, from the header's search: ?event=<its title>&when=<its date, as told>.
+  const [event] = useState(() => {
+    const asked = new URLSearchParams(window.location.search);
+    const title = asked.get("event");
+    return title ? { title, when: asked.get("when") ?? "" } : undefined;
+  });
   useEffect(() => {
     const u = new URL(window.location.href);
-    for (const k of ["view", "country", "place"]) u.searchParams.delete(k);
+    for (const k of ["view", "country", "place", "event", "when"]) u.searchParams.delete(k);
     if (place !== "world") u.searchParams.set("place", place);
     if (u.href !== window.location.href) window.history.replaceState(window.history.state, "", u);
   }, [place]);
@@ -40,6 +47,7 @@ export default function HistoryPage() {
       <HistoryLine
         placeKey={place}
         onPlace={setPlace}
+        event={event}
         bar={
           <FilterBar label="The world and its continents" className="mb-4">
             {REGIONS.map(([key, label]) => (
@@ -50,6 +58,7 @@ export default function HistoryPage() {
           </FilterBar>
         }
       >
+        <Landing id="accounts" />
         <NewsHistory id="historic-accounts" initial={place} onPick={setPlace} />
       </HistoryLine>
     </div>

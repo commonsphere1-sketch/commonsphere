@@ -1,4 +1,5 @@
 import { PageOnly, Pane } from "../components/Pane";
+import { Landing } from "../components/Landing";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { PageName } from "../components/PageName";
 
@@ -1788,11 +1789,12 @@ function PendingGroup({ list }: { list: Pending[] }) {
  * and programmes and each the newest first; then what the figure covers, every
  * figure held for the area with its year, and the sources.
  */
-function PolicyDetails({ card, policies, pending, id, onClose }: { card: PolicyCard; policies: Policy[] | null | undefined; pending: Pending[]; id: string; onClose: () => void }) {
+function PolicyDetails({ card, policies, pending, asked, id, onClose }: { card: PolicyCard; policies: Policy[] | null | undefined; pending: Pending[]; /** The policy a link asked for, by its title: told before the rest. */ asked?: string | null; id: string; onClose: () => void }) {
   const cfg = CATEGORY_CONFIG[card.category];
   const Icon = cfg.icon;
   const fig = figuresOf(card);
   const list = policies ?? [];
+  const wanted = asked ? list.find((p) => p.t === asked) : undefined;
   const count = policyCount(keyOf(card), card.category);
   const sources = [...[...new Set([...list.map((p) => p.k), ...pending.map((p) => p.k)])].map((k) => POLICY_SOURCES[k]), ...(fig.covers ? [fig.covers.source] : []), ...fig.figures.map((x) => x.source)];
   return (
@@ -1819,6 +1821,14 @@ function PolicyDetails({ card, policies, pending, id, onClose }: { card: PolicyC
         </div>
 
         <div className="flex flex-col gap-4 mt-3">
+          {wanted && (
+            <section className="min-w-0">
+              <h4 className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1.5">What you searched for</h4>
+              <ul>
+                <PolicyEntry policy={wanted} />
+              </ul>
+            </section>
+          )}
           {pending.length > 0 && <PendingGroup list={pending} />}
           {inGroups(list).map(([name, l]) => (
             <PolicyGroupList key={name} name={name} list={l} />
@@ -1907,9 +1917,9 @@ function EntityFlag({ group }: { group: EntityGroup }) {
  * A place's policy areas: its current agenda, a button for each area, its cards in a row that scrolls sideways, the whole of what it spends after them, and the
  * details of the one pressed under the row - on its row here, and on the Worldview page for the country picked there.
  */
-function PolicyAreaCards({ group }: { group: EntityGroup }) {
-  /* The card whose details are open under the row of cards: one at a time. */
-  const [detail, setDetail] = useState<string | null>(null);
+function PolicyAreaCards({ group, start }: { group: EntityGroup; start?: Asked | null }) {
+  /* The card whose details are open under the row of cards: one at a time. The one a link asks for is open from the start. */
+  const [detail, setDetail] = useState<string | null>(() => group.policies.find((p) => p.category === start?.area)?.id ?? null);
   const held = usePolicies(keyOf(group.policies[0]));
   const detailCard = group.policies.find((p) => p.id === detail) ?? null;
   const heldIn = (c: PolicyCard) => (held ? (held[c.category] ?? []) : held);
@@ -1919,6 +1929,11 @@ function PolicyAreaCards({ group }: { group: EntityGroup }) {
   const total = useMemo(() => totalSpending(group), [group]);
   /* An area's button opens its details and brings its card into the row's sight: with thirteen of them, most stand beyond its edge. */
   const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = row.current;
+    const card = start?.area ? el?.querySelector<HTMLElement>(`[data-area="${start.area}"]`) : null;
+    if (el && card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft - 8, behavior: "instant" });
+  }, [start]);
   const goTo = (area: PolicyCategory | "total") => {
     const id = area === "total" ? "total" : (group.policies.find((p) => p.category === area)?.id ?? null);
     const opening = detail !== id;
@@ -1970,7 +1985,8 @@ function PolicyAreaCards({ group }: { group: EntityGroup }) {
         <TotalSpendingCard group={group} open={detail === "total"} onToggle={() => setDetail((d) => (d === "total" ? null : "total"))} panelId={panelId} />
       </div>
       {/* Outside the sideways-scrolling row, so nothing cuts it off. */}
-      {detailCard && <PolicyDetails key={detailCard.id} card={detailCard} policies={heldIn(detailCard)} pending={pendingIn(detailCard)} id={panelId} onClose={() => setDetail(null)} />}
+      {start && <Landing id="details" />}
+      {detailCard && <PolicyDetails key={detailCard.id} card={detailCard} policies={heldIn(detailCard)} pending={pendingIn(detailCard)} asked={start?.area === detailCard.category ? start.policy : null} id={panelId} onClose={() => setDetail(null)} />}
       {detail === "total" && <TotalSpendingDetails group={group} held={held} id={panelId} onClose={() => setDetail(null)} />}
     </>
   );
@@ -1994,8 +2010,11 @@ export function PolicyPlaced({ of, gone }: { of: string; gone: React.ReactNode }
   return group ? <EntityRow group={group} /> : <>{gone}</>;
 }
 
-function EntityRow({ group }: { group: EntityGroup }) {
-  const [open, setOpen] = useState(false);
+/** What a link asks of the page: a place by its key ("FR", "US-CA"), and there an area, and a policy in it by its title. */
+type Asked = { place: string; area: string | null; policy: string | null };
+
+function EntityRow({ group, start }: { group: EntityGroup; start?: Asked | null }) {
+  const [open, setOpen] = useState(!!start);
 
   // How many policies the records name in the areas this row shows.
   const held = group.policies.reduce((n, p) => n + policyCount(keyOf(p), p.category), 0);
@@ -2182,7 +2201,7 @@ function EntityRow({ group }: { group: EntityGroup }) {
 
       {open && (
         <div className="px-5 pb-5 pt-1 border-t border-border/40 min-w-0">
-          <PolicyAreaCards group={group} />
+          <PolicyAreaCards group={group} start={start} />
         </div>
       )}
     </div>
@@ -2198,7 +2217,21 @@ export function PolicyPage() {
   const [categoryFilter, setCategoryFilter] = useState<"All" | PolicyCategory>(
     "All",
   );
-  const [search, setSearch] = useState("");
+  /* ?place=FR, with &area=Climate and &policy=<its title>, as the header's search links: that place's row is found, first and
+     open, on the policy. */
+  const [asked] = useState<(Asked & { name: string }) | null>(() => {
+    const from = new URLSearchParams(window.location.search);
+    const place = from.get("place")?.toLowerCase();
+    const group = place ? places().find((g) => keyOf(g.policies[0]).toLowerCase() === place) : undefined;
+    return group ? { place: keyOf(group.policies[0]), area: from.get("area"), policy: from.get("policy"), name: group.entityName } : null;
+  });
+  useEffect(() => {
+    if (!asked) return;
+    const url = new URL(window.location.href);
+    for (const k of ["place", "area", "policy"]) url.searchParams.delete(k);
+    window.history.replaceState(window.history.state, "", url);
+  }, [asked]);
+  const [search, setSearch] = useState(asked?.name ?? "");
   const [page, setPage] = useState(0);
   const [allPolicies, setAllPolicies] = useState<PolicyCard[]>([]);
   const PAGE_SIZE = 40;
@@ -2229,10 +2262,13 @@ export function PolicyPage() {
     return list;
   }, [tab, categoryFilter, search, allPolicies, names]);
 
-  const groups = useMemo(
-    () => groupByEntity(filteredPolicies),
-    [filteredPolicies],
-  );
+  const groups = useMemo(() => {
+    const all = groupByEntity(filteredPolicies);
+    // The place a link asked for comes before the others its name finds.
+    if (!asked || search !== asked.name) return all;
+    const at = all.findIndex((g) => keyOf(g.policies[0]) === asked.place);
+    return at > 0 ? [all[at], ...all.slice(0, at), ...all.slice(at + 1)] : all;
+  }, [filteredPolicies, asked, search]);
 
   // Each policy counted once: the European Union's acts, which stand with every member's own, are not counted again for each.
   const policiesShown = useMemo(
@@ -2350,6 +2386,7 @@ export function PolicyPage() {
 
       {/* Entity rows */}
       <PageOnly>
+        <Landing id="row" />
         {paginatedGroups.length === 0 ? (
         <div className="modal-tile rounded-xl p-10 text-center text-muted-foreground text-sm">
           No place or policy matches your filters.
@@ -2360,6 +2397,7 @@ export function PolicyPage() {
             <EntityRow
               key={`${group.entityType}-${group.entityId}`}
               group={group}
+              start={asked && keyOf(group.policies[0]) === asked.place ? asked : null}
             />
           ))}
         </div>
