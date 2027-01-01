@@ -11,8 +11,8 @@
  * Read from static/history/governed.json and governed-states.json (build-governed.cjs, which says how each is counted
  * and checked).
  */
-import { type ReactNode, useState } from "react";
-import { CaretDown } from "@phosphor-icons/react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
+import { ArrowDown, ArrowUp, CaretDown, Flag } from "@phosphor-icons/react";
 import { useTheme } from "../contexts/ThemeContext";
 import { countriesData } from "../data/countriesData";
 import { HISTORY_INDEX } from "../data/historyIndex";
@@ -20,6 +20,9 @@ import { inSentence } from "../lib/inSentence";
 import { legible } from "../lib/legible";
 import { REGIME_KINDS } from "../lib/regimeColors";
 import { useFile } from "../lib/useFile";
+import { useSideways } from "../lib/useSideways";
+import { ChipLine } from "./ChipLine";
+import { Sideways } from "./Sideways";
 import { slimFill } from "./SlimBars";
 import { SourceLink } from "./SourceLink";
 
@@ -104,47 +107,119 @@ function Parts({ parts, said }: { parts: Part[]; said: string }) {
   );
 }
 
-type Move = { key: string; head: string; from: string; to: string; onPick?: () => void };
-const FIRST = 6;
-/** One of the two lists of changes: the latest first, and the rest of a long one at a press. */
-function Moves({ title, moves, color }: { title: string; moves: Move[]; color: string }) {
-  const [all, setAll] = useState(false);
-  const isLight = useTheme().theme === "light";
+type Card = { key: string; name: string; /** A country's code, for its flag. */ flag?: string; /** At its right: the year. */ when?: string; body: ReactNode; onPick?: () => void };
+/** Cards side by side on one line that is moved left and right, as asked: never a column of rows. It goes back to its start when `of`, what it shows, changes. */
+function Cards({ cards, of, label }: { cards: Card[]; of: string; label: string }) {
+  const side = useSideways();
+  const { ref } = side;
+  useLayoutEffect(() => {
+    ref.current?.scrollTo({ left: 0, behavior: "instant" });
+  }, [of, ref]);
   return (
-    <div className="min-w-0">
-      <h4 className="text-[11px] font-sans font-semibold text-foreground mb-1">
-        {title} · {moves.length}
-      </h4>
-      {moves.length === 0 && <p className="text-[11px] font-sans text-muted-foreground py-1">None.</p>}
-      <ul>
-        {(all ? moves : moves.slice(0, FIRST)).map((m) => (
-          <li key={m.key} className="py-1.5 border-b border-border leading-snug">
-            {m.onPick ? (
-              <button type="button" onClick={m.onPick} className="block text-left text-[11px] font-sans font-semibold text-foreground hover:underline underline-offset-2 cursor-pointer">
-                {m.head}
-              </button>
-            ) : (
-              <span className="block text-[11px] font-sans font-semibold text-foreground">{m.head}</span>
-            )}
-            <span className="block text-[10px] font-mono text-muted-foreground">
-              {m.from} <span style={{ color: legible(color, isLight) }} aria-label="to">→</span> {m.to}
-            </span>
-          </li>
-        ))}
+    <Sideways of={side} label={`${label} - scrolls sideways`} ways={["Back along the row", "On along the row"]}>
+      <ul className="flex gap-2.5 w-max p-0.5">
+        {cards.map((c) => {
+          const inside = (
+            <>
+              <span className="flex items-center gap-2">
+                {c.flag && <img src={`https://flagcdn.com/w40/${c.flag.toLowerCase()}.png`} alt="" width={20} height={14} loading="lazy" className="rounded-[2px] shrink-0" />}
+                <span className="flex-1 min-w-0 truncate text-[12.5px] font-semibold font-sans text-foreground group-hover:underline underline-offset-2">{c.name}</span>
+                {c.when && <span className="shrink-0 text-[11px] font-mono text-foreground">{c.when}</span>}
+              </span>
+              <span className="block mt-1.5 text-[10.5px] font-mono leading-[1.7] text-muted-foreground">{c.body}</span>
+            </>
+          );
+          const look = "block w-[13.75rem] h-full text-left rounded-xl border border-border px-3 py-2.5";
+          return (
+            <li key={c.key} className="snap-start">
+              {c.onPick ? (
+                <button type="button" onClick={c.onPick} title={c.name} className={`group ${look} cursor-pointer transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
+                  {inside}
+                </button>
+              ) : (
+                <div className={look}>{inside}</div>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      {moves.length > FIRST && (
-        <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="mt-1.5 text-[11px] font-semibold font-sans text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground cursor-pointer">
-          {all ? `Show the latest ${FIRST}` : `Show all ${moves.length}`}
-        </button>
+    </Sideways>
+  );
+}
+
+/** A name underlined in the colour the charts here give it. */
+const Inked = ({ color, children }: { color: string; children: ReactNode }) => (
+  <span className="text-foreground" style={{ borderBottom: `2px solid ${color}` }}>
+    {children}
+  </span>
+);
+
+type Side = { k: string; label: string; color: string; icon: ReactNode };
+type Told = { t: string; color: string };
+type Move = { key: string; /** Which of the sides it is of. */ side: string; name: string; flag?: string; when?: string; from: Told; to: Told; onPick?: () => void };
+/** The changes on one line, the latest first: all of them, or those one way, by the chips over it. */
+function Moves({ title, sides, moves, none }: { title: string; sides: Side[]; moves: Move[]; /** Said where there are none. */ none: string }) {
+  const [picked, setPicked] = useState("all");
+  const isLight = useTheme().theme === "light";
+  const count = (k: string) => moves.filter((m) => m.side === k).length;
+  // The way chosen may have no change in another year or place: all of them are shown then.
+  const at = picked !== "all" && count(picked) ? picked : "all";
+  const side = new Map(sides.map((x) => [x.k, x]));
+  return (
+    <div className="mt-4">
+      <h4 className="text-[12px] font-sans font-semibold text-foreground mb-2">
+        {title}
+        {moves.length > 1 && <span className="font-normal text-muted-foreground"> · the latest first</span>}
+      </h4>
+      {moves.length === 0 ? (
+        <p className="text-[11px] font-sans text-muted-foreground">{none}</p>
+      ) : (
+        <>
+          <ChipLine
+            items={[{ k: "all", label: "All", n: moves.length }, ...sides.map((x) => ({ k: x.k, label: x.label, icon: x.icon, n: count(x.k), disabled: !count(x.k) }))]}
+            value={at}
+            onPick={setPicked}
+            label="Which changes the row shows"
+            noun="ways"
+            className="mb-2.5"
+          />
+          <Cards
+            of={`${at} ${title}`}
+            label={title}
+            cards={moves
+              .filter((m) => at === "all" || m.side === at)
+              .map((m) => ({
+                key: m.key,
+                name: m.name,
+                flag: m.flag,
+                when: m.when,
+                onPick: m.onPick,
+                body: (
+                  <>
+                    <Inked color={m.from.color}>{m.from.t}</Inked>
+                    <br />
+                    <span className="font-bold" style={{ color: legible(side.get(m.side)!.color, isLight) }} aria-label="to">
+                      →
+                    </span>{" "}
+                    <Inked color={m.to.color}>{m.to.t}</Inked>
+                  </>
+                ),
+              }))}
+          />
+        </>
       )}
     </div>
   );
 }
-const Two = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 mt-3">{children}</div>;
+const WAYS: Side[] = [
+  { k: "up", label: "Towards democracy", color: UP, icon: <ArrowUp size={12} weight="bold" color={UP} aria-hidden /> },
+  { k: "down", label: "Towards autocracy", color: DOWN, icon: <ArrowDown size={12} weight="bold" color={DOWN} aria-hidden /> },
+];
 
 /** Each change of kind from one year to the next, but not where the record is that of a state the place was then governed with. */
 const changes = (runs: Run[]) => runs.flatMap((r, i) => (i > 0 && !r[3] && runs[i - 1][1] === r[0] - 1 && runs[i - 1][2] !== r[2] ? [{ year: r[0], from: runs[i - 1][2], to: r[2] }] : []));
 const kind = (k: Kind) => REGIME_KINDS[k].label.toLowerCase();
+const toldKind = (k: Kind): Told => ({ t: kind(k), color: REGIME_KINDS[k].color });
 
 /** The shares year by year, one band over another; the year read off it is moved along it, by pointer or by the arrow keys. */
 function Years({ g, of, year, onYear, said }: { g: Governed; of: number[][]; year: number; onYear: (y: number) => void; said: string }) {
@@ -222,7 +297,7 @@ function Region({ g, placeKey, name, onPlace }: { g: Governed; placeKey: string;
   const moved = here
     .flatMap(([k, runs]) => changes(runs).filter((c) => c.year >= since && c.year <= year).map((c) => ({ ...c, k, name: called(k) })))
     .sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
-  const rows = (up: boolean): Move[] => moved.filter((m) => m.to > m.from === up).map((m) => ({ key: `${m.k}${m.year}`, head: `${m.name} · ${m.year}`, from: kind(m.from), to: kind(m.to), onPick: HISTORY_INDEX[m.k] ? () => onPlace(m.k) : undefined }));
+  const moves: Move[] = moved.map((m) => ({ key: `${m.k}${m.year}`, side: m.to > m.from ? "up" : "down", name: m.name, flag: COUNTRY.has(m.k) ? m.k : undefined, when: String(m.year), from: toldKind(m.from), to: toldKind(m.to), onPick: HISTORY_INDEX[m.k] ? () => onPlace(m.k) : undefined }));
   const now = year === g.to;
   const place = world ? "the world" : name;
   return (
@@ -239,10 +314,7 @@ function Region({ g, placeKey, name, onPlace }: { g: Governed; placeKey: string;
     >
       <Parts key={placeKey} parts={parts} said={`The people of ${place} by the kind of regime they lived under in ${year}`} />
       <Years g={g} of={r.people} year={year} onYear={setYear} said={`The year shown for ${place}`} />
-      <Two>
-        <Moves key={`up${placeKey}`} title={`Moved towards democracy, ${since} to ${year}`} moves={rows(true)} color={UP} />
-        <Moves key={`down${placeKey}`} title={`Moved towards autocracy, ${since} to ${year}`} moves={rows(false)} color={DOWN} />
-      </Two>
+      <Moves key={placeKey} title={`Countries that changed kind, ${since} to ${year}`} sides={WAYS} moves={moves} none={`No country changed kind from ${since} to ${year}.`} />
     </Frame>
   );
 }
@@ -252,30 +324,27 @@ const spans = (l: [number, number][]) => (l.length > 6 ? `${l.length} spells fro
 
 /** The states that stood, or stand, in a country's land and are classed apart from it: West Germany and Bavaria for Germany. */
 function Apart({ name, states }: { name: string; states: { k: string; a: number; b: number; last: Kind }[] }) {
-  const [all, setAll] = useState(false);
+  const title = `Classed apart from ${name}`;
   return (
-    <div className="mt-3">
-      <h4 className="text-[11px] font-sans font-semibold text-foreground mb-1">
-        Classed apart from {name} · {states.length}
+    <div className="mt-4">
+      <h4 className="text-[12px] font-sans font-semibold text-foreground mb-2">
+        {title} · {states.length}
       </h4>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
-        {(all ? states : states.slice(0, FIRST)).map((x) => (
-          <li key={x.k} className="flex items-baseline gap-2 py-1.5 border-b border-border leading-snug">
-            <span className="w-2 h-2 rounded-sm shrink-0 translate-y-px" style={{ background: REGIME_KINDS[x.last].color }} aria-hidden />
-            <span className="min-w-0">
-              <span className="block text-[11px] font-sans font-semibold text-foreground">{x.k}</span>
-              <span className="block text-[10px] font-mono text-muted-foreground">
-                {x.a} to {x.b} · in {x.b}, {kind(x.last)}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {states.length > FIRST && (
-        <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="mt-1.5 text-[11px] font-semibold font-sans text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground cursor-pointer">
-          {all ? `Show ${FIRST}` : `Show all ${states.length}`}
-        </button>
-      )}
+      <Cards
+        of={title}
+        label={title}
+        cards={states.map((x) => ({
+          key: x.k,
+          name: x.k,
+          body: (
+            <>
+              {x.a} to {x.b}
+              <br />
+              in {x.b}, <Inked color={REGIME_KINDS[x.last].color}>{kind(x.last)}</Inked>
+            </>
+          ),
+        }))}
+      />
     </div>
   );
 }
@@ -307,7 +376,7 @@ function Country({ g, code, name }: { g: Governed; code: string; name: string })
     return [{ label: `${x.label}${today?.[2] === k ? ` · in ${g.to}` : ""}`, color: x.color, share: (100 * n) / total, sub: `${many(n, "year")} · ${spans(joined)}` }];
   });
   const moved = changes(runs).reverse();
-  const rows = (up: boolean): Move[] => moved.filter((m) => m.to > m.from === up).map((m) => ({ key: String(m.year), head: String(m.year), from: kind(m.from), to: kind(m.to) }));
+  const moves: Move[] = moved.map((m) => ({ key: String(m.year), side: m.to > m.from ? "up" : "down", name: String(m.year), from: toldKind(m.from), to: toldKind(m.to) }));
   const lent = runs.filter((r) => r[3]);
   const gaps = runs.flatMap((r, i) => (i && runs[i - 1][1] < r[0] - 1 ? [[runs[i - 1][1] + 1, r[0] - 1] as [number, number]] : []));
   const region = regionOf(code);
@@ -333,10 +402,7 @@ function Country({ g, code, name }: { g: Governed; code: string; name: string })
         </p>
       )}
       {moved.length > 0 ? (
-        <Two>
-          <Moves title="Moved towards democracy" moves={rows(true)} color={UP} />
-          <Moves title="Moved towards autocracy" moves={rows(false)} color={DOWN} />
-        </Two>
+        <Moves title="Each change of kind" sides={WAYS} moves={moves} none="" />
       ) : (
         <p className="text-[12px] font-sans text-foreground mt-3">It did not change kind in those years.</p>
       )}
@@ -347,6 +413,11 @@ function Country({ g, code, name }: { g: Governed; code: string; name: string })
 
 const PARTY: Record<string, string> = { Democratic: "#2563eb", Republican: "#dc2626", Whig: "#f59e0b", "Democratic-Republican": "#10b981", "National Republican": "#a855f7", Federalist: "#0d9488", Progressive: "#db2777" };
 const OTHER = "Another candidate";
+const TURNS: Side[] = [
+  { k: "Democratic", label: "To the Democrats", color: PARTY.Democratic, icon: <Flag size={12} weight="fill" color={PARTY.Democratic} aria-hidden /> },
+  { k: "Republican", label: "To the Republicans", color: PARTY.Republican, icon: <Flag size={12} weight="fill" color={PARTY.Republican} aria-hidden /> },
+  { k: "other", label: "To another", color: UNCLASSED, icon: <Flag size={12} weight="fill" color={UNCLASSED} aria-hidden /> },
+];
 function State({ votes, name }: { votes: Vote[]; name: string }) {
   const label = (v: Vote) => v[1] || OTHER;
   const parties = [...new Set(votes.map(label))];
@@ -359,8 +430,8 @@ function State({ votes, name }: { votes: Vote[]; name: string }) {
     .sort((a, b) => b.share - a.share);
   // A state that kept to one man while his party took another name (Andrew Jackson, 1828 and 1832) did not turn.
   const turned = votes.flatMap((v, i) => (i && label(v) !== label(votes[i - 1]) && v[2] !== votes[i - 1][2] ? [{ year: v[0], from: votes[i - 1], to: v }] : [])).reverse();
-  const told = (v: Vote) => `${v[2]}${v[1] ? ` (${v[1]})` : ""}`;
-  const rows = (p: string): Move[] => turned.filter((t) => t.to[1] === p).map((t) => ({ key: String(t.year), head: String(t.year), from: told(t.from), to: told(t.to) }));
+  const told = (v: Vote): Told => ({ t: `${v[2]}${v[1] ? ` (${v[1]})` : ""}`, color: PARTY[v[1]] ?? UNCLASSED });
+  const moves: Move[] = turned.map((t) => ({ key: String(t.year), side: TURNS.some((x) => x.k === t.to[1]) ? t.to[1] : "other", name: String(t.year), from: told(t.from), to: told(t.to) }));
   return (
     <Frame
       title={`How ${name} has voted for president`}
@@ -374,10 +445,7 @@ function State({ votes, name }: { votes: Vote[]; name: string }) {
       }
     >
       <Parts parts={parts} said={`The elections of ${name} by the party its electoral votes went to`} />
-      <Two>
-        <Moves title="Turned to the Democrats" moves={rows("Democratic")} color={PARTY.Democratic} />
-        <Moves title="Turned to the Republicans" moves={rows("Republican")} color={PARTY.Republican} />
-      </Two>
+      <Moves title="Each time it turned to another party" sides={moves.some((m) => m.side === "other") ? TURNS : TURNS.slice(0, 2)} moves={moves} none="It never turned from one party to another." />
     </Frame>
   );
 }

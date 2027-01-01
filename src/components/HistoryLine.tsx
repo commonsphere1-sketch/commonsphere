@@ -15,7 +15,7 @@
  */
 import { type KeyboardEvent, type ReactNode, Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CaretLeft, CaretRight, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, Lightbulb, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowSquareOut, Bank, Bridge, CheckSquareOffset, CloudLightning, Coins, Compass, Flask, HandFist, HandsPraying, Lightbulb, MagnifyingGlass, Palette, Scales, Sword, Tree, Trophy, User, X } from "@phosphor-icons/react";
 import { countriesData } from "../data/countriesData";
 import { usStatesData } from "../data/statesData";
 import { HISTORY_INDEX, HISTORY_RETRIEVED } from "../data/historyIndex";
@@ -26,6 +26,7 @@ import { ChipLine, chipLook } from "./ChipLine";
 import { HistoryPanel } from "./HistoryPanel";
 import { type Tip, TipCard } from "./TipCard";
 import { still, useSideways } from "../lib/useSideways";
+import { Sideways } from "./Sideways";
 
 const PlaceNow = lazy(() => import("./HistoryNow"));
 const Governed = lazy(() => import("./HistoryGoverned"));
@@ -182,32 +183,6 @@ function laid(pins: Seen[], room: number, until: number) {
     x += wide;
   });
   return { marks, xs, width: x };
-}
-
-/** Such a row, with an arrow at each end while it is longer than its room; a finger or its scrollbar moves it too. */
-function Sideways({ of, label, top, children }: { of: ReturnType<typeof useSideways>; label: string; /** The arrows level with a line at the row's top, not with its middle. */ top?: boolean; children: ReactNode }) {
-  const longer = of.left || of.right;
-  const arrow = (by: 1 | -1, on: boolean) => (
-    <button
-      type="button"
-      onClick={() => of.step(by)}
-      disabled={!on}
-      aria-label={by < 0 ? "Earlier" : "Later"}
-      title={by < 0 ? "Earlier" : "Later"}
-      className="hidden sm:flex w-8 h-8 shrink-0 rounded-full border border-border items-center justify-center text-foreground cursor-pointer transition-opacity disabled:opacity-30 disabled:cursor-default"
-    >
-      {by < 0 ? <CaretLeft size={14} weight="bold" /> : <CaretRight size={14} weight="bold" />}
-    </button>
-  );
-  return (
-    <div className={`flex gap-2 min-w-0 ${top ? "items-start" : "items-center"}`}>
-      {longer && arrow(-1, of.left)}
-      <div ref={of.ref} role="group" aria-label={label} className="overflow-x-auto flex-1 min-w-0 pb-2">
-        {children}
-      </div>
-      {longer && arrow(1, of.right)}
-    </div>
-  );
 }
 
 function StrandDot({ strand, size = 9 }: { strand: Strand; size?: number }) {

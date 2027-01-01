@@ -55,7 +55,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/dashboard/world-leaders":
     "The ideologies, governments, philosophies and doctrines people are led by, then current and former leaders by country, royal families and monarchies, and alliances and international agencies, each in its own view. Leaders can be filtered by region and by ideology.",
   "/dashboard/elections":
-    "The history of the world, its continents, its countries and the US states on a line of pins, from the first societies to today: their politics, leaders, ideologies and laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters, all together or one at a time. Below it, every protest, revolution, war, attack, disaster and epidemic the records hold for a country.",
+    "The history of the world, its continents, its countries and the US states on a line of pins, from the first societies to today: their politics, leaders, ideologies and laws, rights, people, economy, science, building, culture, religion, migrations, sport, nature, wars and disasters, all together or one at a time. Below it, how each place has been governed, and every protest, revolution, war, attack, disaster and epidemic the records hold for a country.",
   "/dashboard/policy":
     "What governments spend and on what, and the laws, orders and programmes behind it, for countries and US states. Filter by policy area, search a policy by name, use the calculator to move spending from one area to another, or open a place's card.",
   "/dashboard/rankings":
