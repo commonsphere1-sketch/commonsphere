@@ -1,7 +1,9 @@
 /**
  * The tour of the site, for someone new to it, as asked: a short walk round
- * the menu, the search, a place's window, the sources, following, comparing,
- * the calendar, notes, the theme and the account, and Settings.
+ * the menu, the Dashboard and its globe, the search, a place's window, the
+ * sources, following, the rows that move sideways, the maps, the leaders, the
+ * history, comparing, the news, the calendar, notes, the theme and the
+ * account, and Settings. A change to what a page does changes its step here.
  *
  * Each step lights the part of the page it is about - the rest of the page
  * dimmed round it - and sets its words beside it, in a window of the site's
@@ -16,8 +18,8 @@
  * (openTour). Whether it has been seen is kept in this browser.
  *
  * The parts are found by their data-tour names, set on them where they are
- * drawn: side-menu, menu-button, search, saved, calendar, notes,
- * header-actions, and nav-<page> on each of the menu's pages.
+ * drawn: side-menu, menu-button, customize, globe, search, saved, calendar,
+ * notes, header-actions, and nav-<page> on each of the menu's pages.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -75,6 +77,13 @@ const STEPS: Step[] = [
       `The Dashboard opens on a country or a US state to pick, a globe with a ray for every country, the news from everywhere, and the most developed countries of every region, with the US states and the world's cities beside them. Its Customize button makes it yours: place everything you have saved and bookmarked on it, or any section of any other page, then move it, size it or take it off.${accounts ? " Signed in, it is kept in this browser for your account; without an account it lasts until you close the tab." : " It lasts until you close the tab."}`,
   },
   {
+    title: "The globe",
+    // Only itself: on another page, or where it has been taken off the Dashboard, the step stands in the middle.
+    target: ["[data-tour=globe]"],
+    body: ({ phone, found }) =>
+      `${found ? "Every country has a ray" : "On your Dashboard is a globe with a ray for every country"}, as long as its figure: life expectancy, GDP and more, chosen by the buttons over it. ${phone ? "Turn it with a finger, moved sideways, or with the arrows under it. Tap a ray to read its figure, or tap it twice to open the country's window." : "Turn it with the mouse, a touchpad, the arrow keys or the arrows under it. Press a ray to read its figure, or double-click it to open the country's window."}`,
+  },
+  {
     title: "Search",
     target: ["[data-tour=search]"],
     body: () =>
@@ -96,6 +105,29 @@ const STEPS: Step[] = [
     // The Saved bar is drawn only once something is followed: for someone new, it is not there to light yet.
     body: ({ found }) =>
       `Press the ☆ on a place's card or window to follow it. ${found ? "Everything you follow gathers on the Saved bar at the foot of every page" : "Once you follow a place, a Saved bar appears at the foot of every page, with everything you follow on it"}; for the countries and states you follow, a bell at the top of the page counts the figures that have changed since you last looked.`,
+  },
+  {
+    title: "Rows that move sideways",
+    body: ({ phone }) =>
+      `Many rows of cards go on past the edge of the page. ${phone ? "Swipe one to move along it." : "Swipe one on a touchpad, or use its arrows, to move along it."} The buttons over a row choose what it shows, and those there is no room for are in the list at their end.`,
+  },
+  {
+    title: "Worldview and World Maps",
+    target: ["[data-tour=nav-maps]", "[data-tour=menu-button]"],
+    body: () =>
+      "World Maps opens on the world region by region: swipe to the region next door, press a country to go into it, then a state, a county and a town, or take the continents apart and put them together. On Worldview's map a place you press shows its figures and its current status, with its history at the foot of the page.",
+  },
+  {
+    title: "World Leaders",
+    target: ["[data-tour=nav-world-leaders]", "[data-tour=menu-button]"],
+    body: () =>
+      "At its top are the ideologies, governments, philosophies and doctrines people are led by, each on a card that opens. Below them are current and former leaders by country, royal families, and alliances and international agencies.",
+  },
+  {
+    title: "History",
+    target: ["[data-tour=nav-elections]", "[data-tour=menu-button]"],
+    body: () =>
+      "The history of the world, a continent, a country or a US state on one line, from the first societies to today. The buttons over the line choose a subject: politics, laws, science, culture and more. Below it are the same events in order, and how the place has been governed, with each move towards democracy or autocracy on a row you can swipe.",
   },
   {
     title: "Compare",
@@ -150,9 +182,12 @@ function locate(selectors: string[] | undefined): DOMRect | null {
 /**
  * A menu page below the foot of a short screen is in the menu's own scroll: bring it into sight there, so the step can
  * light it. Only one drawn across the screen and off it above or below - not the phone's menu, slid away to the left.
+ * One partly in sight, as the globe can be, is brought in whole.
  */
 function reveal(selectors: string[] | undefined) {
-  if (!selectors || locate(selectors)) return;
+  if (!selectors) return;
+  const seen = locate(selectors);
+  if (seen && (seen.bottom <= window.innerHeight || seen.height > window.innerHeight)) return;
   for (const s of selectors) {
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(s))) {
       const r = el.getBoundingClientRect();
@@ -255,6 +290,8 @@ export function OnboardingTutorial() {
     else if (rect.bottom + PAD + GAP + h <= vh - GAP) setPos({ left: clampX(cx - w / 2), top: rect.bottom + PAD + GAP });
     else if (rect.left - PAD - GAP - w >= GAP) setPos({ left: rect.left - PAD - GAP - w, top: clampY(cy - h / 2) });
     else if (rect.top - PAD - GAP - h >= GAP) setPos({ left: clampX(cx - w / 2), top: rect.top - PAD - GAP - h });
+    // Where none has the room for all of it, at the right edge, over as little of the part as can be; in the middle for one as wide as the page.
+    else if (rect.width < vw * 0.7) setPos({ left: vw - w - GAP, top: clampY(cy - h / 2) });
     else setPos({ left: (vw - w) / 2, top: Math.max(GAP, (vh - h) / 2) });
   }, [open, rect, at, phone]);
 

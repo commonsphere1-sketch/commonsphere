@@ -751,7 +751,7 @@ export default function CountryBurst() {
       </div>
 
       <div ref={box} className={`mt-3 min-w-0 ${size.wide ? "flex gap-5" : ""}`}>
-        <div className="relative shrink-0" style={{ width: W || "100%", height: size.wide ? H : undefined }}>
+        <div data-tour="globe" className="relative shrink-0 scroll-my-4" style={{ width: W || "100%", height: size.wide ? H : undefined }}>
           {/* A finger turns it any way at all where the page is beside it to scroll by; on a phone, where it fills the width, a finger moved up or down still scrolls the page, and one moved sideways turns it. */}
           <canvas
             ref={canvas}
