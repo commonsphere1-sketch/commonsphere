@@ -14,6 +14,7 @@
  * the leaderboard under it draws a bar for each measure in that list.
  */
 import { AIR_QUALITY, AIR_QUALITY_SOURCE } from "../data/airQuality";
+import { AREA_SOURCES, COUNTRY_AREA } from "../data/countryArea";
 import { countriesData } from "../data/countriesData";
 import { COUNTRY_CONDITION, COUNTRY_CONDITION_SOURCES, type ConditionKey } from "../data/countryCondition";
 import { COUNTRY_CRIME, CRIME_SOURCE } from "../data/countryCrime";
@@ -61,6 +62,11 @@ export interface Measure {
   alike?: "kind" | "states";
   show: (v: number) => string;
   read: (r: RankRow) => Fig | null;
+  /**
+   * The same measure from a publisher whose licence lets a commercial site use it, where that is not the one `read` gives.
+   * The opened row under the chart shows this one (lib/openLicences.ts), with its own year.
+   */
+  open?: (r: RankRow) => Fig | null;
   /** Its own colour, where the Dashboard's chart gives it one; the category's otherwise. */
   color?: string;
 }
@@ -125,6 +131,13 @@ const dated = (of: (code: string) => unknown, s: Source) => (r: RankRow) => {
 };
 const safety = (k: "roadDeaths" | "suicide" | "airPollutionDeaths") => dated((c) => SAFETY[c]?.[k], COUNTRY_REPORT_SOURCES.worldBank);
 const vdem = (k: "civil" | "expression" | "women") => dated((c) => RIGHTS[c]?.[k], RIGHTS_SOURCE);
+
+/** The Census Bureau's state areas: every one of the site's 50 is its figure (checked 31 December 2026). An area has no year set beside it. */
+const STATE_AREA_SOURCE: Source = { label: "US Census Bureau — State Area Measurements", url: "https://www.census.gov/geographies/reference-files/2010/geo/state-area.html" };
+const areaOf = (r: RankRow): Fig | null => {
+  const a = COUNTRY_AREA[country(r)?.code ?? ""];
+  return a ? fig(a[0], undefined, AREA_SOURCES[a[1]]) : held("areaKm2", none, () => ({ s: STATE_AREA_SOURCE }))(r);
+};
 
 /* ── Writing a figure ── */
 
@@ -244,6 +257,10 @@ export const MEASURES: Measure[] = [
       const f = COUNTRY_CRIME[(country(r)?.code ?? "").toLowerCase()]?.homicide;
       return f ? fig(f.v, f.y, CRIME_SOURCE) : null;
     },
+    open: (r) => {
+      const s = state(r);
+      return s ? fig(STATE_HOMICIDE[s.name], STATE_HEALTH_SAFETY_SOURCES.homicide.year, STATE_HEALTH_SAFETY_SOURCES.homicide) : condition("homicide")(r);
+    },
   },
   { id: "roadDeaths", group: "safety", label: "Deaths on the roads", about: "For every 100,000 people.", good: -1, show: (v) => `${one(v)} per 100k`, read: safety("roadDeaths") },
   {
@@ -356,7 +373,7 @@ export const MEASURES: Measure[] = [
 
   // People
   { id: "population", group: "people", label: "Population", about: "Everyone who lives there.", good: 0, show: people, color: "#3b82f6", read: held("population", indicator("population"), yearOf("population", STATE_SOURCES.population)) },
-  { id: "areaKm2", group: "people", label: "Area (km²)", about: "Land and inland water.", good: 0, show: (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : whole(v)), color: "#84cc16", read: held("areaKm2", none) },
+  { id: "areaKm2", group: "people", label: "Area (km²)", about: "Land and inland water.", good: 0, show: (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : whole(v)), color: "#84cc16", read: areaOf },
   { id: "hdi", group: "people", label: "HDI", about: "The UN's Human Development Index, 0 to 1: health, schooling and income together.", good: 1, show: (v) => v.toFixed(3), color: "#a855f7", read: held("hdi", panelOf("hdi")) },
   { id: "medianAge", group: "people", label: "Median age", about: "Half the people are younger, half older.", good: 0, show: years, read: held("medianAge", panelOf("medianAge"), yearOf("medianAge", STATE_SOURCES.acs)) },
   { id: "age65Pct", group: "people", label: "Aged 65 and over", about: "Of all people.", good: 0, show: pct, read: held("age65Pct", panelOf("age65up"), yearOf("ageGroups", STATE_SOURCES.population)) },

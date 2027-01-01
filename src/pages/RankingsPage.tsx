@@ -3,7 +3,7 @@ import { Landing } from "../components/Landing";
 import { useNavigate } from "react-router-dom";
 import { ChipRow } from "../components/ChipRow";
 import { PageName } from "../components/PageName";
-import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { COUNTRY_LAW_HELD } from "../data/countryLaw";
 
@@ -11,6 +11,8 @@ import { COUNTRY_LAW_HELD } from "../data/countryLaw";
 const SystemsTable = lazy(() => import("../components/SystemsComparator").then((m) => ({ default: m.SystemsTable })));
 /** The pinned places' figures side by side, by category: the Compare card's first view. */
 const CompareFigures = lazy(() => import("../components/CompareFigures").then((m) => ({ default: m.CompareFigures })));
+// A place opened: its standing and its figures, with their sources. It reads the same files as the chart.
+const PlaceMeasures = lazy(() => import("../components/PlaceMeasures").then((m) => ({ default: m.PlaceMeasures })));
 /** The Dashboard's card of the ten highest and ten lowest countries, at the foot of the page, as asked. */
 const CountryLeaders = lazy(() => import("../components/DashboardSignals").then((m) => ({ default: m.CountryLeaders })));
 /** A country row's ISO code, by the row's id. */
@@ -497,7 +499,7 @@ function EntityFlag({
 // ─── Row Detail Panel ──────────────────────────────────────────────────────────
 function RowDetailPanel({
   row,
-  allValuesMap,
+  allRows,
   rank,
   by,
   totalInPool,
@@ -507,7 +509,7 @@ function RowDetailPanel({
   onToggleCompare,
 }: {
   row: RankRow;
-  allValuesMap: Partial<Record<string, number[]>>;
+  allRows: RankRow[];
   /** Its place in the ranking; null where it does not publish the measure ranked by. */
   rank: number | null;
   /** The measure ranked by. */
@@ -521,8 +523,7 @@ function RowDetailPanel({
   // The share of the other places it ranks ahead of. It read "Top 99th percentile", which is neither a top share nor a percentile.
   const aheadOf = rank !== null && totalInPool > 1 ? Math.round(((totalInPool - rank) / (totalInPool - 1)) * 100) : null;
 
-  /* Its flag, name and rank; and its buttons. The strip sets them out with its bars, so that the details of a bar can
-     stand under the buttons. */
+  /* Its flag, name and rank; and its buttons. They stand over its bars. */
   const head = (
     <div className="flex items-center gap-3 flex-wrap">
       <EntityFlag
@@ -584,16 +585,19 @@ function RowDetailPanel({
 
   return (
     <div className="animate-fade-in">
-      {/* The same strip the collapsed row carries, opened out: the figure
-          above each bar and the measure's name below. */}
-      <ProfileStrip row={row} allValuesMap={allValuesMap} head={head} actions={actions} />
-      <p className="text-[9px] text-muted-foreground mt-2">
-        Bar height is where this entity places among all those with the
-        measure, not the value itself — so a short bar is a low placing, whether
-        the measure counts up or down. A bar's rank, given in the box when it is
-        pointed at, is out of the places that publish that measure, which is why
-        the totals differ.
-      </p>
+      <Suspense
+        fallback={
+          <div className="min-h-[36rem]">
+            <div className="flex items-start justify-between gap-4">
+              {head}
+              {actions}
+            </div>
+            <p className="text-[11px] font-sans text-muted-foreground mt-3">Loading its figures…</p>
+          </div>
+        }
+      >
+        <PlaceMeasures key={row.id} row={row} allRows={allRows} head={head} actions={actions} />
+      </Suspense>
     </div>
   );
 }
@@ -605,10 +609,9 @@ function RowDetailPanel({
  * placing on that measure. The policy page carries the same strip on its rows,
  * where it summarises eight policy scores at a glance.
  *
- * Two sizes off one component. `bare` is what a collapsed row gets: bars only,
- * no figures or names, small enough to sit between the entity's name and its
- * score. Expanded, the same bars carry the figure above and the measure's name
- * below.
+ * Bars only, no figures or names, small enough to sit between the entity's name
+ * and its score. The row opened has its own (components/PlaceMeasures.tsx), a bar
+ * for every figure the site may show with its source.
  *
  * The bar is the placing, never the value — a short bar means a low placing
  * whether the measure counts up (life expectancy) or down (unemployment), so
@@ -628,24 +631,11 @@ const PROFILE_BAR: Record<string, string> = {
   tradeBalance: "bg-sky-400",
 };
 
-/** Palette for the Compare-only measures in the detail panel, in turn. */
+/** Palette for the Compare-only measures, in turn. */
 const EXTRA_BARS = [
   "bg-indigo-400", "bg-teal-400", "bg-amber-400", "bg-fuchsia-400", "bg-lime-400",
   "bg-blue-400", "bg-violet-400", "bg-green-400", "bg-orange-300", "bg-sky-300",
 ];
-
-/** Column labels for the Compare-only measures, as short as the ranked ones. */
-const COMPARE_SHORT: Record<string, string> = {
-  gdpTotal: "GDP", population: "Population", areaKm2: "Area", medianAge: "Median age", age65Pct: "Aged 65+",
-  urbanPct: "Urban", internetPct: "Internet", gini: "Gini", cpiScore: "CPI", physicians: "Doctors",
-  maternalMortality: "Maternal d.", electricityAccess: "Electricity", parliamentFemale: "Women MPs",
-  medianIncome: "Med. income", averageIncome: "Inc./person", povertyPct: "Poverty", medianHomeValue: "Home value",
-  medianRent: "Rent", homeOwnershipPct: "Ownership", rentBurdenPct: "Rent burden", meanCommuteMin: "Commute",
-  workFromHomePct: "WFH", transitPct: "Transit", walkBikePct: "Walk/bike", vehiclePct: "Vehicle",
-  vacancyPct: "Vacancy", highSchoolPct: "High sch.", medianDailyIncome: "Median/day", minimumWageMonthlyUSD: "Min. wage/mo",
-  stateTaxRate: "Income tax", salesTaxRate: "State sales tax", minimumWage: "Min. wage/hr", bachelorsPct: "Bachelor's",
-  energyOutputTWh: "Energy", energySelfSufficiency: "Energy self.",
-};
 
 /** 1st, 2nd, 3rd, 4th … */
 const ordinal = (n: number) => {
@@ -656,8 +646,7 @@ const ordinal = (n: number) => {
 /**
  * Where a figure places among all those with the measure: its rank (1st is
  * the best, or the largest where neither direction is better), how many have
- * the measure, the share of the others it is ahead of or level with, and the
- * lowest, middle and highest of them.
+ * the measure, and the share of the others it is ahead of or level with.
  *
  * The strip's bars were captioned "where this entity places" and tipped as a
  * "percentile", but their height was the figure's distance between the lowest
@@ -668,15 +657,11 @@ function placingOf(value: number, allValues: number[], higherIsBetter: boolean) 
   const valid = allValues.filter((v) => isFinite(v)).sort((a, b) => a - b);
   if (!valid.length || !isFinite(value)) return null;
   const better = valid.filter((v) => (higherIsBetter ? v > value : v < value)).length;
-  const mid = valid.length >> 1;
   return {
     rank: better + 1,
     of: valid.length,
     // The share of the others that do not rank above it: places level on a figure share a rank, and so a height.
     ahead: valid.length > 1 ? ((valid.length - 1 - better) / (valid.length - 1)) * 100 : 100,
-    min: valid[0],
-    max: valid[valid.length - 1],
-    median: valid.length % 2 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2,
   };
 }
 
@@ -702,21 +687,10 @@ function BarTip({ x, y, dot, title, says }: { x: number; y: number; dot: string;
 function ProfileStrip({
   row,
   allValuesMap,
-  bare = false,
-  head,
-  actions,
 }: {
   row: RankRow;
   allValuesMap: Partial<Record<string, number[]>>;
-  bare?: boolean;
-  /** The opened row's heading, over the bars. */
-  head?: React.ReactNode;
-  /** The opened row's buttons, at the top right: the details of a bar stand under them. */
-  actions?: React.ReactNode;
 }) {
-  /* The bar whose details are open under the strip: the one pointed at, or the one last selected. */
-  const [picked, setPicked] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   useEffect(() => {
     if (!tip) return;
@@ -729,15 +703,12 @@ function ProfileStrip({
     setTip({ id, x: r.left + r.width / 2, y: r.top });
   };
   // Every measure the Compare table carries, for whichever this entity
-  // publishes — in the list rows and the detail panel alike.
-  const shown: { id: string; label: string; shortLabel: string; description?: string; higherIsBetter: boolean; neutral?: boolean; format: (v: number) => string }[] =
+  // publishes.
+  const shown: { id: string; label: string; higherIsBetter: boolean; format: (v: number) => string }[] =
     COMPARE_ROWS.filter((m) => m.id !== "composite").map((m) => ({
           id: m.id as string,
           label: m.label,
-          shortLabel: METRICS.find((x) => x.id === m.id)?.shortLabel ?? COMPARE_SHORT[m.id as string] ?? m.label,
-          description: METRICS.find((x) => x.id === m.id)?.description,
           higherIsBetter: m.higherIsBetter,
-          neutral: m.neutral,
           format: m.format,
         })).filter((m) => hasMetric(row, m.id as keyof RankRow));
   if (shown.length === 0) return null;
@@ -748,158 +719,33 @@ function ProfileStrip({
     return p ? [{ m, val, p }] : [];
   });
 
-  if (bare) {
-    // The Public Policy page's category bars: 4px wide, 36px tall, on a
-    // full-height track, one colour per measure. Height is the placing; the
-    // tooltip gives the figure and its rank.
-    return (
-      // The Public Policy page's hover, as asked: each bar answers the pointer over a strip wider than itself, is ringed
-      // while pointed at, and a card above it gives its measure, its figure and its rank.
-      <div className="flex items-end h-9" onMouseLeave={() => setTip(null)}>
-        {placed.map(({ m, val, p }) => (
-          <div
-            key={m.id}
-            role="img"
-            aria-label={`${m.label}: ${fmtMetric(m, val)}, ${ordinal(p.rank)} of ${p.of}`}
-            className="flex flex-col items-center justify-end h-full px-[2px]"
-            onMouseEnter={(e) => tipAt(m.id, e.currentTarget)}
-          >
-            <div
-              className={`rounded-full bg-muted overflow-hidden flex items-end h-full transition-all ${tip?.id === m.id ? "ring-1 ring-foreground" : ""}`}
-              style={{ width: "4px" }}
-            >
-              <div className={`w-full rounded-full ${colorOf(m)}`} style={{ height: `${Math.max(8, p.ahead)}%` }} />
-            </div>
-          </div>
-        ))}
-        {(() => {
-          const at = tip && placed.find((x) => x.m.id === tip.id);
-          return at && tip ? <BarTip x={tip.x} y={tip.y} dot={colorOf(at.m)} title={at.m.label} says={`${fmtMetric(at.m, at.val)} · ${ordinal(at.p.rank)} of ${at.p.of}`} /> : null;
-        })()}
-      </div>
-    );
-  }
-
-  // A measure pressed is selected and stays, as asked: pointing at another shows it only while none is selected.
-  const open = placed.find((x) => x.m.id === (picked ?? hovered)) ?? null;
+  // The Public Policy page's category bars: 4px wide, 36px tall, on a
+  // full-height track, one colour per measure. Height is the placing; the
+  // tooltip gives the figure and its rank.
   return (
-    /* The heading and the buttons across the top; under them the bars, in one line across with no box round each, drawn
-       as the row's Profile draws them, as asked - bars alone, every one in the width; and under the bars the details of
-       the one pointed at or pressed: its figure, its name, its rank and the range. */
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3">
-      <div className="min-w-0">{head}</div>
-      <div className="flex justify-end">{actions}</div>
-      <div
-        className="col-span-2 flex flex-nowrap items-end pb-1"
-        role="group"
-        aria-label={`${row.name}: its placing on each measure`}
-      >
-        {placed.map(({ m, val, p }) => {
-          const isOpen = open?.m.id === m.id;
-          return (
-            <button
-              key={m.id}
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setPicked((cur) => (cur === m.id ? null : m.id));
-              }}
-              onMouseEnter={(e) => {
-                setHovered(m.id);
-                tipAt(m.id, e.currentTarget);
-              }}
-              onMouseLeave={() => {
-                setHovered(null);
-                setTip(null);
-              }}
-              onFocus={() => setHovered(m.id)}
-              onBlur={() => setHovered(null)}
-              aria-pressed={picked === m.id}
-              aria-label={`${m.label}: ${fmtMetric(m, val)}, ${ordinal(p.rank)} of ${p.of}. Select for details.`}
-              // The bar alone, as the row's Profile draws it, as asked - its figure, name and rank are in the box under
-              // the line when it is pointed at or pressed. A column each, no wider than 2.5rem, so a place with few
-              // measures does not stretch them across the panel; the one open stands at full strength, the rest dim.
-              className="flex-1 min-w-0 max-w-[2.5rem] h-16 flex justify-center items-end cursor-pointer bg-transparent border-0 rounded-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-secondary/50"
-            >
-              <span
-                className={`h-full bg-muted rounded-full overflow-hidden flex items-end transition-opacity ${open && !isOpen ? "opacity-40" : ""} ${
-                  picked === m.id ? "ring-1 ring-foreground/50 ring-offset-1 ring-offset-background" : tip?.id === m.id ? "ring-1 ring-foreground" : ""
-                }`}
-                style={{ width: "5px" }}
-              >
-                <span className={`w-full rounded-full ${colorOf(m)}`} style={{ height: `${Math.max(4, p.ahead)}%` }} />
-              </span>
-            </button>
-          );
-        })}
-        {(() => {
-          const at = tip && placed.find((x) => x.m.id === tip.id);
-          return at && tip ? <BarTip x={tip.x} y={tip.y} dot={colorOf(at.m)} title={at.m.label} says={`${fmtMetric(at.m, at.val)} · ${ordinal(at.p.rank)} of ${at.p.of}`} /> : null;
-        })()}
-      </div>
-
-      {/* The details of the bar pointed at or selected: what it measures, the figure, its rank, and the range it sits in. */}
-      <div className="col-span-2 rounded-lg border border-border bg-background/40 px-3 py-3 min-h-[5.5rem]" aria-live="polite">
-        {open ? (
-          <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:gap-x-6">
-            <div className="min-w-0">
-              <p className="text-xs font-bold font-sans text-foreground flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-sm shrink-0 ${colorOf(open.m)}`} aria-hidden />
-                {open.m.label}
-              </p>
-              {open.m.description && <p className="text-[11px] font-sans text-muted-foreground leading-snug mt-0.5">{open.m.description}</p>}
-              <p className="text-[11px] font-sans text-foreground/90 leading-snug mt-1.5">
-                {row.name}: <span className="font-mono font-bold">{fmtMetric(open.m, open.val)}</span> — {ordinal(open.p.rank)} of the {open.p.of} places with this
-                measure{open.p.of > 1 ? (open.p.rank === 1 ? "; none ranks above it" : `, ahead of or level with ${Math.round(open.p.ahead)}% of the others`) : ""}.
-              </p>
-              <p className="text-[10px] font-sans text-muted-foreground leading-snug mt-0.5">
-                {open.m.neutral
-                  ? "Neither direction is better on this measure: it is ranked largest first."
-                  : open.m.higherIsBetter
-                    ? "Ranked highest first: a higher figure places better."
-                    : "Ranked lowest first: a lower figure places better."}
-              </p>
-              {picked && (
-                <button type="button" onClick={() => setPicked(null)} className="mt-1.5 text-[10px] font-sans font-semibold text-foreground/80 underline hover:text-foreground cursor-pointer">
-                  Selected - press it again, or here, to let it go
-                </button>
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mb-1.5">Where the figure falls, lowest to highest</p>
-              {/* The figure itself on the scale from the lowest to the highest: the dot is this place, the tick the middle of them all. */}
-              <div className="relative h-1.5 rounded-full bg-muted mx-1" role="img" aria-label={`From ${fmtMetric(open.m, open.p.min)} to ${fmtMetric(open.m, open.p.max)}; the middle is ${fmtMetric(open.m, open.p.median)}.`}>
-                {open.p.max > open.p.min && (
-                  <>
-                    <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -ml-px rounded-full bg-foreground opacity-60" style={{ left: `${((open.p.median - open.p.min) / (open.p.max - open.p.min)) * 100}%` }} />
-                    <span
-                      className={`absolute top-1/2 w-2.5 h-2.5 -mt-[5px] -ml-[5px] rounded-full ring-2 ring-background ${colorOf(open.m)}`}
-                      style={{ left: `${((open.val - open.p.min) / (open.p.max - open.p.min)) * 100}%` }}
-                    />
-                  </>
-                )}
-              </div>
-              <div className="grid grid-cols-3 gap-2 mt-2">
-                {[
-                  ["Lowest", open.p.min],
-                  ["Middle", open.p.median],
-                  ["Highest", open.p.max],
-                ].map(([label, v], i) => (
-                  <div key={label as string} className={i === 1 ? "text-center" : i === 2 ? "text-right" : ""}>
-                    <p className="text-[9px] font-sans text-muted-foreground">{label}</p>
-                    <p className="text-[10px] font-mono font-semibold text-foreground">{fmtMetric(open.m, v as number)}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+    // The Public Policy page's hover, as asked: each bar answers the pointer over a strip wider than itself, is ringed
+    // while pointed at, and a card above it gives its measure, its figure and its rank.
+    <div className="flex items-end h-9" onMouseLeave={() => setTip(null)}>
+      {placed.map(({ m, val, p }) => (
+        <div
+          key={m.id}
+          role="img"
+          aria-label={`${m.label}: ${fmtMetric(m, val)}, ${ordinal(p.rank)} of ${p.of}`}
+          className="flex flex-col items-center justify-end h-full px-[2px]"
+          onMouseEnter={(e) => tipAt(m.id, e.currentTarget)}
+        >
+          <div
+            className={`rounded-full bg-muted overflow-hidden flex items-end h-full transition-all ${tip?.id === m.id ? "ring-1 ring-foreground" : ""}`}
+            style={{ width: "4px" }}
+          >
+            <div className={`w-full rounded-full ${colorOf(m)}`} style={{ height: `${Math.max(8, p.ahead)}%` }} />
           </div>
-        ) : (
-          <p className="text-[11px] font-sans text-muted-foreground leading-snug">
-            Point at a bar, or press it to select it, for what it measures, {row.name}'s rank on it, and the lowest, middle and highest figures among all the places
-            that have it.
-          </p>
-        )}
-      </div>
+        </div>
+      ))}
+      {(() => {
+        const at = tip && placed.find((x) => x.m.id === tip.id);
+        return at && tip ? <BarTip x={tip.x} y={tip.y} dot={colorOf(at.m)} title={at.m.label} says={`${fmtMetric(at.m, at.val)} · ${ordinal(at.p.rank)} of ${at.p.of}`} /> : null;
+      })()}
     </div>
   );
 }
@@ -1704,7 +1550,7 @@ export function RankingsPage() {
   const details = (row: RankRow) => (
     <RowDetailPanel
       row={row}
-      allValuesMap={allValuesMap}
+      allRows={allRows}
       rank={rankById.get(row.id) ?? null}
       by={measure.id === "composite" ? "overall score" : measure.label}
       totalInPool={ranked}
@@ -1986,7 +1832,7 @@ export function RankingsPage() {
                   </div>
                   {/* Every indicator this entity has, as a bar each, the way the policy rows carry theirs. Not on a phone, where the name needs the width. */}
                   <div className="hidden sm:block w-[9.5rem]">
-                    <ProfileStrip row={row} allValuesMap={allValuesMap} bare />
+                    <ProfileStrip row={row} allValuesMap={allValuesMap} />
                   </div>
                   <span className="w-16 sm:w-24 shrink-0 text-right font-mono text-xs sm:text-[13px] font-semibold text-foreground tabular-nums">
                     {measure.id === "composite" ? "" : isFinite(value) ? measure.format(value) : <span className="font-sans text-[10px] font-normal text-muted-foreground">Not published</span>}

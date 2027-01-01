@@ -133,7 +133,7 @@ const STEPS: Step[] = [
     title: "Compare",
     target: ["[data-tour=nav-rankings]", "[data-tour=menu-button]"],
     body: ({ phone }) =>
-      `Compare${phone ? ", in the menu," : ""} sets up to six countries or states side by side, figure by figure, and ranks them all.`,
+      `Compare${phone ? ", in the menu," : ""} sets up to six countries or states side by side, figure by figure, and ranks them all. Open a place in the list for where it stands best and lowest, and every figure with who publishes it.`,
   },
   {
     title: "News",

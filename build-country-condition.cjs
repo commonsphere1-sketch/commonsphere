@@ -22,6 +22,14 @@
  * So is carbon dioxide of nothing at all, which EDGAR gives for places it does
  * not count apart (Guam).
  *
+ * Homicide is held already from the UNODC's own portal, and is newer there; but
+ * that portal is under the UN's general terms, which are for non-commercial use.
+ * The Bank gives the same series, a release behind, under CC BY 4.0 (31 Dec 2026),
+ * and it is the same to the decimal wherever the year is the same.
+ *
+ * Its surface areas (AG.SRF.TOTL.K2) were tried that day and are not used: they
+ * gave Canada 15.6 million square kilometres, Monaco 75 and Greenland 410,449.
+ *
  * Undernourishment is published as 2.5 for every country at 2.5% or under: the
  * page writes it so.
  *
@@ -46,6 +54,7 @@ const MEASURES = {
   schoolSpend: ["SE.XPD.TOTL.GD.ZS", "UNESCO Institute for Statistics", 1, 0, 25],
   research: ["GB.XPD.RSDV.GD.ZS", "UNESCO Institute for Statistics", 2, 0, 20],
   bankAccount: ["FX.OWN.TOTL.ZS", "World Bank Global Findex", 1, 0, 100],
+  homicide: ["VC.IHR.PSRC.P5", "UNODC", 1, 0, 200],
 };
 
 async function series(id) {
@@ -68,7 +77,9 @@ async function series(id) {
   const codes = new Set([...fs.readFileSync(path.join(__dirname, "src/data/countriesData.ts"), "utf8").matchAll(/^\s+code: "([A-Z]{2})"/gm)].map((m) => m[1]));
   if (codes.size < 200) throw new Error(`only ${codes.size} countries read`);
   const keys = Object.keys(MEASURES);
-  const got = await Promise.all(keys.map((k) => series(MEASURES[k][0])));
+  // Four at a time: asked for all of them at once, the Bank lets some time out.
+  const got = [];
+  for (let i = 0; i < keys.length; i += 4) got.push(...(await Promise.all(keys.slice(i, i + 4).map((k) => series(MEASURES[k][0])))));
   const out = {};
   keys.forEach((k, i) => {
     const [, , places, lo, hi] = MEASURES[k];

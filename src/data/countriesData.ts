@@ -9751,6 +9751,9 @@ for (const c of countriesData) {
     // balance is millions, which the old rounding turned into 0.
     c.tradeBalance = Number((p.tradeBalanceUSD.v / 1e9).toPrecision(3));
     cite("tradeBalance", p.tradeBalanceUSD);
+  } else {
+    // 24 countries kept a balance written by hand, most of them "-1", with no year or source: none is shown instead.
+    c.tradeBalance = NaN;
   }
   const ag = p?.agriculturePct, ind = p?.industryPct, mf = p?.manufacturingPct, sv = p?.servicesPct;
   if (ag && ind && sv && ag.y === ind.y && ind.y === sv.y) {
