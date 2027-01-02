@@ -657,7 +657,7 @@ const TABS: TabDef[] = [
         icon: <Sword {...I} />,
         blocks: [
           { kind: "tiles", ids: ["militaryGdp", "militaryUsd", "armedForces", "nuclearWarheads"] },
-          { kind: "rows", ids: ["militaryShare", "armedForcesShare", "armsTransfers"] },
+          { kind: "rows", ids: ["armedForcesShare"] },
         ],
       },
     ],

@@ -94,6 +94,7 @@
  *   node build-worldview.cjs
  */
 const fs = require("fs");
+const { entry: openEntry } = require("./open-figures-lib.cjs");
 const { execFileSync } = require("child_process");
 const os = require("os");
 const path = require("path");
@@ -607,8 +608,8 @@ function indicator(id, o) {
       ],
     });
   }
-  add("militaryGdp", { label: "Military spending", unit: "% of world GDP", format: "pct", dp: 2, upIsGood: null, series: pts(await wbSeries("MS.MIL.XPND.GD.ZS"), 2), source: WB("MS.MIL.XPND.GD.ZS") });
-  add("militaryUsd", { label: "Military spending", unit: "US$", format: "usd", dp: 0, upIsGood: null, series: pts(await wbSeries("MS.MIL.XPND.CD"), 0), source: WB("MS.MIL.XPND.CD") });
+  // Made by build-military.cjs from the CIA World Factbook and GDP: the World Bank's are SIPRI's, under SIPRI's terms. Run it after this.
+  for (const id of ["militaryGdp", "militaryUsd"]) W[id] = openEntry("src/data/worldview.ts", id);
   add("homicide", { label: "Intentional homicides", unit: "per 100,000 people", format: "num", dp: 1, upIsGood: false, series: pts(await wbSeries("VC.IHR.PSRC.P5"), 1), source: WB("VC.IHR.PSRC.P5") });
 
   // Geopolitics: regimes.
@@ -714,10 +715,9 @@ function indicator(id, o) {
   add("highTechExports", { label: "High-tech exports", unit: "% of manufactured exports", format: "pct", dp: 1, upIsGood: null, series: pts(await wbSeries("TX.VAL.TECH.MF.ZS"), 1), source: WB("TX.VAL.TECH.MF.ZS"), note: "UN Comtrade: products with high research and development intensity, such as aircraft, computers, medicines, scientific instruments and electrical machinery." });
   add("ipReceipts", { label: "Paid for intellectual property", unit: "US$ a year", format: "usd", dp: 0, upIsGood: null, series: pts(await wbSeries("BX.GSR.ROYL.CD"), 0), source: WB("BX.GSR.ROYL.CD"), note: "IMF balance of payments: what countries receive from abroad for the use of patents, trademarks, copyrights, designs and franchises, and for licences to copy or distribute software, films and recordings." });
 
-  // Security: armed forces, the arms trade and nuclear weapons.
+  // Security: armed forces and nuclear weapons. The volume of arms transfers is SIPRI's alone, so it is not here.
   add("armedForces", { label: "Armed forces", unit: "active personnel", format: "count", dp: 0, upIsGood: null, series: pts(await wbSeries("MS.MIL.TOTL.P1"), 0), source: WB("MS.MIL.TOTL.P1"), note: "IISS, The Military Balance: active-duty personnel, including paramilitary forces trained, equipped and controlled so that they could support or replace the regular military." });
   add("armedForcesShare", { label: "Armed forces", unit: "% of the labour force", format: "pct", dp: 2, upIsGood: null, series: pts(await wbSeries("MS.MIL.TOTL.TF.ZS"), 2), source: WB("MS.MIL.TOTL.TF.ZS") });
-  add("armsTransfers", { label: "Arms transfers", unit: "SIPRI trend-indicator value", format: "count", dp: 0, upIsGood: null, series: pts(await wbSeries("MS.MIL.XPRT.KD"), 0), source: WB("MS.MIL.XPRT.KD"), note: "SIPRI: the volume of major conventional weapons - aircraft, armoured vehicles, artillery, radar, missiles and ships - sold, given or built under licence across borders, counted by exporters. A trend-indicator value stands for the military resources transferred, not the price paid." });
   add("nuclearWarheads", { label: "Nuclear warheads", unit: "warheads", format: "count", dp: 0, upIsGood: null, series: await owidWorldSeries("nuclear-warhead-stockpiles", "number_of_warheads"), source: SRC.fas, note: "The Federation of American Scientists' estimate from public information: warheads in the nuclear powers' stockpiles, and retired ones awaiting dismantlement. The exact numbers are secret." });
 
   // Institutions: the law, the checks on power, and what states raise.
@@ -832,9 +832,8 @@ function indicator(id, o) {
   // Governance: who holds ministries, and what governments pay on their debts.
   await wb("womenMinisters", "SG.GEN.MNST.ZS", { label: "Women in ministerial posts", unit: "% of ministers", format: "pct", dp: 1, upIsGood: true, note: "Inter-Parliamentary Union and UN Women: ministers and their equivalents, deputy prime ministers included; heads of government only where they hold a ministry." });
   await wb("interestPayments", "GC.XPN.INTP.RV.ZS", { label: "Interest on government debt", unit: "% of government revenue", format: "pct", dp: 1, upIsGood: null, note: "IMF Government Finance Statistics: interest governments pay on their debts at home and abroad." });
-  // Institutions and security: what governments spend, and the share on arms.
+  // Institutions: what governments spend. The share on arms is SIPRI's alone, so it is not here.
   await wb("govExpense", "GC.XPN.TOTL.GD.ZS", { label: "Government spending", unit: "% of GDP", format: "pct", dp: 1, upIsGood: null, note: "IMF Government Finance Statistics: government expense, not counting the purchase of lasting assets." });
-  await wb("militaryShare", "MS.MIL.XPND.ZS", { label: "Military share of government spending", unit: "% of government spending", format: "pct", dp: 2, upIsGood: null, note: "SIPRI Military Expenditure Database." });
   // Ecology: emissions per person and methane, protection, air, water, land, disasters.
   await wb("methane", "EN.GHG.CH4.MT.CE.AR5", { label: "Methane emissions", unit: "Mt CO₂e a year", format: "num", dp: 0, upIsGood: false, note: "EDGAR (European Commission): methane from farming, energy, waste and industry, in CO₂ equivalents (IPCC AR5), excluding land use, land-use change and forestry." });
   await wb("co2PerPerson", "EN.GHG.CO2.PC.CE.AR5", { label: "CO₂ per person", unit: "tonnes a year", format: "num", dp: 2, upIsGood: false, note: "Excluding land use, land-use change and forestry." });

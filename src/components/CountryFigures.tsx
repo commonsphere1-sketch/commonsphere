@@ -10,7 +10,7 @@
  *
  * Nothing is typed in here: every figure is read from data the site already
  * holds, each set built from its publisher (the World Bank, UNDP, UNODC, the
- * World Prison Brief, SIPRI, the US EIA, FAO, the IMF, the OECD, UNESCO,
+ * World Prison Brief, the US EIA, FAO, the IMF, the OECD, UNESCO,
  * UNHCR, Uppsala, the CIA World Factbook, the UN, Freedom House). A share
  * worked out here says so. A panel the country has no figures for says so.
  * Disease outbreaks are not given: the WHO's figures are for non-commercial
@@ -33,7 +33,7 @@ import { COUNTRY_CRIME, CRIME_SOURCE } from "../data/countryCrime";
 import { PRISON_RATES, PRISON_RATES_SOURCE } from "../data/prisonRates";
 import { PUBLIC_SECURITY, PUBLIC_SECURITY_SOURCES } from "../data/publicSecurity";
 import { PUBLIC_SERVICES, PUBLIC_SERVICE_SOURCES } from "../data/publicServices";
-import { MILITARY_MEASURED, MILITARY_SOURCES } from "../data/militarySpending";
+import { MILITARY_MEASURED, MILITARY_SOURCES, militaryUsd } from "../data/militarySpending";
 import { COUNTRY_ENERGY, ENERGY_SOURCE } from "../data/countryEnergy";
 import { COUNTRY_INDEXES, INDEX_DEFS } from "../data/countryIndexes";
 import { COUNTRY_UN, COUNTRY_UN_SOURCES, UN_GROUPS } from "../data/countryUn";
@@ -459,6 +459,8 @@ export default function CountryFigures({ code, name }: { code: string; name: str
   const security = pick(PUBLIC_SECURITY, code);
   const legal = pick(LEGAL_SYSTEMS, code);
   const military = pick(MILITARY_MEASURED, code);
+  const arms = militaryUsd(military);
+  const armsBefore = military?.series && military.series[0][0] < Number(military.shareOfGDP?.y) ? military.series[0] : null;
   // How its people work, as the ILO counts it: from the country's own surveys and records.
   const labour = pick(COUNTRY_LABOUR, code);
   const energy = pick(COUNTRY_ENERGY, code);
@@ -633,13 +635,13 @@ export default function CountryFigures({ code, name }: { code: string; name: str
             <None t={t}>No shares of income are held for {name}.</None>
           )}
         </Panel>
-        <Panel t={t} title="Defence" meta={military?.spendUSDm ? `SIPRI · ${military.spendUSDm.y}` : undefined}>
-          {military && (military.spendUSDm || military.personnel) ? (
+        <Panel t={t} title="Defence" meta={military?.shareOfGDP ? `CIA World Factbook · ${military.shareOfGDP.y}` : undefined}>
+          {military && (military.shareOfGDP || military.personnel) ? (
             <>
               <Tiles
                 t={t}
                 items={[
-                  ...(military.spendUSDm ? [{ label: "Military spending", text: `$${big(military.spendUSDm.v * 1e6)}`, y: military.spendUSDm.y }] : []),
+                  ...(arms ? [{ label: "Military spending", text: `about $${big(arms.usd)}`, y: arms.y }] : []),
                   ...(military.personnel ? [{ label: "Armed forces", text: big(military.personnel.v), y: military.personnel.y }] : []),
                 ]}
               />
@@ -647,11 +649,11 @@ export default function CountryFigures({ code, name }: { code: string; name: str
                 t={t}
                 rows={[
                   ...(military.shareOfGDP ? [{ label: "Of GDP", text: pct(military.shareOfGDP.v), y: military.shareOfGDP.y, share: military.shareOfGDP.v * 10 }] : []),
-                  ...(military.shareOfGovt ? [{ label: "Of government spending", text: pct(military.shareOfGovt.v), y: military.shareOfGovt.y, share: military.shareOfGovt.v * 4 }] : []),
+                  ...(armsBefore ? [{ label: "Of GDP, before", text: pct(armsBefore[1]), y: String(armsBefore[0]), share: armsBefore[1] * 10 }] : []),
                 ]}
               />
-              <Note t={t}>The bars are drawn ten and four times as long, so that small shares show.</Note>
-              <Foot sources={[military.spendUSDm ? MILITARY_SOURCES.sipri : undefined, military.personnel ? MILITARY_SOURCES.personnel : undefined]} />
+              <Note t={t}>The bars are drawn ten times as long, so that small shares show.{arms ? " The dollars are worked out here: the share times the year's GDP." : ""}{military.note ? ` The Factbook adds: ${military.note}.` : ""}</Note>
+              <Foot sources={[military.shareOfGDP ? MILITARY_SOURCES.spending : undefined, arms ? MILITARY_SOURCES.gdp : undefined, military.personnel ? MILITARY_SOURCES.personnel : undefined]} />
             </>
           ) : (
             <None t={t}>No defence figures are held for {name}.</None>

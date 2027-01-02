@@ -26,6 +26,7 @@
  * Usage:  node build-region-series.cjs
  */
 const fs = require("fs");
+const { entry: openEntry } = require("./open-figures-lib.cjs");
 const os = require("os");
 const path = require("path");
 const { execFileSync, execSync } = require("child_process");
@@ -99,6 +100,11 @@ function main() {
   const out = {};
   const left = [];
   for (const id of IDS) {
+    // Made by build-military.cjs from open sources, and written back here as it stands.
+    if (id === "militaryGdp") {
+      out[id] = openEntry("src/data/regionSeries.ts", id);
+      continue;
+    }
     const ind = world(id);
     const code = /indicator\/([A-Z0-9.]+)/.exec(ind.source.url)?.[1];
     if (!code) throw new Error(`${id}: not a World Bank series`);

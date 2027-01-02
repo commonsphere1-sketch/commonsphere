@@ -3,8 +3,8 @@
  *
  * This file used to carry a defence budget, active and reserve headcounts, an
  * "inventory" and counts of national and overseas bases as well, all written by
- * hand with no year. The budgets and headcounts now come from SIPRI and the
- * World Bank with their year (militarySpending.ts, built by build-military.cjs).
+ * hand with no year. The budgets and headcounts now come from the CIA
+ * World Factbook and the World Bank with their year (militarySpending.ts, built by build-military.cjs).
  * The inventory and base counts are gone: no public body publishes them, so
  * there was nothing to check them against or refresh them from.
  */

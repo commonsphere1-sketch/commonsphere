@@ -311,7 +311,7 @@ export const MEASURES: Measure[] = [
     show: (v) => `${one(v)}% of GDP`,
     read: (r) => {
       const f = MILITARY_MEASURED[(country(r)?.code ?? "").toLowerCase()]?.shareOfGDP;
-      return f ? fig(f.v, f.y, MILITARY_SOURCES.sipri) : null;
+      return f ? fig(f.v, f.y, MILITARY_SOURCES.spending) : null;
     },
   },
 

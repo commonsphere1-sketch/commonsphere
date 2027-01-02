@@ -675,24 +675,16 @@ export const EXPLAIN: Record<string, Explanation> = {
     why: "Displacement gathers the consequences of war and persecution in one number: people who have lost their homes, often for years, and the strain on the places that take them in.",
   },
   militaryUsd: {
-    what: "What the world's countries spend on their armed forces - personnel, operations, weapons and military construction - in US dollars at the year's prices (Stockholm International Peace Research Institute, via the World Bank).",
+    what: "What the world's countries spend on their armed forces - personnel, operations, weapons and military construction - in US dollars at the year's prices. Worked out here: each country's share of its GDP, from the CIA World Factbook, times its GDP that year, from the World Bank, added up. Years too few countries have a figure for are left out.",
     why: "It shows how much the world puts into defence in money. Whether more is better depends on the threats countries face, so it carries no verdict.",
   },
   militaryGdp: {
-    what: "What the world's countries spend on their armed forces - personnel, operations, weapons and military construction - as a share of world output (Stockholm International Peace Research Institute, via the World Bank).",
+    what: "What the world's countries spend on their armed forces - personnel, operations, weapons and military construction - as a share of world output. Worked out here: what the countries with a figure in the CIA World Factbook spend, added up, over what those same countries produce. Years too few countries have a figure for are left out.",
     why: "It shows how much of the world's resources go to defence. Whether more is better depends on the threats countries face, so it carries no verdict.",
-  },
-  militaryShare: {
-    what: "Military spending as a share of all government spending (Stockholm International Peace Research Institute).",
-    why: "It shows what defence takes from public budgets that also pay for schools, health and welfare.",
   },
   armedForces: {
     what: "Active-duty military personnel, including paramilitary forces trained and equipped to support or replace the regular military (International Institute for Strategic Studies, The Military Balance).",
     why: "The size of the world's armed forces is one gauge of its military power, though modern forces depend more on equipment than on numbers.",
-  },
-  armsTransfers: {
-    what: "The volume of major conventional weapons - aircraft, armoured vehicles, artillery, radar, missiles and ships - sold, given or licensed for manufacture across borders, in the Stockholm International Peace Research Institute's trend-indicator values, which measure the military capability transferred rather than the price paid.",
-    why: "The arms trade shows where military power is being built up and who supplies it; it carries no verdict.",
   },
   nuclearWarheads: {
     what: "Nuclear warheads in the stockpiles of the nine nuclear-armed states, plus retired warheads awaiting dismantlement, as the Federation of American Scientists estimates them from public information. The true numbers are secret.",

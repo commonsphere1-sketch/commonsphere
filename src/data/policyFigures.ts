@@ -10,7 +10,7 @@
  * builds from its source.
  *
  *   Countries  government spending by function (IMF, COFOG), where the IMF
- *              has it; military spending (SIPRI); and World Bank, ILO, IEA,
+ *              has it; military spending (CIA World Factbook); and World Bank, ILO, IEA,
  *              US EIA and UNDP measures from the country data, with UNODC's
  *              crime and justice counts, the World Prison Brief's rates, the
  *              UN's migrant stock and Eurostat's energy prices.
@@ -27,7 +27,7 @@ import { countriesData, type Country, type DataSource, type ReferenceField } fro
 import { usStatesData } from "./statesData";
 import { BUDGET_SOURCE, COUNTRY_BUDGET, type BudgetDivision } from "./countryBudget";
 import { COUNTRY_PANELS, panelSource, type PanelField } from "./countryPanels";
-import { MILITARY_MEASURED, MILITARY_SOURCES, type MilitaryFigure } from "./militarySpending";
+import { MILITARY_MEASURED, MILITARY_SOURCES, militaryUsd } from "./militarySpending";
 import { COUNTRY_ENERGY, ENERGY_SOURCE } from "./countryEnergy";
 import { STATE_INDICATORS, STATE_SOURCES, STATE_TAX_SOURCES } from "./stateIndicators";
 import { STATE_FINANCE, STATE_FINANCE_SOURCE, STATE_FINANCE_YEAR, type StateFinanceKey } from "./stateFinance";
@@ -121,13 +121,6 @@ export function countrySpendingUsd(code: string): { billions: number; year: stri
       { label: `${GDP_HISTORY_SOURCE.label}, ${b.y}`, url: GDP_HISTORY_SOURCE.url },
     ],
   };
-}
-
-/** A country's military spending in US dollars, as SIPRI publishes it, with its year. */
-export function countryMilitaryUsd(code: string): { billions: number; when: string; source: DataSource } | null {
-  const c = policyCountry(code);
-  const m = c ? MILITARY_MEASURED[c.id]?.spendUSDm : null;
-  return m ? { billions: m.v / 1000, when: m.y, source: MILITARY_SOURCES.sipri } : null;
 }
 
 export function countryPolicyFigures(code: string, area: PolicyArea): PolicyFigures {
@@ -263,17 +256,13 @@ export function countryPolicyFigures(code: string, area: PolicyArea): PolicyFigu
     if (sent) figures.push({ label: "Sent home by its people abroad", value: usdFromBillions(sent[1] / 1e9), when: String(sent[0]), source: MIGRATION_SOURCES.remittances });
   } else if (area === "Defense") {
     const m = MILITARY_MEASURED[c.id];
-    const when = (f: MilitaryFigure) => `${f.y}${f.flag === "estimate" ? ", SIPRI's estimate" : f.flag === "uncertain" ? ", highly uncertain" : ""}`;
-    if (m?.shareOfGovt) {
-      // SIPRI's measure covers twice the countries the IMF's does, so it leads where both exist.
-      out.head = { value: `${m.shareOfGovt.v}%`, label: "of government spending goes on the military", when: when(m.shareOfGovt), share: m.shareOfGovt.v, spending: true };
-      out.covers = { text: "All current and capital spending on the armed forces, defence ministries and paramilitary forces, as SIPRI counts it.", source: MILITARY_SOURCES.sipri };
-      figures.unshift({ label: "Military spending", value: `${m.shareOfGovt.v}% of government spending`, when: when(m.shareOfGovt), source: MILITARY_SOURCES.sipri });
-    }
-    if (m?.shareOfGDP) figures.push({ label: "Military spending, against the economy", value: `${m.shareOfGDP.v}% of GDP`, when: when(m.shareOfGDP), source: MILITARY_SOURCES.sipri });
-    if (m?.spendUSDm) figures.push({ label: "Military spending", value: usdFromBillions(m.spendUSDm.v / 1000), when: when(m.spendUSDm), source: MILITARY_SOURCES.sipri });
+    if (m?.shareOfGDP) figures.push({ label: "Military spending", value: `${m.shareOfGDP.v}% of GDP`, when: m.shareOfGDP.y, note: m.note, source: MILITARY_SOURCES.spending });
+    const arms = militaryUsd(m);
+    if (arms) figures.push({ label: "Military spending, in dollars", value: `about ${usdFromBillions(arms.usd / 1e9)}`, when: arms.y, note: "its share of that year's GDP, worked out here", source: MILITARY_SOURCES.gdp });
+    const then = m?.series?.[0];
+    if (then && m?.shareOfGDP && then[0] < Number(m.shareOfGDP.y)) figures.push({ label: "Military spending before", value: `${then[1]}% of GDP`, when: String(then[0]), source: MILITARY_SOURCES.spending });
     if (m?.personnel) figures.push({ label: "Armed forces", value: count(m.personnel.v), when: m.personnel.y, note: "with paramilitary forces", source: MILITARY_SOURCES.personnel });
-    if (!out.head && m?.shareOfGDP) out.head = { value: `${m.shareOfGDP.v}%`, label: "of GDP goes on the military", when: when(m.shareOfGDP) };
+    if (!out.head && m?.shareOfGDP) out.head = { value: `${m.shareOfGDP.v}%`, label: "of GDP goes on the military", when: m.shareOfGDP.y };
   } else if (area === "Technology") {
     const f = p.internetPct;
     if (f) out.head = { value: `${f.v}%`, label: "of people use the internet", when: f.y, share: f.v };

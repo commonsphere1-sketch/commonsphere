@@ -23,7 +23,8 @@
  *                          world's people, its output and its military
  *                          spending. Membership is each body's own list
  *                          (alliances.ts); the figures are the World Bank's
- *                          and SIPRI's for each member, added up here.
+ *                          and, for military spending, the CIA World
+ *                          Factbook's shares of GDP, added up here.
  *
  * A change, a share and a sum are worked out here from published figures,
  * and the card says so where it gives one. Nothing on it is a forecast, a
@@ -248,8 +249,8 @@ function Regimes({ t }: { t: Tokens }) {
 
 const BLOC_IDS = ["nato", "eu", "g7", "brics", "sco", "asean", "au", "opec"];
 const ID_OF = new Map(countriesData.map((c) => [c.code, c.id]));
-/** Every country's military spending SIPRI has a figure for, added up: what a bloc's is a share of. */
-const SIPRI_TOTAL = countriesData.reduce((a, c) => a + (c.territory ? 0 : (MILITARY_MEASURED[c.id]?.spendUSDm?.v ?? 0)), 0);
+/** Every country's military spending the Factbook has a share for, added up: what a bloc's is a share of. */
+const ARMS_TOTAL = countriesData.reduce((a, c) => a + (c.territory ? 0 : (MILITARY_MEASURED[c.id]?.spendUSDm?.v ?? 0)), 0);
 
 function Blocs({ t }: { t: Tokens }) {
   const worldPop = lastOf("population");
@@ -276,7 +277,7 @@ function Blocs({ t }: { t: Tokens }) {
   const cols = [
     { head: "People", of: (r: (typeof rows)[number]) => (100 * r.people) / worldPop[1], color: "#7c3aed" },
     { head: "Output", of: (r: (typeof rows)[number]) => (100 * r.output) / worldGdp[1], color: "#2563eb" },
-    { head: "Military spending", of: (r: (typeof rows)[number]) => (SIPRI_TOTAL > 0 ? (100 * r.arms) / SIPRI_TOTAL : 0), color: "#ef4444" },
+    { head: "Military spending", of: (r: (typeof rows)[number]) => (ARMS_TOTAL > 0 ? (100 * r.arms) / ARMS_TOTAL : 0), color: "#ef4444" },
   ];
   return (
     <div className="min-w-0">
@@ -329,10 +330,11 @@ function Blocs({ t }: { t: Tokens }) {
       <Note t={t} className="mt-2">
         Each bloc's members are its own list, checked on {ALLIANCES_CHECKED}; a name links to it. A share is its members' latest figures added up, worked out here: people
         against the world's {compact(worldPop[1])} and output against the world's ${compact(worldGdp[1])} (World Bank, {worldGdp[0]}; a member's own figure is for its latest
-        year), and military spending against the ${compact(SIPRI_TOTAL * 1e6)} SIPRI records for every country it has a figure for. Blocs overlap, so the columns do not add
+        year), and military spending against the ${compact(ARMS_TOTAL * 1e6)} that every country with a figure comes to, each its share of GDP in the CIA World Factbook times that year's
+        GDP. Blocs overlap, so the columns do not add
         up. Each bar is on a scale of 0 to 100 per cent.
       </Note>
-      <SourceLink sources={[{ label: COUNTRY_INDICATORS_SOURCE.label, url: COUNTRY_INDICATORS_SOURCE.url }, MILITARY_SOURCES.sipri]} className="mt-1" />
+      <SourceLink sources={[{ label: COUNTRY_INDICATORS_SOURCE.label, url: COUNTRY_INDICATORS_SOURCE.url }, MILITARY_SOURCES.spending]} className="mt-1" />
     </div>
   );
 }

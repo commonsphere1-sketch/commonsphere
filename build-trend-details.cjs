@@ -73,6 +73,7 @@
  * Usage:  node build-trend-details.cjs
  */
 const fs = require("fs");
+const { entry: openEntry } = require("./open-figures-lib.cjs");
 const os = require("os");
 const path = require("path");
 const { execFileSync, execSync } = require("child_process");
@@ -1106,14 +1107,17 @@ function displacedDetail() {
 // ── Build ─────────────────────────────────────────────────────────────────
 
 /** World Bank figures that are totals: their parts are shares of the world's. */
-const WB_SUMS = ["sciArticles", "patents", "ipReceipts", "militaryUsd", "armsTransfers", "remittances"];
+const WB_SUMS = ["sciArticles", "patents", "ipReceipts", "remittances"];
+/** Made by build-military.cjs from open sources, and written back here as they stand. */
+const ELSEWHERE = ["militaryUsd", "militaryGdp"];
 /** World Bank figures that are rates: each part has its own reading. */
-const WB_RATES = ["internet", "broadband", "mobile", "secureServers", "research", "researchers", "militaryGdp", "trade", "manufacturingVA", "servicesVA", "highTechExports", "lifeExpectancy", "extremePoverty", "urban", "aged65"];
+const WB_RATES = ["internet", "broadband", "mobile", "secureServers", "research", "researchers", "trade", "manufacturingVA", "servicesVA", "highTechExports", "lifeExpectancy", "extremePoverty", "urban", "aged65"];
 
 function main() {
   const details = owidDetails();
   for (const id of WB_SUMS) details[id] = wbDetail(id, { sum: true });
   for (const id of WB_RATES) details[id] = wbDetail(id);
+  for (const id of ELSEWHERE) details[id] = openEntry("src/data/trendDetails.ts", id);
   details.displaced = displacedDetail();
   const extra = extras();
   Object.assign(details, extra.details);

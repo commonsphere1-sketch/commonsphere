@@ -23,7 +23,7 @@
  * would be a figure WPB chose not to publish. Where WPB marks a rate "c." it is
  * an approximation and is flagged as one.
  *
- * A count more than ten years old is left out, as with SIPRI's figures in
+ * A count more than ten years old is left out, as with the figures in
  * build-military.cjs: WPB still lists Syria's 2004 count as its latest, and
  * beside other countries' 2025 figures it would read as current.
  *

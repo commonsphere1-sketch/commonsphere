@@ -64,7 +64,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { MILITARY_BRANCHES, fmtPers } from "../data/militaryData";
-import { MILITARY_MEASURED, MILITARY_SOURCES, type MilitaryFigure, type MilitaryMeasured } from "../data/militarySpending";
+import { MILITARY_MEASURED, MILITARY_SOURCES, militaryUsd, type MilitaryMeasured } from "../data/militarySpending";
 import { LAND_USE, LAND_USE_SOURCE } from "../data/landUse";
 import {
   countriesData,
@@ -439,13 +439,6 @@ function fmtMilUSD(m: number): string {
   return `$${Math.round(m)}M`;
 }
 
-/** Year and SIPRI's own caveat, e.g. "2025 · SIPRI estimate". */
-function milSub(f: MilitaryFigure, what: string): string {
-  const flag =
-    f.flag === "estimate" ? " · SIPRI estimate" : f.flag === "uncertain" ? " · highly uncertain" : "";
-  return `${what}, ${f.y}${flag}`;
-}
-
 function MilitarySection({
   measured,
   branches,
@@ -465,15 +458,18 @@ function MilitarySection({
   const disputedAbroad = BASES_DISPUTED[code] ?? [];
   const inDisputed = BASES_IN_DISPUTED[code] ?? [];
   const countries = (k: number) => `${k} ${k === 1 ? "country" : "countries"}`;
+  const spend = militaryUsd(m);
+  const before = m?.series && m.series[0][0] < Number(m.shareOfGDP?.y) ? m.series[0] : null;
   const figures = [
-    m?.spendUSDm && { label: "Military spending", value: fmtMilUSD(m.spendUSDm.v), sub: milSub(m.spendUSDm, "current US$") },
-    m?.shareOfGDP && { label: "As a share of GDP", value: `${m.shareOfGDP.v}%`, sub: milSub(m.shareOfGDP, "of GDP") },
-    m?.shareOfGovt && { label: "As a share of government spending", value: `${m.shareOfGovt.v}%`, sub: milSub(m.shareOfGovt, "of government spending") },
+    m?.shareOfGDP && { label: "Military spending", value: `${m.shareOfGDP.v}%`, sub: `of GDP, ${m.shareOfGDP.y}` },
+    spend && { label: "In dollars", value: `about ${fmtMilUSD(spend.usd / 1e6)}`, sub: `worked out here, ${spend.y}` },
+    before && { label: `In ${before[0]}`, value: `${before[1]}%`, sub: "of GDP, the earliest held" },
     m?.personnel && { label: "Armed forces personnel", value: fmtPers(m.personnel.v), sub: `${m.personnel.v.toLocaleString()} · with paramilitary, ${m.personnel.y}` },
   ].filter(Boolean) as { label: string; value: string; sub: string }[];
 
   const sources = [
-    ...(m?.spendUSDm || m?.shareOfGDP || m?.shareOfGovt ? [MILITARY_SOURCES.sipri] : []),
+    ...(m?.shareOfGDP ? [MILITARY_SOURCES.spending] : []),
+    ...(spend ? [MILITARY_SOURCES.gdp] : []),
     ...(m?.personnel ? [MILITARY_SOURCES.personnel] : []),
     { label: MILITARY_BASES_SOURCE.label, url: MILITARY_BASES_SOURCE.url },
   ];
@@ -489,9 +485,15 @@ function MilitarySection({
           ))}
         </div>
       ) : (
-        <ChartNote className="mb-3">Neither SIPRI nor the World Bank publishes military figures for this country.</ChartNote>
+        <ChartNote className="mb-3">Neither the CIA World Factbook nor the World Bank publishes military figures for this country.</ChartNote>
       )}
 
+      {spend && (
+        <ChartNote className="mb-3">
+          The share is the CIA World Factbook's. The dollars are that share of the year's GDP, to the two figures it supports.
+        </ChartNote>
+      )}
+      {m?.note && <ChartNote className="mb-3">The Factbook adds: {m.note}.</ChartNote>}
       {m?.personnel && (
         <ChartNote className="mb-3">
           Personnel is the IISS count the World Bank republishes, which it has not extended past {m.personnel.y}; current IISS figures are not openly

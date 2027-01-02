@@ -157,9 +157,9 @@ export const SITE_SOURCES = [
   },
   {
     icon: <Sword size={22} weight="fill" />,
-    name: "UCDP and SIPRI",
+    name: "Uppsala Conflict Data Program",
     category: "Conflict & defence",
-    desc: "Armed conflicts and those killed in them, read each month from the Uppsala Conflict Data Program, and military spending from SIPRI.",
+    desc: "Armed conflicts and those killed in them, read each month from the Uppsala Conflict Data Program.",
     url: "https://ucdp.uu.se",
     color: "text-orange-400",
     bg: "bg-orange-500/10",

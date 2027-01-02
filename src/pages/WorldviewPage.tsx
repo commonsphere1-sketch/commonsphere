@@ -329,7 +329,6 @@ const DESCRIBE: Record<string, string> = {
   highTechExports: "Exports of products that take intensive research to make - aircraft, computers, medicines, scientific instruments, electrical machinery - as a share of all manufactured exports.",
   ipReceipts: "What countries are paid from abroad for the use of patents, trademarks, copyrights and designs, and for licences to copy software, films and recordings.",
   armedForces: "Active-duty military personnel, including paramilitary forces that could support or replace the regular military.",
-  armsTransfers: "The volume of major weapons - aircraft, armoured vehicles, artillery, radar, missiles and ships - delivered from one country to another in the year.",
   nuclearWarheads: "Nuclear warheads in the world's stockpiles, including retired ones not yet dismantled.",
   electoralDemocracy: "How far leaders are chosen in free and fair elections with universal suffrage, and people are free to organise and speak, averaged across the world's people.",
   ruleOfLaw: "How far government obeys the law, the courts are independent, justice is accessible, and officials are impartial and free of corruption, averaged across the world's people.",
@@ -389,7 +388,6 @@ const DESCRIBE: Record<string, string> = {
   ictGoodsExports: "Computers, phones and other electronic and information technology goods, as a share of all goods exported.",
   landlines: "Fixed telephone lines for every 100 people.",
   govExpense: "What governments spend on running their services, wages, interest and transfers, as a share of output.",
-  militaryShare: "What governments spend on their armed forces, as a share of all government spending.",
   methane: "Methane released by farming, energy, waste and industry, in CO₂ equivalents.",
   co2PerPerson: "Carbon dioxide from fossil fuels and industry, per person in the world.",
   protectedLand: "Land in protected areas or conserved by other effective means, as a share of all land.",
@@ -1031,6 +1029,7 @@ function latestSpan(figures: Figure[]): string {
 const PUBLISHER: [RegExp, string][] = [
   [/^World Bank/, "World Bank"],
   [/^IMF/, "IMF"],
+  [/^CIA World Factbook/, "CIA World Factbook"],
   [/^Uppsala/, "UCDP"],
   [/^UNHCR/, "UNHCR"],
   [/^V-Dem/, "V-Dem"],
@@ -1529,7 +1528,7 @@ const PILLARS: Pillar[] = [
     color: "#94a3b8",
     icon: <ShieldWarning size={18} weight="fill" />,
     description:
-      "How safe the world is: armed conflict, the people it kills and drives from home, what countries spend on arms and how much of their budgets it takes, the forces and weapons they keep and trade, nuclear arsenals, violence against civilians and murder.",
+      "How safe the world is: armed conflict, the people it kills and drives from home, what countries spend on arms, the forces they keep, nuclear arsenals, violence against civilians and murder.",
     summary: () => {
       const ds = displacedShare();
       return `${lastOf("conflicts")[1]} armed conflicts involved a government in ${lastOf("conflicts")[0]}, and ${compact(lastOf("conflictDeaths")[1])} people died in armed conflict; ${compact(lastOf("displaced")[1])} people - ${ds.series[ds.series.length - 1][1].toFixed(2)}% of everyone - were forcibly displaced (${lastOf("displaced")[0]}). Countries spent ${pctOf("militaryGdp", 2)} of world GDP on their armed forces (${lastOf("militaryGdp")[0]}), and an estimated ${lastOf("nuclearWarheads")[1].toLocaleString("en-US")} nuclear warheads existed in ${lastOf("nuclearWarheads")[0]}.`;
@@ -1554,8 +1553,8 @@ const PILLARS: Pillar[] = [
       },
       {
         title: "Arms",
-        intro: "What the world spends on its armed forces and how many serve (IISS), the weapons it trades (SIPRI), and its nuclear warheads (Federation of American Scientists).",
-        ids: ["militaryGdp", "militaryShare", "armedForces", "armsTransfers", "nuclearWarheads"],
+        intro: "What the world spends on its armed forces (CIA World Factbook and World Bank, added up here), how many serve (IISS), and its nuclear warheads (Federation of American Scientists).",
+        ids: ["militaryGdp", "armedForces", "nuclearWarheads"],
         extras: {
           militaryGdp: `${usd("militaryUsd")} in ${lastOf("militaryUsd")[0]}`,
           armedForces: `${pctOf("armedForcesShare", 2)} of the labour force`,

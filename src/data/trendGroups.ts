@@ -22,9 +22,9 @@ export const TREND_GROUPS: TrendGroup[] = [
     id: "trend-relations",
     nav: "International relations",
     title: "International relations",
-    kicker: "War and peace, arms, movement and money between countries",
+    kicker: "War and peace, movement and money between countries",
     color: "#ef4444",
-    ids: ["conflicts", "conflictDeaths", "militaryUsd", "militaryGdp", "armsTransfers", "nuclearWarheads", "displaced", "remittances"],
+    ids: ["conflicts", "conflictDeaths", "militaryUsd", "militaryGdp", "nuclearWarheads", "displaced", "remittances"],
   },
   { id: "trend-industry", nav: "Industry & trade", title: "Industry and trade", kicker: "What the world makes and sells", color: "#f59e0b", ids: ["trade", "manufacturingVA", "servicesVA", "highTechExports"] },
   { id: "trend-people", nav: "People", title: "People", kicker: "How long people live, where, and on what", color: "#3b82f6", ids: ["lifeExpectancy", "extremePoverty", "urban", "aged65"] },
@@ -43,7 +43,7 @@ export const INDUSTRY_GROUPS: TrendGroup[] = [
   { id: "industry-technology", nav: "Technology", title: "Technology", kicker: "What is invested, patented and sold", color: "#8b5cf6", ids: ["aiInvestment", "genAiInvestment", "highTechExports", "ictGoodsExports", "secureServers", "patents"] },
   { id: "industry-services", nav: "Services", title: "Services", kicker: "The larger half of the world's output and work", color: "#3b82f6", ids: ["servicesVA", "servicesEmployment", "ictServiceExports", "airPassengers"] },
   { id: "industry-farming", nav: "Farming", title: "Farming", kicker: "Its share of output, and of work", color: "#84cc16", ids: ["agricultureVA", "agEmployment"] },
-  { id: "industry-defence", nav: "Defence", title: "Defence", kicker: "What is spent on armed forces, and the arms that cross borders", color: "#ef4444", ids: ["militaryUsd", "militaryGdp", "armsTransfers"] },
+  { id: "industry-defence", nav: "Defence", title: "Defence", kicker: "What is spent on armed forces, and how many serve in them", color: "#ef4444", ids: ["militaryUsd", "militaryGdp", "armedForces"] },
   { id: "industry-finance", nav: "Finance and trade", title: "Finance and trade", kicker: "What is traded, invested, listed and sent home", color: "#f59e0b", ids: ["trade", "marketCap", "investment", "remittances"] },
 ];
 /** Every figure the Industries tab lists. The Trends page checks this against what it builds. */

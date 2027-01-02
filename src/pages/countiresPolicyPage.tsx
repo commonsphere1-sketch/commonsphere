@@ -10,7 +10,7 @@ import { Buildings, Globe, CaretDown, CaretRight, ArrowSquareOut, Coins, X } fro
 import { usStatesData } from "../data/statesData";
 import { SUBNATION_FLAG_COLOR } from "../data/subnationFlagColors";
 import { flagColor, seen } from "../lib/flagColor";
-import { countryMilitaryUsd, countryPolicyFigures, countrySpendingUsd, policyCountry, statePolicyFigures, stateTaxes, type PolicyFigures } from "../data/policyFigures";
+import { countryPolicyFigures, countrySpendingUsd, policyCountry, statePolicyFigures, stateTaxes, type PolicyFigures } from "../data/policyFigures";
 import { usdFromBillions } from "../lib/money";
 import type { DataSource } from "../data/countriesData";
 import { has } from "../lib/na";
@@ -1478,18 +1478,11 @@ function totalSpending(group: EntityGroup) {
   const parts = group.policies.flatMap((card) => {
     const h = figuresOf(card).head;
     if (!h?.spending || h.share === undefined) return [];
-    // Each area in dollars: a state's as published; a country's defence as SIPRI publishes it, in its year; the rest its share of the whole.
+    // Each area in dollars: a state's as published; a country's its share of the whole.
     let usd: string | null = null;
-    let when: string | null = null;
+    const when: string | null = null;
     if (!country) usd = h.value;
-    else if (card.category === "Defense") {
-      const m = countryMilitaryUsd(card.code);
-      if (m) {
-        usd = usdFromBillions(m.billions);
-        when = m.when;
-        extra.push(m.source);
-      }
-    } else if (whole) usd = usdFromBillions((whole.billions * h.share) / 100);
+    else if (whole) usd = usdFromBillions((whole.billions * h.share) / 100);
     return [{ cat: card.category, share: h.share, cfg: CATEGORY_CONFIG[card.category], card, usd, when }];
   });
   const sources = [...(fig.figures[0]?.source ? [fig.figures[0].source] : []), ...extra].filter((s, i, all) => all.findIndex((x) => x.label === s.label) === i);
@@ -1577,7 +1570,7 @@ function TotalSpendingDetails({ group, held, id, onClose }: { group: EntityGroup
               <p className="text-[10px] text-muted-foreground leading-snug">
                 Each area&#39;s share of all government spending, its own year; everything else is worked out here.
                 {group.entityType === "country"
-                  ? " Each area's dollars are its share of the whole, worked out here; defence is SIPRI's own figure, in its year."
+                  ? " Each area's dollars are its share of the whole, worked out here."
                   : " Each area's dollars are the Census Bureau's own."}
               </p>
             )}
