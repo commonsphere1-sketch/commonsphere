@@ -718,7 +718,7 @@ function ProfileStrip({
     return p ? [{ m, val, p }] : [];
   });
 
-  // The Public Policy page's category bars: 4px wide, 36px tall, on a
+  // The Public Policy page's category bars: at most 4px wide, narrower where a place has many measures, 36px tall, on a
   // full-height track, one colour per measure. Height is the placing; the
   // tooltip gives the figure and its rank.
   return (
@@ -730,12 +730,12 @@ function ProfileStrip({
           key={m.id}
           role="img"
           aria-label={`${m.label}: ${fmtMetric(m, val)}, ${ordinal(p.rank)} of ${p.of}`}
-          className="flex flex-col items-center justify-end h-full px-[2px]"
+          className="flex-1 max-w-[8px] min-w-0 flex flex-col items-center justify-end h-full px-px"
           onMouseEnter={(e) => tipAt(m.id, e.currentTarget)}
         >
           <div
             className={`rounded-full bg-muted overflow-hidden flex items-end h-full transition-all ${tip?.id === m.id ? "ring-1 ring-foreground" : ""}`}
-            style={{ width: "4px" }}
+            style={{ width: "100%", maxWidth: 4 }}
           >
             <div className={`w-full rounded-full ${colorOf(m)}`} style={{ height: `${Math.max(8, p.ahead)}%` }} />
           </div>

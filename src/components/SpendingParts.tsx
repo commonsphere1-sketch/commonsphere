@@ -23,7 +23,7 @@ export function SpendingParts({ parts, name }: { parts: Parts; name: string }) {
       <ChartNote className="mt-2">
         {rows.length > 0 ? "Each a share of all the government spends. " : ""}
         {parts.total ? `It spent ${pct(parts.total.v)} of GDP in all in ${parts.total.y}. ` : ""}
-        No full breakdown by function is openly published for {name}.
+        No source the site may use gives a full breakdown by function for {name}.
       </ChartNote>
       <SourceLink sources={sources} className="mt-2" />
     </div>

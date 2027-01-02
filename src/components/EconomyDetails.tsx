@@ -143,7 +143,7 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
   if (!d)
     return (
       <p className="modal-tile rounded-lg p-4 text-[12px] font-sans text-muted-foreground leading-relaxed">
-        The World Bank publishes no inflation, deficit or tariff figures for {name}, so none are shown.
+        No source the site may use gives inflation, deficit or tariff figures for {name}, so none are shown.
       </p>
     );
 
@@ -198,7 +198,7 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
           <OutlookChart series={d.inflation} name={name} fmt={(v) => pct(v)} projected label={`Inflation in ${name}, ${infl[0][0]} to ${inflEnd![0]}; ${pct(inflNow[1])} in ${inflNow[0]}.`} />
           <ChartNote className="mt-2">
             The average of the year's consumer prices against the year before.{" "}
-            {inflBy ? `To ${inflNow[0]} the figures are the record; after it they are ${PROJECTS[inflBy]}'s, drawn dashed, and are revised with each edition.` : "No projection that agrees with the record is openly published, so the line ends with it."}{" "}
+            {inflBy ? `To ${inflNow[0]} the figures are the record; after it they are ${PROJECTS[inflBy]}'s, drawn dashed, and are revised with each edition.` : "No source the site may use gives a projection that agrees with the record, so the line ends with it."}{" "}
             The scale is the series' own, so a year of very high inflation flattens the rest. The world's rate, on the first tile, is the middle one of its economies.
           </ChartNote>
           <SourceLink sources={inflBy ? [record, SRC[inflBy]] : [record]} className="mt-2" />

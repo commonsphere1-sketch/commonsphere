@@ -1515,7 +1515,7 @@ function CountryCrimeStatsPanel({ country }: { country: Country }) {
         Sentencing: no body publishes the sentence each country's law sets for an offence, or the sentences its courts pass, so none is given.{" "}
         {anyOutcome
           ? "What Eurostat publishes for homicide and rape is under each: the people convicted of it in a year and the people held in prison for it."
-          : `The people convicted of an offence, and those in prison for it, are openly published for Europe alone; none is held for ${country.name}.`}
+          : `The people convicted of an offence, and those in prison for it, are held for Europe alone: no source the site may use gives them for ${country.name}.`}
       </ChartNote>
       <SourceLink sources={[...crimeSources(cs, rows.map((r) => r.field)), ...(anyOutcome ? [JUSTICE_SOURCES.convicted, JUSTICE_SOURCES.held] : [])]} className="mt-2" />
     </div>

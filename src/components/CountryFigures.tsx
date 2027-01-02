@@ -1048,7 +1048,7 @@ export default function CountryFigures({ code, name }: { code: string; name: str
               </div>
               <Note t={t}>
                 Offences recorded by the police, each for the latest year its publisher holds in the last ten. Each group is drawn on its own scale. Each country records by its own definitions and its people report
-                crimes to the police at different rates, so a higher figure can mean more reporting as well as more crime: one country's set against another's says little. Only homicide, robbery, assault, kidnapping, sexual violence and theft are openly published outside Europe.
+                crimes to the police at different rates, so a higher figure can mean more reporting as well as more crime: one country's set against another's says little. Outside Europe, no source the site may use gives more than homicide, robbery, assault, kidnapping, sexual violence and theft.
               </Note>
               <Foot sources={crimeSources(crime)} />
             </>

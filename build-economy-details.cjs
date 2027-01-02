@@ -85,7 +85,8 @@ function load(file, name) {
 (async () => {
   const economies = load("src/data/economiesData.ts", "economiesData").economiesData;
   const ISO3 = load("src/data/resourceRents.ts", "resourceRents").ECONOMY_ISO3;
-  const iso3Of = (e) => e.iso3 ?? ISO3[e.id] ?? null;
+  // The World Bank gives Taiwan no code, so that list leaves it out; its prices are the ADB's (open-figures-lib.cjs).
+  const iso3Of = (e) => e.iso3 ?? ISO3[e.id] ?? (e.id === "taiwan-eco" ? "TWN" : null);
 
   // ── The record and the outlooks ──
   const O = await L.outlook();

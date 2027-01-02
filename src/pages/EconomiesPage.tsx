@@ -134,7 +134,8 @@ function LimitedDataNote({ economy }: { economy: Economy }) {
   // office (economiesRemaining.ts) name those instead.
   const publishers = (economy.dataSources ?? [])
     .filter((x) => !/exchange rate/i.test(x.label))
-    .map((x) => x.label.split(" — ")[0]);
+    .map((x) => x.label.split(/ — |, final edition/)[0])
+    .map((x) => (/^(Eurostat|Statistics |IEDOM|CEROM|HM )/.test(x) ? x : `the ${x}`));
   const from = publishers.length
     ? `${publishers.join(" and ")} ${publishers.length > 1 ? "publish" : "publishes"}`
     : "the World Bank and UN Comtrade publish";
@@ -196,7 +197,7 @@ function FigureYears({ economy }: { economy: Economy }) {
     <p className="text-[10px] font-sans text-muted-foreground mt-2 leading-snug">
       Latest year published: {parts.join(" · ")}.{" "}
       {economy.dataSources
-        ? '"—" is a figure these sources do not publish.'
+        ? '"Not published" is a figure these sources do not give.'
         : '"—" is a figure no source publishes.'}
     </p>
   );
@@ -1130,7 +1131,7 @@ function EconomyModal({
                         if (!budget) {
                           return (
                             <p className="text-[11px] font-sans text-muted-foreground">
-                              No openly published figure says what the government of{" "}
+                              No source the site may use says what the government of{" "}
                               {economy.name} spends on, so none is shown rather than
                               an estimate.
                             </p>

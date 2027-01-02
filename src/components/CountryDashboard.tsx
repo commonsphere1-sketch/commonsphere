@@ -216,7 +216,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
           ) : parts ? (
             <SpendingParts parts={parts} name={name} />
           ) : (
-            <None t={t}>No openly published figure says what the government of {name} spends on.</None>
+            <None t={t}>No source the site may use says what the government of {name} spends on.</None>
           )}
         </Panel>
 

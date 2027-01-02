@@ -276,12 +276,12 @@ export const MEASURES: Measure[] = [
   },
   { id: "stability", group: "safety", label: "Political stability", about: "The World Bank's score for how unlikely political violence and terrorism are: 100 is the best.", good: 1, show: score, read: index("stability") },
   { id: "ruleOfLaw", group: "safety", label: "Rule of law", about: "The World Bank's score for how far people trust and keep to the law, the courts and the police: 100 is the best.", good: 1, show: score, read: index("ruleOfLaw") },
-  { id: "incarceration", group: "safety", label: "In prison", about: "For every 100,000 people. A country's counts everyone held; a US state's only those sentenced to its prisons, not those in its jails. Openly published for Europe and the United States alone.", good: -1, alike: "kind", show: (v) => `${whole(v)} per 100k`, read: held("incarceration", (_, id) => (PRISON_RATES[id] ? { y: PRISON_RATES[id].y, s: prisonSource(PRISON_RATES[id]) } : undefined), yearOf("incarcerationRate", STATE_SOURCES.bjs)) },
+  { id: "incarceration", group: "safety", label: "In prison", about: "For every 100,000 people. A country's counts everyone held; a US state's only those sentenced to its prisons, not those in its jails. Held for Europe and the United States: no source the site may use gives the rest.", good: -1, alike: "kind", show: (v) => `${whole(v)} per 100k`, read: held("incarceration", (_, id) => (PRISON_RATES[id] ? { y: PRISON_RATES[id].y, s: prisonSource(PRISON_RATES[id]) } : undefined), yearOf("incarcerationRate", STATE_SOURCES.bjs)) },
   {
     id: "unsentenced",
     group: "safety",
     label: "Held without a sentence",
-    about: "Of everyone in prison, those not yet sentenced. Openly published for the European Union's members alone.",
+    about: "Of everyone in prison, those not yet sentenced. Held for the European Union's members: no source the site may use gives the rest.",
     good: -1,
     show: pct,
     read: (r) => {
