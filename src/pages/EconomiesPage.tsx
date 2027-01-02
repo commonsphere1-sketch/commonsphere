@@ -60,7 +60,8 @@ import {
 } from "../data/economySectors";
 import {
   BUDGET_DIVISIONS,
-  BUDGET_SOURCE,
+  SPENDING_PARTS_BY_ISO3,
+  budgetSource,
   COUNTRY_BUDGET_BY_ISO3,
   type BudgetDivision,
   type CountryBudget,
@@ -95,6 +96,7 @@ import { AgainstAverage } from "@/components/AgainstAverage";
 import { ECONOMY_PEERS, economyAverageRows } from "@/lib/placeAverages";
 import { FX_RATES, FX_SOURCES, FX_ECB_DATE } from "@/data/fxRates";
 import { figureText } from "../components/FigureText";
+import { SpendingParts } from "../components/SpendingParts";
 
 
 // Default for economies without specific data
@@ -102,16 +104,10 @@ import { figureText } from "../components/FigureText";
 
 // Fallback generic resources for economies not explicitly listed
 
-const SRC_IMF = [
-  {
-    label: "IMF World Economic Outlook",
-    url: "https://www.imf.org/en/Publications/WEO",
-  },
-  { label: "World Bank Open Data", url: "https://data.worldbank.org/" },
-];
+const SRC_HEADLINES = [ECONOMY_INDICATORS_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.debt];
 const SRC_OECD = [
   { label: "OECD.Stat", url: "https://stats.oecd.org/" },
-  { label: "IMF Data", url: "https://www.imf.org/en/Data" },
+  { label: "World Bank Open Data", url: "https://data.worldbank.org/" },
 ];
 const SRC_MARITIME = [
   {
@@ -141,7 +137,7 @@ function LimitedDataNote({ economy }: { economy: Economy }) {
     .map((x) => x.label.split(" — ")[0]);
   const from = publishers.length
     ? `${publishers.join(" and ")} ${publishers.length > 1 ? "publish" : "publishes"}`
-    : "the World Bank, the IMF and UN Comtrade publish";
+    : "the World Bank and UN Comtrade publish";
   return (
     <div className="mt-4 rounded-xl border border-amber-600/30 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10 px-4 py-3 flex gap-3">
       <Info size={16} weight="fill" className="text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -704,14 +700,12 @@ const BUDGET_COLORS: Record<BudgetDivision | "unclassified", string> = {
 
 /**
  * Where a government's money goes: each of the ten COFOG functions as a share
- * of total government spending, from the IMF (countryBudget.ts, built by
- * build-budget.cjs). Laid out like the sector pie above it.
+ * of total government spending, from Eurostat or the OECD (countryBudget.ts,
+ * built by build-budget.cjs). Laid out like the sector pie above it.
  *
- * General government — central, state and local together — wherever the IMF
- * has it, because that is what compares across countries: a central-government
- * pie for the US would leave out most of its education spending, which states
- * and localities carry. Where only central government is available it is used
- * and the caption says so.
+ * General government — central, state and local together — because that is
+ * what compares across countries: a central-government pie for the US would
+ * leave out most of its education spending, which states and localities carry.
  */
 function BudgetPie({ budget }: { budget: CountryBudget }) {
   const slices = [
@@ -807,11 +801,7 @@ function BudgetPie({ budget }: { budget: CountryBudget }) {
         </div>
       </div>
       <p className="text-[9px] font-sans text-muted-foreground mt-2 leading-snug">
-        Each function as a share of total {budget.basis === "general" ? "general government" : "central government"}{" "}
-        spending, {budget.y}, from the {BUDGET_SOURCE.label}.
-        {budget.basis === "general"
-          ? " General government is central, state and local government together, which is what compares across countries."
-          : " Only central-government figures are published for this country, so spending by regional and local government is not included."}
+        Each function as a share of total general government spending, {budget.y}. General government is central, state and local government together, which is what compares across countries.
         {budget.spendingPctGdp !== undefined &&
           ` Total spending was ${budget.spendingPctGdp}% of GDP that year.`}
         {budget.unclassified &&
@@ -1106,8 +1096,10 @@ function EconomyModal({
                   sources={
                     economy.dataSources ??
                     (economy.limitedData
-                      ? [MORE_ECONOMIES_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.imf]
-                      : SRC_IMF)
+                      ? [MORE_ECONOMIES_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.debt]
+                      : economy.id === "taiwan-eco"
+                        ? [ECONOMY_INDICATORS_SOURCE.taiwan, ECONOMY_INDICATORS_SOURCE.adb]
+                        : SRC_HEADLINES)
                   }
                   showIcon={false}
                 />
@@ -1120,7 +1112,8 @@ function EconomyModal({
                 {/* ── NATIONAL BUDGET ── */}
                 {(economy.entityType === "Country" || economy.entityType === "Territory") &&
                   (!economy.limitedData ||
-                    COUNTRY_BUDGET_BY_ISO3[ECONOMY_ISO3[economy.id] ?? ""]) && (
+                    COUNTRY_BUDGET_BY_ISO3[ECONOMY_ISO3[economy.id] ?? ""] ||
+                    SPENDING_PARTS_BY_ISO3[ECONOMY_ISO3[economy.id] ?? ""]) && (
                   <div>
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-[10px] font-bold font-sans text-muted-foreground uppercase tracking-widest">
@@ -1132,18 +1125,24 @@ function EconomyModal({
                       {(() => {
                         const iso3 = ECONOMY_ISO3[economy.id];
                         const budget = iso3 ? COUNTRY_BUDGET_BY_ISO3[iso3] : undefined;
+                        const parts = iso3 ? SPENDING_PARTS_BY_ISO3[iso3] : undefined;
+                        if (!budget && parts) return <SpendingParts parts={parts} name={economy.name} />;
                         if (!budget) {
                           return (
                             <p className="text-[11px] font-sans text-muted-foreground">
-                              {economy.name} does not report its government spending
-                              by function to the IMF, so no breakdown is shown rather
-                              than an estimate.
+                              No openly published figure says what the government of{" "}
+                              {economy.name} spends on, so none is shown rather than
+                              an estimate.
                             </p>
                           );
                         }
-                        return <BudgetPie budget={budget} />;
+                        return (
+                          <>
+                            <BudgetPie budget={budget} />
+                            <SourceLink sources={[budgetSource(budget)]} className="mt-3" />
+                          </>
+                        );
                       })()}
-                      <SourceLink sources={[BUDGET_SOURCE]} className="mt-3" />
                     </div>
                   </div>
                 )}
@@ -1419,7 +1418,7 @@ function EconomyModal({
                   sources={
                     economy.dataSources ??
                     (economy.limitedData
-                      ? [MORE_ECONOMIES_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.imf]
+                      ? [MORE_ECONOMIES_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.debt]
                       : SRC_OECD)
                   }
                   showIcon={false}
@@ -1892,7 +1891,7 @@ type ViewMode = "economies" | "resources";
 /**
  * The commodities on the page, and the colour each is drawn in. Nothing else
  * is written here: a card's price comes from commodityPrices.ts (World Bank
- * and IMF monthly averages) and its output, largest producer and largest
+ * monthly averages) and its output, largest producer and largest
  * holder from the same country table its window lists, so a card and the
  * list inside it cannot disagree.
  *
@@ -1968,9 +1967,9 @@ function ResourceCard({ resource, onOpen }: { resource: ResourceSummary; onOpen:
               on {fmtMonth(price.onYear.from)}
             </p>
           )}
-          <div className="mt-2" title={`${price.price.benchmark}, monthly average, ${fmtMonth(price.price.series.slice(-61)[0][0])} to ${fmtMonth(price.month)}`}>
+          <div className="mt-2" title={`${price.price.benchmark}, ${price.price.yearly ? "average of the year" : "monthly average"}, ${fmtMonth(price.price.series.slice(-61)[0][0])} to ${fmtMonth(price.month)}`}>
             <PriceSparkline series={price.price.series} color={resource.color} />
-            <p className="text-[9px] font-mono text-muted-foreground mt-0.5">Five years</p>
+            <p className="text-[9px] font-mono text-muted-foreground mt-0.5">{price.price.yearly ? `${price.price.series[0][0]} to ${price.month}` : "Five years"}</p>
           </div>
         </>
       ) : (
@@ -1983,7 +1982,7 @@ function ResourceCard({ resource, onOpen }: { resource: ResourceSummary; onOpen:
           {made.topHolder && <CardFact label={holderTitle(made.heldLabel)} value={made.topHolder.name} sub={made.topHolder.share} />}
         </div>
       )}
-      <p className="text-[10px] font-sans text-secondary mt-auto pt-3">Uses, producers and ten years of prices →</p>
+      <p className="text-[10px] font-sans text-secondary mt-auto pt-3">Uses, producers and {price?.price.yearly ? "yearly prices" : "ten years of prices"} →</p>
     </button>
   );
 }
@@ -2212,7 +2211,7 @@ export function EconomiesPage() {
         </Pane>
 
         <Pane id="tiles">
-        <SourceLink sources={SRC_IMF} className="mb-4 -mt-2" />
+        <SourceLink sources={SRC_HEADLINES} className="mb-4 -mt-2" />
         </Pane>
 
         {/* Unified Search + Filter Bar */}
@@ -2318,7 +2317,7 @@ export function EconomiesPage() {
                   Global Resource Markets
                 </h2>
                 <p className="text-xs text-muted-foreground font-sans">
-                  Average prices for {fmtMonth(LATEST_PRICE_MONTH)}, world output, and who produces and holds the most - each from a published source
+                  Average prices to {fmtMonth(LATEST_PRICE_MONTH)}, world output, and who produces and holds the most - each from a published source
                 </p>
               </div>
               <span className="text-[10px] font-mono bg-muted border border-border px-2.5 py-1 rounded-full text-muted-foreground shrink-0">
@@ -2333,10 +2332,10 @@ export function EconomiesPage() {
             {shownResources.length === 0 && <p className="text-xs font-sans text-muted-foreground">No commodity matches "{search.trim()}".</p>}
             <div className="-mt-2">
               <p className="text-[10px] font-sans text-muted-foreground leading-snug max-w-4xl">
-                Prices are monthly averages in nominal US dollars, in each publisher's own unit. The two changes on a card - on the month before and on the same
-                month a year before - are worked out here from the two published figures, which each gives when hovered. Output, producers and holders are from the country tables inside each card.
+                Prices are monthly averages in nominal US dollars, in each publisher's own unit; lithium, rare earths and uranium are priced once a year, by two US
+                agencies. The changes on a card - on the month before and on the year before - are worked out here from the two published figures, which each gives when hovered. Output, producers and holders are from the country tables inside each card.
               </p>
-              <SourceLink sources={[COMMODITY_PRICE_SOURCES.wb, COMMODITY_PRICE_SOURCES.imf]} />
+              <SourceLink sources={[COMMODITY_PRICE_SOURCES.wb, COMMODITY_PRICE_SOURCES.usgs, COMMODITY_PRICE_SOURCES.eia]} />
             </div>
             </Pane>
             {/* ── Critical minerals, global view ──

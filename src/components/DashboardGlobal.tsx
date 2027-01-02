@@ -10,7 +10,7 @@
  *   The world in figures   output, trade and government debt; armed
  *                          conflicts, the deaths in them and the people
  *                          displaced; military spending and nuclear warheads
- *                          (worldview.ts: World Bank, IMF, UCDP, UNHCR, the
+ *                          (worldview.ts: World Bank, UCDP, UNHCR, the
  *                          Federation of American Scientists). The latest
  *                          year, its change on the year before, and the
  *                          series behind it.

@@ -9707,11 +9707,11 @@ for (const c of countriesData) {
   if (wb) {
     for (const [field, m] of Object.entries(wb) as [
       keyof CountryIndicators,
-      { v: number; y: string; s?: "imf" | "wpp" | "spc" | "adb" | "factbook" | "wikidata" },
+      { v: number; y: string; s?: keyof typeof COUNTRY_INDICATOR_FALLBACKS },
     ][]) {
       if (!m) continue;
       (c as unknown as Record<string, number>)[field] = m.v;
-      // Where the World Bank has nothing, the figure is the IMF's or the UN's.
+      // Where the World Bank's indicators have nothing, the figure is the next source's (COUNTRY_INDICATOR_FALLBACKS).
       const src = m.s ? COUNTRY_INDICATOR_FALLBACKS[m.s] : COUNTRY_INDICATORS_SOURCE;
       c.sources = {
         ...c.sources,
@@ -9827,7 +9827,7 @@ for (const c of countriesData) {
   }
 
   /* Headline figures no source publishes. These were hand-written for a few
-     small states and territories that the World Bank, the IMF and the UN
+     small states and territories that the World Bank, the UN and the others
      do not cover (unemployment for Kiribati or Greenland, inflation for Cuba,
      North Korea's GDP, an HDI for territories UNDP does not rate). They are blanked rather than shown as if measured;
      NaN is "not published" everywhere on the site. */

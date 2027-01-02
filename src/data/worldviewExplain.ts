@@ -207,7 +207,7 @@ export const EXPLAIN: Record<string, Explanation> = {
 
   // ── Economy: debt & openness ──
   govDebt: {
-    what: "Everything governments - central, state and local, with their social security funds - owe, as a share of world GDP: the IMF's general government gross debt, from its World Economic Outlook. The latest year may be an IMF estimate; its projections for later years are left out.",
+    what: "Everything governments - central, state and local, with their social security funds - owe, as a share of world GDP: general government gross debt. The World Bank gives each government's; the world's is added up here from them, in dollars, over the output of the economies counted, for the years in which they make up nine tenths of the world's.",
     why: "Borrowing lets governments spread the cost of investment and cushion crises, but as debt rises, more of their budgets go on interest and less room is left for the next emergency.",
   },
   extDebt: {
@@ -791,8 +791,8 @@ export const EXPLAIN_CLIMATE: Record<string, Explanation> = {
  * start of a figure's source label.
  */
 export const SOURCE_ABOUT: [RegExp, string][] = [
+  [/^World Bank — Cross-Country Database of Fiscal Space/, "The World Bank's Cross-Country Database of Fiscal Space gathers what each government owes, its budget and what it pays to borrow, from governments' own accounts and international agencies', and is brought up to date twice a year. It gives no world total: this site adds one up from it."],
   [/^World Bank/, "The World Bank's World Development Indicators gather statistics from national statistical offices and international agencies - the UN's agencies, the IMF, the ILO and others - and build world and regional totals from them. Each indicator names the agency behind it."],
-  [/^IMF/, "The International Monetary Fund's World Economic Outlook, published twice a year, gathers its member countries' economic figures and adds the IMF's own estimates and projections; the projections are left out here."],
   [/^Uppsala/, "The Uppsala Conflict Data Program, at Uppsala University in Sweden, records organised violence around the world from news reports, other contemporary sources and research, and is one of the most widely used sources on armed conflict."],
   [/^UNHCR/, "UNHCR, the UN Refugee Agency, counts refugees, asylum-seekers, internally displaced and stateless people from governments' figures and its own registrations."],
   [/^V-Dem/, "Varieties of Democracy (V-Dem), based at the University of Gothenburg in Sweden, asks thousands of country experts to rate hundreds of aspects of each country's politics every year, and combines their ratings with a statistical model that allows for disagreement between experts and for how strict each one is. Our World in Data publishes its measures with world averages weighted by population."],

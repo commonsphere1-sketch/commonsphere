@@ -20,7 +20,7 @@
  *                   trading partners by total goods trade, from the latest
  *                   year the country reported
  *   Unicode CLDR    currency names, through Node's Intl.DisplayNames
- * IMF debt is added afterwards by build-economy-indicators.cjs, which covers
+ * Government debt is added afterwards by build-economy-indicators.cjs, which covers
  * these entries through their iso3.
  *
  *   node build-more-economies.cjs

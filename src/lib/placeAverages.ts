@@ -31,11 +31,11 @@ const HOW = {
   life: "The years a child born that year would live if that year's death rates held for life. Where not every death is registered it is estimated from surveys and models, as the UN's World Population Prospects does.",
   unemployment: "The share of the labour force without work, available and looking for it, as the International Labour Organization defines it. National definitions differ - in age limits and in what counts as looking - so the World Bank gives the ILO's modelled estimates, made comparable, and modelled outright where a country runs no labour survey.",
   inflation: "The yearly change in consumer prices. Every country prices its own basket of goods, weighted to what its people buy, so the same rate can mean different things in different places.",
-  debt: "What general government owes, as a share of GDP, as the IMF compiles it; countries differ in which levels of government and which debts they count.",
+  debt: "What general government owes, as a share of GDP, as the World Bank's Cross-Country Database of Fiscal Space has it; countries differ in which levels of government and which debts they count.",
   fdi: "Net inflows of foreign direct investment in the year, in US dollars, from the balance of payments each country's central bank compiles.",
 };
 /** Who measured a country's figure, from the table's note of where it came from. */
-const WHO: Record<string, string> = { imf: "IMF", wpp: "UN population estimates", spc: "Pacific Community", adb: "Asian Development Bank", factbook: "CIA World Factbook", wikidata: "its statistics office, via Wikidata" };
+const WHO: Record<string, string> = { national: "its statistics office, via the World Bank", mpo: "World Bank, Macro Poverty Outlook", taiwan: "Taiwan's statistics office", un: "UN Statistics Division", wpp: "UN population estimates", adb: "Asian Development Bank", factbook: "CIA World Factbook", wikidata: "its statistics office, via Wikidata" };
 
 /* ── Countries ── */
 const SOVEREIGN = countriesData.filter((c) => !c.territory && !c.uninhabited).map((c) => c.code);
@@ -91,7 +91,7 @@ const ECON_FIELDS: [EconField, string, (v: number) => string, string, string][] 
   ["gdpGrowthRate", "Real GDP growth", pct, "World Bank", HOW.growth],
   ["inflationRate", "Inflation", pct, "World Bank", HOW.inflation],
   ["unemploymentRate", "Unemployment", pct, "World Bank", HOW.unemployment],
-  ["debtToGDPRatio", "Government debt, of GDP", pct, "IMF", HOW.debt],
+  ["debtToGDPRatio", "Government debt, of GDP", pct, "World Bank", HOW.debt],
   ["fdiInflowBillions", "Foreign direct investment in", (v) => usdB(v), "World Bank", HOW.fdi],
 ];
 const ECON_STATS = Object.fromEntries(ECON_FIELDS.map(([f]) => [f, stats(ECON_COUNTRIES.map((id) => ECONOMY_INDICATORS[id]?.[f]?.v))])) as Record<EconField, ReturnType<typeof stats>>;

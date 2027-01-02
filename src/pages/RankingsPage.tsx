@@ -57,9 +57,8 @@ type MetricId =
  *
  * Measured coverage over the 204 countries and 50 states:
  *   hdi, gdpPerCapita, unemployment                     — complete
- *   incarceration      — all states; 187 countries (World Prison Brief, dated,
- *                        nothing over ten years old; WPB publishes no UK or
- *                        Bosnia total)
+ *   incarceration      — all states; 38 countries (Eurostat and the US BJS,
+ *                        dated, nothing over ten years old)
  *   lifeExpectancy, gdpGrowth, inflation, tradeBalance — countries only
  *   educationRank, healthcareRank, crimeIndex, homelessness — none: these
  *     were unsourced state composites and are blanked in statesData, which

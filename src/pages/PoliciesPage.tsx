@@ -712,7 +712,6 @@ function BudgetTab({ data }: { data: Policy[] }) {
         </div>
         <SourceLink sources={[
           { label: "OECD Gov't Spending", url: "https://data.oecd.org/gga/general-government-spending.htm" },
-          { label: "IMF Fiscal Monitor", url: "https://www.imf.org/en/Publications/FM" },
           { label: "World Bank PFM", url: "https://www.worldbank.org/en/topic/publicfinancialmanagement" },
         ]} />
       </div>

@@ -19,8 +19,16 @@
  *                             same commodity, WTI and Dubai crude, European
  *                             and Japanese gas, South African coal and soft
  *                             red winter wheat
- *   IMF Primary Commodity     uranium, lithium and rare earths, which the
- *     Prices                  Pink Sheet does not carry
+ *   US Energy Information   uranium: what the owners of US reactors paid for
+ *     Administration        what was delivered to them in the year (Uranium
+ *                           Marketing Annual Report, table S1b)
+ *   US Geological Survey    lithium and rare earths: the average price of the
+ *                           year (Mineral Commodity Summaries, data release)
+ *
+ * The last three are not in the Pink Sheet and have no monthly price that a
+ * commercial site may publish - the IMF's and the price agencies' are not
+ * open - so they are the two US agencies' yearly ones, which are. Their
+ * months are years: "2025" where the others have "2025-08".
  *
  * The Pink Sheet's download address changes with each year's edition, so the
  * World Bank's commodity page is read to find the current file. What each
@@ -48,9 +56,10 @@ fs.mkdirSync(CACHE, { recursive: true });
 const MONTHS = 121;
 
 const WB_PAGE = "https://www.worldbank.org/en/research/commodity-markets";
-const IMF_DATA = "https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/PCPS/+/";
-const IMF_STRUCTURE = "https://api.imf.org/external/sdmx/3.0/structure/dataflow/IMF.RES/PCPS/+?references=descendants";
-const IMF_PAGE = "https://www.imf.org/en/Research/commodity-prices";
+const EIA_PAGE = "https://www.eia.gov/uranium/marketing/summarytable1b.php";
+const USGS_ITEM = "https://www.sciencebase.gov/catalog/item/69837e43b66b01367d7ec7c7";
+const USGS_FILE = "MCS2026_Commodities_Data.csv";
+const USGS_PAGE = "https://doi.org/10.3133/mcs2026";
 
 /**
  * The page's commodities and the series that prices each. `benchmark` is the
@@ -68,10 +77,17 @@ const WB_SERIES = {
   Silver: { col: "Silver", benchmark: "London fixing", about: /^Silver \(UK\)/ },
   Wheat: { col: "Wheat, US HRW", benchmark: "US hard red winter, Gulf export", about: /^Wheat \(U\.S\.\), no\. 2 hard red winter/, also: [["Wheat, US SRW", "US soft red winter"]] },
 };
-const IMF_SERIES = {
-  Uranium: { code: "PURAN", benchmark: "Nuexco spot", unit: "$/lb" },
-  Lithium: { code: "PLITH", benchmark: "Lithium metal, battery grade", unit: "$/tonne" },
-  "Rare Earth": { code: "PREODOM", benchmark: "Rare earth carbonate, 42-45% oxide", unit: "$/tonne" },
+/** The USGS's rows: the chapter and how its price line starts, and others of the chapter's prices beside it. */
+const USGS_SERIES = {
+  Lithium: { chapter: "LITHIUM", line: /^Price, annual average-real, battery-grade lithium carbonate/, benchmark: "Lithium carbonate, battery grade", unit: "$/tonne", of: "dollars per metric ton" },
+  "Rare Earth": {
+    chapter: "RARE EARTHS",
+    line: /^Price, average, dollars per kilogram: Neodymium-praseodymium/,
+    benchmark: "Neodymium-praseodymium oxide, 99%",
+    unit: "$/kg",
+    of: "dollars per kilogram",
+    also: [[/: Dysprosium oxide/, "Dysprosium oxide"], [/: Terbium oxide/, "Terbium oxide"], [/: Cerium oxide/, "Cerium oxide"]],
+  },
 };
 /** The Pink Sheet's units, as the page prints them. A unit not listed here stops the build. */
 const WB_UNITS = { "($/bbl)": "$/bbl", "($/mmbtu)": "$/MMBtu", "($/mt)": "$/tonne", "($/dmtu)": "$/dmtu", "($/troy oz)": "$/troy oz" };
@@ -145,37 +161,87 @@ function worldBank() {
   return { out, url, updated };
 }
 
-function imf() {
-  const structureAt = path.join(CACHE, "imf-pcps-structure.json");
-  fetchTo(IMF_STRUCTURE, structureAt, ["Accept: application/json"]);
-  const lists = JSON.parse(fs.readFileSync(structureAt, "utf8")).data.codelists;
-  const commodities = lists.find((c) => c.id === "CL_COMMODITY");
-  if (!commodities) throw new Error("IMF: no commodity code list");
+/** What US reactors' owners paid for uranium, by year of delivery. */
+function uranium() {
+  const at = path.join(CACHE, "eia-s1b.html");
+  fetchTo(EIA_PAGE, at);
+  const rows = [...fs.readFileSync(at, "utf8").matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => clean(c[1].replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " "))));
+  const head = rows.find((r) => /^Delivery year/i.test(r[0] || ""));
+  const col = (re) => {
+    const i = head ? head.findIndex((h) => re.test(h)) : -1;
+    if (i < 0) throw new Error("EIA: no column " + re);
+    return i;
+  };
+  const [all, spot, long] = [col(/^Total purchased/), col(/^Spot contracts/), col(/^Long-term contracts/)];
+  const years = rows.filter((r) => /^20\d\d$/.test(r[0] || ""));
+  const series = years.map((r) => [r[0], Number(r[all])]).filter(([, v]) => v > 0).slice(-11);
+  const last = years[years.length - 1];
+  return {
+    benchmark: "Paid by US reactors, all contracts",
+    about: "Uranium bought by the owners and operators of US civilian nuclear power reactors, all purchases, weighted-average price by year of delivery, dollars per pound U3O8 equivalent.",
+    unit: "$/lb",
+    source: "eia",
+    yearly: true,
+    series,
+    also: [[spot, "Spot contracts"], [long, "Long-term contracts"]].filter(([i]) => Number(last[i]) > 0).map(([i, label]) => ({ label, unit: "$/lb", month: last[0], price: Number(last[i]) })),
+  };
+}
+
+function csv(text) {
+  const rows = [];
+  let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
+  }
+  const h = rows.shift().map((x) => x.trim());
+  return rows.filter((r) => r.length === h.length).map((r) => Object.fromEntries(h.map((k, i) => [k, r[i].trim()])));
+}
+
+/** The USGS's prices: five years, the last of them its own estimate. */
+function usgs() {
+  const itemAt = path.join(CACHE, "usgs-item.json");
+  fetchTo(USGS_ITEM + "?format=json", itemAt);
+  const file = (JSON.parse(fs.readFileSync(itemAt, "utf8")).files || []).find((f) => f.name === USGS_FILE);
+  if (!file) throw new Error("USGS: no file named " + USGS_FILE);
+  const at = path.join(CACHE, USGS_FILE);
+  fetchTo(file.url, at);
+  const rows = csv(fs.readFileSync(at, "latin1")).filter((r) => r.Statistics === "Price");
   const out = {};
-  for (const [name, spec] of Object.entries(IMF_SERIES)) {
-    const at = path.join(CACHE, `imf-${spec.code}.json`);
-    fetchTo(`${IMF_DATA}G001.${spec.code}.USD.M`, at, ["Accept: application/json"]);
-    const j = JSON.parse(fs.readFileSync(at, "utf8")).data;
-    const periods = j.structures[0].dimensions.observation[0].values.map((v) => v.id || v.value);
-    const all = Object.values(j.dataSets[0].series || {});
-    if (all.length !== 1) throw new Error(`IMF ${spec.code}: ${all.length} series, expected one`);
-    const series = Object.entries(all[0].observations)
-      .map(([i, o]) => [String(periods[+i]).replace(/^(\d{4})-M(\d{2})$/, "$1-$2"), Number(o[0])])
-      .filter(([m, v]) => /^\d{4}-\d{2}$/.test(m) && Number.isFinite(v))
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([m, v]) => [m, tidy(v)]);
-    const code = commodities.codes.find((c) => c.id === spec.code);
-    // The description ends with a paragraph about the IMF's datasets in general; the series is the first sentence.
-    const text = clean(String(code?.description || "").split(" This indicator appears")[0]);
-    if (!text) throw new Error(`IMF ${spec.code}: no description`);
-    out[name] = { benchmark: spec.benchmark, about: text, unit: spec.unit, source: "imf", series: series.slice(-MONTHS), also: [] };
+  for (const [name, spec] of Object.entries(USGS_SERIES)) {
+    const mine = rows.filter((r) => r["MCS chapter"].replace(/ \((Heavy|Light)\)$/, "") === spec.chapter && r.Unit === spec.of);
+    const read = (re) => mine.filter((r) => re.test(r.Statistics_detail)).map((r) => [r.Year, Number(r.Value.replace(/,/g, "")), r]).filter(([, v]) => v > 0).sort((a, b) => a[0] - b[0]);
+    const found = read(spec.line);
+    const years = new Set(found.map(([y]) => y));
+    if (found.length < 5 || years.size !== found.length) throw new Error("USGS " + name + ": " + found.length + " prices for " + years.size + " years");
+    const [lastYear, , last] = found[found.length - 1];
+    const notes = last.Notes.replace(/^Estimated\. -- /, "").replace(/Ltd\.$/, "Ltd");
+    out[name] = {
+      benchmark: spec.benchmark,
+      about: last.Statistics_detail.replace(/^Price, /, "").replace(/^./, (c) => c.toUpperCase()) + ". " + notes.replace(/\.?$/, ".") + (/^Estimated/.test(last.Notes) ? " " + lastYear + " is the USGS's estimate." : ""),
+      unit: spec.unit,
+      source: "usgs",
+      yearly: true,
+      series: found.map(([y, v]) => [y, v]),
+      also: (spec.also || []).flatMap(([re, label]) => {
+        const s = read(re);
+        const r = s[s.length - 1];
+        return r && r[0] === lastYear ? [{ label, unit: spec.unit, month: r[0], price: r[1] }] : [];
+      }),
+    };
   }
   return out;
 }
 
 (() => {
   const wb = worldBank();
-  const all = { ...wb.out, ...imf() };
+  const all = { ...wb.out, Uranium: uranium(), ...usgs() };
 
   // Checks: every commodity is here with a long enough run that ends recently,
   // and two figures everyone knows the size of are the size they should be.
@@ -184,9 +250,9 @@ function imf() {
   for (const name of ORDER) {
     const p = all[name];
     if (!p) throw new Error(`${name}: no price series`);
-    if (p.series.length < 100) throw new Error(`${name}: only ${p.series.length} months`);
+    if (p.series.length < (p.yearly ? 5 : 100)) throw new Error(`${name}: only ${p.series.length} months`);
     const [last] = p.series[p.series.length - 1];
-    if (monthsAgo(last) > 4) throw new Error(`${name}: the latest month is ${last}`);
+    if (p.yearly ? newest.getFullYear() - Number(last) > 2 : monthsAgo(last) > 4) throw new Error(`${name}: the latest month is ${last}`);
     if (p.series.some(([, v]) => !(v > 0))) throw new Error(`${name}: a price that is not above zero`);
   }
   const lastOf = (n) => all[n].series[all[n].series.length - 1][1];
@@ -201,21 +267,22 @@ function imf() {
     about: ${JSON.stringify(p.about)},
     unit: ${JSON.stringify(p.unit)},
     source: "${p.source}",
-    also: ${JSON.stringify(p.also)},
+${p.yearly ? "    yearly: true,\n" : ""}    also: ${JSON.stringify(p.also)},
     series: ${JSON.stringify(p.series)},
   },`;
   };
   fs.writeFileSync(
     OUT,
     `/**
- * A published monthly price for each commodity on the Economies page, with
- * ten years of history.
+ * A published price for each commodity on the Economies page, with its
+ * history: monthly for ten years from the World Bank; once a year for uranium,
+ * lithium and rare earths, which two US agencies price.
  *
  * GENERATED by build-commodity-prices.cjs on ${today} — do not edit by hand;
  * change the script and re-run it.
  *
- * Each price is a monthly average in nominal US dollars, in the unit its
- * publisher uses - nothing is converted. \`about\` is the publisher's own
+ * Each price is an average of the month, or of the year where \`yearly\`, in
+ * US dollars and in the unit its publisher uses - nothing is converted. \`about\` is the publisher's own
  * description of the series: which grade, where, on what terms.
  */
 export const COMMODITY_PRICE_SOURCES = {
@@ -225,9 +292,13 @@ export const COMMODITY_PRICE_SOURCES = {
     file: "${wb.url}",
     updated: ${JSON.stringify(wb.updated)},
   },
-  imf: {
-    label: "IMF — Primary Commodity Prices",
-    url: "${IMF_PAGE}",
+  eia: {
+    label: "US Energy Information Administration — Uranium Marketing Annual Report",
+    url: "${EIA_PAGE}",
+  },
+  usgs: {
+    label: "US Geological Survey — Mineral Commodity Summaries 2026",
+    url: "${USGS_PAGE}",
   },
 } as const;
 export const COMMODITY_PRICES_RETRIEVED = "${today}";
@@ -239,9 +310,11 @@ export interface CommodityPrice {
   about: string;
   unit: string;
   source: keyof typeof COMMODITY_PRICE_SOURCES;
-  /** Other published benchmarks for the same commodity, each at its latest month. */
+  /** Priced once a year: its months are years. */
+  yearly?: boolean;
+  /** Other published benchmarks for the same commodity, each at its latest month or year. */
   also: { label: string; unit: string; month: string; price: number }[];
-  /** [month as YYYY-MM, average price], oldest first: ten years and the month before them. */
+  /** [month as YYYY-MM, or the year where \`yearly\`, average price], oldest first: ten years and the month before them where the publisher has them. */
   series: [month: string, price: number][];
 }
 

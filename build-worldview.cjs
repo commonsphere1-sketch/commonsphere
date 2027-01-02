@@ -9,10 +9,10 @@
  *   World Bank WDI          the world aggregate ("WLD") of each indicator,
  *                           as the Bank computes it; external debt for low-
  *                           and middle-income countries ("LMY")
- *   IMF World Economic      general government gross debt, world aggregate
- *     Outlook               ("WEOWORLD"). The current year and later are
- *                           projections and are left out; the latest year
- *                           kept may still be an IMF estimate.
+ *   World Bank CCDFS        general government gross debt, each government's;
+ *                           the world's is worked out here from them (see
+ *                           debtTogether in open-figures-lib.cjs), for the
+ *                           years that cover nine tenths of world output
  *   UCDP (via Our World     armed conflicts and the deaths in them, by type;
  *     in Data)              and violence against civilians: how many
  *                           governments and armed groups killed at least
@@ -144,7 +144,7 @@ const WB = (code, area = "1W") => ({
   url: `https://data.worldbank.org/indicator/${code}?locations=${area}`,
 });
 const SRC = {
-  imf: { label: "IMF — World Economic Outlook, general government gross debt", url: "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/WEOWORLD" },
+  debt: { label: "World Bank — Cross-Country Database of Fiscal Space, general government gross debt; the world's worked out here", url: "https://www.worldbank.org/en/research/brief/fiscal-space" },
   ucdp: { label: "Uppsala Conflict Data Program (via Our World in Data)", url: "https://ourworldindata.org/grapher/number-of-armed-conflicts" },
   ucdpDeaths: { label: "Uppsala Conflict Data Program (via Our World in Data)", url: "https://ourworldindata.org/grapher/deaths-in-armed-conflicts-by-type" },
   vdem: { label: "V-Dem Regimes of the World (via Our World in Data)", url: "https://ourworldindata.org/grapher/people-living-in-democracies-autocracies" },
@@ -261,19 +261,48 @@ async function wbSeries(code, area = "WLD") {
   return pts;
 }
 
-// ── IMF ───────────────────────────────────────────────────────────────────
+// ── What governments owe, and prices by income group ─────────────────────
 
-async function imfWorldDebt() {
-  const j = JSON.parse(await get("https://www.imf.org/external/datamapper/api/v1/GGXWDG_NGDP", "imf-debt.json"));
-  const w = j?.values?.GGXWDG_NGDP?.WEOWORLD;
-  if (!w) throw new Error("IMF: no WEOWORLD debt");
-  const pts = Object.entries(w)
-    .map(([y, v]) => [Number(y), v])
-    .filter(([y, v]) => y >= FROM && y < THIS_YEAR && Number.isFinite(v))
-    .sort((a, b) => a[0] - b[0]);
-  if (pts.length < 5) throw new Error("IMF: too few debt points");
-  return pts;
+/** What the world's governments owe together, % of what their economies make: added up from each government's own. */
+async function worldDebt() {
+  const o = await require("./open-figures-lib.cjs").outlook();
+  const whole = new Map(await wbSeries("NY.GDP.MKTP.CD"));
+  const pts = o.debtTogether(() => true, (y) => whole.get(y)).filter(([y]) => y >= FROM && y < THIS_YEAR);
+  if (pts.length < 15) throw new Error("World debt: only " + pts.length + " years");
+  const places = pts[pts.length - 1][2];
+  return {
+    label: "Government debt", unit: "% of world GDP", format: "pct", dp: 1, upIsGood: false,
+    series: pts.map(([y, v]) => [y, round(v, 1)]),
+    source: SRC.debt,
+    note: `General government gross debt. The World Bank gives each government's, and no world figure: this is added up here, each in dollars, over the GDP of the ${places} economies counted.`,
+  };
 }
+
+/** Consumer-price inflation for the world, the high-income countries and the rest: the World Bank's own, each the middle country's rate. */
+async function groupInflation() {
+  const out = {};
+  for (const [key, area] of [["world", "WLD"], ["high", "HIC"], ["developing", "LMY"]]) {
+    out[key] = (await wbSeries("FP.CPI.TOTL.ZG", area)).filter(([y]) => y >= THIS_YEAR - 12 && y < THIS_YEAR).map(([y, v]) => [y, round(v, 1)]);
+    if (out[key].length < 5) throw new Error("World Bank: too few years of inflation for " + area);
+  }
+  return { ...out, source: WB("FP.CPI.TOTL.ZG") };
+}
+
+/** `--debt`: these two alone written again into the file as it stands. */
+async function debtAndPrices() {
+  const at = path.join(__dirname, "src/data/worldview.ts");
+  let t = fs.readFileSync(at, "utf8");
+  const put = (re, text) => {
+    if ((t.match(re) || []).length !== 1) throw new Error("worldview.ts: " + re);
+    t = t.replace(re, () => text);
+  };
+  put(/^  "govDebt": \{.*\},$/m, '  "govDebt": ' + JSON.stringify(indicator("govDebt", await worldDebt())) + ",");
+  put(/^\/\*\* Consumer-price inflation, % a year,.*\r?\nexport const \w+: \{ world: .*;$/m, inflationEntry(await groupInflation()));
+  fs.writeFileSync(at, t);
+  console.log("worldview.ts: government debt and inflation by income group");
+}
+const inflationEntry = (v) => `/** Consumer-price inflation, % a year: the World Bank's world, its high-income countries, and its low- and middle-income ones - each the middle country's rate (the median). */
+export const INFLATION_BY_INCOME: { world: WorldPoint[]; high: WorldPoint[]; developing: WorldPoint[]; source: { label: string; url: string } } = ${JSON.stringify(v)};`;
 
 // ── Our World in Data ─────────────────────────────────────────────────────
 
@@ -497,6 +526,7 @@ function indicator(id, o) {
 }
 
 (async () => {
+  if (process.argv.includes("--debt")) return debtAndPrices();
   const W = {};
   /* A share of anything the world has is not in the thousands of percent. The World Bank's own file had research spending at
      millions of percent of the world's GDP for 2005 to 2016 (read 31 Dec 2026): such years are left out, and the figure says so. */
@@ -651,7 +681,7 @@ function indicator(id, o) {
   add("gdpGrowth", { label: "Real GDP growth", unit: "% a year", format: "pct", dp: 2, upIsGood: null, series: pts(await wbSeries("NY.GDP.MKTP.KD.ZG"), 2), source: WB("NY.GDP.MKTP.KD.ZG") });
   add("inflation", { label: "Inflation", unit: "% a year", format: "pct", dp: 2, upIsGood: null, series: pts(await wbSeries("FP.CPI.TOTL.ZG"), 2), source: WB("FP.CPI.TOTL.ZG") });
   add("unemployment", { label: "Unemployment", unit: "% of the labour force", format: "pct", dp: 2, upIsGood: false, series: pts(await wbSeries("SL.UEM.TOTL.ZS"), 2), source: WB("SL.UEM.TOTL.ZS"), note: "ILO modelled estimate." });
-  add("govDebt", { label: "Government debt", unit: "% of world GDP", format: "pct", dp: 1, upIsGood: false, series: pts(await imfWorldDebt(), 1), source: SRC.imf, note: "General government gross debt. The latest year may be an IMF estimate; later years are projections and are not shown." });
+  add("govDebt", await worldDebt());
   add("extDebt", { label: "External debt of developing countries", unit: "% of their GNI", format: "pct", dp: 1, upIsGood: false, series: pts(await wbSeries("DT.DOD.DECT.GN.ZS", "LMY"), 1), source: WB("DT.DOD.DECT.GN.ZS", "XO"), note: "Low- and middle-income countries' debt owed abroad, public and private." });
   add("extDebtUsd", { label: "External debt of developing countries", unit: "US$", format: "usd", dp: 0, upIsGood: false, series: pts(await wbSeries("DT.DOD.DECT.CD", "LMY"), 0), source: WB("DT.DOD.DECT.CD", "XO") });
   {
@@ -1255,22 +1285,7 @@ function indicator(id, o) {
     });
   }
 
-  // Consumer-price inflation for the world and the advanced economies, from
-  // the IMF's World Economic Outlook; the current year and later are
-  // projections and are left out.
-  const imfInflation = {};
-  {
-    const j = JSON.parse(await get("https://www.imf.org/external/datamapper/api/v1/PCPIPCH", "imf-inflation.json"));
-    for (const [key, area] of [["world", "WEOWORLD"], ["advanced", "ADVEC"], ["emerging", "OEMDC"]]) {
-      const v = j?.values?.PCPIPCH?.[area];
-      if (!v) throw new Error(`IMF: no ${area} inflation`);
-      imfInflation[key] = Object.entries(v)
-        .map(([y, x]) => [Number(y), round(x, 1)])
-        .filter(([y, x]) => y >= THIS_YEAR - 12 && y < THIS_YEAR && Number.isFinite(x))
-        .sort((a, b) => a[0] - b[0]);
-      if (imfInflation[key].length < 5) throw new Error(`IMF: too few ${area} inflation points`);
-    }
-  }
+  const byGroup = await groupInflation();
 
   const byIncome = [];
   for (const [id, label, code, format, dp, upIsGood] of COMPARE) {
@@ -1416,11 +1431,7 @@ export const DISPLACED_BY_KIND: { year: number; idps: number; refugees: number; 
 /** Each economy's World Bank region, by ISO2. */
 export const REGION_OF: Record<string, string> = ${JSON.stringify(regionOf)};
 
-/** Consumer-price inflation, % a year, from the IMF's World Economic Outlook - actual years only, no projections. */
-export const IMF_INFLATION: { world: WorldPoint[]; advanced: WorldPoint[]; emerging: WorldPoint[]; source: { label: string; url: string } } = ${JSON.stringify({
-    ...imfInflation,
-    source: { label: "IMF — World Economic Outlook, consumer prices", url: "https://www.imf.org/external/datamapper/PCPIPCH@WEO" },
-  })};
+${inflationEntry(byGroup)}
 
 /** The same measures for the world and each income group, from the Bank's own aggregates. */
 export const BY_INCOME: {

@@ -102,7 +102,7 @@ export function buildCountryRows(): RankRow[] {
       unemployment: c.unemploymentRate,
       lifeExpectancy: c.lifeExpectancy,
       inflation: c.inflationRate,
-      // World Prison Brief, dated; missing where WPB has no national rate.
+      // Eurostat and the US BJS, dated; missing elsewhere, where no open source gives a rate.
       incarceration: PRISON_RATES[c.id]?.v ?? NaN,
       homelessness: NaN,
       tradeBalance: c.tradeBalance,

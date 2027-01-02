@@ -74,8 +74,8 @@ import {
 } from "../data/countriesData";
 import type { Geography } from "../data/countryGeography";
 import { CARD_COVERS, DEPENDENCIES_SOURCE, FACTBOOK_STATUS, UNCARDED_DEPENDENCIES } from "../data/dependencies";
-import { PRISON_RATES, PRISON_RATES_SOURCE } from "../data/prisonRates";
-import { COUNTRY_CRIME, CRIME_SOURCE } from "../data/countryCrime";
+import { PRISON_RATES, UNSENTENCED, PRISON_SOURCES, prisonSource } from "../data/prisonRates";
+import { COUNTRY_CRIME, crimeSources, type CrimeKind } from "../data/countryCrime";
 import { PUBLIC_SECURITY } from "../data/publicSecurity";
 import { COUNTRY_PANELS, panelSource, type PanelField, type PanelFigure } from "../data/countryPanels";
 import { useLiveData } from "../hooks/useLiveData";
@@ -107,10 +107,6 @@ import { csvCell } from "../lib/csv";
 
 const SRC_WORLDBANK = [
   { label: "World Bank Open Data", url: "https://data.worldbank.org/" },
-  {
-    label: "IMF World Economic Outlook",
-    url: "https://www.imf.org/en/Publications/WEO",
-  },
 ];
 const SRC_ENERGY = [
   {
@@ -1255,11 +1251,13 @@ function CountryModal({
                   {(() => {
                     const pr = PRISON_RATES[country.id];
                     if (!pr) return null;
+                    const waiting = UNSENTENCED[country.id];
                     return (
                       <div className="modal-tile rounded-lg p-4 mt-4">
                         <ChartTitle>People in prison</ChartTitle>
-                        <FigureRow label="Prison population rate" value={`${pr.approx ? "c. " : ""}${pr.v}`} sub={`per 100,000 people · count at ${pr.at}`} />
-                        <SourceLink sources={[PRISON_RATES_SOURCE]} className="mt-3" />
+                        <FigureRow label="Prison population rate" value={`${pr.v}`} sub={`per 100,000 people · ${pr.y}${pr.s === "bjs" ? " · prisons and jails" : ""}`} />
+                        {waiting && <FigureRow label="Not yet sentenced" value={`${waiting[0]}%`} sub={`of the people in prison · ${waiting[1]}`} />}
+                        <SourceLink sources={[prisonSource(pr), ...(waiting ? [PRISON_SOURCES.unsentenced] : [])]} className="mt-3" />
                       </div>
                     );
                   })()}
@@ -1379,19 +1377,23 @@ function EnergySection({
 }
 
 // ── Crime Statistics ─────────────────────────────────────────────────────────
-// From UNODC with each figure's year (countryCrime.ts, built by build-crime.cjs).
+// From the World Bank, Eurostat and UNdata, each figure with its year and source
+// (countryCrime.ts, built by build-crime.cjs).
 // The hand-written table this replaced also carried Numbeo "safety" and
 // "crime" indices and drug-offence rates, which are gone; see that script.
 // The offences are given as figures, not bars: they are on scales a hundred
 // times apart, and the bars they had were each drawn against a ceiling picked
 // for the purpose.
-// The five offences this panel reads, of the many the data now holds (the Worldview page gives them all).
-type CrimeField = "homicide" | "robbery" | "assault" | "burglary" | "vehicleTheft";
-const OFFENCE_PRISONS_SOURCE = { label: "UNODC — prisons and prisoners", url: "https://data.unodc.org/datareport/prison-held" };
+// The offences against people and property this panel reads, of those the data holds (the Worldview page gives them all).
+type CrimeField = Extract<CrimeKind, "homicide" | "rape" | "sexualViolence" | "robbery" | "assault" | "kidnapping" | "theft" | "burglary" | "vehicleTheft">;
 const CRIME_FIELDS: [CrimeField, string][] = [
   ["homicide", "Intentional homicide"],
+  ["rape", "Rape"],
+  ["sexualViolence", "Sexual violence"],
   ["robbery", "Robbery"],
   ["assault", "Serious assault"],
+  ["kidnapping", "Kidnapping"],
+  ["theft", "Theft"],
   ["burglary", "Burglary"],
   ["vehicleTheft", "Vehicle theft"],
 ];
@@ -1405,24 +1407,21 @@ const CRIME_SPREAD = Object.fromEntries(
       .sort((a, b) => a - b),
   ]),
 ) as Record<CrimeField, number[]>;
-/** UNODC's kind of offence each of the panel's offences falls under, and how it reads in a sentence. */
-const CRIME_KIND: Record<CrimeField, [OffenceKind, string]> = {
+/** The offences Eurostat also counts the convicted and the prisoners of, and how each reads in a sentence. */
+const CRIME_KIND: Partial<Record<CrimeField, [OffenceKind, string]>> = {
   homicide: ["homicide", "intentional homicide"],
-  robbery: ["violentProperty", "robbery and other violent offences against property"],
-  assault: ["harm", "assault and other acts of harm to the person"],
-  burglary: ["property", "burglary, theft and other offences against property alone"],
-  vehicleTheft: ["property", "burglary, theft and other offences against property alone"],
+  rape: ["rape", "rape"],
 };
 const medianOf = (sorted: number[]) => (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2);
 
 /**
  * The offences the police recorded, each read against the places that report
- * it. The five rates are on scales a hundred times apart, so they are not
+ * it. The rates are on scales a hundred times apart, so they are not
  * drawn against one another: each has a track of its own that runs from the
  * lowest-reporting place to the highest, by rank - the bar ends at the share
  * of places with a lower rate, and the notch is the middle place. That puts
- * the five on one footing and says something a figure alone does not: whether
- * 272 is a lot. UNODC's caution - that countries count differently - stays
+ * them on one footing and says something a figure alone does not: whether
+ * 272 is a lot. The caution - that countries count differently - stays
  * under it.
  */
 function CountryCrimeStatsPanel({ country }: { country: Country }) {
@@ -1436,11 +1435,12 @@ function CountryCrimeStatsPanel({ country }: { country: Country }) {
     const lower = all.filter((v) => v < f.v).length;
     // The share of the other places with a lower rate: 0 at the lowest, 100 at the highest.
     const pct = all.length > 1 ? (100 * lower) / (all.length - 1) : 50;
-    return [{ field, label, f, places: all.length, pct: Math.min(100, pct), median: medianOf(all), rank: all.length - lower, outcome: JUSTICE_OUTCOMES[country.id]?.[CRIME_KIND[field][0]] }];
+    return [{ field, label, f, places: all.length, pct: Math.min(100, pct), median: medianOf(all), rank: all.length - lower, outcome: CRIME_KIND[field] && JUSTICE_OUTCOMES[country.id]?.[CRIME_KIND[field][0]] }];
   });
   const anyOutcome = rows.some((r) => r.outcome);
   if (!rows.length) return null;
-  const anyDerived = rows.some((r) => r.f.derived);
+  const parts = [...new Set(rows.flatMap((r) => (r.f.of ? [r.f.of] : [])))];
+  const anyEstimate = rows.some((r) => r.f.est);
   const above = rows.filter((r) => r.f.v > r.median).length;
   const n = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 1 });
   const ordinal = (k: number) => {
@@ -1467,7 +1467,7 @@ function CountryCrimeStatsPanel({ country }: { country: Country }) {
                 <span className="font-normal text-muted-foreground">
                   {" "}
                   · per 100,000 · {r.f.y}
-                  {r.f.derived ? " *" : ""}
+                  {r.f.est ? " *" : ""}
                 </span>
               </span>
             </span>
@@ -1497,7 +1497,7 @@ function CountryCrimeStatsPanel({ country }: { country: Country }) {
                 ]
                   .filter(Boolean)
                   .join(" · ")}{" "}
-                for {CRIME_KIND[r.field][1]}
+                for {CRIME_KIND[r.field]?.[1]}
               </p>
             )}
           </li>
@@ -1505,18 +1505,19 @@ function CountryCrimeStatsPanel({ country }: { country: Country }) {
       </ul>
 
       <ChartNote className="mt-3">
-        Each track runs from the place with the lowest recorded rate to the one with the highest, by rank, so the five offences can be read alike though their
+        Each track runs from the place with the lowest recorded rate to the one with the highest, by rank, so the offences can be read alike though their
         rates are on very different scales; the notch is the middle place. Recorded offences depend on each country's legal definitions and on how often people
-        report, so a high place can mean more crime or better recording: UNODC advises comparing a country with itself over time first.
-        {anyDerived && " * UNODC publishes this offence as a count; the rate is that count over the World Bank's population for the same year."}
+        report, so a high place can mean more crime or better recording: a country is better compared with itself over time.
+        {parts.length > 0 && ` All but the homicides are for ${parts.join(" and ")} only: no rate is published for the whole country.`}
+        {anyEstimate && " * Its publisher marks this figure as an estimate."}
       </ChartNote>
       <ChartNote className="mt-2">
         Sentencing: no body publishes the sentence each country's law sets for an offence, or the sentences its courts pass, so none is given.{" "}
         {anyOutcome
-          ? "What UNODC publishes by kind of offence is under each: the people convicted of it in a year and the people held in prison for it. Its kinds are wider than the offences here - robbery is counted with other violent offences against property, burglary and vehicle theft with all offences against property alone."
-          : `${country.name} has reported neither convictions nor prisoners by kind of offence to UNODC in the last ten years.`}
+          ? "What Eurostat publishes for homicide and rape is under each: the people convicted of it in a year and the people held in prison for it."
+          : `The people convicted of an offence, and those in prison for it, are openly published for Europe alone; none is held for ${country.name}.`}
       </ChartNote>
-      <SourceLink sources={[CRIME_SOURCE, ...(anyOutcome ? [JUSTICE_SOURCES.unodc, OFFENCE_PRISONS_SOURCE] : [])]} className="mt-2" />
+      <SourceLink sources={[...crimeSources(cs, rows.map((r) => r.field)), ...(anyOutcome ? [JUSTICE_SOURCES.convicted, JUSTICE_SOURCES.held] : [])]} className="mt-2" />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import {
   ECONOMY_INDICATORS,
   ECONOMY_INDICATORS_SOURCE,
+  TAIWAN_TREND,
   type EconomyIndicators,
+  type MeasuredEconomy,
 } from "./economyIndicators";
 import { MORE_ECONOMIES } from "./economiesMore";
 import { REMAINING_ECONOMIES } from "./economiesRemaining";
@@ -27,8 +29,8 @@ export interface Economy {
   /** Year each generated figure is for, keyed by field. */
   figureYears?: Partial<Record<string, string>>;
   /**
-   * Where a card's figures come from when it is not the World Bank and the
-   * IMF (economiesRemaining.ts): the UN, a regional body or the place's own
+   * Where a card's figures come from when it is not the World Bank
+   * (economiesRemaining.ts): the UN, a regional body or the place's own
    * statistics office.
    */
   dataSources?: { label: string; url: string }[];
@@ -3853,7 +3855,7 @@ export const economiesData: Economy[] = [
     id: "taiwan-eco",
     name: "Taiwan",
     entityType: "Country",
-    // Its headline figures are the IMF's, set below (TAIWAN): the World Bank covers no Taiwan.
+    // Its headline figures are its own statistics office's and the ADB's (economyIndicators.ts): the World Bank covers no Taiwan.
     gdpTrillions: NaN,
     gdpGrowthRate: NaN,
     gdpPerCapita: NaN,
@@ -3883,13 +3885,7 @@ export const economiesData: Economy[] = [
     ],
     tradingPartners: ["China", "USA", "Japan", "South Korea", "Singapore"],
     creditRating: "AA-",
-    trends: [
-      // IMF, World Economic Outlook, October 2026.
-      { year: "2022", gdp: 0.766, growth: 2.7, inflation: 2.9 },
-      { year: "2023", gdp: 0.757, growth: 1.1, inflation: 2.5 },
-      { year: "2024", gdp: 0.801, growth: 5.3, inflation: 2.2 },
-      { year: "2025", gdp: 0.921, growth: 8.8, inflation: 1.7 },
-    ],
+    trends: TAIWAN_TREND,
     maritime: {
       majorPorts: [
         "Port of Kaohsiung",
@@ -3922,7 +3918,7 @@ export const economiesData: Economy[] = [
     cpi: 108.2,
     inflationRate: 1.8,
     unemploymentRate: 3.0,
-    // Replaced by the IMF figure in economyIndicators.ts; NaN rather than the
+    // Replaced by the figure in economyIndicators.ts; NaN rather than the
     // placeholder 0 this was, so a missing figure never shows as a zero.
     debtToGDPRatio: NaN,
     tradeVolumeTrillions: 1.1,
@@ -4079,7 +4075,7 @@ export function economyForCountry(c: { code: string; name: string }): Economy | 
 }
 
 /**
- * Headline figures refreshed from the World Bank and the IMF, each carrying
+ * Headline figures refreshed from the World Bank, each carrying
  * the year it is for.
  *
  * These were written by hand and were largely real - an audit matched 72 of 76
@@ -4089,9 +4085,9 @@ export function economyForCountry(c: { code: string; name: string }): Economy | 
  * its own.
  *
  * Debt moves the furthest, and mostly because the measure changed rather than
- * the country: the IMF reports general government gross debt, which is wider
- * than the central-government figure some of these were. Taiwan is not in the
- * World Bank's data; the IMF's has it, and gives it every figure (TAIWAN).
+ * the country: general government gross debt is wider than the
+ * central-government figure some of these were. Taiwan is not in the World
+ * Bank's data: its figures are its own statistics office's and the ADB's.
  */
 export const ECONOMY_FIGURE_SOURCES: Record<
   string,
@@ -4104,26 +4100,13 @@ for (const e of economiesData) {
   const cites: Record<string, { label: string; url: string; year: string }> = {};
   for (const [field, hit] of Object.entries(m) as [
     keyof EconomyIndicators,
-    { v: number; y: string },
+    MeasuredEconomy,
   ][]) {
     if (!hit) continue;
     (e as unknown as Record<string, number>)[field] = hit.v;
-    const src =
-      field === "debtToGDPRatio"
-        ? ECONOMY_INDICATORS_SOURCE.imf
-        : ECONOMY_INDICATORS_SOURCE.worldBank;
+    const src = hit.s ? ECONOMY_INDICATORS_SOURCE[hit.s] : ECONOMY_INDICATORS_SOURCE.worldBank;
     cites[field] = { label: src.label, url: src.url, year: hit.y };
   }
   ECONOMY_FIGURE_SOURCES[e.id] = cites;
 }
 
-/** Taiwan's headline figures for 2025, from the IMF's World Economic Outlook of October 2026, as its page among the countries has them. They were written by hand - a GDP of $760 billion, for no year said. */
-const TAIWAN = { gdpTrillions: 0.921, gdpPerCapita: 39512, gdpGrowthRate: 8.8, inflationRate: 1.7, unemploymentRate: 3.4, debtToGDPRatio: 23.6 };
-{
-  const e = economiesData.find((x) => x.id === "taiwan-eco");
-  if (e) {
-    Object.assign(e, TAIWAN);
-    const cite = { label: "IMF — World Economic Outlook", url: "https://www.imf.org/external/datamapper/", year: "2025" };
-    ECONOMY_FIGURE_SOURCES[e.id] = Object.fromEntries(Object.keys(TAIWAN).map((k) => [k, cite]));
-  }
-}

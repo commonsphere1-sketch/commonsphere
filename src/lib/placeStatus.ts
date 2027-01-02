@@ -13,7 +13,7 @@
  *   Safety    deaths in organised violence in UCDP's latest month, where there are any; then the travel advice in force
  *   Politics  for a state, who was elected or governs; then the newest dated entry on politics in the year's record
  *   Law       a US presidential document, for the US; then the newest dated entry on law or the courts
- *   Economy   the latest year's growth; then prices, jobs and the IMF's outlook
+ *   Economy   the latest year's growth; then prices, jobs and the OECD's and World Bank's outlooks
  *   People    a UN appeal running now; then health notices in force, refugees and length of life
  *   Climate   disaster alerts and earthquakes of the last thirty days; then the air
  *   News      the newest headline that names it alone, with how many there were this week and the week before
@@ -43,7 +43,7 @@ import { EIA_ELECTRICITY, EIA_ELECTRICITY_PERIODS, ENERGY_PRICE_SOURCES } from "
 import { FX_RATES, FX_SOURCES } from "../data/fxRates";
 import { HUMANITARIAN_PLANS, HUMANITARIAN_PLANS_RETRIEVED, HUMANITARIAN_PLANS_SOURCE, planUrl } from "../data/humanitarianPlans";
 import { CODE_OF_ECONOMY } from "../data/placeIndex";
-import { PROJECTION_SOURCES, WEO_COUNTRIES, WEO_GROUPS, type Point } from "../data/projections";
+import { OUTLOOK_COUNTRIES, OUTLOOK_GROUPS, PROJECTION_SOURCES, type Outlook, type Point } from "../data/projections";
 import { PUBLIC_SECURITY, PUBLIC_SECURITY_SOURCES } from "../data/publicSecurity";
 import { REGIMES, REGIME_SOURCE, REGIME_TYPES } from "../data/regimes";
 import { ECONOMY_ISO3 } from "../data/resourceRents";
@@ -413,16 +413,17 @@ function measured(code: string, field: "gdpGrowth" | "inflationRate" | "unemploy
   return held;
 }
 
-const IMF = PROJECTION_SOURCES.weo;
-const WEO_BY_CODE = new Map(WEO_COUNTRIES.flatMap((c) => (c.code ? [[c.code, c] as const] : [])));
+const FIRST_PROJECTED = PROJECTION_SOURCES.outlook.firstProjected;
+const OUTLOOK_BY_CODE = new Map(OUTLOOK_COUNTRIES.flatMap((c) => (c.code ? [[c.code, c] as const] : [])));
+/** A source as a line names it: its body, then the publication. */
+const named = (s: Cite) => ({ by: s.label.replace(" — ", ", "), url: s.url });
 const WDI: Cite = { label: ECONOMY_MARKETS_SOURCE.label, url: ECONOMY_MARKETS_SOURCE.url };
 const WDI_IDS = ECONOMY_MARKETS_SOURCE.indicators as Record<string, string>;
-const IMF_BY = { by: `IMF, World Economic Outlook, ${IMF.edition}`, url: IMF.url };
 
-/** Growth, prices and jobs, from the World Bank's series; and the IMF's projection of this year, named as one. */
+/** Growth, prices and jobs, from the World Bank's series; and what the OECD or the Bank projects for this year, named as a projection. */
 function economyFacts(c: Collector, code: string, iso3: string | undefined, to: { growth: SubjectId; prices: SubjectId; jobs: SubjectId }, now: Date) {
   const m = iso3 ? ECONOMY_MARKETS[iso3] : undefined;
-  const weo = WEO_BY_CODE.get(code);
+  const ahead = OUTLOOK_BY_CODE.get(code);
   const one = (key: "growth" | "inflation" | "unemployment", field: "gdpGrowth" | "inflationRate" | "unemploymentRate", says: (v: string) => string, up: boolean | null, subject: SubjectId) => {
     let s = latest(m?.[key]);
     let by = WB(WDI_IDS[key], code);
@@ -440,26 +441,21 @@ function economyFacts(c: Collector, code: string, iso3: string | undefined, to: 
         from = alt;
       } else from = COUNTRY_INDICATORS_SOURCE;
     }
-    const imf = ofPoints(weo?.[key], IMF.firstProjected - 1);
-    // The figure the IMF's later year stands before is told after it: the two bodies can be far apart.
-    const before = imf && s && imf.y > s.y ? { s, by, from } : null;
-    if (imf && (!s || imf.y > s.y)) [s, by, from] = [imf, { ...IMF_BY, by: "IMF, World Economic Outlook, which may be its estimate" }, IMF];
     const f = yearly(`year-${key}`, says, s, up, by, now);
     if (f) c.add(subject, f, from);
-    const g = before && yearly(`before-${key}`, says, before.s, up, before.by, now);
-    if (g) c.add(subject, g, before.from);
   };
   one("growth", "gdpGrowth", (v) => (v.startsWith("-") ? `The economy shrank by ${v.slice(1)}` : `The economy grew by ${v}`), true, to.growth);
   one("inflation", "inflationRate", (v) => (v.startsWith("-") ? `Prices fell by ${v.slice(1)}` : `Prices rose by ${v}`), null, to.prices);
   one("unemployment", "unemploymentRate", (v) => `${v} of the labour force is out of work`, false, to.jobs);
   const year = now.getUTCFullYear();
-  const said = (id: string, pts: Point[] | undefined, says: (v: string) => string, subject: SubjectId) => {
-    const p = pts?.find(([y]) => y === year);
-    if (p && year >= IMF.firstProjected) c.add(subject, { id, text: says(pct(p[1])), when: `for ${year}, a projection`, ...IMF_BY }, IMF);
+  const said = (key: keyof Outlook, says: (v: string) => string, subject: SubjectId) => {
+    const p = ahead?.[key]?.find(([y]) => y === year);
+    const by = ahead?.by[key];
+    if (p && by && year >= FIRST_PROJECTED) c.add(subject, { id: `ahead-${key}`, text: says(pct(p[1])), when: `for ${year}, a projection`, ...named(PROJECTION_SOURCES[by]) }, PROJECTION_SOURCES[by]);
   };
-  said("imf-growth", weo?.growth, (v) => (v.startsWith("-") ? `Projected to shrink by ${v.slice(1)} this year` : `Projected to grow by ${v} this year`), to.growth);
-  said("imf-inflation", weo?.inflation, (v) => (v.startsWith("-") ? `Prices projected to fall by ${v.slice(1)} this year` : `Prices projected to rise by ${v} this year`), to.prices);
-  said("imf-jobs", weo?.unemployment, (v) => `Unemployment projected at ${v} this year`, to.jobs);
+  said("growth", (v) => (v.startsWith("-") ? `Projected to shrink by ${v.slice(1)} this year` : `Projected to grow by ${v} this year`), to.growth);
+  said("inflation", (v) => (v.startsWith("-") ? `Prices projected to fall by ${v.slice(1)} this year` : `Prices projected to rise by ${v} this year`), to.prices);
+  said("unemployment", (v) => `Unemployment projected at ${v} this year`, to.jobs);
 }
 
 /** UN appeals running today, the largest first. */
@@ -496,7 +492,7 @@ export function ofCountry(code: string, name: string, live: LiveRead, now: Date)
     safety: `No body the site reads has published on the safety of ${land}.`,
     politics: `No dated record of politics in ${land} this year, and no national vote on record.`,
     law: `No body publishes a feed of new laws for every country, and nothing on law or the courts in ${land} is on record this year.`,
-    economy: `Neither the World Bank nor the IMF publishes figures for ${land}.`,
+    economy: `The World Bank publishes no growth, prices or unemployment for ${land}.`,
     climate: `No disaster alert or significant earthquake in ${land} in the last thirty days.`,
     news: live.news === null ? "The headlines could not be read just now." : `No headline of the last fourteen days names ${land}, among the outlets the site reads. That is a count of its coverage here, not a sign that nothing is happening.`,
   });
@@ -534,7 +530,7 @@ export function ofCountry(code: string, name: string, live: LiveRead, now: Date)
 
   // The economy.
   const eco = economyForCountry({ code, name });
-  economyFacts(c, code, (eco && ECONOMY_ISO3[eco.id]) ?? WEO_BY_CODE.get(code)?.iso3, { growth: "economy", prices: "economy", jobs: "economy" }, now);
+  economyFacts(c, code, (eco && ECONOMY_ISO3[eco.id]) ?? OUTLOOK_BY_CODE.get(code)?.iso3, { growth: "economy", prices: "economy", jobs: "economy" }, now);
   told(c, live, code, `c:${code}`, [{ on: "economy", to: "economy" }], 2);
 
   // Its people.
@@ -721,14 +717,14 @@ export function ofEconomy(e: Economy, live: LiveRead, now: Date): Gathered {
     growth: "No growth figure is published for this economy.",
     prices: "No inflation figure is published for this economy.",
     jobs: "No unemployment rate is published for this economy.",
-    finances: "The IMF publishes no debt or budget figures for this economy.",
-    trade: "The IMF publishes no current account for this economy.",
+    finances: "The World Bank publishes no debt or budget figures for this economy.",
+    trade: "The World Bank publishes no current account for this economy.",
     currency: live.asking ? "Asking for the latest official rate…" : "No official exchange rate is held for this currency.",
     news: !code ? "Headlines are matched to countries and states, not to groups of them." : live.news === null ? "The headlines could not be read just now." : `No headline on the economy of the last fourteen days names ${land}, among the outlets the site reads.`,
   });
   if (code) economyFacts(c, code, ECONOMY_ISO3[e.id], { growth: "growth", prices: "prices", jobs: "jobs" }, now);
   else {
-    // A group of countries, or a region: the World Bank's and IMF's figures for it, as its card gives them.
+    // A group of countries, or a region: the World Bank's figures for it, as its card gives them.
     const cited = ECONOMY_FIGURE_SOURCES[e.id];
     const own = (field: "gdpGrowthRate" | "inflationRate" | "unemploymentRate", id: SubjectId, says: (v: string) => string, up: boolean | null, t?: "growth" | "inflation") => {
       const v = e[field];
@@ -746,14 +742,14 @@ export function ofEconomy(e: Economy, live: LiveRead, now: Date): Gathered {
   const d = ECONOMY_DETAILS[e.id];
   const first = ECONOMY_DETAILS_SOURCES.firstProjected;
   const year = now.getUTCFullYear();
-  const weo = ECONOMY_DETAILS_SOURCES.weo;
-  const by = { by: "IMF, World Economic Outlook", url: weo.url };
   const both = (id: SubjectId, key: "debt" | "balance" | "currentAccount", says: (v: string) => string, then: (v: string) => string, up: boolean | null) => {
     const s = latest(d?.[key], first - 1);
-    const f = yearly(key, says, s, up, by, now);
-    if (f) c.add(id, key !== "debt" && s?.was ? { ...f, trend: balanceTrend(s.v, s.was.v, String(s.was.y)) } : f, weo);
+    const record = key === "currentAccount" ? ECONOMY_DETAILS_SOURCES.record : ECONOMY_DETAILS_SOURCES.fiscal;
+    const f = yearly(key, says, s, up, named(record), now);
+    if (f) c.add(id, key !== "debt" && s?.was ? { ...f, trend: balanceTrend(s.v, s.was.v, String(s.was.y)) } : f, record);
     const p = latest(d?.[key], year);
-    if (p && p.y === year && year >= first) c.add(id, { id: `${key}-now`, text: then(pct(p.v)), when: `for ${year}, a projection`, ...by }, weo);
+    const by = d?.by?.[key];
+    if (p && by && p.y === year && year >= first) c.add(id, { id: `${key}-now`, text: then(pct(p.v)), when: `for ${year}, a projection`, ...named(ECONOMY_DETAILS_SOURCES[by]) }, ECONOMY_DETAILS_SOURCES[by]);
   };
   both("finances", "debt", (v) => `The government owes ${v} of a year's GDP`, (v) => `Government debt projected at ${v} of GDP this year`, null);
   both("finances", "balance", (v) => (v.startsWith("-") ? `The government spent more than it took in, by ${v.slice(1)} of GDP` : `The government took in more than it spent, by ${v} of GDP`), (v) => (v.startsWith("-") ? `A deficit of ${v.slice(1)} of GDP projected this year` : `A surplus of ${v} of GDP projected this year`), null);
@@ -819,22 +815,19 @@ export function ofWorld(live: LiveRead, now: Date): Gathered {
 }
 const SEASON: Record<string, string> = { DJF: "December to February", JFM: "January to March", FMA: "February to April", MAM: "March to May", AMJ: "April to June", MJJ: "May to July", JJA: "June to August", JAS: "July to September", ASO: "August to October", SON: "September to November", OND: "October to December", NDJ: "November to January" };
 
-/** The IMF's projection of the world's growth and prices this year, named as one. */
-function worldOutlook(c: Collector, to: SubjectId | { growth: SubjectId; prices: SubjectId }, now: Date) {
+/** The OECD's projection of the world's growth this year, named as one. */
+function worldOutlook(c: Collector, to: SubjectId, now: Date) {
   const year = now.getUTCFullYear();
-  if (year < IMF.firstProjected) return;
-  const g = WEO_GROUPS.world.growth?.find(([y]) => y === year);
-  const p = WEO_GROUPS.world.inflation?.find(([y]) => y === year);
-  const [a, b] = typeof to === "string" ? [to, to] : [to.growth, to.prices];
-  if (g) c.add(a, { id: "imf-growth", text: `Projected to grow by ${pct(g[1])} this year`, when: `for ${year}, a projection`, ...IMF_BY }, IMF);
-  if (p) c.add(b, { id: "imf-inflation", text: `Prices projected to rise by ${pct(p[1])} this year`, when: `for ${year}, a projection`, ...IMF_BY }, IMF);
+  if (year < FIRST_PROJECTED) return;
+  const g = OUTLOOK_GROUPS.world.growth?.find(([y]) => y === year);
+  if (g) c.add(to, { id: "ahead-growth", text: `Projected to grow by ${pct(g[1])} this year`, when: `for ${year}, a projection`, ...named(PROJECTION_SOURCES.oecd) }, PROJECTION_SOURCES.oecd);
 }
 
 export function ofWorldEconomy(live: LiveRead, now: Date): Gathered {
   const c = collector(["growth", "prices", "jobs", "finances", "trade", "energy", "news"], { news: "The headlines could not be read just now." });
   outOf("growth", c, worldFact("gdpGrowth", (v) => (v.startsWith("-") ? `The world economy shrank by ${v.slice(1)}` : `The world economy grew by ${v}`), pct, now, true));
   outOf("prices", c, worldFact("inflation", (v) => `Prices rose by ${v}`, pct, now, null));
-  worldOutlook(c, { growth: "growth", prices: "prices" }, now);
+  worldOutlook(c, "growth", now);
   outOf("jobs", c, worldFact("unemployment", (v) => `${v} of the labour force is out of work`, pct, now));
   outOf("finances", c, worldFact("govDebt", (v) => `Governments owe ${v} of the world's GDP`, pct, now, null));
   outOf("trade", c, worldFact("trade", (v) => `Trade is worth ${v} of the world's GDP`, pct, now, null));

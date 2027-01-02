@@ -1,237 +1,124 @@
 /**
- * Builds src/data/countryCrime.ts — police-recorded crime per country from
- * UNODC's crime and criminal justice statistics, each figure with its year.
+ * Builds src/data/countryCrime.ts — crime the police recorded in each country,
+ * per 100,000 people, each kind of offence with its year and its source.
  *
- * What this replaces. CountriesPage.tsx carried COUNTRY_CRIME_STATS: homicide,
- * robbery, assault, burglary, vehicle theft and drug-offence rates for every
- * country, plus a 0–100 "safety index" and "crime index", with one year per
- * country and a citation to UNODC and Numbeo. The indices are Numbeo's -
- * crowd-sourced perception surveys, not measurements - and the page cannot
- * say which Numbeo release they came from, so they are dropped. Drug-offence
- * rates are not in any of the UNODC files used here, and nothing recorded
- * where the written ones came from, so they are dropped too. The rest is
- * rebuilt from UNODC.
+ * Until 1 January 2027 these were read from the UNODC's own portal, whose
+ * terms are for non-commercial use. They now come from three publishers that
+ * allow any use with their name given (open-crime-lib.cjs):
  *
- * Source files (UNODC Data Portal, data.unodc.org). Their download paths
- * carry the release month, so the script reads each report page to find the
- * current file rather than hard-coding one:
- *   intentional homicide           rate per 100,000, as published
- *   corruption & economic crime    burglary, motor-vehicle theft: rates as published
- *   violent & sexual crime         robbery, serious assault: published as counts
- *                                  only, so the rate is the count over the
- *                                  World Bank's population for the same year
- *                                  and is marked `derived`.
+ *   homicide                       the World Bank; Eurostat or UNdata where
+ *                                  either has a newer year
+ *   robbery, serious assault,      Eurostat in Europe; UNdata elsewhere, and
+ *   kidnapping, sexual violence,   in Europe where its year is newer
+ *   theft
+ *   rape, burglary, vehicle        Eurostat, in Europe alone: no open source
+ *   theft, fraud, corruption,      gives these for the rest of the world
+ *   bribery, money laundering,
+ *   drugs, organised crime, acts
+ *   against computer systems
  *
- * UNODC itself cautions that police-recorded offences depend on each
- * country's definitions and on how willing people are to report, so these
- * compare a country with itself over time far better than with other
- * countries. The page says so.
- *
- * Only figures from the last ten years are kept.
+ * Each is the rate its publisher gives, for the latest year of the last ten.
+ * Nothing is worked out. UNdata's United Kingdom is England and Wales only, and
+ * Eurostat's is in parts; the figure says so (`of`). A figure UNdata marks as
+ * an estimate is marked so here (`est`).
  *
  *   node build-crime.cjs
  */
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { execSync } = require("child_process");
-const { readXlsx } = require("./xlsx-lite.cjs");
+const L = require("./open-figures-lib.cjs");
+const C = require("./open-crime-lib.cjs");
 
 const OUT = path.join(__dirname, "src/data/countryCrime.ts");
-const UA = "commonsphere-data-build/1.0 (+https://github.com/commonsphere1-sketch/commonsphere)";
-const CACHE = path.join(os.tmpdir(), "commonsphere-crime");
-fs.mkdirSync(CACHE, { recursive: true });
-const PORTAL = "https://data.unodc.org";
-const OLDEST = new Date().getFullYear() - 10;
 
-const REPORTS = {
-  homicide: { page: "/datareport/hom-victim", file: /data_cts_intentional_homicide\.xlsx/ },
-  economic: { page: "/datareport/econ-corruption", file: /data_cts_corruption_and_economic_crime\.xlsx/ },
-  violent: { page: "/datareport/violent-offences", file: /data_cts_violent_and_sexual_crime\.xlsx/ },
+/** Each kind of offence, in the order it is written, with Eurostat's class for it (the UN's classification of crime). */
+const KINDS = {
+  homicide: "ICCS0101",
+  robbery: "ICCS0401",
+  assault: "ICCS020111",
+  kidnapping: "ICCS020221",
+  sexualViolence: "ICCS0301",
+  rape: "ICCS03011",
+  burglary: "ICCS0501",
+  theft: "ICCS0502",
+  vehicleTheft: "ICCS05021",
+  fraud: "ICCS0701",
+  corruption: "ICCS0703",
+  bribery: "ICCS07031",
+  moneyLaundering: "ICCS07041",
+  drugs: "ICCS0601",
+  organisedCrime: "ICCS09051",
+  computer: "ICCS0903",
 };
 
-async function fetchTo(url, at, binary) {
-  if (fs.existsSync(at)) return;
-  const res = await fetch(url, { headers: { "User-Agent": UA }, redirect: "follow" });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  fs.writeFileSync(at, binary ? Buffer.from(await res.arrayBuffer()) : await res.text());
-}
-
-/** Find the report's current download on its page, fetch it, and return its path and URL. */
-async function report(key) {
-  const spec = REPORTS[key];
-  const pageAt = path.join(CACHE, key + ".html");
-  await fetchTo(PORTAL + spec.page, pageAt);
-  const hrefs = fs.readFileSync(pageAt, "utf8").match(/\/sites\/[^"']+\.xlsx/g) || [];
-  const href = hrefs.find((h) => spec.file.test(h));
-  if (!href) throw new Error(`${key}: no download link on ${spec.page}`);
-  const at = path.join(CACHE, path.basename(href));
-  await fetchTo(PORTAL + href, at, true);
-  return { at, url: PORTAL + href, release: (href.match(/files\/(\d{4}-\d{2})\//) || [])[1] };
-}
-
-const num = (s) => (s === undefined || s === "" ? NaN : Number(String(s).replace(/,/g, "")));
-
-/** Long-format files: iso3 → latest { v, y } for rows matching `pick`. */
-function longFormat(file, pick) {
-  const { rows } = readXlsx(file);
-  const h = rows.findIndex((r) => r.includes("Iso3_code"));
-  if (h < 0) throw new Error(`${file}: no header`);
-  const H = rows[h];
-  const ix = (k) => {
-    const i = H.indexOf(k);
-    if (i < 0) throw new Error(`${file}: no column ${k}`);
-    return i;
-  };
-  const col = { iso: ix("Iso3_code"), country: ix("Country"), ind: ix("Indicator"), dim: ix("Dimension"), cat: ix("Category"), sex: ix("Sex"), age: ix("Age"), year: ix("Year"), unit: ix("Unit of measurement"), v: ix("VALUE") };
-  const out = {};
-  const names = {};
-  for (const r of rows.slice(h + 1)) {
-    if (r[col.iso]) names[r[col.country]] = r[col.iso];
-    if (!pick(r, col)) continue;
-    const v = num(r[col.v]), y = r[col.year];
-    if (!Number.isFinite(v) || +y < OLDEST) continue;
-    const id = r[col.iso];
-    if (!out[id] || +y > +out[id].y) out[id] = { v, y: String(y) };
-  }
-  return { out, names };
-}
-
-const isTotal = (r, c) => r[c.sex] === "Total" && r[c.age] === "Total";
-const isRate = (r, c) => /^Rate per 100,000/.test(r[c.unit]);
-
-async function population() {
-  const at = path.join(CACHE, "SP.POP.TOTL.json");
-  await fetchTo(`https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&date=${OLDEST}:${new Date().getFullYear()}&per_page=30000`, at);
-  const out = {};
-  for (const row of JSON.parse(fs.readFileSync(at, "utf8"))[1] || []) {
-    if (row.value === null) continue;
-    (out[row.countryiso3code] ||= {})[row.date] = row.value;
-  }
-  return out;
-}
-
-function loadCountries() {
-  const bundle = path.join(CACHE, "countriesData.cjs");
-  execSync(
-    `npx esbuild src/data/countriesData.ts --bundle --format=cjs --platform=node --log-level=error --outfile="${bundle}"`,
-    { cwd: __dirname, stdio: "inherit" },
-  );
-  delete require.cache[bundle];
-  return require(bundle).countriesData;
-}
-
 (async () => {
-  const hom = await report("homicide");
-  const eco = await report("economic");
-  const vio = await report("violent");
+  const [eu, un, wb, economies] = await Promise.all([C.eurostat("crim_off_cat"), C.undata(), L.worldBank("VC.IHR.PSRC.P5", 2000), L.economies()]);
+  const iso2 = Object.fromEntries(economies.map((e) => [e.iso3, e.iso2]));
+  const wbRows = Object.entries(wb).flatMap(([i3, by]) => (iso2[i3] ? Object.entries(by).map(([y, v]) => ({ place: iso2[i3], year: Number(y), v, s: "wb" })) : []));
+  const euRows = eu.filter((r) => r.unit === "P_HTHAB").map((r) => ({ ...r, s: "eu" }));
+  const unRows = un.map((r) => ({ ...r, s: "un" }));
 
-  const homicide = longFormat(hom.at, (r, c) =>
-    r[c.ind] === "Victims of intentional homicide" && r[c.dim] === "Total" && r[c.cat] === "Total" && isTotal(r, c) && isRate(r, c));
-  const burglary = longFormat(eco.at, (r, c) => r[c.cat] === "Burglary" && isTotal(r, c) && isRate(r, c));
-  const vehicle = longFormat(eco.at, (r, c) => r[c.cat] === "Theft: of a motorized vehicle" && isTotal(r, c) && isRate(r, c));
-
-  // Every kind of offence the files hold for a country, each the rate UNODC publishes, for the latest year in the last ten.
-  // The violent-crime file was once wide and named countries without codes; it is now long and coded as the other two are.
-  const offence = (file, cat) => longFormat(file, (r, c) => /ffences$/.test(r[c.ind]) && r[c.cat] === cat && isTotal(r, c) && isRate(r, c)).out;
-  const KINDS = {
-    robbery: [vio.at, "Robbery"],
-    assault: [vio.at, "Serious assault"],
-    kidnapping: [vio.at, "Kidnapping"],
-    sexualViolence: [vio.at, "Sexual violence"],
-    rape: [vio.at, "Sexual violence: Rape"],
-    theft: [eco.at, "Theft"],
-    fraud: [eco.at, "Fraud"],
-    corruption: [eco.at, "Corruption"],
-    bribery: [eco.at, "Corruption: Bribery"],
-    moneyLaundering: [eco.at, "Money laundering"],
-    migrantSmuggling: [eco.at, "Smuggling of migrants"],
-    computerAccess: [eco.at, "Unlawful access to a computer system"],
-  };
-  const kinds = Object.fromEntries(Object.entries(KINDS).map(([k, [file, cat]]) => [k, offence(file, cat)]));
-
-  const iso3 = {};
-  {
-    const at = path.join(CACHE, "wb-countries.json");
-    await fetchTo("https://api.worldbank.org/v2/country?format=json&per_page=400", at);
-    for (const c of JSON.parse(fs.readFileSync(at, "utf8"))[1]) iso3[c.iso2Code] = c.id;
+  const held = {};
+  const tally = {};
+  for (const [key, iccs] of Object.entries(KINDS)) {
+    // The first of two for one year is kept, so this is the order they are preferred in.
+    const rows = [...(key === "homicide" ? wbRows : []), ...euRows.filter((r) => r.iccs === iccs), ...unRows.filter((r) => r.key === key)];
+    for (const [place, r] of Object.entries(C.newest(rows))) {
+      (held[place] ??= {})[key] = r;
+      ((tally[key] ??= {})[r.s] ??= 0);
+      tally[key][r.s]++;
+    }
   }
 
-  const r1 = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
-  const lit = (x, derived) => (x ? `{ v: ${r1(x.v)}, y: "${x.y}"${derived ? ", derived: true" : ""} }` : null);
-  const out = [];
-  const tally = { homicide: 0, burglary: 0, vehicleTheft: 0, ...Object.fromEntries(Object.keys(KINDS).map((k) => [k, 0])) };
-  for (const c of loadCountries().sort((a, b) => a.id.localeCompare(b.id))) {
-    const i = iso3[c.code];
-    if (!i) continue;
-    const f = {
-      homicide: lit(homicide.out[i]),
-      burglary: lit(burglary.out[i]),
-      vehicleTheft: lit(vehicle.out[i]),
-      ...Object.fromEntries(Object.keys(KINDS).map((k) => [k, lit(kinds[k][i])])),
-    };
-    const parts = Object.entries(f).filter(([, v]) => v).map(([k, v]) => { tally[k]++; return `${k}: ${v}`; });
-    if (parts.length) out.push(`  ${JSON.stringify(c.id)}: { ${parts.join(", ")} },`);
+  const r1 = (v) => (v >= 10 ? Math.round(v) : v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100);
+  const countries = L.siteData("src/data/countriesData.ts").countriesData;
+  const lines = [];
+  for (const c of [...countries].sort((a, b) => a.id.localeCompare(b.id))) {
+    const h = held[c.code];
+    if (!h) continue;
+    const parts = Object.entries(h).map(([k, r]) => `${k}: { v: ${r1(r.v)}, y: "${r.year}", s: "${r.s}"${r.of ? `, of: ${JSON.stringify(r.of)}` : ""}${r.est ? ", est: true" : ""} }`);
+    lines.push(`  ${JSON.stringify(c.id)}: { ${parts.join(", ")} },`);
   }
+  // Two figures that are well known: the US and Germany.
+  const us = held.US?.homicide?.v, de = held.DE?.homicide?.v;
+  if (!(us > 4 && us < 8) || !(de > 0.5 && de < 1.6)) throw new Error(`homicide: US ${us}, Germany ${de}: wrong series?`);
+  if (lines.length < 150) throw new Error(`only ${lines.length} countries`);
 
-  // Check the one well-known figure: the US homicide rate has been 5–7 per
-  // 100,000 throughout the last decade.
-  const us = homicide.out.USA;
-  if (!us || us.v < 4 || us.v > 8) throw new Error(`US homicide rate ${us && us.v}: wrong series?`);
-
-  const today = new Date().toISOString().slice(0, 10);
+  const q = JSON.stringify;
   fs.writeFileSync(
     OUT,
     `/**
- * Police-recorded crime per country, per 100,000 people, each with its year.
+ * Crime recorded by the police in each country, per 100,000 people, each with
+ * its year and its source.
  *
- * GENERATED by build-crime.cjs on ${today} — do not edit by hand; change the
- * script and re-run it.
+ * GENERATED by build-crime.cjs on ${L.TODAY} — do not edit by hand; change the
+ * script and re-run it. The script says which publisher each kind is from.
  *
- * UNODC crime and criminal justice statistics (data.unodc.org):
- *   every kind of offence below       the rate per 100,000 people UNODC
- *                                     publishes, for the latest year of the
- *                                     last ten: homicide; robbery, serious
- *                                     assault, kidnapping, sexual violence and
- *                                     rape; burglary, theft, vehicle theft,
- *                                     fraud; corruption and bribery, money
- *                                     laundering, smuggling of migrants, and
- *                                     unlawful access to a computer system
- * UNODC cautions that recorded offences reflect each country's definitions
- * and reporting rates, so cross-country comparison is weak.
+ * Every figure is the rate its publisher gives, for the latest year of the last
+ * ten. Recorded offences reflect each country's definitions and how readily its
+ * people report, so one country set against another says little.
  */
-export const CRIME_SOURCE = {
-  label: "UNODC — crime and criminal justice statistics",
-  url: "${PORTAL}/",
-  release: "${hom.release}",
-  retrieved: "${today}",
+export const CRIME_SOURCES = {
+  wb: ${q(C.SOURCES.wb)},
+  eu: ${q(C.SOURCES.eu)},
+  un: ${q(C.SOURCES.un)},
 };
 
-export type CrimeFigure = { v: number; y: string; derived?: boolean };
+/** \`of\`: the part of the country the figure is for, where it is not the whole. \`est\`: its publisher marks it an estimate. */
+export type CrimeFigure = { v: number; y: string; s: keyof typeof CRIME_SOURCES; of?: string; est?: boolean };
+export type CrimeKind = ${Object.keys(KINDS).map(q).join(" | ")};
+export type CountryCrime = Partial<Record<CrimeKind, CrimeFigure>>;
 
-export interface CountryCrime {
-  homicide?: CrimeFigure;
-  robbery?: CrimeFigure;
-  assault?: CrimeFigure;
-  kidnapping?: CrimeFigure;
-  sexualViolence?: CrimeFigure;
-  rape?: CrimeFigure;
-  burglary?: CrimeFigure;
-  theft?: CrimeFigure;
-  vehicleTheft?: CrimeFigure;
-  fraud?: CrimeFigure;
-  corruption?: CrimeFigure;
-  bribery?: CrimeFigure;
-  moneyLaundering?: CrimeFigure;
-  migrantSmuggling?: CrimeFigure;
-  computerAccess?: CrimeFigure;
-}
+/** The sources behind a country's figures, or those of the kinds given, each once. */
+export const crimeSources = (c: CountryCrime | undefined, kinds?: readonly CrimeKind[]) =>
+  [...new Set(Object.entries(c ?? {}).flatMap(([k, f]) => (!kinds || kinds.includes(k as CrimeKind) ? [f.s] : [])))].map((s) => CRIME_SOURCES[s]);
 
 export const COUNTRY_CRIME: Record<string, CountryCrime> = {
-${out.join("\n")}
+${lines.join("\n")}
 };
 `,
   );
-  console.log(`wrote ${path.relative(__dirname, OUT)}: ${out.length} countries; releases ${hom.release}/${eco.release}/${vio.release}`);
-  console.log("  coverage: " + Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(", "));
+  console.log(`wrote ${path.relative(__dirname, OUT)}: ${lines.length} countries`);
+  for (const [k, t] of Object.entries(tally)) console.log(`  ${k}: ${Object.entries(t).map(([s, n]) => `${s} ${n}`).join(", ")}`);
+  for (const c of ["US", "GB", "DE", "FR", "IN", "BR", "JP", "ZA", "MX", "XK"]) console.log(`  ${c}: ${Object.entries(held[c] ?? {}).map(([k, r]) => `${k} ${r1(r.v)} (${r.year} ${r.s}${r.of ? " " + r.of : ""}${r.est ? " est" : ""})`).join("; ")}`);
 })().catch((e) => { console.error(e); process.exit(1); });

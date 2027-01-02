@@ -3,7 +3,7 @@
  * (EconomyFaceCard), with the International Flag of Planet Earth behind it as the Worldview page's world has it.
  *
  * It is every economy added up (lib/globalEconomy): the sum of their GDPs, the regions it is made of, and the largest
- * contributors. Its other figures are the world's own, as the World Bank publishes them, and the IMF's for government debt,
+ * contributors. Its other figures are the world's own, as the World Bank publishes them, with government debt added up from its figures,
  * each with its year. The whole card opens the full analytics, where the rest of the world's economic figures are, as asked
  * (GlobalEconomyWindow).
  */

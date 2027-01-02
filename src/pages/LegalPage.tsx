@@ -471,8 +471,8 @@ export function LegalPage() {
           >
             <H>Where the figures come from</H>
             <P>
-              Indicators are drawn from public sources — the World Bank, the IMF,
-              the OECD, UN agencies, Eurostat, the US Census Bureau and other
+              Indicators are drawn from public sources — the World Bank,
+              the OECD, UN agencies, Eurostat, the Asian Development Bank, the US Census Bureau and other
               national statistical offices, USGS and comparable publishers —
               together with curated datasets compiled for this site. Panels name
               their source where one applies, and the About page lists the

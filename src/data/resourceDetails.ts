@@ -224,7 +224,7 @@ export const RESOURCE_DETAILS: Record<string, ResourceDetail> = {
       "From hard rock: the mineral spodumene is mined, concentrated and roasted, then treated with chemicals to extract the lithium.",
       "Either way it is refined into lithium carbonate or hydroxide, the chemicals battery makers buy.",
     ],
-    unit: "The IMF's series is for battery-grade lithium, 99% pure, per tonne. Most lithium is in fact sold as carbonate or hydroxide on contract, at prices that differ from this one.",
+    unit: "The price is for battery-grade lithium carbonate, per tonne: the US Geological Survey's average for the year, allowing for inflation, of spot and long-term contracts. Lithium hydroxide and the ore itself have prices of their own.",
     deposits: [
       { place: "Salar de Atacama, Chile", detail: "High-concentration brine in an exceptionally arid basin — the lowest-cost source." },
       { place: "Salar del Hombre Muerto, Argentina", detail: "Part of the 'Lithium Triangle' spanning Chile, Argentina and Bolivia." },
@@ -284,7 +284,7 @@ export const RESOURCE_DETAILS: Record<string, ResourceDetail> = {
       "The ore is concentrated and dissolved, and the elements - chemically almost identical - are separated from one another through a long series of solvent-extraction stages.",
       "The separated oxides are reduced to metals and alloyed, mostly for magnets.",
     ],
-    unit: "The IMF's series is for a mixed rare earth carbonate holding 42 to 45% rare earth oxide, per tonne. Each separated element has its own, very different, price.",
+    unit: "The price is for neodymium-praseodymium oxide, the pair that goes into permanent magnets, per kilogram: the US Geological Survey's average for the year. Each separated element has its own, very different, price.",
     deposits: [
       { place: "Bayan Obo, China", detail: "The dominant single source, mined alongside iron ore in Inner Mongolia." },
       { place: "Mountain Pass, USA", detail: "Reopened to rebuild non-Chinese supply, though much output is still refined abroad." },
@@ -314,7 +314,7 @@ export const RESOURCE_DETAILS: Record<string, ResourceDetail> = {
       "Milled into a uranium oxide concentrate known as yellowcake, the form in which it is priced and traded.",
       "Converted to a gas, enriched to raise its share of uranium-235, and made into ceramic fuel pellets sealed in metal rods.",
     ],
-    unit: "Priced per pound of uranium oxide concentrate (U3O8). Most uranium is sold to utilities on long-term contracts rather than at this spot price.",
+    unit: "Priced per pound of uranium oxide concentrate (U3O8): what the owners of US reactors paid on average for what was delivered to them in the year. Most of it is bought on long-term contracts, and the rest on the spot market.",
     deposits: [
       { place: "Athabasca Basin, Canada", detail: "McArthur River and Cigar Lake — grades orders of magnitude above the world average." },
       { place: "Kazakhstan", detail: "The largest producer, using low-cost in-situ recovery rather than mining." },

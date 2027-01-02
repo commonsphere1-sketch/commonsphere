@@ -26,7 +26,7 @@
  *   IDMC (via the World        new displacements within the country
  *     Bank)                    associated with conflict and violence.
  *
- * The homicide rate is UNODC's and is already in countryCrime.ts.
+ * The homicide rate is in countryCrime.ts (the World Bank, Eurostat, UNdata).
  *
  * Nothing is estimated. A measure a body does not give for a country is
  * absent, and a displacement figure more than five years old is not kept.

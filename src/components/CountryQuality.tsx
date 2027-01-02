@@ -46,7 +46,7 @@ import { COUNTRY_OF, ECONOMY_OF } from "../data/placeIndex";
 import { COUNTRY_PANELS, panelSource, type PanelFigure } from "../data/countryPanels";
 import { COUNTRY_INDICATOR_FALLBACKS, COUNTRY_INDICATORS, COUNTRY_INDICATORS_SOURCE } from "../data/countryIndicators";
 import { COUNTRY_ENERGY, ENERGY_SOURCE } from "../data/countryEnergy";
-import { COUNTRY_CRIME, CRIME_SOURCE } from "../data/countryCrime";
+import { COUNTRY_CRIME, CRIME_SOURCES } from "../data/countryCrime";
 import { PUBLIC_SECURITY, PUBLIC_SECURITY_SOURCES } from "../data/publicSecurity";
 import { ECONOMY_INDICATORS, ECONOMY_INDICATORS_SOURCE } from "../data/economyIndicators";
 import { AIR_QUALITY, AIR_QUALITY_SOURCE } from "../data/airQuality";
@@ -156,7 +156,7 @@ export function qualityOf(code: string, country: string, city?: string, commute 
   };
 
   if (energy) cite({ label: ENERGY_SOURCE.label, url: ENERGY_SOURCE.url });
-  if (crime?.homicide) cite(CRIME_SOURCE);
+  if (crime?.homicide) cite(CRIME_SOURCES[crime.homicide.s]);
   if (sec?.stability) cite({ label: PUBLIC_SECURITY_SOURCES.wgi.label, url: PUBLIC_SECURITY_SOURCES.wgi.url });
   if (sec?.conflict) cite({ label: PUBLIC_SECURITY_SOURCES.ucdp.label, url: PUBLIC_SECURITY_SOURCES.ucdp.url });
   if (eco) cite({ label: ECONOMY_INDICATORS_SOURCE.worldBank.label, url: ECONOMY_INDICATORS_SOURCE.worldBank.url });
@@ -319,7 +319,7 @@ export function qualityOf(code: string, country: string, city?: string, commute 
       color: "#dc2626",
       icon: <ShieldCheck size={13} weight="fill" />,
       rows: [
-        ...(crime?.homicide ? [{ ...row("Intentional homicides", crime.homicide.v, crime.homicide.y, one, "per 100,000 people", "homicide", "world"), from: CRIME_SOURCE }] : []),
+        ...(crime?.homicide ? [{ ...row("Intentional homicides", crime.homicide.v, crime.homicide.y, one, "per 100,000 people", "homicide", "world"), from: CRIME_SOURCES[crime.homicide.s] }] : []),
         ...(sec?.stability ? [row("Political stability and absence of violence", sec.stability.v, sec.stability.y, (v) => `${v}`, "World Bank score, 0 to 100", undefined, score)] : []),
         ...(sec?.ruleOfLaw ? [row("Rule of law", sec.ruleOfLaw.v, sec.ruleOfLaw.y, (v) => `${v}`, "World Bank score, 0 to 100", undefined, score)] : []),
         ...(sec?.conflict ? [{ label: "Deaths in armed conflict in the country", value: conflictDeaths === 0 ? "None recorded" : n(conflictDeaths!), sub: `Uppsala Conflict Data Program · ${sec.conflict.y}` }] : []),

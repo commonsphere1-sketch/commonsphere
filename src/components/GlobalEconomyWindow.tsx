@@ -4,7 +4,7 @@
  *
  *   Overview       how it stands now, its key figures, the world's economic stats (off the card, as asked), how the total is added up, and what it is made of by region and income
  *   Contributors   every economy by its share, the largest first, all regions or one, and who added the most in a year
- *   Growth         its output since 1990, its growth to the IMF's outlook, and which economies grow fastest and shrink most
+ *   Growth         its output since 1990, its growth and what the OECD expects of it, and which economies grow fastest and shrink most
  *   Prices, Jobs & Debt   the degrees of inflation the economies are at, and the highest and lowest of each
  *   World Figures  every economic figure the site holds for the world as a whole (WorldCard's own panels)
  *
@@ -16,13 +16,14 @@ import { ArrowsIn, ArrowsOut, ChartLineUp, Coins, GlobeHemisphereWest, ListBulle
 import { BY_INCOME, INCOME_GROUPS, INCOME_SOURCE, WORLD } from "../data/worldview";
 import type { Economy } from "../data/economiesData";
 import { ECONOMY_INDICATORS_SOURCE } from "../data/economyIndicators";
-import { PROJECTION_SOURCES, WEO_COUNTRIES, WEO_GROUPS, type Point } from "../data/projections";
+import { OUTLOOK_COUNTRIES, OUTLOOK_GROUPS, PROJECTION_SOURCES, type Point } from "../data/projections";
 import { SMALL_ECONOMY_T, WORLD_GDP_T, WORLD_GDP_YEAR, economyCode, fmtUsdB, fmtUsdT, statusOf } from "../lib/economyFace";
 import { ECONOMY_STATUS_KEY } from "../lib/economyStatus";
 import { globalEconomy, yearOf, type Field, type GlobalEconomy } from "../lib/globalEconomy";
 import { inSentence } from "../lib/inSentence";
 import { has } from "../lib/na";
 import { CONTINENTS } from "../lib/newsSubjects";
+import { OUTLOOK, WORLD_DEBT_SOURCES, WORLD_OUTLOOK_SOURCES } from "../lib/outlook";
 import { lockScroll } from "../lib/scrollLock";
 import { WORLD_FLAG } from "../lib/worldFlag";
 import { ChipLine } from "./ChipLine";
@@ -56,9 +57,8 @@ const signed = (v: number, dp = 1) => `${v > 0 ? "+" : ""}${pct(v, dp)}`;
 const share = (v: number) => (v < 0.1 ? (v < 0.01 ? "<0.01%" : `${v.toFixed(2)}%`) : `${v.toFixed(1)}%`);
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 const I = { size: 14, weight: "bold" } as const;
-const WEO = PROJECTION_SOURCES.weo;
-/** The IMF's last year that is not a projection. */
-const LAST = WEO.firstProjected - 1;
+/** The last year that is not a projection. */
+const LAST = OUTLOOK.firstProjected - 1;
 const series = (p: Point[] | undefined): [number, (number | null)[]] => (p?.length ? [p[0][0], p.map((x) => x[1])] : [LAST, []]);
 
 type Pick = (e: Economy) => void;
@@ -220,19 +220,19 @@ function Contributors({ g, onPick }: { g: GlobalEconomy; onPick: Pick }) {
   const [count, setCount] = useState(STEP);
   const here = where === "all" ? g.list : g.list.filter((c) => c.region === where);
   const part = here.reduce((n, c) => n + c.share, 0);
-  // The IMF's own figures for both years, so that one source and one method are set against each other.
+  // The same publisher's figures for both years - the World Bank's, and Taiwan's own statistics office's - so that one method is set against itself.
   const moved = useMemo(() => {
     const at = (p: Point[], y: number) => p.find((x) => x[0] === y)?.[1];
     const byCode = new Map(g.list.map((c) => [economyCode(c.economy), c]));
-    return WEO_COUNTRIES.flatMap((c) => {
+    return OUTLOOK_COUNTRIES.flatMap((c) => {
       const [was, now] = [at(c.gdp, LAST - 1), at(c.gdp, LAST)];
       if (!has(was) || !has(now)) return [];
-      const own = byCode.get(c.code ?? (c.iso3 === "TWN" ? "TW" : ""));
+      const own = byCode.get(c.code ?? "");
       return [{ key: c.iso3, economy: own?.economy, name: own?.economy.name ?? c.name, flag: own?.flag ?? null, v: now - was, text: `${now >= was ? "+" : "−"}${fmtUsdB(Math.abs(now - was))}`, sub: signed((100 * (now - was)) / was) }];
     }).sort((a, b) => b.v - a.v);
   }, [g]);
   const worldMoved = (() => {
-    const at = (y: number) => WEO_GROUPS.world.gdp?.find((x) => x[0] === y)?.[1];
+    const at = (y: number) => OUTLOOK_GROUPS.world.gdp?.find((x) => x[0] === y)?.[1];
     const [was, now] = [at(LAST - 1), at(LAST)];
     return has(was) && has(now) ? now - was : null;
   })();
@@ -300,9 +300,9 @@ function Contributors({ g, onPick }: { g: GlobalEconomy; onPick: Pick }) {
         </div>
         <ChartNote className="mt-2">
           {worldMoved != null && `The world's GDP rose by ${fmtUsdB(worldMoved)} in all. `}
-          In current dollars, so a change in a currency's rate or in prices counts as well as growth. Each list has its own scale.
+          Of {moved.length} economies with a figure for both years. In current dollars, so a change in a currency's rate or in prices counts as well as growth. Each list has its own scale.
         </ChartNote>
-        <SourceLink sources={[WEO]} className="mt-2" />
+        <SourceLink sources={[PROJECTION_SOURCES.past, PROJECTION_SOURCES.taiwan]} className="mt-2" />
       </Section>
     </div>
   );
@@ -312,9 +312,9 @@ function Growth({ g, onPick }: { g: GlobalEconomy; onPick: Pick }) {
   const inTrillions: Point[] = WORLD.gdp.series.map(([y, v]) => [y, v / 1e12]);
   const at = (p: Point[] | undefined, y: number) => p?.find((x) => x[0] === y)?.[1];
   const groups = [
-    { label: "The world", o: WEO_GROUPS.world },
-    { label: "Advanced economies", o: WEO_GROUPS.advanced },
-    { label: "Emerging and developing economies", o: WEO_GROUPS.emerging },
+    { label: "The world", o: OUTLOOK_GROUPS.world },
+    { label: "The OECD's members", o: OUTLOOK_GROUPS.oecd },
+    { label: "Every other economy", o: OUTLOOK_GROUPS.others },
   ];
   return (
     <div className="space-y-4">
@@ -323,22 +323,22 @@ function Growth({ g, onPick }: { g: GlobalEconomy; onPick: Pick }) {
         <SourceLink sources={[WORLD.gdp.source]} className="mt-2" />
       </Section>
 
-      <Section icon={<ChartLineUp {...I} />} title="Growth and what is expected" sub="Real GDP growth, a year: the IMF's estimates, then its projections">
-        <OutlookChart series={series(WEO_GROUPS.world.growth)} name="World growth" fmt={(v) => signed(v)} projected label="The world's real growth by year" />
+      <Section icon={<ChartLineUp {...I} />} title="Growth and what is expected" sub="Real GDP growth, a year: the OECD's estimates, then its projections">
+        <OutlookChart series={series(OUTLOOK_GROUPS.world.growth)} name="World growth" fmt={(v) => signed(v)} projected label="The world's real growth by year" />
         <ChartTitle className="mt-4">
-          Real growth, {LAST}, {LAST + 1} and {WEO.lastYear}
+          Real growth, {LAST}, {LAST + 1} and {OUTLOOK.lastYear}
         </ChartTitle>
         <div>
           {groups.map((x) => {
-            const [a, b, c] = [LAST, LAST + 1, WEO.lastYear].map((y) => at(x.o.growth, y));
+            const [a, b, c] = [LAST, LAST + 1, OUTLOOK.lastYear].map((y) => at(x.o.growth, y));
             return <FigureRow key={x.label} label={x.label} value={has(a) ? signed(a) : "Not published"} sub={has(b) && has(c) ? `${signed(b)} and ${signed(c)} projected` : undefined} />;
           })}
         </div>
         <ChartNote className="mt-2">
-          The IMF weighs economies by what their money buys, which gives fast-growing ones more weight; the World Bank's world growth, weighed at market rates, is{" "}
+          The OECD weighs economies by what their money buys, which gives fast-growing ones more weight; the World Bank's world growth, weighed at market rates, is{" "}
           {pct(worldLatest("gdpGrowth")!.v)} for {worldLatest("gdpGrowth")!.year}.
         </ChartNote>
-        <SourceLink sources={[WEO, WORLD.gdpGrowth.source]} className="mt-2" />
+        <SourceLink sources={[...WORLD_OUTLOOK_SOURCES.slice(1), WORLD.gdpGrowth.source]} className="mt-2" />
       </Section>
 
       <Section icon={<Ranking {...I} />} title="Growing and shrinking" sub={`${g.grew.n} of the ${g.grew.of} economies with a figure grew in their latest year`}>
@@ -359,13 +359,10 @@ function Prices({ g, onPick }: { g: GlobalEconomy; onPick: Pick }) {
         <PartsBar label="Economies by their inflation against the world's" parts={degrees.map((d) => ({ label: d.label, value: d.n, text: `${d.n}`, color: d.color }))} />
         <ChartNote className="mt-1 mb-4">Each economy's latest year against the world's for the same year: the colours of the tab down each card's side.</ChartNote>
         <Ends g={g} field="inflationRate" onPick={onPick} text={(v) => pct(v)} high="Highest inflation" low="Lowest inflation" colors={["#f43f5e", "#0ea5e9"]} />
-        <ChartTitle className="mt-5">The world's inflation, and what the IMF projects</ChartTitle>
-        <OutlookChart series={series(WEO_GROUPS.world.inflation)} name="World inflation" fmt={(v) => pct(v)} projected label="The world's inflation by year" />
-        <ChartNote className="mt-2">
-          The IMF averages every economy's inflation by its size, so a few large ones with fast-rising prices lift it. The World Bank's figure for the world,{" "}
-          {pct(worldLatest("inflation")!.v)} for {worldLatest("inflation")!.year}, is the middle one of its economies.
-        </ChartNote>
-        <SourceLink sources={[wb, WEO]} className="mt-2" />
+        <ChartTitle className="mt-5">The world's inflation</ChartTitle>
+        <OutlookChart series={series(OUTLOOK_GROUPS.world.inflation)} name="World inflation" fmt={(v) => pct(v)} projected={false} label="The world's inflation by year" />
+        <ChartNote className="mt-2">The World Bank's figure for the world is the middle one of its economies' rates, so a few with fast-rising prices do not lift it.</ChartNote>
+        <SourceLink sources={[wb, WORLD.inflation.source]} className="mt-2" />
       </Section>
 
       <Section icon={<Users {...I} />} title="Unemployment" sub={`${pct(worldLatest("unemployment")!.v)} of the world's labour force in ${worldLatest("unemployment")!.year}`}>
@@ -375,9 +372,10 @@ function Prices({ g, onPick }: { g: GlobalEconomy; onPick: Pick }) {
 
       <Section icon={<Scales {...I} />} title="Government debt" sub={`${pct(worldLatest("govDebt")!.v)} of the world's GDP in ${worldLatest("govDebt")!.year}`}>
         <Ends g={g} field="debtToGDPRatio" onPick={onPick} text={(v) => pct(v)} high="Owe the most · % of their GDP" low="Owe the least · % of their GDP" colors={["#f59e0b", "#10b981"]} />
-        <ChartTitle className="mt-5">The world's government debt, and what the IMF projects · % of GDP</ChartTitle>
-        <OutlookChart series={series(WEO_GROUPS.world.debt)} name="World government debt" fmt={(v) => pct(v)} projected label="The world's government debt by year" />
-        <SourceLink sources={[ECONOMY_INDICATORS_SOURCE.imf, WEO]} className="mt-2" />
+        <ChartTitle className="mt-5">The world's government debt · % of GDP</ChartTitle>
+        <OutlookChart series={series(OUTLOOK_GROUPS.world.debt)} name="World government debt" fmt={(v) => pct(v)} projected={false} label="The world's government debt by year" />
+        <ChartNote className="mt-2">Added up here: each government's debt as a share of its GDP, as the World Bank holds it, in dollars, over the GDP of the economies counted.</ChartNote>
+        <SourceLink sources={WORLD_DEBT_SOURCES} className="mt-2" />
       </Section>
     </div>
   );

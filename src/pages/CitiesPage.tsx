@@ -581,7 +581,7 @@ function CityModal({ city, onClose }: { city: City; onClose: () => void }) {
                         {eco.debtToGDPRatio && <CityTile label="Government debt" value={`${eco.debtToGDPRatio.v}%`} sub={`${city.country}, of GDP, ${eco.debtToGDPRatio.y}`} />}
                         {eco.gdpTrillions && <CityTile label="GDP" value={`$${eco.gdpTrillions.v >= 1 ? `${eco.gdpTrillions.v}T` : `${Math.round(eco.gdpTrillions.v * 1000)}B`}`} sub={`${city.country}, current US$, ${eco.gdpTrillions.y}`} />}
                       </div>
-                      <SourceLink sources={[ECONOMY_INDICATORS_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.imf]} className="mt-2" />
+                      <SourceLink sources={[ECONOMY_INDICATORS_SOURCE.worldBank, ECONOMY_INDICATORS_SOURCE.debt]} className="mt-2" />
                     </WindowSection>
                   )}
 

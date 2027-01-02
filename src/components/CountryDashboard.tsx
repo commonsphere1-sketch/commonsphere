@@ -9,7 +9,7 @@
  *
  * Every figure is its publisher's, read from data the site already holds,
  * with its year and its source under its panel: the World Bank's indicators
- * and GDP, the IMF's spending by function, the World Bank's tax revenue. A
+ * and GDP, Eurostat's and the OECD's spending by function, the World Bank's tax revenue. A
  * change on the year before and a rank are worked out here, and say so. A
  * panel the country has no figures for says so and is not filled.
  *
@@ -25,10 +25,11 @@ import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContaine
 import { COUNTRY_INDICATORS, COUNTRY_INDICATORS_SOURCE, COUNTRY_INDICATOR_FALLBACKS, type Measured } from "../data/countryIndicators";
 import { GDP_HISTORY, GDP_HISTORY_SOURCE } from "../data/gdpHistory";
 import { TAX_HISTORY, TAX_HISTORY_SOURCES, TAX_REVENUE_WORLD } from "../data/taxHistory";
-import { BUDGET_DIVISIONS, BUDGET_SOURCE, COUNTRY_BUDGET } from "../data/countryBudget";
+import { BUDGET_DIVISIONS, COUNTRY_BUDGET, SPENDING_PARTS, budgetSource } from "../data/countryBudget";
 import { COUNTRY_PANELS, PANEL_SOURCES, type PanelField } from "../data/countryPanels";
 import { useTokens } from "./PaneParts";
 import { SourceLink } from "./SourceLink";
+import { SpendingParts } from "./SpendingParts";
 import { SlimColumns, gradId } from "./SlimBars";
 import CountryFigures, { INK, None, OneSection, Panel, SeriesRows } from "./CountryFigures";
 import { figureText } from "./FigureText";
@@ -93,6 +94,7 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
     .map((y) => ({ year: String(y), own: tax.find(([x]) => x === y)?.[1] ?? null, world: TAX_REVENUE_WORLD.find(([x]) => x === y)?.[1] ?? null }));
   const budget = COUNTRY_BUDGET[code];
   const slices = budget ? BUDGET_DIVISIONS.map((d, i) => ({ name: d.label, v: budget.shares[d.id], color: INK[i] })).filter((s) => s.v > 0) : [];
+  const parts = SPENDING_PARTS[code];
   // The panels' figures are keyed by the code in lower case.
   const panels = COUNTRY_PANELS[code.toLowerCase()] ?? {};
   const access: [PanelField, string][] = [
@@ -206,13 +208,15 @@ export default function CountryDashboard({ code, name }: { code: string; name: s
                 </ul>
               </div>
               <p className="text-[10px] font-sans" style={{ color: t.mutedText }}>
-                {budget!.basis === "general" ? "All levels of government" : "The central government only"}
+                All levels of government
                 {budget!.spendingPctGdp !== undefined ? `, spending ${budget!.spendingPctGdp}% of GDP` : ""}.
               </p>
-              <SourceLink sources={[BUDGET_SOURCE]} />
+              <SourceLink sources={[budgetSource(budget!)]} />
             </>
+          ) : parts ? (
+            <SpendingParts parts={parts} name={name} />
           ) : (
-            <None t={t}>The IMF publishes no spending by function for {name}.</None>
+            <None t={t}>No openly published figure says what the government of {name} spends on.</None>
           )}
         </Panel>
 

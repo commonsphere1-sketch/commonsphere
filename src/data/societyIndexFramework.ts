@@ -216,7 +216,7 @@ export const DOMAINS: Domain[] = [
         unit: "USD",
         unitPrefix: true,
         higherIsBetter: true,
-        source: "World Bank / IMF WEO",
+        source: "World Bank",
         sourceUrl: "https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.CD",
         tier: "primary",
       },
@@ -227,8 +227,8 @@ export const DOMAINS: Domain[] = [
         unit: "%",
         unitPrefix: false,
         higherIsBetter: true,
-        source: "IMF WEO",
-        sourceUrl: "https://www.imf.org/en/Publications/WEO",
+        source: "World Bank",
+        sourceUrl: "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG",
         tier: "primary",
       },
       {
@@ -250,8 +250,8 @@ export const DOMAINS: Domain[] = [
         unit: "%",
         unitPrefix: false,
         higherIsBetter: false,
-        source: "IMF / BLS",
-        sourceUrl: "https://www.imf.org/",
+        source: "World Bank / BLS",
+        sourceUrl: "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG",
         tier: "primary",
       },
       {
@@ -553,9 +553,9 @@ export const DOMAINS: Domain[] = [
         unit: "per 100k",
         unitPrefix: false,
         higherIsBetter: false,
-        source: "UNODC",
+        source: "World Bank",
         sourceUrl:
-          "https://www.unodc.org/unodc/en/data-and-analysis/homicide.html",
+          "https://data.worldbank.org/indicator/VC.IHR.PSRC.P5",
         tier: "primary",
       },
       {
@@ -649,8 +649,8 @@ export const DOMAINS: Domain[] = [
         unit: "per 100k",
         unitPrefix: false,
         higherIsBetter: false,
-        source: "World Prison Brief / BJS",
-        sourceUrl: "https://www.prisonstudies.org/",
+        source: "Eurostat / US BJS",
+        sourceUrl: "https://ec.europa.eu/eurostat/databrowser/view/crim_pris_cap/default/table",
         tier: "secondary",
       },
       {

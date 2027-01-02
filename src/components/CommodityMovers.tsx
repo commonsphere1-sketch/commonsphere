@@ -17,7 +17,7 @@
  * It stands where a "Sector Outlook" stood: eight sectors with a twelve-month
  * "outlook" and a "confidence" beside each, and three "top movers" drawn from
  * numbers typed in to make a line. Nobody publishes those. These prices are
- * published - the World Bank's and the IMF's monthly averages
+ * published - the World Bank's monthly averages, and two US agencies' yearly ones
  * (commodityPrices.ts) - and the one thing worked out is the change, from two
  * of those averages, with both months named in its title.
  */
@@ -39,10 +39,10 @@ const RESOURCE_COLOR = new Map(RESOURCES.map((r) => [r.name, r.color]));
 const UP = "#10b981";
 const DOWN = "#ef4444";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const monthName = (m: string) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+const monthName = (m: string) => (m.length === 4 ? m : `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`);
 const price = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-/** Each commodity at its latest month, with the thirteen months to it and its change on the same month a year before, where that month is published. */
+/** Each commodity at its latest month, with the thirteen months to it and its change on the same month a year before, where that month is published - or, where it is priced once a year, at its latest year. */
 const MOVERS = Object.entries(COMMODITY_PRICES)
   .flatMap(([name, p]) => {
     const s = p.series;
@@ -54,7 +54,9 @@ const MOVERS = Object.entries(COMMODITY_PRICES)
     return [{ name, unit: p.unit, source: p.source, benchmark: p.benchmark, about: p.about, also: p.also, month, value, year: s.slice(-13), before }];
   })
   .sort((a, b) => (b.before?.pct ?? -Infinity) - (a.before?.pct ?? -Infinity));
-const LATEST = MOVERS.map((m) => m.month).sort().pop() ?? "";
+const LATEST = MOVERS.map((m) => m.month).filter((m) => m.length > 4).sort().pop() ?? "";
+/** Those priced once a year, in the order they stand in. */
+const YEARLY = MOVERS.filter((m) => m.month.length === 4).map((m) => m.name.toLowerCase());
 
 /** The thirteen months as a line between their lowest and highest, with the latest marked. */
 function YearLine({ points, color }: { points: [string, number][]; color: string }) {
@@ -83,7 +85,7 @@ export function CommodityMovers({ onPage = false }: { onPage?: boolean }) {
     <Card t={t}>
       <Head t={t} icon={<ChartLineUp size={16} weight="fill" />} label="Commodity prices" badge={`${MOVERS.length} priced`} color={COLOR} cta={onPage ? undefined : "Resources"} to="/dashboard/economies?view=resources" />
       <p className="text-[10px] font-sans leading-snug -mt-2 mb-2" style={{ color: t.mutedText }}>
-        Monthly averages to {monthName(LATEST)}, and each one's change on the same month a year before - the largest rise first.
+        Monthly averages to {monthName(LATEST)}, and each one's change on the same month a year before - the largest rise first. {YEARLY.length > 0 ? `Priced once a year: ${YEARLY.join(", ")}.` : ""}
       </p>
       <Kicker t={t}>Choose one for what it is used for and who has it</Kicker>
       <ul className="flex flex-col flex-1">
@@ -143,7 +145,7 @@ export function CommodityMovers({ onPage = false }: { onPage?: boolean }) {
                 </Suspense>
                 <div className="mt-2">
                   <Go color={COLOR} onClick={() => navigate(onPage ? `/dashboard/economies?resource=${encodeURIComponent(m.name)}` : "/dashboard/economies?view=resources")}>
-                    {onPage ? `${m.name}: every figure and ten years of prices` : "Open Resources"}
+                    {onPage ? `${m.name}: every figure and its prices` : "Open Resources"}
                   </Go>
                 </div>
               </div>
@@ -152,8 +154,8 @@ export function CommodityMovers({ onPage = false }: { onPage?: boolean }) {
         ))}
       </ul>
       <p className="text-[9px] font-sans leading-snug mt-2" style={{ color: t.mutedText }}>
-        The line is the thirteen months to the latest, drawn between its own lowest and highest, so it shows the shape of the year and not its size. Prices are nominal US dollars, in each
-        publisher's own unit; each is a monthly average of its series, and the change is one average on another. Who
+        The line is the thirteen months to the latest, or the years held where a price is a year's, drawn between its own lowest and highest, so it shows the shape and not the size. Prices are US
+        dollars, in each publisher's own unit; each is an average of its month or year, and the change is one average on another. Who
  produces and holds each is from the agencies named under it, on the scale
         of the largest country shown; what it is used for is the site's own background, kept to what is settled.
       </p>

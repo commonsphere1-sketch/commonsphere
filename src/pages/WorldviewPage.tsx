@@ -1028,7 +1028,6 @@ function latestSpan(figures: Figure[]): string {
 /** The bodies behind a set of figures, by the short names they go by. */
 const PUBLISHER: [RegExp, string][] = [
   [/^World Bank/, "World Bank"],
-  [/^IMF/, "IMF"],
   [/^CIA World Factbook/, "CIA World Factbook"],
   [/^Uppsala/, "UCDP"],
   [/^UNHCR/, "UNHCR"],
@@ -1176,7 +1175,7 @@ const PILLARS: Pillar[] = [
       },
       {
         title: "Debt & openness",
-        intro: "What governments (IMF) and developing countries (World Bank) owe, and how much crosses borders.",
+        intro: "What governments and developing countries owe, and how much crosses borders.",
         ids: ["govDebt", "extDebt", "trade", "fdi"],
         extras: { extDebt: `${usd("extDebtUsd")} in ${lastOf("extDebtUsd")[0]}` },
       },
@@ -3062,8 +3061,8 @@ const RANKINGS: RankingDef[] = [
     source: "Residents' overnight trips abroad per person, 2019 for every country (UN Tourism; World Bank population)",
     oneYear: true,
   },
-  { id: "gdp", pillar: "economy", top: "Largest economies", bottom: "Smallest economies", value: (c) => c.gdp * 1e9, format: (v) => `$${short(v)}`, year: (c) => yearOfSource(c, "gdp"), source: "World Bank / IMF" },
-  { id: "pc", pillar: "economy", top: "Richest per person", bottom: "Poorest per person", value: (c) => c.gdpPerCapita, format: (v) => `$${Math.round(v).toLocaleString("en-US")}`, year: (c) => yearOfSource(c, "gdpPerCapita"), source: "GDP per person, World Bank / IMF" },
+  { id: "gdp", pillar: "economy", top: "Largest economies", bottom: "Smallest economies", value: (c) => c.gdp * 1e9, format: (v) => `$${short(v)}`, year: (c) => yearOfSource(c, "gdp"), source: "World Bank; ADB, Taiwan's statistics office or the World Factbook where it has none" },
+  { id: "pc", pillar: "economy", top: "Richest per person", bottom: "Poorest per person", value: (c) => c.gdpPerCapita, format: (v) => `$${Math.round(v).toLocaleString("en-US")}`, year: (c) => yearOfSource(c, "gdpPerCapita"), source: "GDP per person, World Bank; ADB, Taiwan's statistics office or the World Factbook where it has none" },
   {
     id: "growth",
     pillar: "economy",
@@ -3072,10 +3071,10 @@ const RANKINGS: RankingDef[] = [
     value: (c) => c.gdpGrowth,
     format: (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`,
     year: (c) => yearOfSource(c, "gdpGrowth"),
-    source: `Real GDP growth, World Bank / IMF; economies over $${GROWTH_FLOOR_BN} billion, as on the Economies page, since a smaller one's year can turn on a single project`,
+    source: `Real GDP growth, World Bank and, for Taiwan, its statistics office; economies over $${GROWTH_FLOOR_BN} billion, as on the Economies page, since a smaller one's year can turn on a single project`,
     only: (c) => has(c.gdp) && c.gdp >= GROWTH_FLOOR_BN,
   },
-  { id: "infl", pillar: "economy", top: "Highest inflation", bottom: "Lowest inflation", value: (c) => c.inflationRate, format: (v) => `${v.toFixed(1)}%`, year: (c) => yearOfSource(c, "inflationRate"), source: "Consumer prices, World Bank / IMF" },
+  { id: "infl", pillar: "economy", top: "Highest inflation", bottom: "Lowest inflation", value: (c) => c.inflationRate, format: (v) => `${v.toFixed(1)}%`, year: (c) => yearOfSource(c, "inflationRate"), source: "Consumer prices, World Bank; ADB or the World Factbook where it has none" },
   {
     id: "free",
     pillar: "politics",

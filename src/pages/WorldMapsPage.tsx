@@ -6281,7 +6281,7 @@ export function WorldMapsPage() {
             developing classification, which UNSD states is for statistical
             convenience rather than a judgement about development. Indicators:
             CommonSphere's own country and state datasets, which draw on the
-            World Bank, IMF, UN agencies and national statistical offices —
+            World Bank, UN agencies and national statistical offices —
             each page carries the source for the figures it shows. Nothing on
             this page is estimated or interpolated: a country without a figure
             is drawn unshaded.

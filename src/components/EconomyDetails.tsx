@@ -4,10 +4,10 @@
  *
  * Each says what the measure is in its publisher's own words, gives the
  * latest figure with its year, and draws the whole series - for inflation
- * and the two balances, the IMF's estimates from 1990 and then its
- * projections, dashed from the first projected year; for tariffs, the World
- * Bank's series to its last year, with nothing after it, because no body
- * projects a tariff.
+ * and the two balances, the World Bank's record from 1990 and then the OECD's
+ * or the Bank's own projections, dashed from the first projected year, where
+ * theirs agree with the record; for tariffs, the World Bank's series to its
+ * last year, with nothing after it, because no body projects a tariff.
  *
  * The data is economyDetails.ts (build-economy-details.cjs). Nothing here is
  * worked out but which year is the latest, the highest and the lowest.
@@ -15,7 +15,7 @@
 import { ArrowsLeftRight, Percent, Scales } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
-import { ECONOMY_DETAILS, ECONOMY_DETAILS_ABOUT as ABOUT, ECONOMY_DETAILS_SOURCES as SRC, WORLD_DETAIL, type Dated, type YearSeries } from "../data/economyDetails";
+import { ECONOMY_DETAILS, ECONOMY_DETAILS_ABOUT as ABOUT, ECONOMY_DETAILS_SOURCES as SRC, WORLD_DETAIL, type Dated, type DetailOutlooker, type YearSeries } from "../data/economyDetails";
 import { ACCENT, ChartNote, ChartTitle, FigureTile } from "./ModalCharts";
 import { SourceLink } from "./SourceLink";
 
@@ -29,6 +29,9 @@ const at = (s: YearSeries | undefined, year: number) => (s ? (s[1][year - s[0]] 
 /** The latest year that is not a projection. */
 const outturn = (s: YearSeries | undefined) => points(s).filter(([y]) => y < FIRST).pop() ?? null;
 const lastOf = (s: YearSeries | undefined) => points(s).pop() ?? null;
+/** Who projects it, as a sentence names them. */
+const PROJECTS: Record<DetailOutlooker, string> = { oecd: "the OECD", mpo: "the World Bank" };
+const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 export function Section({ icon, title, sub, children }: { icon: ReactNode; title: string; sub: string; children: ReactNode }) {
   return (
@@ -45,10 +48,10 @@ export function Section({ icon, title, sub, children }: { icon: ReactNode; title
   );
 }
 
-/** What the measure is, as its publisher describes it. */
-const About = ({ by, text }: { by: string; text: string }) => (
+/** What the measure is, as its publisher describes it; with no name before it, in the site's own words. */
+const About = ({ by, text }: { by?: string; text: string }) => (
   <p className="text-[12px] font-sans text-foreground/90 leading-relaxed mb-3">
-    <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{by} · </span>
+    {by && <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{by} · </span>}
     {text}
   </p>
 );
@@ -140,8 +143,7 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
   if (!d)
     return (
       <p className="modal-tile rounded-lg p-4 text-[12px] font-sans text-muted-foreground leading-relaxed">
-        Neither the IMF's World Economic Outlook nor the World Bank's tariff series covers {name}, so no inflation, deficit or tariff figures are published for it
-        here.
+        The World Bank publishes no inflation, deficit or tariff figures for {name}, so none are shown.
       </p>
     );
 
@@ -150,6 +152,8 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
   const inflNow = outturn(d.inflation);
   const inflNext = at(d.inflation, FIRST);
   const inflEnd = lastOf(d.inflation);
+  const inflBy = d.by?.inflation;
+  const record = id === "taiwan-eco" ? SRC.adb : SRC.record;
   const past = infl.filter(([y]) => y < FIRST);
   const high = past.length ? past.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
   const low = past.length ? past.reduce((a, b) => (b[1] < a[1] ? b : a)) : null;
@@ -160,6 +164,7 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
   const balEnd = lastOf(d.balance);
   const debtNow = outturn(d.debt);
   const caNow = outturn(d.currentAccount);
+  const projectedBy = listed([...new Set([d.balance && d.by?.balance, d.currentAccount && d.by?.currentAccount].filter((x): x is DetailOutlooker => !!x))].map((x) => PROJECTS[x]));
   const word = (v: number) => (v < 0 ? "deficit" : v > 0 ? "surplus" : "balance");
 
   // ── Tariffs ──
@@ -179,12 +184,12 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
   return (
     <div className="space-y-4">
       {d.inflation && inflNow && (
-        <Section icon={<Percent size={13} weight="bold" />} title="Inflation" sub={`How fast consumer prices rise in ${name}: every year since ${infl[0][0]}, and the IMF's projections to ${inflEnd![0]}`}>
-          <About by="IMF" text={ABOUT.inflation.text} />
+        <Section icon={<Percent size={13} weight="bold" />} title="Inflation" sub={`How fast consumer prices rise in ${name}: every year since ${infl[0][0]}${inflBy ? `, and ${PROJECTS[inflBy]}'s projections to ${inflEnd![0]}` : ""}`}>
+          <About by="World Bank" text={ABOUT.inflation.text} />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-            <FigureTile label="Latest estimate" value={pct(inflNow[1])} sub={`a year · ${inflNow[0]}`} world={worldNow !== null ? pct(worldNow) : null} />
-            {inflNext !== null && <FigureTile label={`Projected for ${FIRST}`} value={pct(inflNext)} sub="IMF projection" />}
-            {inflEnd && inflEnd[0] > FIRST && <FigureTile label={`Projected for ${inflEnd[0]}`} value={pct(inflEnd[1])} sub="IMF projection" />}
+            <FigureTile label="Latest year" value={pct(inflNow[1])} sub={`a year · ${inflNow[0]}`} world={worldNow !== null ? pct(worldNow) : null} />
+            {inflBy && inflNext !== null && <FigureTile label={`Projected for ${FIRST}`} value={pct(inflNext)} sub={`by ${PROJECTS[inflBy]}`} />}
+            {inflBy && inflEnd && inflEnd[0] > FIRST && <FigureTile label={`Projected for ${inflEnd[0]}`} value={pct(inflEnd[1])} sub={`by ${PROJECTS[inflBy]}`} />}
             {high && <FigureTile label={`Highest since ${infl[0][0]}`} value={pct(high[1])} sub={`${high[0]}${low ? ` · lowest ${pct(low[1])}, ${low[0]}` : ""}`} />}
           </div>
           <ChartTitle>
@@ -192,17 +197,17 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
           </ChartTitle>
           <OutlookChart series={d.inflation} name={name} fmt={(v) => pct(v)} projected label={`Inflation in ${name}, ${infl[0][0]} to ${inflEnd![0]}; ${pct(inflNow[1])} in ${inflNow[0]}.`} />
           <ChartNote className="mt-2">
-            The average of the year's consumer prices against the year before. To {FIRST - 1} the figures are the IMF's estimates of what happened; from {FIRST} they are
-            its projections, drawn dashed, and are revised with each edition. The scale is the series' own, so a year of very high inflation flattens the rest; the
-            world's rate for the latest year is on the first tile, not on the chart, where its early-1990s peak would do the same.
+            The average of the year's consumer prices against the year before.{" "}
+            {inflBy ? `To ${inflNow[0]} the figures are the record; after it they are ${PROJECTS[inflBy]}'s, drawn dashed, and are revised with each edition.` : "No projection that agrees with the record is openly published, so the line ends with it."}{" "}
+            The scale is the series' own, so a year of very high inflation flattens the rest. The world's rate, on the first tile, is the middle one of its economies.
           </ChartNote>
-          <SourceLink sources={[SRC.weo]} className="mt-2" />
+          <SourceLink sources={inflBy ? [record, SRC[inflBy]] : [record]} className="mt-2" />
         </Section>
       )}
 
       {(d.balance || d.currentAccount) && (
         <Section icon={<Scales size={13} weight="fill" />} title="Deficits" sub="What the government borrows or saves each year, what it owes, and the country's balance with the rest of the world">
-          {d.balance && balNow && <About by="IMF" text={ABOUT.balance.text} />}
+          {d.balance && balNow && <About text={ABOUT.balance.text} />}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
             {balNow && <FigureTile label={`Government ${word(balNow[1])}`} value={signed(balNow[1])} sub={`of GDP · ${balNow[0]}`} />}
             {d.primaryBalance && <FigureTile label="Before interest (primary balance)" value={signed(d.primaryBalance[1])} sub={`of GDP · ${d.primaryBalance[0]}`} />}
@@ -225,7 +230,7 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
                 Current account balance · % of GDP · {points(d.currentAccount)[0][0]}–{lastOf(d.currentAccount)![0]}
               </ChartTitle>
               <p className="text-[11px] font-sans text-muted-foreground leading-relaxed mb-2">
-                <span className="text-[10px] font-mono uppercase tracking-widest">IMF · </span>
+                <span className="text-[10px] font-mono uppercase tracking-widest">World Bank · </span>
                 {ABOUT.currentAccount.text}
               </p>
               <OutlookChart series={d.currentAccount} name={name} fmt={(v) => signed(v)} projected label={`The current account balance of ${name} as a share of GDP; ${signed(caNow[1])} in ${caNow[0]}.`} />
@@ -233,10 +238,13 @@ export default function EconomyDetails({ id, name }: { id: string; name: string 
           )}
           <ChartNote className="mt-2">
             Below the line is a deficit, above it a surplus. The government's balance is all levels of government together; the current account is the whole
-            country's dealings with the rest of the world, not the government's. Dashed years are the IMF's projections. Revenue, spending and the primary
-            balance are from its Fiscal Monitor, for the latest year that is not a projection.
+            country's dealings with the rest of the world, not the government's.{projectedBy ? ` Dashed years are ${projectedBy}'s projections.` : ""}{" "}
+            {d.by?.finances === "mpo" ? "Revenue and spending are worked out here from the World Bank's amounts over its GDP for the same year." : ""}
           </ChartNote>
-          <SourceLink sources={[SRC.weo, ...(d.revenue || d.expenditure || d.primaryBalance ? [SRC.fiscalMonitor] : [])]} className="mt-2" />
+          <SourceLink
+            sources={[...(d.balance || d.debt || d.primaryBalance ? [SRC.fiscal] : []), ...(d.currentAccount ? [record] : []), ...[...new Set([d.by?.balance, d.by?.currentAccount, d.by?.finances])].flatMap((x) => (x ? [SRC[x]] : []))]}
+            className="mt-2"
+          />
         </Section>
       )}
 

@@ -7,8 +7,8 @@
  * It is kept small on purpose: a country, two areas and an amount, and three
  * figures in answer.
  *
- * The shares are the page's own: the IMF's figures for what each government
- * spends by function (COFOG), with their year, and the same government's
+ * The shares are the page's own: Eurostat's and the OECD's figures for what each
+ * government spends by function (COFOG), with their year, and the same government's
  * spending as a share of GDP. The dollars use the country's GDP and the
  * figure for each resident its population, as the Countries page gives them.
  * What is worked out is said to be: the shares after the move are a sum and
@@ -21,7 +21,7 @@
  */
 import { ArrowRight, Calculator } from "@phosphor-icons/react";
 import { useState } from "react";
-import { BUDGET_DIVISIONS, BUDGET_SOURCE, COUNTRY_BUDGET, type BudgetDivision } from "../data/countryBudget";
+import { BUDGET_DIVISIONS, COUNTRY_BUDGET, budgetSource, type BudgetDivision } from "../data/countryBudget";
 import { COUNTRY_INDICATORS, COUNTRY_INDICATOR_FALLBACKS, COUNTRY_INDICATORS_SOURCE } from "../data/countryIndicators";
 import { PLACE_COUNTRIES } from "../data/placesIndex";
 import { FigureTile } from "./ModalCharts";
@@ -73,7 +73,7 @@ export default function PolicyCalculator({ className = "" }: { className?: strin
             {COUNTRIES.length} countries
           </span>
         </div>
-        <p className="text-[11px] text-muted-foreground font-sans mt-1.5 leading-snug">Move a part of what a government spends from one policy area to another, and see what it comes to. The shares are the IMF's; the rest is worked out here.</p>
+        <p className="text-[11px] text-muted-foreground font-sans mt-1.5 leading-snug">Move a part of what a government spends from one policy area to another, and see what it comes to. The shares are Eurostat's or the OECD's; the rest is worked out here.</p>
       </div>
 
       <div className="p-5 flex flex-col gap-4">
@@ -107,7 +107,7 @@ export default function PolicyCalculator({ className = "" }: { className?: strin
           <p className="text-xs font-sans text-muted-foreground">Choose two different areas.</p>
         ) : most < 0.5 ? (
           <p className="text-xs font-sans text-muted-foreground">
-            {name} spends {pct(b.shares[from])} of its budget on {label(from).toLowerCase()} in the IMF's figures: there is nothing there to move.
+            {name} spends {pct(b.shares[from])} of its budget on {label(from).toLowerCase()} in the published figures: there is nothing there to move.
           </p>
         ) : (
           <div className="tile-fill gap-2">
@@ -118,7 +118,7 @@ export default function PolicyCalculator({ className = "" }: { className?: strin
               value={dollars !== null ? money(dollars) : ofGdp !== null ? `${ofGdp.toFixed(2)}% of GDP` : "Not held"}
               sub={
                 ofGdp === null
-                  ? "the IMF gives no figure for this government's spending against GDP"
+                  ? "no figure is held for this government's spending against GDP"
                   : `${ofGdp.toFixed(2)}% of GDP${dollars !== null && ind?.gdp ? ` · on ${ind.gdp.y} GDP` : ""}${each !== null ? ` · ${money(each)} a resident` : ""} · worked out here`
               }
             />
@@ -126,11 +126,11 @@ export default function PolicyCalculator({ className = "" }: { className?: strin
         )}
 
         <p className="text-[10px] font-sans text-muted-foreground leading-snug">
-          {name}'s spending is {b.basis === "general" ? "that of all levels of government" : "its central government's only"}, for {b.y}
+          {name}'s spending is that of all levels of government, for {b.y}
           {b.spendingPctGdp !== undefined ? `, when it came to ${b.spendingPctGdp}% of GDP` : ""}. This is arithmetic on a budget: it does not say what the move would do to schools, hospitals or anything else - no figure is held that
           could.
         </p>
-        <SourceLink sources={[{ label: `${BUDGET_SOURCE.label}, ${b.y}`, url: BUDGET_SOURCE.url }, ...indSources]} />
+        <SourceLink sources={[{ label: `${budgetSource(b).label}, ${b.y}`, url: budgetSource(b).url }, ...indSources]} />
       </div>
     </div>
   );

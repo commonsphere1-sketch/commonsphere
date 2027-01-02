@@ -16,8 +16,12 @@
  *                           constant 2020 prices. North Korea, Eritrea, the
  *                           Cook Islands, Anguilla, the British Virgin
  *                           Islands, Montserrat.
- *   Pacific Community (SPC) GDP and GDP per head in US dollars, as SPC
- *                           converts them. Niue, Tokelau, Wallis and Futuna.
+ *   Asian Development Bank  GDP and GDP per head in US dollars, real growth
+ *                           and consumer prices (Key Indicators Database,
+ *                           open to commercial use with its credit). Niue.
+ *   CIA World Factbook      GDP. Tokelau, for 2017, the latest it gives. (The
+ *                           Pacific Community has newer figures for Tokelau,
+ *                           but no licence of its was found.)
  *   Eurostat                regional GDP and GDP per head in euros, and the
  *                           unemployment rate. The five French overseas
  *                           departments and Åland.
@@ -27,8 +31,8 @@
  *   Statistics Jersey       GDP, its real change and GDP per head (open data).
  *   Official publications   read and entered by hand in OFFICIAL below, each
  *                           with its URL: Guernsey, Gibraltar, the Falkland
- *                           Islands, St Helena, Saint-Pierre-et-Miquelon and
- *                           Saint-Barthélemy.
+ *                           Islands, St Helena, Saint-Pierre-et-Miquelon,
+ *                           Saint-Barthélemy and Wallis and Futuna.
  * Figures in euros or pounds are converted at the World Bank's average
  * exchange rate for the same year (PA.NUS.FCRF: France for the euro, the
  * United Kingdom for sterling), and the card says so.
@@ -40,6 +44,7 @@ const os = require("os");
 const path = require("path");
 const zlib = require("zlib");
 const { execSync } = require("child_process");
+const L = require("./open-figures-lib.cjs");
 
 const OUT = path.join(__dirname, "src/data/economiesRemaining.ts");
 const UA = "commonsphere-data-build/1.0 (+https://github.com/commonsphere1-sketch/commonsphere)";
@@ -51,10 +56,8 @@ const SOURCES = {
     label: "UN Statistics Division — National Accounts Main Aggregates",
     url: "https://unstats.un.org/unsd/snaama/",
   },
-  spc: {
-    label: "Pacific Community (SPC) — Gross Domestic Product for Pacific Island Countries and Territories",
-    url: "https://stats.pacificdata.org/vis?df[ds]=SPC2&df[id]=DF_NATIONAL_ACCOUNTS&df[ag]=SPC",
-  },
+  adb: L.ADB_SOURCE,
+  factbook: { label: "CIA World Factbook, final edition (January 2026; public domain)", url: "https://github.com/factbook/factbook.json" },
   eurostat: {
     label: "Eurostat — regional GDP (nama_10r_2gdp) and unemployment (lfst_r_lfu3rt)",
     url: "https://ec.europa.eu/eurostat/databrowser/view/nama_10r_2gdp/default/table",
@@ -167,12 +170,26 @@ const OFFICIAL = {
     },
     note: "CEROM notes that GDP per resident overstates income: seasonal workers help produce it but are not counted as residents.",
   },
+  WF: {
+    currency: "EUR",
+    year: "2019",
+    rateYear: 2019,
+    gdp: 189.4,
+    perCapita: 16400,
+    source: {
+      label: "Banque de France — Wallis and Futuna's GDP: two estimates in 15 years, 2005 and 2019 (with CEROM)",
+      url: "https://www.banque-france.fr/en/publications-and-statistics/publications/wallis-and-futunas-gdp-two-estimates-15-years-2005-and-2019",
+    },
+    note: "The latest estimate published, made by CEROM for 2019: 22.6 billion CFP francs, or 189.4 million euros, close to 2 million francs a person.",
+  },
 };
 
 /** Eurostat NUTS 2 regions for the places it covers. */
 const EUROSTAT_GEO = { GP: "FRY1", MQ: "FRY2", GF: "FRY3", RE: "FRY4", YT: "FRY5", AX: "FI20" };
-/** SPC's codes for the places it covers. */
-const SPC_GEO = ["NU", "TK", "WF"];
+/** The Asian Development Bank's codes for the places it covers. */
+const ADB_GEO = { NU: "NIU" };
+/** GDP as the CIA World Factbook's last edition gives it, for a place no other open source has: US$, and its year. */
+const FACTBOOK_GDP = { TK: { gdp: 12_658_000, year: "2017" } };
 /** UN Statistics Division country names for the places it covers. */
 const UNSD_NAME = {
   KP: "D.P.R. of Korea",
@@ -345,25 +362,11 @@ function bundle(file, name) {
   const unsdPerCap = unsdTable(await get("https://unstats.un.org/unsd/amaapi/api/file/9", "unsd-9.xlsx", { binary: true }));
   const GDP = "Gross Domestic Product (GDP)";
 
-  // SPC.
-  const spcCsv = await get(
-    "https://stats-sdmx-disseminate.pacificdata.org/rest/data/SPC,DF_NATIONAL_ACCOUNTS,/all?startPeriod=2014",
-    "spc-national-accounts.csv",
-    // SPC's server answers 500 to Node's default "Accept-Language: *".
-    { headers: { Accept: "application/vnd.sdmx.data+csv;version=2.0.0;labels=id", "Accept-Language": "en" } },
-  );
-  const spcLines = spcCsv.split(/\r?\n/).filter(Boolean);
-  const spcHead = csvLine(spcLines[0]);
-  const col = (n) => spcHead.findIndex((h) => h === n || h.startsWith(n + ":"));
-  const spc = {};
-  for (const line of spcLines.slice(1)) {
-    const c = csvLine(line);
-    if (c[col("CURRENCY")] !== "USD") continue;
-    const geo = c[col("GEO_PICT")], ind = c[col("INDICATOR")];
-    const mult = 10 ** Number(c[col("UNIT_MULT")] || 0);
-    const v = Number(c[col("OBS_VALUE")]);
-    if (!Number.isFinite(v)) continue;
-    ((spc[geo] ??= {})[ind] ??= {})[c[col("TIME_PERIOD")]] = v * mult;
+  // The Asian Development Bank: one table at a time, as it asks.
+  const adb = {};
+  for (const [iso2, code] of Object.entries(ADB_GEO)) {
+    const money = await L.adb("DF_NA_CURR_USD", code);
+    adb[iso2] = { gdp: money.NY_GDP_MKTP_CD ?? {}, per: money.NY_GDP_PCAP_CD ?? {}, growth: (await L.adb("DF_NA_CONST", code)).NGDP_R_PTX_PS ?? {}, prices: (await L.adb("DF_PRI", code)).PCPI_PC_PP_PT ?? {} };
   }
 
   // Eurostat.
@@ -479,16 +482,24 @@ function bundle(file, name) {
       e.trends = Object.keys(gdp).sort().slice(-5).map((y) => ({ year: y, gdp: sig(gdp[y] / 1e12), growth: growthOf(y), inflation: null }));
       sources = [SOURCES.unsd];
       note = "Real growth is the change in the UN's estimate of GDP at constant 2020 prices.";
-    } else if (SPC_GEO.includes(c.code)) {
-      const s = spc[c.code] ?? {};
-      const g = latest(s.GDPC);
-      if (!g) throw new Error(`SPC has no GDP for ${c.code}`);
+    } else if (ADB_GEO[c.code]) {
+      const s = adb[c.code];
+      const g = latest(s.gdp);
+      if (!g) throw new Error(`The ADB has no GDP for ${c.code}`);
       set("gdpTrillions", sig(g.v / 1e12), g.y);
-      const p = latest(s.GDPCPC);
-      if (p) set("gdpPerCapita", Math.round(p.v), p.y);
-      e.trends = Object.keys(s.GDPC).sort().slice(-5).map((y) => ({ year: y, gdp: sig(s.GDPC[y] / 1e12), growth: null, inflation: null }));
-      sources = [SOURCES.spc];
-      note = "In US dollars as SPC converts them. SPC publishes growth only at current prices, so no real growth is shown.";
+      for (const [field, series, dp] of [["gdpPerCapita", s.per, 0], ["gdpGrowthRate", s.growth, 1], ["inflationRate", s.prices, 1]]) {
+        const p = latest(series);
+        if (p) set(field, round(p.v, dp), p.y);
+      }
+      const at = (series, y) => (Number.isFinite(series[y]) ? round(series[y], 1) : null);
+      e.trends = Object.keys(s.gdp).sort().slice(-5).map((y) => ({ year: y, gdp: sig(s.gdp[y] / 1e12), growth: at(s.growth, y), inflation: at(s.prices, y) }));
+      sources = [SOURCES.adb];
+      note = "In US dollars as the Asian Development Bank converts them; growth is at constant prices.";
+    } else if (FACTBOOK_GDP[c.code]) {
+      const f = FACTBOOK_GDP[c.code];
+      set("gdpTrillions", sig(f.gdp / 1e12), f.year);
+      sources = [SOURCES.factbook];
+      note = `The Factbook's figure for ${f.year}, in US dollars at the official exchange rate: the latest in any source the site may use.`;
     } else if (EUROSTAT_GEO[c.code]) {
       const geo = EUROSTAT_GEO[c.code];
       const pick = (rows, unit) =>
@@ -599,7 +610,7 @@ function bundle(file, name) {
  * hand; change the script and re-run it.
  *
  * Each card holds what an official body publishes for the place - the UN
- * Statistics Division, the Pacific Community, Eurostat, Statistics
+ * Statistics Division, the Asian Development Bank, Eurostat, Statistics
  * Netherlands, Statistics Jersey, or the place's own statistics office -
  * named in dataSources, with the year of each figure in figureYears. NaN is
  * "not published". A place no source covers carries noFiguresReason instead

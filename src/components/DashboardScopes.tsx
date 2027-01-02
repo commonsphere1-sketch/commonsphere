@@ -14,7 +14,7 @@
  *                   BEA's figures, each as a share of the fifty states' total
  *   International   the newest headlines naming a country other than the
  *                   United States; consumer-price inflation in the world, the
- *                   advanced and the emerging economies (IMF); and the World
+ *                   high-income and the developing economies (World Bank); and the World
  *                   Bank's regions by GDP with their real growth
  *
  * A headline is the outlet's: the site keeps its title, link, outlet and
@@ -26,7 +26,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { ArrowRight, ArrowSquareOut, Flag, Globe, Newspaper, TrendDown, TrendUp } from "@phosphor-icons/react";
 import { STATE_INDICATORS, STATE_SOURCES } from "../data/stateIndicators";
 import { usStatesData } from "../data/statesData";
-import { IMF_INFLATION, REGIONS, type WorldPoint } from "../data/worldview";
+import { INFLATION_BY_INCOME, REGIONS, type WorldPoint } from "../data/worldview";
 import { tooltipStyle, useTokens, type Tokens } from "./PaneParts";
 import { ALL_TOPICS, ago, namesAbroad, placeName, spread, useHeadlines, type Headline } from "./HeadlinesBanner";
 import { SourceLink } from "./SourceLink";
@@ -185,12 +185,12 @@ export function NationalSection() {
 
 const INFLATION_LINES = [
   { key: "world", label: "World", color: "#f59e0b" },
-  { key: "advanced", label: "Advanced", color: "#3b82f6" },
-  { key: "emerging", label: "Emerging & developing", color: "#ec4899" },
+  { key: "high", label: "High income", color: "#3b82f6" },
+  { key: "developing", label: "Low & middle income", color: "#ec4899" },
 ] as const;
-const INFLATION_YEARS = [...new Set([...IMF_INFLATION.world, ...IMF_INFLATION.advanced, ...IMF_INFLATION.emerging].map(([y]) => y))].sort((a, b) => a - b);
+const INFLATION_YEARS = [...new Set([...INFLATION_BY_INCOME.world, ...INFLATION_BY_INCOME.high, ...INFLATION_BY_INCOME.developing].map(([y]) => y))].sort((a, b) => a - b);
 const at = (s: WorldPoint[], y: number) => s.find(([x]) => x === y)?.[1] ?? null;
-const INFLATION = INFLATION_YEARS.map((y) => ({ year: String(y), world: at(IMF_INFLATION.world, y), advanced: at(IMF_INFLATION.advanced, y), emerging: at(IMF_INFLATION.emerging, y) }));
+const INFLATION = INFLATION_YEARS.map((y) => ({ year: String(y), world: at(INFLATION_BY_INCOME.world, y), high: at(INFLATION_BY_INCOME.high, y), developing: at(INFLATION_BY_INCOME.developing, y) }));
 const TOP_REGIONS = [...REGIONS].sort((a, b) => lastOf(b.gdp)[1] - lastOf(a.gdp)[1]).slice(0, 5);
 
 export function InternationalSection() {
@@ -213,7 +213,7 @@ export function InternationalSection() {
           </Kicker>
           <div>
             <ResponsiveContainer width="100%" height={140}>
-              <LineChart aria-label={`Consumer-price inflation, ${INFLATION[0].year} to ${INFLATION[INFLATION.length - 1].year}, in the world, the advanced and the emerging and developing economies.`} data={INFLATION} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+              <LineChart aria-label={`Consumer-price inflation, ${INFLATION[0].year} to ${INFLATION[INFLATION.length - 1].year}, in the middle country of the world, of the high-income countries and of the low- and middle-income ones.`} data={INFLATION} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                 <CartesianGrid stroke={t.gridLine} strokeDasharray="3 3" />
                 <XAxis dataKey="year" {...axis} />
                 <YAxis {...axis} tickFormatter={(v: number) => `${v}%`} />
@@ -234,7 +234,10 @@ export function InternationalSection() {
               </span>
             ))}
           </div>
-          <SourceLink sources={IMF_INFLATION.source} className="mt-1" />
+          <p className="text-[9px] font-sans leading-snug mt-1" style={{ color: t.mutedText }}>
+            Each line is the rate of the middle country of its group, as the World Bank gives it.
+          </p>
+          <SourceLink sources={INFLATION_BY_INCOME.source} className="mt-1" />
 
           <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${t.gridLine}` }}>
             <Kicker t={t}>Regional GDP · real growth · {lastOf(TOP_REGIONS[0].growth)[0]}</Kicker>

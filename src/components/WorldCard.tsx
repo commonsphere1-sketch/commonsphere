@@ -3,7 +3,7 @@
  * face (Oskar Pernefeldt's design, 2015 - simple geometric shapes, public domain on Wikimedia Commons, and offered by its
  * makers free to use, personal or commercial, to represent the planet; static/flags/planet-earth.svg), as a country's card
  * has its flag, and a window like a country's: every world figure the site holds (data/worldview.ts - the World Bank's
- * world aggregates, the IMF, UNDP, V-Dem, UNHCR, Uppsala and the others each names), in tabs.
+ * world aggregates, UNDP, V-Dem, UNHCR, Uppsala and the others each names), in tabs.
  *
  * Laid out as a country's window is, as asked: each tab a column of panels, each panel a head, its key figures as tiles,
  * then its charts - the parts of a whole as a ring, a set of shares or of V-Dem's indices as bars on one scale, the

@@ -11,6 +11,8 @@
  *   World Prison Brief,   no licence found that says yes plainly
  *   Pacific Community
  *
+ * Crime, courts and prisons are read by open-crime-lib.cjs.
+ *
  * What is read instead, and the licence each publisher states:
  *
  *   CIA World Factbook            public domain; the factbook.json mirror, in
@@ -218,6 +220,199 @@ async function taiwan() {
   return out;
 }
 
+// ── How economies stand, and what is projected for them ───────────────────
+
+/**
+ * The Asian Development Bank's Key Indicators Database, which may be used commercially with this credit (kidb.adb.org/terms).
+ * For Taiwan and the Pacific states the World Bank leaves something out for. It answers twenty requests a minute, so they are
+ * sent one at a time, well apart. One economy's table as { INDICATOR: { year: value } }.
+ */
+const ADB_SOURCE = { label: `Asian Development Bank — Key Indicators Database Online, accessed ${new Date(TODAY + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`, url: "https://kidb.adb.org" };
+let adbTurn = Promise.resolve();
+function adb(flow, code) {
+  const name = `adb-${flow}-${code}.xml`;
+  const ask = async () => {
+    const had = fs.existsSync(path.join(CACHE, name));
+    const xml = await get(`https://kidb.adb.org/api/v5/sdmx/data/ADB,${flow}/A..${code}?startPeriod=2000`, name);
+    if (!had) await sleep(3300);
+    const out = {};
+    for (const s of xml.matchAll(/<Series ([^>]*)>([\s\S]*?)<\/Series>/g)) {
+      const at = (k) => new RegExp(`\\b${k}="([^"]*)"`).exec(s[1])?.[1];
+      const times = 10 ** Number(at("UNIT_MULT") || 0);
+      for (const o of s[2].matchAll(/<Obs ([^>]*?)\/?>/g)) {
+        const y = Number(/TIME_PERIOD="(\d{4})"/.exec(o[1])?.[1]);
+        const said = (/OBS_VALUE="([^"]*)"/.exec(o[1])?.[1] ?? "").trim();
+        if (y && said !== "" && Number.isFinite(Number(said))) (out[at("INDICATOR")] ??= {})[y] = Number(said) * times;
+      }
+    }
+    return out;
+  };
+  const answer = adbTurn.then(ask);
+  adbTurn = answer.catch(() => {});
+  return answer;
+}
+
+const OECD_MEMBERS = "AUS AUT BEL CAN CHE CHL COL CRI CZE DEU DNK ESP EST FIN FRA GBR GRC HUN IRL ISL ISR ITA JPN KOR LTU LUX LVA MEX NLD NOR NZL POL PRT SVK SVN SWE TUR USA".split(" ");
+
+/** The newest edition of the World Bank's Macro Poverty Outlook: its code in the data, and its month. */
+async function povertyOutlook() {
+  const y = new Date().getFullYear();
+  for (const [code, name] of [[`V_AM${y}`, `October ${y}`], [`V_SM${y}`, `April ${y}`], [`V_AM${y - 1}`, `October ${y - 1}`], [`V_SM${y - 1}`, `April ${y - 1}`]]) {
+    const j = JSON.parse(await get(`https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_MPO&INDICATOR=FPCPITOTLXN&VINTAGE=${code}&skip=0`, `mpo-edition-${code}.json`).catch(() => "{}"));
+    if (j.count > 1000) return { code, name };
+  }
+  throw new Error("World Bank: no edition of the Macro Poverty Outlook");
+}
+
+/**
+ * Every economy's output, growth, prices, public finances, current account and
+ * unemployment: what happened, and what is projected.
+ *
+ * WHAT HAPPENED is the World Bank's for every economy, so that all stand on one
+ * footing: its World Development Indicators, and for debt and the government's
+ * balance its Cross-Country Database of Fiscal Space. Taiwan, which the Bank
+ * leaves out, is from its own statistics office.
+ *
+ * WHAT IS PROJECTED is the OECD's Economic Outlook where it covers the economy,
+ * else the World Bank's Macro Poverty Outlook and Global Economic Prospects. A
+ * projection is joined to the record only where that outlook's figure for the
+ * record's last year is close to it (CLOSE, below): where the two measure
+ * differently - a debt counted at market prices, a year that ends in June - the
+ * line would jump for no reason in the economy, so none is given.
+ *
+ * Returns { of(iso3, measure) -> { past, next, by } | null, sources, first, last }.
+ */
+const CLOSE = {
+  gdp: (a, b) => Math.abs(a / b - 1) <= 0.03,
+  growth: (a, b) => Math.abs(a - b) <= 1,
+  inflation: (a, b) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.1),
+  debt: (a, b) => Math.abs(a - b) <= 3,
+  balance: (a, b) => Math.abs(a - b) <= 1,
+  currentAccount: (a, b) => Math.abs(a - b) <= 1,
+  unemployment: (a, b) => Math.abs(a - b) <= 1,
+};
+
+async function outlook() {
+  const first = new Date(Date.now() - 31 * 864e5).getFullYear();
+  const edition = await povertyOutlook();
+  const V = `&VINTAGE=${edition.code}`;
+  const [twPrices, twJobs] = [(await adb("DF_PRI", "TAP")).PCPI_PC_PP_PT, (await adb("DF_LFE", "TAP")).LUR_PT];
+  const [gdp, growth, prices, ca, jobs, ccDebt, ccBalance, ccPrimary, eo, mGdp, mCpi, mDebt, mBal, mCa, mRev, mExp, gepText, tw] = await Promise.all([
+    worldBank("NY.GDP.MKTP.CD"), worldBank("NY.GDP.MKTP.KD.ZG"), worldBank("FP.CPI.TOTL.ZG"), worldBank("BN.CAB.XOKA.GD.ZS"), worldBank("SL.UEM.TOTL.ZS"),
+    data360("WB_CCDFS", "WB_CCDFS_GGDY"), data360("WB_CCDFS", "WB_CCDFS_FBY"), data360("WB_CCDFS", "WB_CCDFS_PBY"),
+    oecdOutlook(["GDP", "EXCH", "GDPV_ANNPCT", "CPI_YTYPCT", "CPIH_YTYPCT", "GGFLQ", "NLGQ", "CBGDPR", "UNR", "YRGTQ", "YPGTQ"]),
+    data360("WB_MPO", "NYGDPMKTP", `${V}&UNIT_MEASURE=USD`), data360("WB_MPO", "FPCPITOTLXN", V), data360("WB_MPO", "GGDBTTOTL", `${V}&UNIT_MEASURE=PT_GDP`),
+    data360("WB_MPO", "GGBALOVRL", `${V}&UNIT_MEASURE=PT_GDP`), data360("WB_MPO", "BNCABFUND", `${V}&UNIT_MEASURE=PT_GDP`),
+    data360("WB_MPO", "GGREVTOTL", `${V}&UNIT_MEASURE=USD`), data360("WB_MPO", "GGEXPTOTL", `${V}&UNIT_MEASURE=USD`),
+    get("https://api.worldbank.org/v2/sources/27/country/all/series/NYGDPMKTPKDZ/time/all?format=json&per_page=5000", "gep.json"),
+    taiwan(),
+  ]);
+  const table = (rows, keep = () => true, times = 1) => {
+    const o = {};
+    for (const r of rows) if (keep(r) && r.OBS_VALUE !== null && Number.isFinite(Number(r.OBS_VALUE))) (o[r.REF_AREA] ??= {})[Number(r.TIME_PERIOD)] = Number(r.OBS_VALUE) * times;
+    return o;
+  };
+  // US dollars come in millions, at current and at constant prices: the current ones are wanted.
+  const now = (r) => r.PRICE_BASIS === "C" || r.PRICE_BASIS === "V" || r.PRICE_BASIS === "_Z" || r.PRICE_BASIS == null;
+  const usd = table(mGdp, (r) => r.PRICE_BASIS === "C", 1e6);
+  const index = table(mCpi);
+  const mInflation = {};
+  for (const [c, s] of Object.entries(index)) for (const y of Object.keys(s).map(Number)) if (s[y - 1] > 0) (mInflation[c] ??= {})[y] = 100 * (s[y] / s[y - 1] - 1);
+  const ofGdp = (t) => {
+    const o = {};
+    for (const [c, s] of Object.entries(t)) for (const [y, v] of Object.entries(s)) if (usd[c]?.[y]) (o[c] ??= {})[y] = (100 * v) / usd[c][y];
+    return o;
+  };
+  const gepJson = JSON.parse(gepText);
+  const gep = {};
+  for (const r of gepJson.source.data) {
+    const id = (k) => r.variable.find((v) => v.concept === k).id;
+    if (r.value !== null) (gep[id("Country")] ??= {})[Number(id("Time"))] = r.value;
+  }
+  const gepMonth = new Date(`${gepJson.lastupdated}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const twOf = (k) => Object.fromEntries(Object.entries(tw).map(([y, r]) => [y, r[k]]).filter(([, v]) => Number.isFinite(v)));
+  gdp.TWN = twOf("gdp");
+  growth.TWN = twOf("growth");
+  prices.TWN = twPrices;
+  jobs.TWN = twJobs;
+  const E = eo.data;
+  // GDP in current US dollars: each economy's own money at the rate the OECD gives and assumes, in dollars a unit. (Its GDP_USD is
+  // at the exchange rates of 2021 throughout, so it cannot follow a record in current dollars.)
+  const oecdUsd = {};
+  for (const [c, s] of Object.entries(E.GDP)) for (const [y, v] of Object.entries(s)) if (E.EXCH[c]?.[y]) (oecdUsd[c] ??= {})[y] = v * E.EXCH[c][y];
+  const bank = { oecd: "oecd", mpo: "mpo", gep: "gep" };
+  const M = {
+    gdp: { past: gdp, next: [[bank.oecd, oecdUsd], [bank.mpo, usd]] },
+    growth: { past: growth, next: [[bank.oecd, E.GDPV_ANNPCT], [bank.gep, gep]] },
+    inflation: { past: prices, next: [[bank.oecd, E.CPI_YTYPCT], [bank.oecd, E.CPIH_YTYPCT], [bank.mpo, mInflation]] },
+    debt: { past: table(ccDebt), next: [[bank.oecd, E.GGFLQ], [bank.mpo, table(mDebt)]] },
+    balance: { past: table(ccBalance), next: [[bank.oecd, E.NLGQ], [bank.mpo, table(mBal)]] },
+    currentAccount: { past: ca, next: [[bank.oecd, E.CBGDPR], [bank.mpo, table(mCa)]] },
+    unemployment: { past: jobs, next: [[bank.oecd, E.UNR]] },
+  };
+  const pts = (s, from, to) => Object.entries(s ?? {}).map(([y, v]) => [Number(y), v]).filter(([y, v]) => y >= from && y <= to && Number.isFinite(v)).sort((a, b) => a[0] - b[0]);
+  const of = (iso3, k) => {
+    const past = pts(M[k].past[iso3], 1990, first - 1);
+    if (!past.length) return null;
+    if (iso3 === "TWN") {
+      const next = pts(M[k].past.TWN, first, first + 5);
+      return { past, next, by: next.length ? "taiwan" : null };
+    }
+    const [y, v] = past[past.length - 1];
+    if (y < first - 3) return { past, next: [], by: null };
+    for (const [by, t] of M[k].next) {
+      const s = t[iso3];
+      if (s?.[y] === undefined || !CLOSE[k](s[y], v)) continue;
+      const next = pts(s, y + 1, first + 5);
+      if (next.some(([yy]) => yy >= first)) return { past, next, by };
+    }
+    return { past, next: [], by: null };
+  };
+  /** The latest year's revenue and spending of a government, % of GDP: the OECD's, else the World Bank's own amounts over its GDP. */
+  const finances = (iso3) => {
+    const lastOf = (s) => pts(s, first - 10, first - 1).pop();
+    const primary = lastOf(table(ccPrimary)[iso3]);
+    const o = E.YRGTQ[iso3] && E.YPGTQ[iso3] ? [lastOf(E.YRGTQ[iso3]), lastOf(E.YPGTQ[iso3]), "oecd"] : [lastOf(revenueOf[iso3]), lastOf(spendingOf[iso3]), "mpo"];
+    return { revenue: o[0], expenditure: o[1], by: o[0] || o[1] ? o[2] : null, primaryBalance: primary };
+  };
+  const revenueOf = ofGdp(table(mRev, now, 1e6));
+  const spendingOf = ofGdp(table(mExp, now, 1e6));
+  /**
+   * What governments owe together over what their economies make together: worked
+   * out here, for the years in which those with both figures make up nine tenths
+   * of the output of all asked about.
+   */
+  const debtTogether = (inIt, whole) => {
+    const out = [];
+    for (let y = 1990; y < first; y++) {
+      let owed = 0, made = 0, n = 0;
+      for (const [c, s] of Object.entries(M.debt.past)) {
+        if (!inIt(c) || s[y] === undefined || !gdp[c]?.[y]) continue;
+        owed += (s[y] * gdp[c][y]) / 100;
+        made += gdp[c][y];
+        n++;
+      }
+      const all = whole(y);
+      if (all && made / all >= 0.9) out.push([y, (100 * owed) / made, n]);
+    }
+    return out;
+  };
+  const SOURCES = {
+    wdi: { label: "World Bank — World Development Indicators", url: "https://data.worldbank.org/" },
+    fiscal: { label: "World Bank — Cross-Country Database of Fiscal Space", url: "https://www.worldbank.org/en/research/brief/fiscal-space" },
+    mpo: { label: `World Bank — Macro Poverty Outlook (${edition.name})`, url: "https://www.worldbank.org/en/publication/macro-poverty-outlook" },
+    gep: { label: `World Bank — Global Economic Prospects (${gepMonth})`, url: "https://www.worldbank.org/en/publication/global-economic-prospects" },
+    oecd: { label: `OECD — Economic Outlook ${eo.number}`, url: "https://www.oecd.org/en/publications/oecd-economic-outlook_16097408.html" },
+    taiwan: TAIWAN_SOURCE,
+    adb: ADB_SOURCE,
+  };
+  // The Macro Poverty Outlook's own figures for years gone, for the few economies the World Development Indicators leave a gap for.
+  const real = table(mGdp, (r) => r.PRICE_BASIS === "K");
+  const mGrowth = {};
+  for (const [c, s] of Object.entries(real)) for (const y of Object.keys(s).map(Number)) if (s[y - 1] > 0) (mGrowth[c] ??= {})[y] = 100 * (s[y] / s[y - 1] - 1);
+  return { mpo: { gdp: usd, growth: mGrowth, inflation: mInflation, debt: table(mDebt) }, debtOf: table(ccDebt), of, finances, debtTogether, eo: E, wb: { gdp, growth, prices }, sources: SOURCES, first, last: Math.max(...Object.keys(E.GDPV_ANNPCT.W).map(Number)), members: OECD_MEMBERS };
+}
+
 // ── Files the builds write into ───────────────────────────────────────────
 
 /**
@@ -245,4 +440,4 @@ function entry(file, id) {
   return JSON.parse(m[1]);
 }
 
-module.exports = { entry, CACHE, TODAY, UA, get, pool, siteData, worldBank, economies, data360, factbook, factbookShares, FACTBOOK_SOURCE, plain, oecdOutlook, taiwan, TAIWAN_SOURCE, setEntry };
+module.exports = { entry, outlook, CACHE, TODAY, UA, get, pool, siteData, worldBank, economies, data360, factbook, factbookShares, FACTBOOK_SOURCE, plain, oecdOutlook, taiwan, TAIWAN_SOURCE, adb, ADB_SOURCE, setEntry };

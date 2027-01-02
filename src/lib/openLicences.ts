@@ -17,14 +17,24 @@
  *   OECD                  its terms: data for any purpose, "even for commercial use", with credit
  *   US federal agencies   works of the government, in the public domain
  *
+ * And on 1 January 2027, when the figures of the publishers below were replaced:
+ *
+ *   Eurostat              its copyright notice: reuse, "also for commercial purposes", with credit
+ *   UNdata                its terms: data "may be copied freely, duplicated and further
+ *                         distributed provided that UNdata is cited as the reference"; it
+ *                         carries the UN Statistics Division's national accounts
+ *   Asian Development     the Key Indicators Database's terms: any use, with its name and
+ *     Bank                the date it was read
+ *   Taiwan DGBAS          Open Government Data License, Taiwan 1.0
+ *
  * A publisher not named here has no licence as far as this goes, and its
  * figures are not shown where this is asked. Left out on purpose:
  *
  *   SIPRI                 sites that earn from adverts must pay for a licence
  *   UNODC's own portal    under the UN's general terms, for non-commercial use
  *   IMF                   asks to be written to before commercial reuse
- *   World Prison Brief, the Pacific Community, the Asian Development Bank and
- *   Taiwan's statistics office: no licence found that says so plainly
+ *   UN SDG database       the same general terms
+ *   World Prison Brief and the Pacific Community: no licence found that says so plainly
  *
  * Add one only after reading its terms.
  */
@@ -55,6 +65,11 @@ const OPEN: [RegExp, Licence][] = [
   [/^Transparency International/, { by: "Transparency International", ...BY4 }],
   [/^(ILO —|ILOSTAT)/, { by: "ILO", ...BY4 }],
   [/^OECD —/, { by: "OECD", name: "Free to reuse, with credit", url: "https://www.oecd.org/en/about/terms-conditions.html" }],
+  [/^Eurostat —/, { by: "Eurostat", name: "Free to reuse, with credit", url: "https://ec.europa.eu/eurostat/help/copyright-notice" }],
+  [/^(UNdata —|UN Statistics Division — (N|n)ational (A|a)ccounts)/, { by: "UN Statistics Division, UNdata", name: "Free to reuse, citing UNdata", url: "https://data.un.org/Host.aspx?Content=UNdataUse" }],
+  [/^Asian Development Bank — Key Indicators/, { by: "Asian Development Bank", name: "Free to reuse, with credit", url: "https://kidb.adb.org/terms" }],
+  [/^Taiwan DGBAS/, { by: "Taiwan DGBAS", name: "Open Government Data License, Taiwan", url: "https://data.gov.tw/license" }],
+  [/^(USGS|US Geological Survey)/, { by: "US Geological Survey", ...US }],
   [/^US Census Bureau/, { by: "US Census Bureau", ...US }],
   [/^US BEA/, { by: "US Bureau of Economic Analysis", ...US }],
   [/^US BLS/, { by: "US Bureau of Labor Statistics", ...US }],

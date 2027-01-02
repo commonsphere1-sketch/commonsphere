@@ -22,6 +22,78 @@ export interface DataLogEntry {
 
 export const DATA_LOG: DataLogEntry[] = [
   {
+    "what": "Commodity prices, month by month, or year by year where no monthly price is open",
+    "from": "World Bank, US EIA, USGS",
+    "page": "/dashboard/economies?view=resources",
+    "where": "Resources",
+    "read": "2027-01-02",
+    "files": 1
+  },
+  {
+    "what": "Each country's headline figures and GDP history",
+    "from": "World Bank, UN, Asian Development Bank, Taiwan DGBAS, CIA World Factbook",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2027-01-02",
+    "files": 3
+  },
+  {
+    "what": "Each country's people, health, schooling, land, energy and forces",
+    "from": "World Bank, UN, UNDP, FAO, U.S. EIA, CIA World Factbook",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2027-01-02",
+    "files": 5
+  },
+  {
+    "what": "Each economy's inflation, deficits and tariffs, with its forecasters' projections",
+    "from": "World Bank, OECD, Asian Development Bank, Taiwan DGBAS",
+    "page": "/dashboard/economies",
+    "where": "Economies",
+    "read": "2027-01-02",
+    "files": 1
+  },
+  {
+    "what": "Every economy's figures and what it is made of",
+    "from": "World Bank, UN Statistics Division, Eurostat, Asian Development Bank and others",
+    "page": "/dashboard/economies",
+    "where": "Economies",
+    "read": "2027-01-02",
+    "files": 5
+  },
+  {
+    "what": "Legal systems, police and judges, and the people convicted of an offence and in prison for it",
+    "from": "CIA World Factbook (final edition), Eurostat, US Bureau of Labor Statistics, World Bank",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2027-01-02",
+    "files": 1
+  },
+  {
+    "what": "Projections: each economy for the years its forecasters give, people to 2100",
+    "from": "World Bank, OECD, Asian Development Bank, Taiwan DGBAS, UN World Population Prospects",
+    "page": "/dashboard/trends",
+    "where": "Trends",
+    "read": "2027-01-02",
+    "files": 1
+  },
+  {
+    "what": "Recorded crime and prison populations",
+    "from": "World Bank, Eurostat, UNdata, US Bureau of Justice Statistics",
+    "page": "/dashboard/countries",
+    "where": "Countries",
+    "read": "2027-01-02",
+    "files": 2
+  },
+  {
+    "what": "What governments spend, by function",
+    "from": "Eurostat, OECD, World Bank",
+    "page": "/dashboard/economies",
+    "where": "Economies",
+    "read": "2027-01-02",
+    "files": 1
+  },
+  {
     "what": "How many of those events the world and each continent hold, and how many a second record confirms the date of (with static/accounts/*.json)",
     "from": "The same, counted here",
     "page": "/dashboard/elections",
@@ -30,26 +102,10 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Each country's people, health, schooling, land, energy and forces",
-    "from": "World Bank, UN, UNDP, FAO, U.S. EIA, SIPRI",
-    "page": "/dashboard/countries",
-    "where": "Countries",
-    "read": "2026-12-30",
-    "files": 5
-  },
-  {
     "what": "One colour for each division that has a flag, read off the flag",
     "from": "Wikimedia Commons",
     "page": "/dashboard",
     "where": "Dashboard",
-    "read": "2026-12-30",
-    "files": 1
-  },
-  {
-    "what": "Revolutions, protests, boycotts and internal conflicts, each with its cause, what it cost and how it ended",
-    "from": "Wikipedia",
-    "page": "/dashboard/crime",
-    "where": "Crime stats",
     "read": "2026-12-30",
     "files": 1
   },
@@ -74,14 +130,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "from": "US National Archives, Office of the Historian, Nobel Prize, German National Library, NOAA NCEI, UCDP, Wikidata, ParlGov, CIA World Factbook, United Nations, V-Dem (Regimes of the World, via Our World in Data), Wikipedia",
     "page": "/dashboard/elections",
     "where": "History",
-    "read": "2026-12-30",
-    "files": 1
-  },
-  {
-    "what": "What governments spend, by function",
-    "from": "IMF",
-    "page": "/dashboard/economies",
-    "where": "Economies",
     "read": "2026-12-30",
     "files": 1
   },
@@ -119,49 +167,17 @@ export const DATA_LOG: DataLogEntry[] = [
   },
   {
     "what": "The world's figures, year by year, and by region",
-    "from": "World Bank, V-Dem, UNDP, IMF, UCDP and others",
+    "from": "World Bank, V-Dem, UNDP, UCDP and others",
     "page": "/dashboard/worldview",
     "where": "Worldview",
     "read": "2026-12-23",
     "files": 2
   },
   {
-    "what": "Each country's headline figures and GDP history",
-    "from": "World Bank, IMF, UN",
-    "page": "/dashboard/countries",
-    "where": "Countries",
-    "read": "2026-12-20",
-    "files": 3
-  },
-  {
-    "what": "Each economy's inflation, deficits and tariffs, with the IMF's projections",
-    "from": "IMF (World Economic Outlook, Fiscal Monitor), World Bank",
-    "page": "/dashboard/economies",
-    "where": "Economies",
-    "read": "2026-12-20",
-    "files": 1
-  },
-  {
-    "what": "Every economy's figures and what it is made of",
-    "from": "World Bank, IMF, UN Statistics Division, Eurostat and others",
-    "page": "/dashboard/economies",
-    "where": "Economies",
-    "read": "2026-12-20",
-    "files": 5
-  },
-  {
     "what": "Growth, prices and jobs, the stock market and the cost of borrowing, year by year, by country",
     "from": "World Bank",
     "page": "/dashboard/economies",
     "where": "Economies",
-    "read": "2026-12-20",
-    "files": 1
-  },
-  {
-    "what": "Projections: the economy to five years out, people to 2100",
-    "from": "IMF World Economic Outlook, UN World Population Prospects",
-    "page": "/dashboard/trends",
-    "where": "Trends",
     "read": "2026-12-20",
     "files": 1
   },
@@ -446,14 +462,6 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Commodity prices, month by month",
-    "from": "World Bank, IMF",
-    "page": "/dashboard/economies?view=resources",
-    "where": "Resources",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
     "what": "Conflict deaths and disaster alerts by continent and by country, year by year",
     "from": "UCDP (via Our World in Data), GDACS",
     "page": "/dashboard/elections",
@@ -558,36 +566,12 @@ export const DATA_LOG: DataLogEntry[] = [
     "files": 1
   },
   {
-    "what": "Legal systems, the stages of criminal justice and the people who staff it",
-    "from": "CIA World Factbook (final edition), UNODC, World Bank",
-    "page": "/dashboard/crime",
-    "where": "Crime statistics",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
     "what": "Migration: the people living in each country born abroad, net migration, and the money people working abroad send home",
     "from": "World Bank WDI (UN Population Division's International Migrant Stock and World Population Prospects; IMF and World Bank remittances)",
     "page": "/dashboard/countries",
     "where": "Countries · People & society",
     "read": "2026-11-14",
     "files": 1
-  },
-  {
-    "what": "Modern slavery: the world's and the regions' estimates, and the forms it takes",
-    "from": "ILO, Walk Free and IOM (Global Estimates), Walk Free (Global Slavery Index), ILO (main figures on forced labour)",
-    "page": "/dashboard/crime",
-    "where": "Crime statistics",
-    "read": "2026-11-14",
-    "files": 1
-  },
-  {
-    "what": "Recorded crime and prison populations",
-    "from": "UNODC, World Prison Brief",
-    "page": "/dashboard/crime",
-    "where": "Crime statistics",
-    "read": "2026-11-14",
-    "files": 3
   },
   {
     "what": "Renewable power: generation, capacity, cost and investment",
@@ -760,4 +744,4 @@ export const DATA_LOG: DataLogEntry[] = [
 ];
 
 /** How many data files the log covers. */
-export const DATA_LOG_FILES = 115;
+export const DATA_LOG_FILES = 112;

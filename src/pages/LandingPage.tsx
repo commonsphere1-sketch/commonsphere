@@ -231,7 +231,7 @@ const CAPABILITIES = [
 const DATA_SOURCES = [
   { name: "United Nations Development Programme", abbr: "UNDP", color: "sky" },
   { name: "World Bank", abbr: "WB", color: "blue" },
-  { name: "International Monetary Fund", abbr: "IMF", color: "indigo" },
+  { name: "Eurostat", abbr: "Eurostat", color: "indigo" },
   { name: "US Census Bureau", abbr: "Census", color: "violet" },
   { name: "Bureau of Labor Statistics", abbr: "BLS", color: "purple" },
   { name: "FBI Crime Data Explorer", abbr: "FBI", color: "sky" },
@@ -663,7 +663,7 @@ export function LandingPage() {
           <div className="flex flex-wrap gap-2 justify-center">
             {[
               "World Bank",
-              "IMF",
+              "Eurostat",
               "United Nations",
               "WHO",
               "OECD",
@@ -970,7 +970,7 @@ export function LandingPage() {
             </p>
             <ul className="space-y-2">
               {[
-                "World Bank & IMF economic indicators",
+                "World Bank & OECD economic indicators",
                 "WHO health & life expectancy data",
                 "Heritage & Freedom House governance scores",
                 "IEA energy & environmental metrics",
@@ -1298,7 +1298,7 @@ export function LandingPage() {
                 Data
               </div>
               <ul className="space-y-2">
-                {["World Bank", "IMF", "United Nations", "WHO", "OECD"].map(
+                {["World Bank", "Eurostat", "United Nations", "WHO", "OECD"].map(
                   (s) => (
                     <li key={s}>
                       <span>{s}</span>

@@ -7,18 +7,16 @@
  * its border. These are the published series behind each, with the
  * publisher's own description of what it measures:
  *
- *   IMF World Economic       inflation (average consumer prices), general
- *     Outlook (DataMapper)   government net lending or borrowing, general
- *                            government gross debt and the current account
- *                            balance, the last three as a share of GDP - for
- *                            every economy the IMF covers and for the world,
- *                            from 1990: its estimates for past years and its
- *                            projections to five years out. The edition is
- *                            read from the API and the first projected year
- *                            follows from it.
- *   IMF Fiscal Monitor       government revenue, expenditure and the primary
- *     (DataMapper)           balance, as a share of GDP - the latest year
- *                            that is not a projection
+ *   World Bank, WDI          inflation (consumer prices) and the current
+ *                            account balance as a share of GDP, from 1990
+ *   World Bank, Cross-       general government's balance, its balance before
+ *     Country Database of    interest and its gross debt, as a share of GDP,
+ *     Fiscal Space           from 1990
+ *   OECD Economic Outlook    what is projected from this year on, joined to
+ *   World Bank Macro         the record only where the two agree for the
+ *     Poverty Outlook        record's last year (open-figures-lib.cjs); and
+ *                            the latest year's revenue and spending
+ *   ADB Key Indicators       Taiwan's prices
  *   World Bank, World        tariff rates - applied and most-favoured-nation,
  *     Development            weighted and simple means, on manufactured and
  *     Indicators             on primary products - and customs duties as a
@@ -44,11 +42,9 @@ fs.mkdirSync(CACHE, { recursive: true });
 const THIS_YEAR = new Date().getFullYear();
 const FROM = 1990;
 
-const IMF = "https://www.imf.org/external/datamapper/api/v1/";
-/** The outlook's series kept, by the name the page uses. */
-const WEO = { inflation: "PCPIPCH", balance: "GGXCNL_NGDP", debt: "GGXWDG_NGDP", currentAccount: "BCA_NGDPD" };
-/** The Fiscal Monitor's, kept for the latest year only. */
-const FM = { revenue: "GGR_G01_GDP_PT", expenditure: "G_X_G01_GDP_PT", primaryBalance: "GGXONLB_G01_GDP_PT" };
+const L = require("./open-figures-lib.cjs");
+/** The yearly series kept, by the name the page uses. */
+const KEPT = ["inflation", "balance", "debt", "currentAccount"];
 /** The World Bank's tariff series: the first is kept year by year, the rest for the latest year. */
 const TARIFF_SERIES = "TM.TAX.MRCH.WM.AR.ZS";
 const TARIFF_LATEST = {
@@ -58,9 +54,6 @@ const TARIFF_LATEST = {
   primary: "TM.TAX.TCOM.WM.AR.ZS",
   dutiesOfTax: "GC.TAX.IMPT.ZS",
 };
-/** Where the IMF's code for an economy is not its ISO3 code. */
-const IMF_CODE = { EUU: "EU" };
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function json(url, name) {
   const at = path.join(CACHE, name);
@@ -94,42 +87,20 @@ function load(file, name) {
   const ISO3 = load("src/data/resourceRents.ts", "resourceRents").ECONOMY_ISO3;
   const iso3Of = (e) => e.iso3 ?? ISO3[e.id] ?? null;
 
-  // ── IMF ──
-  const indicators = (await json(IMF + "indicators", "imf-indicators.json")).indicators;
-  const about = (code) => {
-    const i = indicators[code];
-    if (!i?.description) throw new Error(`IMF: no description for ${code}`);
-    // The API serves the dash of "borrowing (–)" as the control character U+0096 - the en dash's place in Windows-1252,
-    // not decoded - which a browser draws as an empty box. It is put back as a minus sign.
-    const dash = (s) => s.replace(/\u0096/g, "−");
-    return { label: dash(plain(i.label)), text: dash(plain(i.description)), unit: plain(i.unit) };
-  };
-  const edition = plain(indicators[WEO.inflation].source);
-  const m = /\((April|October) (\d{4})\)/.exec(edition);
-  if (!m) throw new Error(`IMF: cannot read the edition from "${edition}"`);
-  // An April or October outlook's figure for its own year is a projection.
-  const firstProjected = Number(m[2]);
-  if (firstProjected < THIS_YEAR - 1 || firstProjected > THIS_YEAR) throw new Error(`IMF: edition ${edition} against ${THIS_YEAR}`);
-
-  const values = {};
-  for (const [k, code] of Object.entries({ ...WEO, ...FM })) values[k] = (await json(IMF + code, `imf-${code}.json`)).values?.[code] ?? {};
-  /** A series from FROM as [first year, values], null where the IMF gives none; null if it gives none at all. */
-  const series = (k, code, dp) => {
-    const s = values[k][code];
-    if (!s) return null;
-    const years = Object.keys(s).map(Number).filter((y) => y >= FROM && Number.isFinite(Number(s[y])));
+  // ── The record and the outlooks ──
+  const O = await L.outlook();
+  const firstProjected = O.first;
+  /** A measure from FROM as [first year, values], null where nothing is published; null if there are not three years of it. */
+  const series = (k, iso) => {
+    const r = O.of(iso, k);
+    if (!r) return null;
+    const s = Object.fromEntries([...r.past, ...r.next]);
+    const years = Object.keys(s).map(Number).filter((y) => y >= FROM);
     if (years.length < 3) return null;
     const first = Math.min(...years), last = Math.max(...years);
     const out = [];
-    for (let y = first; y <= last; y++) out.push(s[y] == null || !Number.isFinite(Number(s[y])) ? null : round(s[y], dp));
-    return [first, out];
-  };
-  /** The latest year that is not a projection: [year, value]. */
-  const latest = (k, code, dp) => {
-    const s = values[k][code];
-    if (!s) return null;
-    const y = Object.keys(s).map(Number).filter((y) => y < firstProjected && Number.isFinite(Number(s[y]))).sort((a, b) => b - a)[0];
-    return y === undefined ? null : [y, round(s[y], dp)];
+    for (let y = first; y <= last; y++) out.push(s[y] == null ? null : round(s[y], 1));
+    return { s: [first, out], by: r.by };
   };
 
   // ── World Bank tariffs ──
@@ -171,40 +142,42 @@ function load(file, name) {
   for (const e of economies) {
     const iso = iso3Of(e);
     if (!iso) continue;
-    const imf = IMF_CODE[iso] ?? iso;
     const d = {};
+    const by = {};
     const put = (k, v) => {
       if (v) d[k] = v;
     };
-    put("inflation", series("inflation", imf, 1));
-    put("balance", series("balance", imf, 1));
-    put("debt", series("debt", imf, 1));
-    put("currentAccount", series("currentAccount", imf, 1));
-    for (const k of Object.keys(FM)) put(k, latest(k, imf, 1));
+    for (const k of KEPT) {
+      const r = series(k, iso);
+      if (!r) continue;
+      d[k] = r.s;
+      if (r.by) by[k] = r.by;
+    }
+    const f = O.finances(iso);
+    for (const k of ["revenue", "expenditure", "primaryBalance"]) if (f[k]) d[k] = [f[k][0], round(f[k][1], 1)];
+    if (f.by) by.finances = f.by;
     put("tariff", wbSeries(tariff, iso));
     for (const k of Object.keys(TARIFF_LATEST)) put(k === "dutiesOfTax" ? k : "tariff" + k[0].toUpperCase() + k.slice(1), wbLatest(tariffLatest[k], iso));
-    if (Object.keys(d).length) out[e.id] = d;
+    if (Object.keys(d).length) out[e.id] = Object.keys(by).length ? { ...d, by } : d;
   }
   const n = (k) => Object.values(out).filter((d) => d[k]).length;
   if (n("inflation") < 150 || n("balance") < 150 || n("tariff") < 120) throw new Error(`only ${n("inflation")} economies with inflation, ${n("balance")} with a balance, ${n("tariff")} with tariffs`);
 
   // The World Bank publishes no world aggregate of the applied tariff, so the world is given for inflation alone.
-  const world = { inflation: series("inflation", "WEOWORLD", 1) };
-  if (!world.inflation) throw new Error("IMF: no world series for inflation");
-  // The outlook must run past this year: projections are what it is for.
-  const worldEnd = world.inflation[0] + world.inflation[1].length - 1;
-  if (worldEnd < firstProjected + 3) throw new Error(`IMF: the outlook ends in ${worldEnd}`);
+  const world = { inflation: series("inflation", "WLD")?.s };
+  if (!world.inflation) throw new Error("World Bank: no world series for inflation");
   const us = out["usa-eco"];
   const usInfl = us?.inflation?.[1][2022 - us.inflation[0]];
-  if (!(usInfl > 5 && usInfl < 12)) throw new Error(`IMF: US inflation for 2022 reads ${usInfl} - wrong series?`);
+  if (!(usInfl > 5 && usInfl < 12)) throw new Error(`US inflation for 2022 reads ${usInfl} - wrong series?`);
 
   const today = new Date().toISOString().slice(0, 10);
   const q = (v) => JSON.stringify(v);
   const aboutOut = {
-    inflation: about(WEO.inflation),
-    balance: about(WEO.balance),
-    debt: about(WEO.debt),
-    currentAccount: about(WEO.currentAccount),
+    inflation: await wbAbout("FP.CPI.TOTL.ZG"),
+    // The fiscal database gives these two a title and no description: this is what the measure is, in plain words.
+    balance: { label: "General government balance, % of GDP", text: "What all levels of government together take in, less what they spend, in a year, as a share of the size of the economy. Below zero the government spent more than it took in and borrowed the difference; above zero it had some left over.", own: true },
+    debt: { label: "General government gross debt, % of GDP", text: "What all levels of government together owe at the end of the year, as a share of the size of the economy. What they own, and could sell to repay it, is not taken off.", own: true },
+    currentAccount: await wbAbout("BN.CAB.XOKA.GD.ZS"),
     tariff: await wbAbout(TARIFF_SERIES),
     tariffMfn: await wbAbout(TARIFF_LATEST.mfn),
   };
@@ -217,32 +190,41 @@ function load(file, name) {
  * GENERATED by build-economy-details.cjs on ${today} — do not edit by hand;
  * change the script and re-run it.
  *
- * Inflation, the government's balance, its debt and the current account are
- * the IMF's, from its ${edition}: estimates for past years and, from
- * ${firstProjected}, its projections. Revenue, expenditure and the primary balance are
- * its Fiscal Monitor's, for the latest year that is not a projection. The
- * tariff rates are the World Bank's. Nothing is computed; a year with no
+ * To ${firstProjected - 1} inflation, the government's balance, its debt and the
+ * current account are the World Bank's record (Taiwan's prices, the ADB's).
+ * From ${firstProjected} they are the projections of whoever "by" names for that
+ * measure, joined only where its figure and the record's agree for the
+ * record's last year; where no one's does, the series ends with the record.
+ * Revenue and spending are the OECD's, or the World Bank's outlook's amounts
+ * over its GDP. The tariff rates are the World Bank's. A year with no
  * published figure is null.
  */
 export const ECONOMY_DETAILS_SOURCES = {
-  weo: { label: ${q(`IMF — ${edition}`)}, url: "https://www.imf.org/external/datamapper/datasets/WEO" },
-  fiscalMonitor: { label: "IMF — Fiscal Monitor", url: "https://www.imf.org/external/datamapper/datasets/FM" },
+  record: ${q(O.sources.wdi)},
+  fiscal: ${q(O.sources.fiscal)},
+  oecd: ${q(O.sources.oecd)},
+  mpo: ${q(O.sources.mpo)},
+  adb: ${q(O.sources.adb)},
   tariffs: { label: "World Bank — World Development Indicators, tariff rates (UNCTAD TRAINS and WTO)", url: "https://data.worldbank.org/indicator/${TARIFF_SERIES}" },
-  /** The outlook's edition, and the first year whose figures are its projections. */
-  edition: ${q(edition)},
+  /** The first year whose figures are projections. */
   firstProjected: ${firstProjected},
   retrieved: "${today}",
 };
 
-/** What each measure is, in its publisher's own words. */
-export const ECONOMY_DETAILS_ABOUT: Record<"inflation" | "balance" | "debt" | "currentAccount" | "tariff" | "tariffMfn", { label: string; text: string; unit?: string; org?: string }> = ${JSON.stringify(aboutOut, null, 2)};
+/** What each measure is, in its publisher's own words; "own" where the publisher gives none and the words are the site's. */
+export const ECONOMY_DETAILS_ABOUT: Record<"inflation" | "balance" | "debt" | "currentAccount" | "tariff" | "tariffMfn", { label: string; text: string; own?: boolean; org?: string }> = ${JSON.stringify(aboutOut, null, 2)};
 
 /** A yearly series: the year of its first value, then a value a year, null where none is published. */
 export type YearSeries = [from: number, values: (number | null)[]];
 /** A figure and the year it is for. */
 export type Dated = [year: number, value: number];
 
+/** Who projects a measure: a key of ECONOMY_DETAILS_SOURCES. */
+export type DetailOutlooker = "oecd" | "mpo";
+
 export interface EconomyDetail {
+  /** Whose projections a series runs on into; and, as "finances", whose the revenue and spending are. */
+  by?: Partial<Record<"inflation" | "balance" | "debt" | "currentAccount" | "finances", DetailOutlooker>>;
   /** Consumer-price inflation, % a year. */
   inflation?: YearSeries;
   /** General government net lending (+) or borrowing (-), % of GDP. */
@@ -266,7 +248,7 @@ export interface EconomyDetail {
   dutiesOfTax?: Dated;
 }
 
-/** The world's inflation, for reference: the IMF's. The World Bank publishes no world aggregate of the applied tariff. */
+/** The world's inflation, for reference: the World Bank's, the middle one of its economies. The World Bank publishes no world aggregate of the applied tariff. */
 export const WORLD_DETAIL: { inflation: YearSeries } = ${q(world)};
 
 /** Keyed by the economy id used in economiesData.ts. */
@@ -276,7 +258,7 @@ ${Object.entries(out).map(([id, d]) => `  ${q(id)}: ${q(d)},`).join("\n")}
 `,
   );
   console.log(`wrote ${path.relative(__dirname, OUT)} (${Math.round(fs.statSync(OUT).size / 1024)} KB)`);
-  console.log(`  ${edition}; projections from ${firstProjected} to ${worldEnd}`);
+  console.log(`  projections from ${firstProjected}: ${KEPT.map((k) => `${k} ${Object.values(out).filter((d) => d.by?.[k]).length}`).join(", ")}`);
   for (const k of ["inflation", "balance", "debt", "currentAccount", "revenue", "expenditure", "primaryBalance", "tariff", "tariffSimple", "tariffMfn", "tariffManufactures", "tariffPrimary", "dutiesOfTax"]) console.log(`  ${k.padEnd(20)} ${n(k)} of ${economies.length} economies`);
   const jp = out["japan-eco"];
   console.log("  Japan:", q({ inflation: jp.inflation[1].slice(-8), balance: jp.balance[1].slice(-8), tariff: jp.tariff && [jp.tariff[0], jp.tariff[1].slice(-4)], mfn: jp.tariffMfn, primary: jp.primaryBalance, revenue: jp.revenue, duties: jp.dutiesOfTax }));

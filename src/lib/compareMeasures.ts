@@ -17,7 +17,7 @@ import { AIR_QUALITY, AIR_QUALITY_SOURCE } from "../data/airQuality";
 import { AREA_SOURCES, COUNTRY_AREA } from "../data/countryArea";
 import { countriesData } from "../data/countriesData";
 import { COUNTRY_CONDITION, COUNTRY_CONDITION_SOURCES, type ConditionKey } from "../data/countryCondition";
-import { COUNTRY_CRIME, CRIME_SOURCE } from "../data/countryCrime";
+import { COUNTRY_CRIME, CRIME_SOURCES } from "../data/countryCrime";
 import { COUNTRY_ENERGY, ENERGY_SOURCE } from "../data/countryEnergy";
 import { COUNTRY_INDEXES, INDEX_DEFS, type IndexId } from "../data/countryIndexes";
 import { COUNTRY_INDICATORS, COUNTRY_INDICATOR_FALLBACKS } from "../data/countryIndicators";
@@ -25,10 +25,9 @@ import { COUNTRY_LABOUR, COUNTRY_LABOUR_SOURCES } from "../data/countryLabour";
 import { COUNTRY_PANELS, PANEL_SOURCES, type PanelField } from "../data/countryPanels";
 import { COUNTRY_REPORT_SOURCES, SAFETY } from "../data/countryReports";
 import { COUNTRY_SLUMS, COUNTRY_SLUMS_SOURCE } from "../data/countrySlums";
-import { OFFENCE_SOURCES, UNSENTENCED } from "../data/crimeOffences";
 import { LAND_USE, LAND_USE_SOURCE } from "../data/landUse";
 import { MILITARY_MEASURED, MILITARY_SOURCES } from "../data/militarySpending";
-import { PRISON_RATES, PRISON_RATES_SOURCE } from "../data/prisonRates";
+import { PRISON_RATES, PRISON_SOURCES, UNSENTENCED, prisonSource } from "../data/prisonRates";
 import { PUBLIC_SECURITY, PUBLIC_SECURITY_SOURCES } from "../data/publicSecurity";
 import { PUBLIC_SERVICES, PUBLIC_SERVICE_SOURCES } from "../data/publicServices";
 import { RIGHTS, RIGHTS_SOURCE } from "../data/rights";
@@ -255,7 +254,7 @@ export const MEASURES: Measure[] = [
       const s = state(r);
       if (s) return fig(STATE_HOMICIDE[s.name], STATE_HEALTH_SAFETY_SOURCES.homicide.year, STATE_HEALTH_SAFETY_SOURCES.homicide);
       const f = COUNTRY_CRIME[(country(r)?.code ?? "").toLowerCase()]?.homicide;
-      return f ? fig(f.v, f.y, CRIME_SOURCE) : null;
+      return f ? fig(f.v, f.y, CRIME_SOURCES[f.s]) : null;
     },
     open: (r) => {
       const s = state(r);
@@ -277,17 +276,17 @@ export const MEASURES: Measure[] = [
   },
   { id: "stability", group: "safety", label: "Political stability", about: "The World Bank's score for how unlikely political violence and terrorism are: 100 is the best.", good: 1, show: score, read: index("stability") },
   { id: "ruleOfLaw", group: "safety", label: "Rule of law", about: "The World Bank's score for how far people trust and keep to the law, the courts and the police: 100 is the best.", good: 1, show: score, read: index("ruleOfLaw") },
-  { id: "incarceration", group: "safety", label: "In prison", about: "For every 100,000 people. A country's counts everyone held; a US state's only those sentenced to its prisons, not those in its jails.", good: -1, alike: "kind", show: (v) => `${whole(v)} per 100k`, read: held("incarceration", (_, id) => (PRISON_RATES[id] ? { y: PRISON_RATES[id].y, s: PRISON_RATES_SOURCE } : undefined), yearOf("incarcerationRate", STATE_SOURCES.bjs)) },
+  { id: "incarceration", group: "safety", label: "In prison", about: "For every 100,000 people. A country's counts everyone held; a US state's only those sentenced to its prisons, not those in its jails. Openly published for Europe and the United States alone.", good: -1, alike: "kind", show: (v) => `${whole(v)} per 100k`, read: held("incarceration", (_, id) => (PRISON_RATES[id] ? { y: PRISON_RATES[id].y, s: prisonSource(PRISON_RATES[id]) } : undefined), yearOf("incarcerationRate", STATE_SOURCES.bjs)) },
   {
     id: "unsentenced",
     group: "safety",
     label: "Held without a sentence",
-    about: "Of everyone in prison, those not yet sentenced.",
+    about: "Of everyone in prison, those not yet sentenced. Openly published for the European Union's members alone.",
     good: -1,
     show: pct,
     read: (r) => {
       const f = UNSENTENCED[(country(r)?.code ?? "").toLowerCase()];
-      return f ? fig(f[0], f[1], OFFENCE_SOURCES.prisons) : null;
+      return f ? fig(f[0], f[1], PRISON_SOURCES.unsentenced) : null;
     },
   },
   {

@@ -8,9 +8,10 @@
  * countries' GDP for 2028. No body publishes any of those. This is built only
  * on projections that are published, each by the body that makes it:
  *
- *   IMF, World Economic Outlook    the economy, to five years out: output,
- *                                  growth, prices, debt - the world, its two
- *                                  halves and every economy (projections.ts)
+ *   World Bank and OECD            the economy, to the year their outlooks
+ *                                  stop: output, growth, prices, debt - the
+ *                                  world, the OECD's members and the rest, and
+ *                                  every economy (projections.ts)
  *   UN, World Population Prospects people to 2100, with the UN's own low and
  *                                  high variants (projections.ts)
  *   U.S. EIA, International        the world's electricity by type in 2050:
@@ -28,7 +29,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "@/lib/charts";
 import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, Globe, Lightning, Minus, Target, TrendUp, Users, X } from "@phosphor-icons/react";
-import { POPULATION_OUTLOOK, POPULATION_VARIANTS, PROJECTIONS_RETRIEVED, PROJECTION_SOURCES, WEO_COUNTRIES, WEO_GROUPS, type CountryOutlook, type Point } from "../data/projections";
+import { POPULATION_OUTLOOK, POPULATION_VARIANTS, PROJECTIONS_RETRIEVED, PROJECTION_SOURCES, OUTLOOK_COUNTRIES, OUTLOOK_GROUPS, type CountryOutlook, type Point } from "../data/projections";
+import { COUNTRY_OUTLOOK_SOURCES, OUTLOOK, OUTLOOK_NAMES, WORLD_DEBT_SOURCES, WORLD_OUTLOOK_SOURCES, outlookSources } from "../lib/outlook";
 import { RENEWABLE_OUTLOOK, type OutlookRow } from "../data/renewables";
 import { usdFromBillions } from "../lib/money";
 import { Label, useTokens, type Tokens } from "./PaneParts";
@@ -38,22 +40,21 @@ import { figureText } from "./FigureText";
 
 // ── The publishers, and the years each looks to ─────────────────────────────
 
-const WEO = PROJECTION_SOURCES.weo;
 const WPP = PROJECTION_SOURCES.wpp;
 const EIA = RENEWABLE_OUTLOOK;
 const NOW = new Date().getFullYear();
-/** The IMF's first projected year, its last, and the last year it estimates. */
-const FIRST = WEO.firstProjected;
-const END = WEO.lastYear;
+/** The first projected year, the last, and the last year on record. */
+const FIRST = OUTLOOK.firstProjected;
+const END = OUTLOOK.lastYear;
 const BASE = FIRST - 1;
 const UN_END = 2100;
 
 const ACCENT = "#6366f1";
-/** The world and the IMF's two halves of it, each with its colour: three of the palette the validator passed. */
+/** The world, the OECD's members and the rest, each with its colour: three of the palette the validator passed. */
 const GROUPS = [
   { key: "world", label: "World", color: "#2563eb" },
-  { key: "advanced", label: "Advanced economies", color: "#0d9488" },
-  { key: "emerging", label: "Emerging and developing", color: "#d97706" },
+  { key: "oecd", label: "The OECD's members", color: "#0d9488" },
+  { key: "others", label: "Every other economy", color: "#d97706" },
 ] as const;
 /** The colours economies take when set side by side, in the order they are picked. */
 const PICK_COLORS = ["#2563eb", "#d97706", "#0d9488", "#c026d3", "#65a30d"];
@@ -333,13 +334,13 @@ function RangeBar({ t, top, base, mid, low, high, color }: { t: Tokens; top: num
 
 // ── How far each publisher looks ────────────────────────────────────────────
 
-/** The three horizons on one line of years: the IMF's five, EIA's to mid-century, the UN's to the century's end. */
+/** The three horizons on one line of years: the OECD's few, EIA's to mid-century, the UN's to the century's end. */
 function Horizons({ t }: { t: Tokens }) {
   const from = 2020;
   const span = UN_END - from;
   const x = (year: number) => `${(100 * (year - from)) / span}%`;
   const rows = [
-    { who: "IMF", what: "the economy", to: END, start: FIRST, color: "#2563eb", note: `World Economic Outlook, ${WEO.edition}` },
+    { who: "OECD", what: "the economy", to: END, start: FIRST, color: "#2563eb", note: "Economic Outlook, and the World Bank's" },
     { who: "U.S. EIA", what: "electricity by type", to: EIA.year, start: EIA.base, color: "#0d9488", note: "International Energy Outlook 2023" },
     { who: "UN", what: "people", to: UN_END, start: WPP.firstProjected, color: "#c026d3", note: `World Population Prospects ${WPP.revision}` },
   ];
@@ -394,49 +395,51 @@ type EconomyMeasure = "gdp" | "growth" | "inflation" | "debt";
 function EconomyTab({ t }: { t: Tokens }) {
   const [measure, setMeasure] = useState<EconomyMeasure>("gdp");
   const m = MEASURES[measure];
-  const world = WEO_GROUPS.world;
-  const lines: LineSpec[] = GROUPS.map((g) => ({ key: g.key, label: g.label, color: g.color, series: WEO_GROUPS[g.key][measure] ?? [] })).filter((l) => l.series.length > 1);
-  const years = Array.from({ length: END - (BASE - 1) + 1 }, (_, i) => BASE - 1 + i);
+  const world = OUTLOOK_GROUPS.world;
+  const lines: LineSpec[] = GROUPS.map((g) => ({ key: g.key, label: g.label, color: g.color, series: OUTLOOK_GROUPS[g.key][measure] ?? [] })).filter((l) => l.series.length > 1);
+  const years = [...new Set(lines.flatMap((l) => l.series.map(([y]) => y)))].filter((y) => y >= BASE - 4).sort((a, b) => a - b);
 
-  // Each tile: the world's figure, and its change on the IMF's last estimate.
+  // Each tile: the world's figure - this year's projection where the world has one, else the last on record - and its change on the year before.
   const tile = (key: EconomyMeasure) => {
     const s = world[key] ?? [];
-    const base = at(s, BASE);
-    const year = key === "gdp" ? END : FIRST;
+    const ahead = at(s, FIRST) !== undefined;
+    const year = ahead ? FIRST : BASE;
+    const base = at(s, year - 1);
     const v = at(s, year);
     if (v === undefined || base === undefined) return null;
     const d = MEASURES[key].points ? v - base : (100 * (v - base)) / base;
     return {
       key,
-      label: key === "gdp" ? `World GDP in ${END}` : `${MEASURES[key].label}, ${FIRST}`,
+      label: `${MEASURES[key].label}, ${year}`,
       value: MEASURES[key].fmt(v),
-      sub: `IMF projection · ${MEASURES[key].unit}`,
-      change: { text: `${signed(d, MEASURES[key].points ? 1 : 0)}${MEASURES[key].points ? " pts" : "%"} on ${BASE} (${MEASURES[key].fmt(base)})`, dir: d > 0.04 ? ("up" as const) : d < -0.04 ? ("down" as const) : undefined },
+      sub: ahead ? `OECD projection · ${MEASURES[key].unit}` : MEASURES[key].unit,
+      change: { text: `${signed(d, MEASURES[key].points ? 1 : 0)}${MEASURES[key].points ? " pts" : "%"} on ${year - 1} (${MEASURES[key].fmt(base)})`, dir: d > 0.04 ? ("up" as const) : d < -0.04 ? ("down" as const) : undefined },
     };
   };
   const tiles = (["gdp", "growth", "inflation", "debt"] as const).map(tile).filter((x): x is NonNullable<ReturnType<typeof tile>> => !!x);
 
   // What the selected measure says, read off the three series.
-  const adv = WEO_GROUPS.advanced[measure] ?? [];
-  const eme = WEO_GROUPS.emerging[measure] ?? [];
+  const adv = OUTLOOK_GROUPS.oecd[measure] ?? [];
+  const eme = OUTLOOK_GROUPS.others[measure] ?? [];
   const w = world[measure] ?? [];
   const facts: { label: string; value: string; sub?: string }[] = [];
   if (measure === "gdp") {
-    for (const y of [BASE, END]) {
+    for (const y of [w[0]?.[0] ?? BASE, BASE]) {
       const total = at(w, y);
       const a = at(adv, y);
       const e = at(eme, y);
-      if (total && a !== undefined && e !== undefined) facts.push({ label: `Shares of world GDP, ${y}`, value: `${((100 * a) / total).toFixed(1)}% · ${((100 * e) / total).toFixed(1)}%`, sub: "advanced · emerging and developing" });
+      if (total && a !== undefined && e !== undefined) facts.push({ label: `Shares of world GDP, ${y}`, value: `${((100 * a) / total).toFixed(1)}% · ${((100 * e) / total).toFixed(1)}%`, sub: "the OECD's members · every other economy" });
     }
-    const b = at(w, BASE);
-    const e = at(w, END);
-    if (b && e) facts.push({ label: `Added between ${BASE} and ${END}`, value: usdFromBillions(e - b), sub: "in current dollars: growth, price rises and exchange rates together" });
+    const b = w[0]?.[1];
+    const e = at(w, BASE);
+    if (b && e) facts.push({ label: `Added between ${w[0][0]} and ${BASE}`, value: usdFromBillions(e - b), sub: "in current dollars: growth, price rises and exchange rates together" });
   } else {
-    const a = at(adv, FIRST);
-    const e = at(eme, FIRST);
-    if (a !== undefined && e !== undefined) facts.push({ label: `Emerging less advanced, ${FIRST}`, value: `${signed(e - a)} pts`, sub: `${m.fmt(e)} against ${m.fmt(a)}` });
+    const on = at(eme, FIRST) !== undefined ? FIRST : BASE;
+    const a = at(adv, on);
+    const e = at(eme, on);
+    if (a !== undefined && e !== undefined) facts.push({ label: `The rest less the OECD's members, ${on}`, value: `${signed(e - a)} pts`, sub: `${m.fmt(e)} against ${m.fmt(a)}` });
     const end = at(w, END);
-    if (end !== undefined) facts.push({ label: `World, ${END}`, value: m.fmt(end), sub: "the last year the IMF projects" });
+    if (end !== undefined) facts.push({ label: `World, ${END}`, value: m.fmt(end), sub: "the last year the OECD projects" });
     if (w.length) {
       const hi = w.reduce((x, y) => (y[1] > x[1] ? y : x));
       const lo = w.reduce((x, y) => (y[1] < x[1] ? y : x));
@@ -453,7 +456,7 @@ function EconomyTab({ t }: { t: Tokens }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Block t={t} title={`${m.label}: the world and its two halves`} kicker={`${m.unit} · IMF World Economic Outlook, ${WEO.edition} · 2015–${END}`} className="lg:col-span-2">
+        <Block t={t} title={`${m.label}: the world, the OECD's members and the rest`} kicker={`${m.unit} · ${OUTLOOK_NAMES} · from 2015`} className="lg:col-span-2">
           <OutlookChart
             t={t}
             lines={lines}
@@ -461,11 +464,11 @@ function EconomyTab({ t }: { t: Tokens }) {
             fmt={m.fmt}
             tick={m.tick}
             from={2015}
-            label={`${m.label} for the world, the advanced economies and the emerging and developing economies, 2015 to ${END}. The IMF's estimates run to ${BASE} and its projections from ${FIRST}; the table below has each year.`}
+            label={`${m.label} for the world, the OECD's members and every other economy, from 2015. The record runs to ${BASE} and any projection from ${FIRST}; the table below has each year.`}
           />
-          <Legend t={t} items={lines.map((l) => ({ color: l.color, label: `${l.label}, ${END}`, value: m.fmt(at(l.series, END) ?? lastOf(l.series)[1]) }))} />
+          <Legend t={t} items={lines.map((l) => ({ color: l.color, label: `${l.label}, ${lastOf(l.series)[0]}`, value: m.fmt(lastOf(l.series)[1]) }))} />
         </Block>
-        <Block t={t} title="What it says" kicker={`Read off the IMF's series · ${WEO.edition}`}>
+        <Block t={t} title="What it says" kicker="Read off the series in the chart">
           <dl className="flex flex-col">
             {facts.map((f) => (
               <div key={f.label} className="py-2" style={{ borderBottom: `1px solid ${t.gridLine}` }}>
@@ -484,16 +487,16 @@ function EconomyTab({ t }: { t: Tokens }) {
             ))}
           </dl>
           <Note t={t}>
-            Estimates to {BASE}, projections from {FIRST}. A projection is the IMF's central case, not a forecast with a probability; it revises the whole series every April and
-            October. A share, a gap or an amount added is worked out here from the two figures beside it.
+            On record to {BASE}, projected from {FIRST}. A projection is the OECD's central case, not a forecast with a probability, and it is revised twice a year. A line that stops at{" "}
+            {BASE} has none published openly. A share, a gap or an amount added is worked out here from the two figures beside it.
           </Note>
         </Block>
       </div>
 
       <Block t={t} title={`${m.label}, year by year`} kicker={`${m.unit} · the same series as the chart, to the figure`}>
-        <YearTable t={t} rows={lines} years={years} split={FIRST} fmt={m.fmt} caption={`${m.label} by year, ${years[0]} to ${END}, for the world, the advanced economies and the emerging and developing economies`} />
+        <YearTable t={t} rows={lines} years={years} split={FIRST} fmt={m.fmt} caption={`${m.label} by year, from ${years[0]}, for the world, the OECD's members and every other economy`} />
       </Block>
-      <SourceLink sources={[WEO]} />
+      <SourceLink sources={measure === "debt" ? WORLD_DEBT_SOURCES : WORLD_OUTLOOK_SOURCES} />
     </div>
   );
 }
@@ -501,39 +504,39 @@ function EconomyTab({ t }: { t: Tokens }) {
 // ── Countries ───────────────────────────────────────────────────────────────
 
 const ADD = "__add";
-const DEFAULT_PICKS = ["USA", "CHN", "IND", "DEU", "JPN"].filter((iso3) => WEO_COUNTRIES.some((c) => c.iso3 === iso3));
+const DEFAULT_PICKS = ["USA", "CHN", "IND", "DEU", "JPN"].filter((iso3) => OUTLOOK_COUNTRIES.some((c) => c.iso3 === iso3));
 
 function CountriesTab({ t }: { t: Tokens }) {
   const [measure, setMeasure] = useState<MeasureKey>("gdp");
   const [picked, setPicked] = useState<string[]>(DEFAULT_PICKS);
   const m = MEASURES[measure];
 
-  /* The order of the largest economies now and in the last projected year, among those the IMF gives both for. */
+  /* The order of the largest economies now and in the last projected year, among those with a figure for both. */
   const order = useMemo(() => {
-    const both = WEO_COUNTRIES.map((c) => ({ c, now: at(c.gdp, BASE), then: at(c.gdp, END) })).filter((r): r is { c: CountryOutlook; now: number; then: number } => r.now !== undefined && r.then !== undefined);
+    const both = OUTLOOK_COUNTRIES.map((c) => ({ c, now: at(c.gdp, BASE), then: at(c.gdp, END) })).filter((r): r is { c: CountryOutlook; now: number; then: number } => r.now !== undefined && r.then !== undefined);
     const byNow = [...both].sort((a, b) => b.now - a.now).map((r) => r.c.iso3);
     const rows = [...both].sort((a, b) => b.then - a.then).map((r, i) => ({ ...r, rank: i + 1, was: byNow.indexOf(r.c.iso3) + 1 }));
     return { of: both.length, rows: rows.slice(0, 12), top: rows[0]?.then ?? 1 };
   }, []);
   /* Growth projected for the first projected year, both ends of the list. */
   const growth = useMemo(() => {
-    const all = WEO_COUNTRIES.map((c) => ({ c, v: at(c.growth, FIRST) }))
+    const all = OUTLOOK_COUNTRIES.map((c) => ({ c, v: at(c.growth, FIRST) }))
       .filter((r): r is { c: CountryOutlook; v: number } => r.v !== undefined)
       .sort((a, b) => b.v - a.v);
     return { fastest: all.slice(0, 6), slowest: all.slice(-6).reverse(), of: all.length };
   }, []);
 
-  const chosen = picked.map((iso3) => WEO_COUNTRIES.find((c) => c.iso3 === iso3)).filter((c): c is CountryOutlook => !!c);
+  const chosen = picked.map((iso3) => OUTLOOK_COUNTRIES.find((c) => c.iso3 === iso3)).filter((c): c is CountryOutlook => !!c);
   const lines: LineSpec[] = chosen.map((c, i) => ({ key: c.iso3, label: c.name, color: PICK_COLORS[i % PICK_COLORS.length], series: (c[measure] as Point[] | undefined) ?? [] }));
   const drawn = lines.filter((l) => l.series.length > 1);
   const missing = lines.filter((l) => l.series.length <= 1).map((l) => l.label);
   const years = Array.from({ length: END - (BASE - 1) + 1 }, (_, i) => BASE - 1 + i);
-  const options = [{ value: ADD, label: picked.length >= PICK_COLORS.length ? `Remove one to add another` : "Add an economy…" }, ...WEO_COUNTRIES.filter((c) => !picked.includes(c.iso3)).map((c) => ({ value: c.iso3, label: c.name }))];
+  const options = [{ value: ADD, label: picked.length >= PICK_COLORS.length ? `Remove one to add another` : "Add an economy…" }, ...OUTLOOK_COUNTRIES.filter((c) => !picked.includes(c.iso3)).map((c) => ({ value: c.iso3, label: c.name }))];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Block t={t} title={`The largest economies: ${BASE} and ${END}`} kicker={`GDP, current US dollars · IMF · the twelve largest of ${order.of} in ${END}, with where each stood in ${BASE}`} className="lg:col-span-2">
+        <Block t={t} title={`The largest economies: ${BASE} and ${END}`} kicker={`GDP, current US dollars · the twelve largest of ${order.of} in ${END}, with where each stood in ${BASE}`} className="lg:col-span-2">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse" style={{ minWidth: 330 }}>
               <caption className="sr-only">
@@ -586,12 +589,12 @@ function CountriesTab({ t }: { t: Tokens }) {
             </table>
           </div>
           <Note t={t}>
-            The change is from the IMF's {BASE} estimate to its {END} projection in current dollars - growth, price rises and exchange rates together - and the places are counted here
-            from its figures. An arrow shows an economy that stands higher or lower in {END} than in {BASE}.
+            The change is from the World Bank's figure for {BASE} to the OECD's or the World Bank's projection for {END} in current dollars - growth, price rises and exchange rates together -
+            and the places are counted here. An arrow shows an economy that stands higher or lower in {END} than in {BASE}.
           </Note>
         </Block>
 
-        <Block t={t} title="Set economies side by side" kicker={`${m.label} · ${m.unit} · IMF · ${WEO_COUNTRIES.length} economies to choose from, up to ${PICK_COLORS.length} at once`} className="lg:col-span-3">
+        <Block t={t} title="Set economies side by side" kicker={`${m.label} · ${m.unit} · ${OUTLOOK_COUNTRIES.length} economies to choose from, up to ${PICK_COLORS.length} at once`} className="lg:col-span-3">
           <Chips t={t} value={measure} onChange={setMeasure} label="The measure to compare" options={(Object.keys(MEASURES) as MeasureKey[]).map((id) => ({ id, label: MEASURES[id].label }))} />
           <div className="flex flex-wrap items-center gap-1.5">
             {chosen.map((c, i) => (
@@ -622,7 +625,7 @@ function CountriesTab({ t }: { t: Tokens }) {
                 fmt={m.fmt}
                 tick={m.tick}
                 height={240}
-                label={`${m.label} for ${drawn.map((l) => l.label).join(", ")}, ${drawn[0].series[0][0]} to ${END}. The IMF's projections begin in ${FIRST}; the table below has each year.`}
+                label={`${m.label} for ${drawn.map((l) => l.label).join(", ")}, ${drawn[0].series[0][0]} to ${END}. Projections begin in ${FIRST}; the table below has each year.`}
               />
               <YearTable t={t} rows={drawn} years={years} split={FIRST} fmt={m.fmt} caption={`${m.label} by year for the economies chosen`} />
             </>
@@ -631,13 +634,13 @@ function CountriesTab({ t }: { t: Tokens }) {
           )}
           {missing.length > 0 && (
             <Note t={t}>
-              The IMF publishes no {m.label.toLowerCase()} series for {missing.join(", ")}.
+              No {m.label.toLowerCase()} series is published openly for {missing.join(", ")}.
             </Note>
           )}
         </Block>
       </div>
 
-      <Block t={t} title={`Growth projected for ${FIRST}`} kicker={`Real GDP, % · IMF · the six fastest and six slowest of ${growth.of}`}>
+      <Block t={t} title={`Growth projected for ${FIRST}`} kicker={`Real GDP, % · the six fastest and six slowest of ${growth.of}`}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
           {[
             { title: "Fastest", rows: growth.fastest },
@@ -665,7 +668,7 @@ function CountriesTab({ t }: { t: Tokens }) {
         </div>
         <Note t={t}>Small economies lead both ends: one mine, one harvest or one conflict moves a small economy's year a long way.</Note>
       </Block>
-      <SourceLink sources={[WEO]} />
+      <SourceLink sources={drawn.length ? [...new Set([...outlookSources(chosen, [measure]), ...COUNTRY_OUTLOOK_SOURCES])] : COUNTRY_OUTLOOK_SOURCES} />
     </div>
   );
 }
@@ -1066,13 +1069,12 @@ function ScenariosTab({ t }: { t: Tokens }) {
         </Block>
       </div>
 
-      <Block t={t} title="The economy: one case, revised twice a year" kicker={`IMF World Economic Outlook, ${WEO.edition}`}>
+      <Block t={t} title="The economy: one case, revised twice a year" kicker={OUTLOOK_NAMES}>
         <Note t={t}>
-          The IMF publishes its projections as a single central case and discusses alternatives in the report's text; it gives no alternative series a reader can set beside the central
-          one, so none is drawn here. What changes is the case itself: every April and October the whole series is revised, estimates and projections alike. The figures on this panel are
-          the {WEO.edition} edition's, in which {BASE} is the last year estimated and {FIRST} to {END} are projected.
+          The OECD and the World Bank each publish a single central case and discuss alternatives in their reports' text, so no second series is drawn here. What changes is the case
+          itself: each revises it twice a year. Here {BASE} is the last year on record and {FIRST} to {END} are projected.
         </Note>
-        <SourceLink sources={[WEO]} />
+        <SourceLink sources={[PROJECTION_SOURCES.oecd, PROJECTION_SOURCES.gep, PROJECTION_SOURCES.mpo]} />
       </Block>
     </div>
   );
@@ -1087,7 +1089,7 @@ export function ProjectionsDesk({ action, id }: { /** A link at the head of the 
   const [tab, setTab] = useState<TabId>("economy");
   const tabs: { id: TabId; label: string; badge: string; color: string; icon: ReactNode }[] = [
     { id: "economy", label: "World economy", badge: `to ${END}`, color: "#2563eb", icon: <ChartLineUp size={12} weight="fill" /> },
-    { id: "countries", label: "Countries", badge: `${WEO_COUNTRIES.length}`, color: "#d97706", icon: <Globe size={12} weight="fill" /> },
+    { id: "countries", label: "Countries", badge: `${OUTLOOK_COUNTRIES.length}`, color: "#d97706", icon: <Globe size={12} weight="fill" /> },
     { id: "people", label: "People", badge: `to ${UN_END}`, color: "#c026d3", icon: <Users size={12} weight="fill" /> },
     { id: "energy", label: "Energy", badge: `to ${EIA.year}`, color: "#0d9488", icon: <Lightning size={12} weight="fill" /> },
     { id: "scenarios", label: "Scenarios", badge: "published only", color: "#7c3aed", icon: <Target size={12} weight="fill" /> },
@@ -1104,7 +1106,7 @@ export function ProjectionsDesk({ action, id }: { /** A link at the head of the 
               Trends &amp; Projections
             </h2>
             <p className="text-[11px] font-sans leading-snug mt-0.5 max-w-2xl" style={{ color: t.mutedText }}>
-              Where the bodies that publish projections put the world next: the economy from the IMF, power from the U.S. EIA, people from the UN. Published figures only - no
+              Where the bodies that publish projections put the world next: the economy from the OECD and the World Bank, power from the U.S. EIA, people from the UN. Published figures only - no
               probabilities, no confidence scores.
             </p>
           </div>

@@ -9,8 +9,8 @@
  * year, and its publisher under it.
  *
  * Nothing is typed in here: every figure is read from data the site already
- * holds, each set built from its publisher (the World Bank, UNDP, UNODC, the
- * World Prison Brief, the US EIA, FAO, the IMF, the OECD, UNESCO,
+ * holds, each set built from its publisher (the World Bank, UNDP, Eurostat,
+ * UNdata, the US EIA, BJS and USGS, FAO, the OECD, UNESCO,
  * UNHCR, Uppsala, the CIA World Factbook, the UN, Freedom House). A share
  * worked out here says so. A panel the country has no figures for says so.
  * Disease outbreaks are not given: the WHO's figures are for non-commercial
@@ -29,8 +29,8 @@ import { COUNTRY_PANELS, PANEL_SOURCES, type PanelField } from "../data/countryP
 import { COUNTRY_INDICATORS, COUNTRY_INDICATORS_SOURCE } from "../data/countryIndicators";
 import { COUNTRY_FIGURES, COUNTRY_FIGURE_SOURCES } from "../data/worldview";
 import { AIR_QUALITY, AIR_QUALITY_SOURCE } from "../data/airQuality";
-import { COUNTRY_CRIME, CRIME_SOURCE } from "../data/countryCrime";
-import { PRISON_RATES, PRISON_RATES_SOURCE } from "../data/prisonRates";
+import { COUNTRY_CRIME, crimeSources } from "../data/countryCrime";
+import { PRISON_RATES, prisonSource } from "../data/prisonRates";
 import { PUBLIC_SECURITY, PUBLIC_SECURITY_SOURCES } from "../data/publicSecurity";
 import { PUBLIC_SERVICES, PUBLIC_SERVICE_SOURCES } from "../data/publicServices";
 import { MILITARY_MEASURED, MILITARY_SOURCES, militaryUsd } from "../data/militarySpending";
@@ -496,15 +496,15 @@ export default function CountryFigures({ code, name }: { code: string; name: str
   const producedTop = Math.max(50, Math.ceil(Math.max(0, ...produced.slice(0, 8).map((r) => r.share.pct))));
   const axis = { tick: { fontSize: 9, fill: t.mutedText, fontFamily: "monospace" }, axisLine: false, tickLine: false } as const;
   const tip = { contentStyle: { background: t.tooltipBg, border: t.cardBorder, borderRadius: 8, fontSize: 11 }, labelStyle: { color: t.headText }, itemStyle: { color: t.headText } };
-  // Every kind of offence UNODC records for it, in four groups; each group is drawn on its own scale, since a theft and a bribe are counted in very different numbers.
+  // Every kind of offence held for it, in four groups; each group is drawn on its own scale, since a theft and a bribe are counted in very different numbers.
   const CRIME_GROUPS = [
     { name: "Violent", kinds: [["homicide", "Murders"], ["robbery", "Robberies"], ["assault", "Serious assaults"], ["kidnapping", "Kidnappings"], ["sexualViolence", "Sexual violence"], ["rape", "Rapes"]] },
     { name: "Property", kinds: [["theft", "Thefts"], ["burglary", "Burglaries"], ["vehicleTheft", "Vehicle thefts"], ["fraud", "Frauds"]] },
-    { name: "Corruption and organised crime", kinds: [["corruption", "Corruption"], ["bribery", "Bribery"], ["moneyLaundering", "Money laundering"], ["migrantSmuggling", "Smuggling of migrants"]] },
-    { name: "Cyber", kinds: [["computerAccess", "Unlawful access to a computer system"]] },
+    { name: "Corruption and organised crime", kinds: [["corruption", "Corruption"], ["bribery", "Bribery"], ["moneyLaundering", "Money laundering"], ["drugs", "Drug offences"], ["organisedCrime", "Taking part in an organised criminal group"]] },
+    { name: "Cyber", kinds: [["computer", "Acts against computer systems"]] },
   ] as const;
   const crimeGroups = crime
-    ? CRIME_GROUPS.map((g) => ({ name: g.name, rows: g.kinds.flatMap(([k, label]) => (crime[k] ? [{ label, v: crime[k]!.v, y: crime[k]!.y }] : [])) })).filter((g) => g.rows.length)
+    ? CRIME_GROUPS.map((g) => ({ name: g.name, rows: g.kinds.flatMap(([k, label]) => (crime[k] ? [{ label, v: crime[k]!.v, y: crime[k]!.y, of: crime[k]!.of }] : [])) })).filter((g) => g.rows.length)
     : [];
   const indexRows = INDEX_DEFS.flatMap((d) => {
     const f = indexes[d.id];
@@ -1036,20 +1036,21 @@ export default function CountryFigures({ code, name }: { code: string; name: str
                     <SlimBars
                       label={`${g.name} offences recorded in ${name}, per 100,000 people`}
                       labelWidth="6.5rem"
-                      rows={g.rows.map((r, i) => ({ key: r.label, label: r.label, v: r.v, color: INK[(gi * 3 + i + 4) % INK.length], tip: `${r.label}: ${r.v} per 100,000 · ${r.y}` }))}
+                      rows={g.rows.map((r, i) => ({ key: r.label, label: r.label, v: r.v, color: INK[(gi * 3 + i + 4) % INK.length], tip: `${r.label}: ${r.v} per 100,000 · ${r.y}${r.of ? ` · ${r.of} only` : ""}` }))}
                       fmt={(v) => (v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 1 ? v.toFixed(1) : v.toFixed(2))}
                     />
                     <p className="text-[9px] font-mono" style={{ color: t.mutedText }}>
                       {[...new Set(g.rows.map((r) => r.y))].sort().join(", ")}
+                      {[...new Set(g.rows.flatMap((r) => (r.of ? [` · ${r.of} only`] : [])))]}
                     </p>
                   </div>
                 ))}
               </div>
               <Note t={t}>
-                Offences recorded by the police, as UNODC gathers them, each for the latest year it holds in the last ten. Each group is drawn on its own scale. Each country records by its own definitions and its people report
-                crimes to the police at different rates, so a higher figure can mean more reporting as well as more crime: UNODC cautions against setting one country's against another's.
+                Offences recorded by the police, each for the latest year its publisher holds in the last ten. Each group is drawn on its own scale. Each country records by its own definitions and its people report
+                crimes to the police at different rates, so a higher figure can mean more reporting as well as more crime: one country's set against another's says little. Only homicide, robbery, assault, kidnapping, sexual violence and theft are openly published outside Europe.
               </Note>
-              <Foot sources={[CRIME_SOURCE]} />
+              <Foot sources={crimeSources(crime)} />
             </>
           ) : (
             <None t={t}>No recorded crime is held for {name}.</None>
@@ -1071,13 +1072,13 @@ export default function CountryFigures({ code, name }: { code: string; name: str
                 )}
               </div>
               <Note t={t}>The World Bank's percentile ranks: the dot is the country's, the band the range it is fairly sure of.</Note>
-              <Foot sources={[PUBLIC_SECURITY_SOURCES.wgi, prison ? PRISON_RATES_SOURCE : undefined]} />
+              <Foot sources={[PUBLIC_SECURITY_SOURCES.wgi, prison ? prisonSource(prison) : undefined]} />
             </>
           ) : (
             <None t={t}>No governance scores are held for {name}.</None>
           )}
         </Panel>
-        {/* "Through the courts" (UNODC's counts at each stage of justice) and "Conflict and refuge" (Uppsala's conflict deaths,
+        {/* "Through the courts" (counts at each stage of justice) and "Conflict and refuge" (Uppsala's conflict deaths,
             UNHCR's refugees, IDMC's displacement) stood here and were taken off, as asked. */}
         <Panel t={t} title="Its law" meta="legal system, and what is illegal, restricted and legal" className="sm:!basis-full md:!basis-full xl:!basis-full">
           {/* The UK Foreign Office's "What's legal" list stood here under the longer one; it was taken off, as asked (AdviceLists, in LawAdvice). */}

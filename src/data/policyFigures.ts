@@ -9,10 +9,11 @@
  * here is typed in or estimated: every figure is read from data the site
  * builds from its source.
  *
- *   Countries  government spending by function (IMF, COFOG), where the IMF
- *              has it; military spending (CIA World Factbook); and World Bank, ILO, IEA,
- *              US EIA and UNDP measures from the country data, with UNODC's
- *              crime and justice counts, the World Prison Brief's rates, the
+ *   Countries  government spending by function (Eurostat and the OECD, COFOG),
+ *              where they have it, and the World Bank's shares for education
+ *              and health elsewhere; military spending (CIA World Factbook); and World Bank, ILO, IEA,
+ *              US EIA and UNDP measures from the country data, with crime,
+ *              police, courts and prisons from Eurostat, UNdata and US agencies, the
  *              UN's migrant stock and Eurostat's energy prices.
  *   US states  state government spending by function (Census Bureau, Annual
  *              Survey of State Government Finances); and Census, BEA, BLS,
@@ -25,7 +26,7 @@
  */
 import { countriesData, type Country, type DataSource, type ReferenceField } from "./countriesData";
 import { usStatesData } from "./statesData";
-import { BUDGET_SOURCE, COUNTRY_BUDGET, type BudgetDivision } from "./countryBudget";
+import { BUDGET_SOURCES, COUNTRY_BUDGET, SPENDING_PARTS, budgetSource, spendingInAll, type BudgetDivision } from "./countryBudget";
 import { COUNTRY_PANELS, panelSource, type PanelField } from "./countryPanels";
 import { MILITARY_MEASURED, MILITARY_SOURCES, militaryUsd } from "./militarySpending";
 import { COUNTRY_ENERGY, ENERGY_SOURCE } from "./countryEnergy";
@@ -37,9 +38,9 @@ import { has } from "../lib/na";
 import { usdFromBillions } from "../lib/money";
 import { GDP_HISTORY, GDP_HISTORY_SOURCE } from "./gdpHistory";
 import { COUNTRY_LABOUR, COUNTRY_LABOUR_SOURCES, type CountryLabour } from "./countryLabour";
-import { COUNTRY_CRIME, CRIME_SOURCE } from "./countryCrime";
+import { COUNTRY_CRIME, CRIME_SOURCES } from "./countryCrime";
 import { JUSTICE_SOURCES, JUSTICE_STAFF, LEGAL_SYSTEMS } from "./justice";
-import { PRISON_RATES, PRISON_RATES_SOURCE } from "./prisonRates";
+import { PRISON_RATES, prisonSource } from "./prisonRates";
 import { MIGRATION, MIGRATION_SOURCES } from "./migration";
 import { EIA_ELECTRICITY, EIA_ELECTRICITY_PERIODS, ENERGY_PRICE_SOURCES, EUROSTAT_HOUSEHOLD } from "./energyPrices";
 import type { POLICY_AREAS } from "./policyList";
@@ -75,7 +76,7 @@ const CENSUS_MANUAL: DataSource = {
 
 // ── Countries ───────────────────────────────────────────────────────────────
 
-/** The function of government nearest each area, as the IMF's figures classify spending. */
+/** The function of government nearest each area, as the OECD's and Eurostat's figures classify spending. */
 const COFOG: Partial<Record<PolicyArea, { id: BudgetDivision; name: string; covers: string }>> = {
   Climate: { id: "GF05", name: "environmental protection", covers: "Waste and waste-water management, pollution abatement, and the protection of biodiversity and landscape." },
   Healthcare: { id: "GF07", name: "health", covers: "Medical products and equipment, outpatient and hospital services, and public health services." },
@@ -104,20 +105,20 @@ const count = (v: number) => new Intl.NumberFormat("en-US", { notation: "compact
 export const policyCountry = (code: string): Country | undefined => COUNTRY_BY_CODE.get(code.toLowerCase());
 
 /**
- * A country's government spending in US dollars, for the year of the IMF's figures: its spending as a share of GDP
+ * A country's government spending in US dollars, for the year of its figure: its spending as a share of GDP
  * times the World Bank's GDP for that same year - worked out here. Null where either is missing for that year.
  */
 export function countrySpendingUsd(code: string): { billions: number; year: string; sources: DataSource[] } | null {
   const c = policyCountry(code);
-  const b = c ? COUNTRY_BUDGET[c.code] : undefined;
-  if (!c || !b || b.spendingPctGdp === undefined) return null;
+  const b = c ? spendingInAll(c.code) : null;
+  if (!c || !b) return null;
   const g = GDP_HISTORY[c.code]?.find((r) => r.year === b.y);
   if (!g) return null;
   return {
-    billions: (g.gdp * b.spendingPctGdp) / 100,
+    billions: (g.gdp * b.v) / 100,
     year: b.y,
     sources: [
-      { label: `${BUDGET_SOURCE.label}, ${b.y}`, url: BUDGET_SOURCE.url },
+      { label: `${b.source.label}, ${b.y}`, url: b.source.url },
       { label: `${GDP_HISTORY_SOURCE.label}, ${b.y}`, url: GDP_HISTORY_SOURCE.url },
     ],
   };
@@ -130,8 +131,8 @@ export function countryPolicyFigures(code: string, area: PolicyArea): PolicyFigu
   const b = COUNTRY_BUDGET[c.code];
   const figures: PolicyFigure[] = [];
   const out: PolicyFigures = { head: null, figures };
-  const basis = b ? (b.basis === "general" ? "all levels of government" : "central government only") : "";
-  const budgetSource: DataSource | null = b ? { label: `${BUDGET_SOURCE.label}, ${b.y}`, url: BUDGET_SOURCE.url } : null;
+  const basis = "all levels of government";
+  const from: DataSource | null = b ? { label: `${budgetSource(b).label}, ${b.y}`, url: budgetSource(b).url } : null;
 
   /** A measure from the country panels, where one is published. */
   const panel = (field: PanelField, label: string, fmt: (v: number) => string, note?: string) => {
@@ -145,20 +146,26 @@ export function countryPolicyFigures(code: string, area: PolicyArea): PolicyFigu
     if (src && has(v)) figures.push({ label, value: fmt(v), when: yearOf(src), note, source: src });
   };
 
-  // What the government spends on the area's function, where the IMF has it.
+  // What the government spends on the area's function, where its breakdown is published; else the World Bank's share for education or health.
   const fn = COFOG[area];
-  if (fn && b && budgetSource && b.shares[fn.id] > 0) {
+  const part = area === "Education" ? "education" : area === "Healthcare" ? "health" : null;
+  const alone = part && SPENDING_PARTS[c.code]?.[part];
+  if (fn && !b && part && alone) {
+    out.head = { value: `${alone.v.toFixed(1)}%`, label: `of government spending goes on ${fn.name}`, when: alone.y, share: alone.v, spending: true };
+    figures.push({ label: `Spending on ${fn.name}`, value: `${alone.v.toFixed(1)}% of government spending`, when: alone.y, note: basis, source: { label: `${BUDGET_SOURCES[part].label}, ${alone.y}`, url: BUDGET_SOURCES[part].url } });
+  }
+  if (fn && b && from && b.shares[fn.id] > 0) {
     const share = b.shares[fn.id];
     out.head = { value: `${share.toFixed(1)}%`, label: `of government spending goes on ${fn.name}`, when: b.y, share, spending: true };
     out.covers = { text: fn.covers, source: COFOG_MANUAL };
-    figures.push({ label: `Spending on ${fn.name}`, value: `${share.toFixed(1)}% of government spending`, when: b.y, note: basis, source: budgetSource });
+    figures.push({ label: `Spending on ${fn.name}`, value: `${share.toFixed(1)}% of government spending`, when: b.y, note: basis, source: from });
     if (b.spendingPctGdp !== undefined)
       figures.push({
         label: `Spending on ${fn.name}, against the economy`,
         value: (share * b.spendingPctGdp) / 100 < 0.05 ? "Less than 0.1% of GDP" : `${((share * b.spendingPctGdp) / 100).toFixed(1)}% of GDP`,
         when: b.y,
         note: `its share of total spending, which was ${b.spendingPctGdp}% of GDP`,
-        source: budgetSource,
+        source: from,
       });
   }
 
@@ -201,10 +208,11 @@ export function countryPolicyFigures(code: string, area: PolicyArea): PolicyFigu
     panel("upperSecondaryPct", "Finished upper secondary school", (v) => `${v}%`, "of adults 25 and over");
     panel("bachelorsPct", "Hold a bachelor's degree", (v) => `${v}%`, "of adults 25 and over");
   } else if (area === "Economy") {
-    if (b && budgetSource && b.spendingPctGdp !== undefined) {
-      out.head = { value: `${b.spendingPctGdp}%`, label: "of GDP is spent by government", when: b.y, share: b.spendingPctGdp };
+    const all = spendingInAll(c.code);
+    if (all) {
+      out.head = { value: `${all.v}%`, label: "of GDP is spent by government", when: all.y, share: all.v };
       out.covers = { text: "All government outlays, on every function, against the size of the economy.", source: COFOG_MANUAL };
-      figures.push({ label: "Government spending", value: `${b.spendingPctGdp}% of GDP`, when: b.y, note: basis, source: budgetSource });
+      figures.push({ label: "Government spending", value: `${all.v}% of GDP`, when: all.y, note: basis, source: { label: `${all.source.label}, ${all.y}`, url: all.source.url } });
     }
     own("gdp", "GDP", (v) => usdFromBillions(v));
     own("gdpGrowth", "Real growth", (v) => `${signed(v)}%`);
@@ -233,18 +241,17 @@ export function countryPolicyFigures(code: string, area: PolicyArea): PolicyFigu
     panel("laborMale", "Men in the labour force", (v) => `${v}%`, "aged 15 and over");
   } else if (area === "Criminal justice") {
     const crime = COUNTRY_CRIME[c.id];
-    const crimeSource: DataSource = { label: CRIME_SOURCE.label, url: CRIME_SOURCE.url };
-    if (crime?.homicide) figures.push({ label: "Homicides", value: `${crime.homicide.v} per 100,000 people`, when: crime.homicide.y, source: crimeSource });
+    if (crime?.homicide) figures.push({ label: "Homicides", value: `${crime.homicide.v} per 100,000 people`, when: crime.homicide.y, source: CRIME_SOURCES[crime.homicide.s] });
     const jail = PRISON_RATES[c.id];
-    if (jail) figures.push({ label: "People in prison", value: `${jail.approx ? "about " : ""}${jail.v.toLocaleString("en-US")} per 100,000 people`, when: jail.y, source: { label: PRISON_RATES_SOURCE.label, url: PRISON_RATES_SOURCE.url } });
+    if (jail) figures.push({ label: "People in prison", value: `${jail.v.toLocaleString("en-US")} per 100,000 people`, when: jail.y, source: prisonSource(jail) });
     const staff = JUSTICE_STAFF[c.id];
     for (const [k, label] of [["police", "Police officers"], ["judges", "Judges"]] as const) {
       const f = staff?.[k];
-      if (f && f[2] !== null) figures.push({ label, value: `${f[2]} per 100,000 people`, when: String(f[1]), source: JUSTICE_SOURCES.unodc });
+      if (f) figures.push({ label, value: `${f[2]} per 100,000 people`, when: String(f[1]), source: JUSTICE_SOURCES[f[3]] });
     }
     const legal = LEGAL_SYSTEMS[c.id];
     if (legal) figures.push({ label: "Its legal system", value: legal.text, when: "January 2026", source: JUSTICE_SOURCES.legal });
-    if (!out.head && jail) out.head = { value: `${jail.approx ? "c. " : ""}${jail.v.toLocaleString("en-US")}`, label: "people in every 100,000 are in prison", when: jail.y };
+    if (!out.head && jail) out.head = { value: jail.v.toLocaleString("en-US"), label: "people in every 100,000 are in prison", when: jail.y };
   } else if (area === "Immigration") {
     const m = MIGRATION[c.code];
     const born = last(m?.stock);

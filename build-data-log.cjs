@@ -22,6 +22,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
 const DATA = path.join(__dirname, "src/data");
 const OUT = path.join(DATA, "dataLog.ts");
@@ -37,32 +38,31 @@ const SETS = [
   { files: ["eventRegions.ts"], what: "How many of those events the world and each continent hold, and how many a second record confirms the date of (with static/accounts/*.json)", from: "The same, counted here", page: "/dashboard/elections", where: "History" },
   { files: ["newsHistory.ts", "newsCountryHistory.ts"], what: "Conflict deaths and disaster alerts by continent and by country, year by year", from: "UCDP (via Our World in Data), GDACS", page: "/dashboard/elections", where: "History" },
   { files: ["admin2Untiled.ts"], what: "Which countries' district boundaries do not fit together, measured", from: "geoBoundaries, Natural Earth", page: "/dashboard/maps", where: "World Maps" },
-  { files: ["worldview.ts", "regionSeries.ts"], what: "The world's figures, year by year, and by region", from: "World Bank, V-Dem, UNDP, IMF, UCDP and others", page: "/dashboard/worldview", where: "Worldview" },
-  { files: ["projections.ts"], what: "Projections: the economy to five years out, people to 2100", from: "IMF World Economic Outlook, UN World Population Prospects", page: "/dashboard/trends", where: "Trends" },
+  { files: ["worldview.ts", "regionSeries.ts"], what: "The world's figures, year by year, and by region", from: "World Bank, V-Dem, UNDP, UCDP and others", page: "/dashboard/worldview", where: "Worldview" },
+  { files: ["projections.ts"], what: "Projections: each economy for the years its forecasters give, people to 2100", from: "World Bank, OECD, Asian Development Bank, Taiwan DGBAS, UN World Population Prospects", page: "/dashboard/trends", where: "Trends" },
   { files: ["renewables.ts"], what: "Renewable power: generation, capacity, cost and investment", from: "IRENA, Ember, U.S. EIA, OECD", page: "/dashboard/trends", where: "Trends" },
   { files: ["technology.ts", "trendDetails.ts"], what: "Technology and the trends, by region, country and name", from: "World Bank, ITU, Epoch AI, OpenAlex and others", page: "/dashboard/trends", where: "Trends" },
-  { files: ["commodityPrices.ts"], what: "Commodity prices, month by month", from: "World Bank, IMF", page: "/dashboard/economies?view=resources", where: "Resources" },
+  { files: ["commodityPrices.ts"], what: "Commodity prices, month by month, or year by year where no monthly price is open", from: "World Bank, US EIA, USGS", page: "/dashboard/economies?view=resources", where: "Resources" },
   { files: ["fxRates.ts"], what: "Exchange rates for the currency converter", from: "European Central Bank, US Treasury", page: "/dashboard/economies", where: "Economies" },
   { files: ["worldRankings.ts"], what: "The world's richest and poorest nations by output per person, and its largest manufacturers", from: "World Bank", page: "/dashboard", where: "Dashboard · The World" },
   { files: ["worldLand.ts"], what: "What the world's land is used for, and what covers it - grassland, shrubs, bare land, snow and ice, water, built-up land - as satellite maps class it", from: "FAO", page: "/dashboard", where: "Dashboard · The World" },
   { files: ["resourceProducers.ts", "energyProducers.ts", "otherProducers.ts", "criticalMinerals.ts"], what: "Who produces and holds each commodity", from: "USGS, U.S. EIA, OPEC, USDA and others", page: "/dashboard/economies?view=resources", where: "Resources" },
-  { files: ["countryIndicators.ts", "gdpHistory.ts", "developmentStatus.ts"], what: "Each country's headline figures and GDP history", from: "World Bank, IMF, UN", page: "/dashboard/countries", where: "Countries" },
+  { files: ["countryIndicators.ts", "gdpHistory.ts", "developmentStatus.ts"], what: "Each country's headline figures and GDP history", from: "World Bank, UN, Asian Development Bank, Taiwan DGBAS, CIA World Factbook", page: "/dashboard/countries", where: "Countries" },
   { files: ["countryPanels.ts", "countryCondition.ts", "landUse.ts", "countryEnergy.ts", "militarySpending.ts"], what: "Each country's people, health, schooling, land, energy and forces", from: "World Bank, UN, UNDP, FAO, U.S. EIA, CIA World Factbook", page: "/dashboard/countries", where: "Countries" },
   { files: ["publicServices.ts"], what: "Free schooling, public health cover and what care costs", from: "UNESCO, OECD, WHO (via the World Bank)", page: "/dashboard/countries", where: "Countries" },
   { files: ["countryGeography.ts", "countryReference.ts", "dependencies.ts"], what: "Geography, languages, religions, heritage sites and dependencies", from: "CIA World Factbook (final edition), Wikidata, UNESCO", page: "/dashboard/countries", where: "Countries" },
-  { files: ["countryBudget.ts"], what: "What governments spend, by function", from: "IMF", page: "/dashboard/economies", where: "Economies" },
-  { files: ["economyIndicators.ts", "economySectors.ts", "countrySectorsUn.ts", "economiesMore.ts", "economiesRemaining.ts"], what: "Every economy's figures and what it is made of", from: "World Bank, IMF, UN Statistics Division, Eurostat and others", page: "/dashboard/economies", where: "Economies" },
-  { files: ["countryCrime.ts", "crimeOffences.ts", "prisonRates.ts"], what: "Recorded crime and prison populations", from: "UNODC, World Prison Brief", page: "/dashboard/crime", where: "Crime statistics" },
+  { files: ["countryBudget.ts"], what: "What governments spend, by function", from: "Eurostat, OECD, World Bank", page: "/dashboard/economies", where: "Economies" },
+  { files: ["economyIndicators.ts", "economySectors.ts", "countrySectorsUn.ts", "economiesMore.ts", "economiesRemaining.ts"], what: "Every economy's figures and what it is made of", from: "World Bank, UN Statistics Division, Eurostat, Asian Development Bank and others", page: "/dashboard/economies", where: "Economies" },
+  { files: ["countryCrime.ts", "prisonRates.ts"], what: "Recorded crime and prison populations", from: "World Bank, Eurostat, UNdata, US Bureau of Justice Statistics", page: "/dashboard/countries", where: "Countries" },
   { files: ["stateIndicators.ts", "stateFinance.ts", "stateTaxes.ts", "stateEnergy.ts"], what: "The fifty states: people, incomes, budgets and power", from: "US Census Bureau, BEA, BLS, BJS, U.S. EIA and others", page: "/dashboard/states", where: "US states" },
   { files: ["countryPolitics.ts"], what: "Each country's political parties and the seats they hold", from: "CIA World Factbook (final edition)", page: "/dashboard/countries", where: "Countries" },
-  { files: ["modernSlavery.ts"], what: "Modern slavery: the world's and the regions' estimates, and the forms it takes", from: "ILO, Walk Free and IOM (Global Estimates), Walk Free (Global Slavery Index), ILO (main figures on forced labour)", page: "/dashboard/crime", where: "Crime statistics" },
-  { files: ["economyDetails.ts"], what: "Each economy's inflation, deficits and tariffs, with the IMF's projections", from: "IMF (World Economic Outlook, Fiscal Monitor), World Bank", page: "/dashboard/economies", where: "Economies" },
+  { files: ["economyDetails.ts"], what: "Each economy's inflation, deficits and tariffs, with its forecasters' projections", from: "World Bank, OECD, Asian Development Bank, Taiwan DGBAS", page: "/dashboard/economies", where: "Economies" },
   { files: ["countryReports.ts"], what: "Each country's sovereignty, and its death rates, disaster displacements and natural hazards", from: "CIA World Factbook (final edition), World Bank (WHO, IDMC)", page: "/dashboard/countries", where: "Countries" },
   { files: ["universities.ts"], what: "The universities and colleges of each city and country", from: "Wikidata", page: "/dashboard/cities", where: "Cities" },
   { files: ["stateUniversities.ts"], what: "What each university named in a state's window is, and the year it was founded", from: "Wikidata, Wikipedia", page: "/dashboard/states", where: "US states" },
   { files: ["flagColors.ts"], what: "One colour for each country, read off its flag", from: "flagcdn.com flag images", page: "/dashboard/countries", where: "Countries" },
   { files: ["militaryBases.ts"], what: "Which countries keep military bases abroad, and where", from: "Wikipedia (List of countries with overseas military bases)", page: "/dashboard/countries", where: "Countries" },
-  { files: ["justice.ts"], what: "Legal systems, the stages of criminal justice and the people who staff it", from: "CIA World Factbook (final edition), UNODC, World Bank", page: "/dashboard/crime", where: "Crime statistics" },
+  { files: ["justice.ts"], what: "Legal systems, police and judges, and the people convicted of an offence and in prison for it", from: "CIA World Factbook (final edition), Eurostat, US Bureau of Labor Statistics, World Bank", page: "/dashboard/countries", where: "Countries" },
   { files: ["stateOffices.ts"], what: "When each state's senators', representatives' and governor's terms end", from: "congress-legislators, Wikipedia (citing the National Governors Association)", page: "/dashboard/states", where: "US states" },
   { files: ["placesIndex.ts"], what: "The towns and villages of every country: each place of more than 500 people and each seat of local government", from: "GeoNames", page: "/dashboard/maps", where: "World maps" },
   { files: ["representatives.ts"], what: "The heads of regions and municipalities that three records agree on, with where each place is", from: "Wikidata, Wikipedia", page: "/dashboard/maps", where: "World maps" },
@@ -120,7 +120,6 @@ const SETS = [
   { files: ["humanitarianPlans.ts"], what: "The humanitarian crises the United Nations is appealing for now: each country's response plan and the flash appeals, with the money each asks for", from: "UN OCHA, Humanitarian Programme Cycle", page: "/dashboard/worldview", where: "Worldview · Critical zones" },
   { files: ["stateSchools.ts"], what: "Each US state's public schools: their graduation rate and spending per pupil", from: "National Center for Education Statistics, Digest of Education Statistics", page: "/dashboard/states", where: "US States" },
   { files: ["topCompanies.ts"], what: "The largest companies based in each country, as the world's, each region's and each country's Fortune Global 500 rankings by revenue name them, each of its own year", from: "Wikipedia", page: "/dashboard/economies", where: "Economies" },
-  { files: ["unrest.ts"], what: "Revolutions, protests, boycotts and internal conflicts, each with its cause, what it cost and how it ended", from: "Wikipedia", page: "/dashboard/crime", where: "Crime stats" },
   { files: ["endangeredSpecies.ts"], what: "Endangered and critically endangered mammals and birds, with about how many of each are left", from: "Wikipedia, Wikidata", page: "/dashboard/planetary-boundaries", where: "Climate" },
   { files: ["newSpecies.ts"], what: "Species described in the last three years, with what is known of each and where it was found", from: "Wikipedia, Wikidata", page: "/dashboard/planetary-boundaries", where: "Climate" },
   { files: ["commute.ts"], what: "The journey to work: how long it takes, and how people make it", from: "Eurostat, US Census Bureau", page: "/dashboard/cities", where: "Cities" },
@@ -130,8 +129,8 @@ const SETS = [
 ];
 /** Generated files that are indexes of the site's own content - names, places, feeds - not readings of figures. */
 // wealthyFamilies.ts is held and no page draws it: the Richest Families tab was taken off the World Leaders page, and the log lists what the site shows.
-// countrySlums.ts is held and no page draws it either.
-const NOT_DATA = new Set(["dataLog.ts", "leaderIndex.ts", "newsSources.ts", "wikiArticles.ts", "admin1Sources.ts", "cityPlaces.ts", "placeIndex.ts", "wealthyFamilies.ts", "countrySlums.ts"]);
+// countrySlums.ts is held and no page draws it either. modernSlavery.ts and unrest.ts were the Crime page's, which is gone.
+const NOT_DATA = new Set(["dataLog.ts", "leaderIndex.ts", "newsSources.ts", "wikiArticles.ts", "admin1Sources.ts", "cityPlaces.ts", "placeIndex.ts", "wealthyFamilies.ts", "countrySlums.ts", "modernSlavery.ts", "unrest.ts"]);
 
 const builtOn = (file) => {
   const head = fs.readFileSync(path.join(DATA, file), "utf8").slice(0, 2500);
@@ -140,7 +139,9 @@ const builtOn = (file) => {
 
 function main() {
   const listed = new Set(SETS.flatMap((s) => s.files));
-  for (const file of fs.readdirSync(DATA).filter((f) => f.endsWith(".ts"))) {
+  // Only the files that are the site's: one that git does not keep is someone's work in progress and on no page.
+  const kept = execFileSync("git", ["ls-files", "--", "src/data"], { cwd: __dirname, encoding: "utf8" }).split("\n").map((f) => path.basename(f));
+  for (const file of fs.readdirSync(DATA).filter((f) => f.endsWith(".ts") && kept.includes(f))) {
     if (listed.has(file) || NOT_DATA.has(file)) continue;
     if (builtOn(file)) throw new Error(`${file} is generated from a source and is not in the log: add it to SETS`);
   }

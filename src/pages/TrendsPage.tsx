@@ -4,8 +4,8 @@
  * tiles, and a section each, in the card, tile and chart language of the
  * Humanitarian and Worldview pages.
  *
- * Every figure is published. The projections are the IMF's World Economic
- * Outlook (the economy, to five years out) and the UN's World Population
+ * Every figure is published. The projections are the OECD's and the World
+ * Bank's outlooks (the economy, a few years out) and the UN's World Population
  * Prospects (people, to 2100), from projections.ts, built by
  * build-projections.cjs; the trends are the world series in worldview.ts.
  * In each chart the publisher's estimates of the past are a solid line and
@@ -24,6 +24,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, Referen
 import { ChartLineUp, Cpu, Factory, Globe, Leaf, Lightning, Target, TrendUp, Users } from "@phosphor-icons/react";
 import { useTheme } from "../contexts/ThemeContext";
 import { SourceLink } from "../components/SourceLink";
+import { COUNTRY_OUTLOOK_SOURCES, WORLD_DEBT_SOURCES, WORLD_OUTLOOK_SOURCES, outlookSources } from "../lib/outlook";
 import { ALL_TOPICS, HeadlinesBanner, pickWhere, useHeadlineRead } from "../components/HeadlinesBanner";
 import AgendaCards, { AGENDAS } from "../components/AgendaCards";
 import { DashboardDrops, type DropId } from "../components/DashboardDrops";
@@ -92,8 +93,8 @@ import {
   POPULATION_VARIANTS,
   PROJECTIONS_RETRIEVED,
   PROJECTION_SOURCES,
-  WEO_COUNTRIES,
-  WEO_GROUPS,
+  OUTLOOK_COUNTRIES,
+  OUTLOOK_GROUPS,
   type CountryOutlook,
   type Point,
 } from "../data/projections";
@@ -150,7 +151,7 @@ const PALETTE = ["#ef4444", "#f97316", "#f59e0b", "#84cc16", "#10b981", "#14b8a6
 
 // ── Figures ────────────────────────────────────────────────────────────────
 
-const WEO = PROJECTION_SOURCES.weo;
+const WEO = PROJECTION_SOURCES.outlook;
 const WPP = PROJECTION_SOURCES.wpp;
 const THIS_YEAR = new Date().getFullYear();
 
@@ -372,13 +373,13 @@ function RankRow({ name, code, value, top, text, sub, color, min = 0 }: { name: 
 
 // ── One economy ────────────────────────────────────────────────────────────
 
-const COUNTRY_OPTIONS = WEO_COUNTRIES.map((c) => ({ value: c.iso3, label: c.name }));
+const COUNTRY_OPTIONS = OUTLOOK_COUNTRIES.map((c) => ({ value: c.iso3, label: c.name }));
 
-/** One economy's outlook, picked from every economy the IMF covers: its figures for this year and the last projected, and each series as a line. */
+/** One economy's outlook, picked from every economy the World Bank covers: its figures for this year and the last projected, and each series as a line. */
 function CountryOutlookCard() {
   const { head, muted } = useLook();
   const [iso3, setIso3] = useState("USA");
-  const c: CountryOutlook = WEO_COUNTRIES.find((x) => x.iso3 === iso3) ?? WEO_COUNTRIES[0];
+  const c: CountryOutlook = OUTLOOK_COUNTRIES.find((x) => x.iso3 === iso3) ?? OUTLOOK_COUNTRIES[0];
   const first = WEO.firstProjected;
   const end = WEO.lastYear;
   /* An axis label for an amount in billions: short enough to fit beside a small chart. */
@@ -397,10 +398,10 @@ function CountryOutlookCard() {
         <div>
           <h3 className="text-sm font-bold font-sans flex items-center gap-2" style={{ color: head }}>
             {c.code && <img src={flagUrl(c.code)} alt="" width={20} height={14} className="rounded-[2px]" />}
-            {c.name}: the IMF's outlook
+            {c.name}: how it stands, and what is projected
           </h3>
           <p className="text-[10px] font-mono uppercase tracking-widest mt-1" style={{ color: muted }}>
-            {WEO.edition} · estimates to {first - 1}, projections {first}–{end}
+            On record to {first - 1}, projections {first}–{end} where one is published
           </p>
         </div>
         <StyledSelect value={iso3} onValueChange={setIso3} ariaLabel="Choose an economy" options={COUNTRY_OPTIONS} triggerClassName="chip-selected px-3 py-1.5 rounded-full font-medium" />
@@ -408,9 +409,9 @@ function CountryOutlookCard() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4">
         {have.map((ch) => {
           const s = c[ch.key] as Point[];
-          const now = at(s, first);
-          const then = at(s, end) ?? last(s)[1];
-          const thenYear = at(s, end) !== undefined ? end : last(s)[0];
+          const year = at(s, first) !== undefined ? first : last(s)[0];
+          const now = at(s, year);
+          const [thenYear, then] = last(s);
           return (
             <div key={ch.key} className="modal-tile rounded-xl px-3 py-2.5">
               <p className="text-[10px] font-sans uppercase tracking-wider leading-snug" style={{ color: muted }}>
@@ -420,7 +421,7 @@ function CountryOutlookCard() {
                 {figureText(now !== undefined ? ch.fmt(now) : "—")}
               </p>
               <p className="text-[10px] font-mono" style={{ color: muted }}>
-                {first} → {ch.fmt(then)} in {thenYear}
+                {thenYear > year ? `${year} → ${ch.fmt(then)} in ${thenYear}` : year}
               </p>
             </div>
           );
@@ -438,10 +439,10 @@ function CountryOutlookCard() {
       </div>
       {have.length < charts.length && (
         <Note>
-          The IMF publishes no {charts.filter((ch) => !have.includes(ch)).map((ch) => ch.label.toLowerCase()).join(" or ")} series for {c.name}, so none is shown.
+          No {charts.filter((ch) => !have.includes(ch)).map((ch) => ch.label.toLowerCase()).join(" or ")} series is published openly for {c.name}, so none is shown.
         </Note>
       )}
-      <SourceLink sources={[WEO]} className="mt-3" />
+      <SourceLink sources={outlookSources([c], ["gdp", "growth", "inflation", "debt", "unemployment"])} className="mt-3" />
     </Card>
   );
 }
@@ -1423,7 +1424,7 @@ function TechnologySection() {
         )}
       </div>
       <Note>
-        What this section does not show, for want of an open source to read it from: a projection for any of these - no body publishes one openly, as the IMF and the UN do for the economy and for people -
+        What this section does not show, for want of an open source to read it from: a projection for any of these - no body publishes one openly, as the OECD and the UN do for the economy and for people -
         and companies ranked by what they sell or spend on research. The companies here are named by their own reported revenue, by the AI systems they have built, and by the research they publish. Figures
         retrieved {TECHNOLOGY_RETRIEVED}.
       </Note>
@@ -1556,7 +1557,7 @@ const FIELDS: Field[] = [
     },
     parts: [{ id: "projects", label: "The great projects" }],
   },
-  // Industries was the last field; it was taken off, as asked. Its sections (the IMF's outlook, countries, industry and trade) stay in the code, unshown.
+  // Industries was the last field; it was taken off, as asked. Its sections (the world economy's outlook, countries, industry and trade) stay in the code, unshown.
 ];
 /** The Dashboard's drop-down cards, placed here as asked, each in the field it belongs to. They stay on the Dashboard too. */
 const FIELD_DROPS: Partial<Record<string, DropId[]>> = { technological: ["funding"], breakthroughs: ["research"] };
@@ -1564,22 +1565,22 @@ const FIELD_DROPS: Partial<Record<string, DropId[]>> = { technological: ["fundin
 const SECTIONS: NavSection[] = FIELDS.map((f) => ({ id: f.id, label: f.label }));
 
 /**
- * The headline projections as cards: the IMF's for the economy, the UN's for
+ * The headline projections as cards: the OECD's for the economy, the UN's for
  * people. Built once - nothing in them changes - for the page's own cards and
  * for the explorer.
  */
 function projectionCards(): StatCardData[] {
   const first = WEO.firstProjected;
   const end = WEO.lastYear;
-  const w = WEO_GROUPS.world;
-  /* The ten largest economies by the IMF's latest estimate of their GDP:
+  const w = OUTLOOK_GROUPS.world;
+  /* The ten largest economies by the latest year of their GDP:
      the countries a world figure is mostly made of. */
-  const largest = [...WEO_COUNTRIES].sort((a, b) => (at(b.gdp, first - 1) ?? 0) - (at(a.gdp, first - 1) ?? 0)).slice(0, 10);
+  const largest = [...OUTLOOK_COUNTRIES].sort((a, b) => (at(b.gdp, first - 1) ?? 0) - (at(a.gdp, first - 1) ?? 0)).slice(0, 10);
   const halves: [string, typeof w][] = [
-    ["Advanced economies", WEO_GROUPS.advanced],
-    ["Emerging and developing economies", WEO_GROUPS.emerging],
+    ["The OECD's members", OUTLOOK_GROUPS.oecd],
+    ["Every other economy", OUTLOOK_GROUPS.others],
   ];
-  /* One of the IMF's measures for its two halves of the world and for the
+  /* One of the measures for the OECD's members and the rest, and for the
      ten largest economies, in the year named, each with the year before's. */
   const weoTables = (key: "growth" | "inflation" | "debt", fmt: (v: number) => string, year: number): StatTable[] => {
     const row = (name: string, o: { growth?: Point[]; inflation?: Point[]; debt?: Point[] }, code?: string | null) => {
@@ -1588,13 +1589,13 @@ function projectionCards(): StatCardData[] {
       return v === undefined ? [] : [{ name, value: v, text: fmt(v), code: code ?? undefined, note: was === undefined ? undefined : `${fmt(was)} in ${year - 1}` }];
     };
     return [
-      { key: "halves", title: "Advanced and emerging", kicker: `The IMF's two groups of economies · ${year}`, rows: halves.flatMap(([name, o]) => row(name, o)), source: WEO },
+      { key: "halves", title: "The OECD's members and the rest", kicker: `Each group of economies together · ${year}`, rows: halves.flatMap(([name, o]) => row(name, o)), source: key === "debt" ? PROJECTION_SOURCES.debt : PROJECTION_SOURCES.oecd },
       {
         key: "largest",
         title: "In the ten largest economies",
         kicker: `By the size of their economy in ${first - 1} · ${year}`,
         rows: largest.flatMap((c) => row(c.name, c, c.code)).sort((a, b) => b.value - a.value),
-        source: WEO,
+        source: year < first ? (key === "debt" ? PROJECTION_SOURCES.debt : PROJECTION_SOURCES.past) : PROJECTION_SOURCES.oecd,
       },
     ].filter((t) => t.rows.length > 1);
   };
@@ -1609,20 +1610,24 @@ function projectionCards(): StatCardData[] {
     });
     return rows.length > 1 ? [{ key: `regions-${year}`, title: `By region in ${year}`, kicker: `The UN's regions, medium variant · ${year}`, rows: rows.sort((a, b) => b.value - a.value), source: WPP }] : [];
   };
-  /* One of the IMF's world series as a card: this year's projection, its
-     move on last year's estimate, and where it stands at the end. */
+  /* One of the world's series as a card: this year's projection where there is
+     one, else the last year on record; its move on the year before; and where
+     it stands at the end. */
   const line = (key: "growth" | "inflation" | "debt", label: string, fmt: (v: number) => string, about: string, color: string, upIsGood: boolean): StatCardData => {
     const series = w[key];
-    const now = at(series, first) ?? 0;
-    const before = at(series, first - 1) ?? 0;
+    const ahead = at(series, first) !== undefined;
+    const year = ahead ? first : first - 1;
+    const now = at(series, year) ?? 0;
+    const before = at(series, year - 1) ?? 0;
+    const source = ahead ? PROJECTION_SOURCES.oecd : key === "debt" ? PROJECTION_SOURCES.debt : PROJECTION_SOURCES.past;
     const diff = now - before;
     return {
       label,
       value: fmt(now),
-      sub: `IMF projection · ${first}`,
+      sub: ahead ? `OECD projection · ${year}` : `${year}`,
       change: {
         chip: Math.abs(diff) < 0.05 ? "level" : `${signed(diff)} pts`,
-        caption: `on ${first - 1}`,
+        caption: `on ${year - 1}`,
         dir: Math.abs(diff) < 0.05 ? "flat" : diff > 0 ? "up" : "down",
         verdict: Math.abs(diff) < 0.05 ? null : diff > 0 === upIsGood ? "better" : "worse",
       },
@@ -1631,10 +1636,16 @@ function projectionCards(): StatCardData[] {
       split: first,
       color,
       fmt,
-      source: WEO,
-      moreFacts: [{ label: `Projected for ${end}`, value: fmt(at(series, end) ?? 0), sub: `${end}` }],
-      tables: weoTables(key, fmt, first),
-      notes: [`A projection, not a forecast with a probability: the IMF's central case in its ${WEO.edition} edition, which it revises twice a year.`],
+      source,
+      moreFacts: ahead ? [{ label: `Projected for ${end}`, value: fmt(at(series, end) ?? 0), sub: `${end}` }] : [],
+      tables: weoTables(key, fmt, year),
+      notes: [
+        ahead
+          ? "A projection, not a forecast with a probability: the OECD's central case, which it revises twice a year."
+          : key === "debt"
+            ? "Worked out here: what each government owes, added up, over what their economies make. No projection of it for the world is published openly."
+            : "The World Bank's figure for the world is the middle one of its economies. No projection of it for the world is published openly.",
+      ],
     };
   };
   const pop = WORLD_POP.population;
@@ -1642,51 +1653,53 @@ function projectionCards(): StatCardData[] {
   const lex = WORLD_POP.lifeExpectancy;
   const years = (v: number) => `${v.toFixed(1)} years`;
   const popNow = at(pop, THIS_YEAR) ?? 0;
-  const gdpNow = at(w.gdp, first - 1) ?? 0;
-  const gdpThen = at(w.gdp, end) ?? 0;
+  // The world's output ends with the record: no projection of it in current dollars is published openly.
+  const [gdpYear, gdpThen] = last(w.gdp ?? [[first - 1, 0]]);
+  const gdpFrom = gdpYear - 10;
+  const gdpNow = at(w.gdp, gdpFrom) ?? 0;
   return [
     {
-      label: `World GDP in ${end}`,
+      label: `World GDP in ${gdpYear}`,
       value: usdFromBillions(gdpThen),
-      sub: `IMF projection · ${end}`,
-      change: { chip: `${signed(((gdpThen - gdpNow) / (gdpNow || 1)) * 100, 0)}%`, caption: `on ${first - 1}`, dir: "up", verdict: null },
+      sub: `World Bank · ${gdpYear}`,
+      change: { chip: `${signed(((gdpThen - gdpNow) / (gdpNow || 1)) * 100, 0)}%`, caption: `on ${gdpFrom}`, dir: "up", verdict: null },
       about: "Everything the world's economies produce in a year, in current US dollars, so it includes price rises.",
       series: w.gdp,
       split: first,
       color: SERIES.world,
       fmt: (v) => usdFromBillions(v),
-      source: WEO,
+      source: PROJECTION_SOURCES.past,
       tables: [
         {
           key: "halves",
-          title: "Advanced and emerging",
-          kicker: `The IMF's two groups of economies · ${end}`,
+          title: "The OECD's members and the rest",
+          kicker: `Each group of economies together · ${gdpYear}`,
           rows: halves.flatMap(([name, o]) => {
-            const v = at(o.gdp, end);
-            const was = at(o.gdp, first - 1);
-            return v === undefined ? [] : [{ name, value: v, text: usdFromBillions(v), note: `${((100 * v) / (gdpThen || 1)).toFixed(1)}% of the world's${was === undefined ? "" : ` · ${usdFromBillions(was)} in ${first - 1}`}` }];
+            const v = at(o.gdp, gdpYear);
+            const was = at(o.gdp, gdpFrom);
+            return v === undefined ? [] : [{ name, value: v, text: usdFromBillions(v), note: `${((100 * v) / (gdpThen || 1)).toFixed(1)}% of the world's${was === undefined ? "" : ` · ${usdFromBillions(was)} in ${gdpFrom}`}` }];
           }),
-          source: WEO,
+          source: PROJECTION_SOURCES.past,
         },
         {
           key: "largest",
           title: `The largest economies in ${end}`,
-          kicker: `GDP in current US dollars · IMF projection · ${end}`,
-          rows: [...WEO_COUNTRIES]
+          kicker: `GDP in current US dollars · projected by the OECD, the World Bank or the country · ${end}`,
+          rows: [...OUTLOOK_COUNTRIES]
             .flatMap((c) => {
               const v = at(c.gdp, end);
               const was = at(c.gdp, first - 1);
-              return v === undefined ? [] : [{ name: c.name, value: v, text: usdFromBillions(v), code: c.code ?? undefined, note: `${((100 * v) / (gdpThen || 1)).toFixed(1)}% of the world's${was === undefined ? "" : ` · ${usdFromBillions(was)} in ${first - 1}`}` }];
+              return v === undefined ? [] : [{ name: c.name, value: v, text: usdFromBillions(v), code: c.code ?? undefined, note: was === undefined ? undefined : `${usdFromBillions(was)} in ${first - 1}` }];
             })
             .sort((a, b) => b.value - a.value)
             .slice(0, 10),
-          source: WEO,
+          source: PROJECTION_SOURCES.oecd,
         },
       ],
-      notes: [`A projection, not a forecast with a probability: the IMF's central case in its ${WEO.edition} edition, which it revises twice a year. Current dollars include price rises.`],
+      notes: ["Current dollars include price rises and the year's exchange rates. The projections by country are central cases, not forecasts with a probability."],
     },
     line("growth", "Real growth", (v) => pct(v), "How much more the world produces than the year before, with price rises taken out.", "#10b981", true),
-    line("inflation", "Inflation", (v) => pct(v), "The rise in consumer prices over the year, averaged across the world's economies.", "#f59e0b", false),
+    line("inflation", "Inflation", (v) => pct(v), "The rise in consumer prices over the year, for the world's economies.", "#f59e0b", false),
     line("debt", "Government debt, % of GDP", (v) => pct(v), "What the world's governments owe, against the size of the world economy.", "#ef4444", false),
     {
       label: "World population in 2050",
@@ -1819,16 +1832,15 @@ export function TrendsPage() {
   const { head, muted } = look;
   const first = WEO.firstProjected;
   const end = WEO.lastYear;
-  const { world, advanced, emerging } = WEO_GROUPS;
+  const { world, oecd, others } = OUTLOOK_GROUPS;
   const gdp = world.gdp ?? [];
   const gdpBase = at(gdp, first - 1) ?? 0;
-  const gdpEnd = at(gdp, end) ?? 0;
 
 
   /* The largest economies in the last projected year, with where each stands now. */
   const largest = useMemo(
     () =>
-      WEO_COUNTRIES.map((c) => ({ c, now: at(c.gdp, first - 1), then: at(c.gdp, end) }))
+      OUTLOOK_COUNTRIES.map((c) => ({ c, now: at(c.gdp, first - 1), then: at(c.gdp, end) }))
         .filter((r): r is { c: CountryOutlook; now: number; then: number } => r.now !== undefined && r.then !== undefined)
         .sort((a, b) => b.then - a.then)
         .slice(0, 15),
@@ -1836,7 +1848,7 @@ export function TrendsPage() {
   );
   /* Growth projected for the first projected year, both ends of the list. */
   const growth = useMemo(() => {
-    const all = WEO_COUNTRIES.map((c) => ({ c, v: at(c.growth, first) }))
+    const all = OUTLOOK_COUNTRIES.map((c) => ({ c, v: at(c.growth, first) }))
       .filter((r): r is { c: CountryOutlook; v: number } => r.v !== undefined)
       .sort((a, b) => b.v - a.v);
     return { fastest: all.slice(0, 10), slowest: all.slice(-10).reverse(), of: all.length };
@@ -1891,23 +1903,20 @@ export function TrendsPage() {
         {/* ══ World economy ══ */}
         {part === "economy" && (
           <section id="economy" className="scroll-mt-36 flex flex-col gap-6" aria-labelledby="economy-title">
-            <SectionHead icon={<TrendUp size={18} weight="fill" />} color="#6366f1" title="World economy" kicker={`The IMF's outlook to ${end}: output, growth, prices and debt`} />
+            <SectionHead icon={<TrendUp size={18} weight="fill" />} color="#6366f1" title="World economy" kicker={`Output, growth, prices and debt: on record to ${first - 1}, and the OECD's outlook to ${end}`} />
             <h2 id="economy-title" className="sr-only">
               World economy
             </h2>
             <Card>
-              <CardHead title="World GDP, and where the IMF projects it" kicker={`Current US dollars · IMF World Economic Outlook, ${WEO.edition} · ${gdp[0]?.[0]}–${end}`} />
+              <CardHead title="World GDP" kicker={`Current US dollars · World Bank · ${gdp[0]?.[0]}–${first - 1}`} />
               <SplitArea series={gdp} split={first} color={SERIES.world} name="World GDP" fmt={(v) => usdFromBillions(v)} tick={(v) => `$${Math.round(v / 1000)}T`} />
               <Legend
-                items={[
-                  { color: SERIES.world, label: `Estimated, ${first - 1}`, value: usdFromBillions(gdpBase) },
-                  { color: SERIES.world, label: `Projected, ${end}`, value: usdFromBillions(gdpEnd), dashed: true },
-                ]}
+                items={[{ color: SERIES.world, label: `${first - 1}`, value: usdFromBillions(gdpBase) }]}
               />
               <Note>
-                In current dollars, so the rise is part growth and part price rises and exchange rates. The shaded years are projections; the line is dashed through them.
+                In current dollars, so the rise is part growth and part price rises and exchange rates. No projection of the world's total in current dollars is published openly.
               </Note>
-              <SourceLink sources={[WEO]} className="mt-3" />
+              <SourceLink sources={[PROJECTION_SOURCES.past]} className="mt-3" />
             </Card>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {(
@@ -1919,15 +1928,15 @@ export function TrendsPage() {
               ).map((m) => {
                 const lines: LineSpec[] = [
                   { key: "w", label: "World", color: SERIES.world, series: world[m.key] ?? [] },
-                  { key: "a", label: "Advanced economies", color: SERIES.advanced, series: advanced[m.key] ?? [] },
-                  { key: "e", label: "Emerging and developing", color: SERIES.emerging, series: emerging[m.key] ?? [] },
+                  { key: "a", label: "The OECD's members", color: SERIES.advanced, series: oecd[m.key] ?? [] },
+                  { key: "e", label: "Every other economy", color: SERIES.emerging, series: others[m.key] ?? [] },
                 ].filter((l) => l.series.length > 1);
                 return (
                   <Card key={m.key}>
-                    <CardHead title={m.title} kicker={`${m.kicker} · IMF · to ${end}`} />
+                    <CardHead title={m.title} kicker={m.kicker} />
                     <OutlookLines lines={lines} split={first} fmt={(v) => pct(v, m.key === "debt" ? 0 : 1)} from={2015} />
-                    <Legend items={lines.map((l) => ({ color: l.color, label: `${l.label}, ${first}`, value: pct(at(l.series, first) ?? 0) }))} />
-                    <SourceLink sources={[WEO]} className="mt-3" />
+                    <Legend items={lines.map((l) => ({ color: l.color, label: `${l.label}, ${at(l.series, first) !== undefined ? first : last(l.series)[0]}`, value: pct(at(l.series, first) ?? last(l.series)[1]) }))} />
+                    <SourceLink sources={m.key === "debt" ? WORLD_DEBT_SOURCES : WORLD_OUTLOOK_SOURCES} className="mt-3" />
                   </Card>
                 );
               })}
@@ -1938,26 +1947,26 @@ export function TrendsPage() {
         {/* ══ Countries ══ */}
         {part === "countries" && (
           <section id="countries" className="scroll-mt-36 flex flex-col gap-6" aria-labelledby="countries-title">
-            <SectionHead icon={<Globe size={18} weight="fill" />} color="#3b82f6" title="Countries" kicker={`${WEO_COUNTRIES.length} economies, as the IMF projects each`} />
+            <SectionHead icon={<Globe size={18} weight="fill" />} color="#3b82f6" title="Countries" kicker={`${OUTLOOK_COUNTRIES.length} economies: how each stands, and what is projected`} />
             <h2 id="countries-title" className="sr-only">
               Countries
             </h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card>
-                <CardHead title={`The fifteen largest economies in ${end}`} kicker={`GDP, current US dollars · IMF projection · with the change on ${first - 1}`} />
+                <CardHead title={`The fifteen largest economies in ${end}`} kicker={`GDP, current US dollars · projected · with the change on ${first - 1}`} />
                 <ul className="flex flex-col gap-2.5" aria-label={`Largest economies projected for ${end}`}>
                   {largest.map(({ c, now, then }, i) => (
                     <RankRow key={c.iso3} name={c.name} code={c.code} value={then} top={largest[0].then} text={usdFromBillions(then)} sub={`${signed(((then - now) / now) * 100, 0)}%`} color={PALETTE[i % PALETTE.length]} />
                   ))}
                 </ul>
                 <Note>
-                  The percentage is the change in current dollars from the IMF's {first - 1} estimate to its {end} projection - growth, price rises and exchange rates together -
-                  worked out here from the two published figures.
+                  The percentage is the change in current dollars from the World Bank's {first - 1} figure to the OECD's or the World Bank's projection for {end} - growth, price rises and exchange rates together -
+                  worked out here. Taiwan's own office projects to {end - 1}, so it is not in the list.
                 </Note>
-                <SourceLink sources={[WEO]} className="mt-3" />
+                <SourceLink sources={COUNTRY_OUTLOOK_SOURCES} className="mt-3" />
               </Card>
               <Card>
-                <CardHead title={`Growth projected for ${first}`} kicker={`Real GDP, % · IMF · the ten fastest and ten slowest of ${growth.of}`} />
+                <CardHead title={`Growth projected for ${first}`} kicker={`Real GDP, % · the ten fastest and ten slowest of ${growth.of}`} />
                 <p className="text-[10px] font-mono uppercase tracking-widest mb-2" style={{ color: muted }}>
                   Fastest
                 </p>
@@ -1975,7 +1984,7 @@ export function TrendsPage() {
                   ))}
                 </ul>
                 <Note>Small economies lead both ends: one mine, one harvest or one conflict moves a small economy's year a long way.</Note>
-                <SourceLink sources={[WEO]} className="mt-3" />
+                <SourceLink sources={COUNTRY_OUTLOOK_SOURCES} className="mt-3" />
               </Card>
             </div>
             <CountryOutlookCard />
@@ -2172,7 +2181,7 @@ export function TrendsPage() {
           title="Developments"
           aside={
             <>
-              IMF World Economic Outlook, {WEO.edition} · UN World Population Prospects {WPP.revision} · World Bank · V-Dem
+              OECD Economic Outlook · UN World Population Prospects {WPP.revision} · World Bank · V-Dem
               <br />
               figures retrieved {PROJECTIONS_RETRIEVED} · headlines refreshed every half hour
             </>
@@ -2285,8 +2294,8 @@ export function TrendsPage() {
         })}
 
         <p className="text-[10px] font-sans leading-relaxed max-w-4xl px-1" style={{ color: muted }}>
-          Every projection on this page is its publisher's own: the economy from the IMF's World Economic Outlook ({WEO.edition}; estimates to {first - 1}, projections{" "}
-          {first}–{end}) and people from the UN's World Population Prospects {WPP.revision} (projections from {WPP.firstProjected}), retrieved {PROJECTIONS_RETRIEVED}.
+          Every projection on this page is its publisher's own: the economy from the OECD's and the World Bank's outlooks (projections{" "}
+          {first}–{end}, after a record to {first - 1}) and people from the UN's World Population Prospects {WPP.revision} (projections from {WPP.firstProjected}), retrieved {PROJECTIONS_RETRIEVED}.
           The trends are world series retrieved {WORLDVIEW_RETRIEVED}. The page gives no probabilities, confidence scores or sector forecasts, because no body publishes
           them; a change given as a percentage between two years is worked out here from the two published figures.
         </p>

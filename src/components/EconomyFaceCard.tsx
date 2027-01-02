@@ -65,7 +65,7 @@ export function EconomyFaceCard({ economy, onOpen }: { economy: Economy; /** Ope
             {economy.limitedData && (
               <span
                 className="text-xs border border-amber-600/40 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300 px-1.5 py-px rounded-full font-sans"
-                title="Built from what the World Bank, the IMF and UN Comtrade publish; no credit rating or maritime profile. Open the card for details."
+                title="Built from what the World Bank and UN Comtrade publish; no credit rating or maritime profile. Open the card for details."
               >
                 {limitedLabel(economy)}
               </span>

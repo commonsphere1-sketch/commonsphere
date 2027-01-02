@@ -9,15 +9,17 @@
  * publishes such figures. The page is built instead on projections that are
  * published, each by the body that makes it:
  *
- *   IMF World Economic       GDP in current US dollars, real GDP growth,
- *     Outlook (DataMapper)   inflation, government debt and unemployment, for
- *                            the world, the advanced and the emerging and
- *                            developing economies, and every country it
- *                            covers - its estimates for past years and its
- *                            projections to five years out. The edition
- *                            (April or October, and the year) is read from
- *                            the API, and the first projected year follows
- *                            from it.
+ *   World Bank and OECD      GDP in current US dollars, real GDP growth,
+ *                            inflation, government debt and unemployment, for
+ *                            the world, the OECD's members and every other
+ *                            economy together, and each country: the World
+ *                            Bank's figures for past years, and what the OECD's
+ *                            Economic Outlook or the World Bank's own outlooks
+ *                            project, to the year they stop. How one is joined
+ *                            to the other is in open-figures-lib.cjs, outlook().
+ *                            They took the place of the IMF's World Economic
+ *                            Outlook on 1 January 2027: the IMF asks to be
+ *                            written to before commercial reuse.
  *   UN World Population      the medium variant for the world and its six
  *     Prospects              regions to 2100 - population, median age,
  *                            fertility and life expectancy - and the world's
@@ -25,10 +27,15 @@
  *                            UN's own scenarios, half a child fewer or more
  *                            per woman than the medium.
  *
- * Nothing is computed here beyond rounding and picking years. A figure the
- * publisher does not give for a place is absent, not filled in.
+ * Worked out here: GDP in dollars from the OECD's figures in each country's
+ * money and its exchange rate; inflation from the World Bank outlook's price
+ * index; the rest of the world's GDP, the world's less the OECD members'; and
+ * the three groups' debt, what governments owe added up over what their
+ * economies make. A figure no publisher gives for a place is absent, not
+ * filled in.
  *
- *   node build-projections.cjs
+ *   node build-projections.cjs              both halves
+ *   node build-projections.cjs --economies  the economies alone
  */
 const fs = require("fs");
 const os = require("os");
@@ -36,6 +43,7 @@ const path = require("path");
 const zlib = require("zlib");
 const readline = require("readline");
 const { execFileSync, execSync } = require("child_process");
+const L = require("./open-figures-lib.cjs");
 
 const OUT = path.join(__dirname, "src/data/projections.ts");
 const UA = "commonsphere-data-build/1.0 (+https://github.com/commonsphere1-sketch/commonsphere)";
@@ -43,12 +51,8 @@ const CACHE = path.join(os.tmpdir(), "commonsphere-projections");
 fs.mkdirSync(CACHE, { recursive: true });
 const THIS_YEAR = new Date().getFullYear();
 
-const IMF = "https://www.imf.org/external/datamapper/api/v1/";
-/** The WEO series kept, by the name the page uses. */
-const WEO = { gdp: "NGDPD", growth: "NGDP_RPCH", inflation: "PCPIPCH", debt: "GGXWDG_NGDP", unemployment: "LUR" };
-const GROUPS = { world: "WEOWORLD", advanced: "ADVEC", emerging: "OEMDC" };
 /** Years kept: far enough back to see the projection against its past. */
-const WEO_FROM = 2010;
+const GROUPS_FROM = 2010;
 const COUNTRY_FROM = 2019;
 
 const WPP_FIRST = 2024;
@@ -116,63 +120,60 @@ function gzRows(file, keep) {
 }
 
 (async () => {
-  // ── IMF World Economic Outlook ─────────────────────────────────────────
-  const meta = json(IMF + "indicators", "imf-indicators.json").indicators;
-  const editions = new Set(Object.values(WEO).map((c) => meta[c]?.source));
-  if (editions.size !== 1) throw new Error(`IMF: the series are from different editions: ${[...editions].join("; ")}`);
-  const edition = ([...editions][0].match(/\(([A-Za-z]+ \d{4})\)/) || [])[1];
-  if (!edition) throw new Error(`IMF: no edition in "${[...editions][0]}"`);
-  // An edition's projections begin with the year it is published in.
-  const firstProjected = Number(edition.slice(-4));
-  if (Math.abs(firstProjected - THIS_YEAR) > 1) throw new Error(`IMF: the edition is ${edition} - is the API stale?`);
-
-  const values = {};
-  for (const [k, code] of Object.entries(WEO)) values[k] = json(IMF + code, `imf-${code}.json`).values[code];
-  const series = (k, area, from) =>
-    Object.entries(values[k][area] || {})
-      .map(([y, v]) => [Number(y), v])
-      .filter(([y, v]) => y >= from && Number.isFinite(v))
-      .sort((a, b) => a[0] - b[0])
-      .map(([y, v]) => [y, round(v, k === "gdp" ? (v >= 100 ? 0 : 2) : 1)]);
-
-  const groups = {};
-  for (const [name, code] of Object.entries(GROUPS)) {
-    groups[name] = {};
-    for (const k of ["gdp", "growth", "inflation", "debt"]) {
-      const s = series(k, code, WEO_FROM);
-      if (s.length) groups[name][k] = s;
-    }
-    if (!groups[name].growth) throw new Error(`IMF: no growth for ${code}`);
+  // ── How economies stand, and what is projected ─────────────────────────
+  const o = await L.outlook();
+  const firstProjected = o.first;
+  const tidy = (k, s, from) => s.filter(([y]) => y >= from).map(([y, v]) => [y, k === "gdp" ? round(v / 1e9, v >= 100e9 ? 0 : 2) : round(v, 1)]);
+  const points = (s, scale = 1) => Object.entries(s ?? {}).map(([y, v]) => [Number(y), v * scale]).filter(([, v]) => Number.isFinite(v)).sort((a, b) => a[0] - b[0]);
+  const past = (s) => points(s).filter(([y]) => y < firstProjected);
+  const member = new Set(o.members);
+  const world = o.wb.gdp.WLD;
+  const rich = o.wb.gdp.OED;
+  const rest = Object.fromEntries(Object.entries(world).filter(([y]) => rich[y]).map(([y, v]) => [y, v - rich[y]]));
+  const groups = {
+    world: { gdp: past(world), growth: points(o.eo.GDPV_ANNPCT.W), inflation: past(o.wb.prices.WLD), debt: o.debtTogether(() => true, (y) => world[y]) },
+    oecd: { gdp: past(rich), growth: points(o.eo.GDPV_ANNPCT.OECD), inflation: points(o.eo.CPI_YTYPCT.OECD), debt: o.debtTogether((c) => member.has(c), (y) => rich[y]) },
+    others: { gdp: past(rest), growth: points(o.eo.GDPV_ANNPCT.WXOECD), debt: o.debtTogether((c) => !member.has(c), (y) => rest[y]) },
+  };
+  for (const g of Object.values(groups)) for (const k of Object.keys(g)) {
+    g[k] = tidy(k, g[k], GROUPS_FROM);
+    if (g[k].length < 10) throw new Error(`a group has ${g[k].length} years of ${k}`);
   }
-  const lastYear = groups.world.gdp[groups.world.gdp.length - 1][0];
-  if (lastYear < firstProjected + 3) throw new Error(`IMF: projections end in ${lastYear}`);
+  const lastYear = groups.world.growth[groups.world.growth.length - 1][0];
+  if (lastYear < firstProjected + 1) throw new Error(`the projections end in ${lastYear}`);
 
-  // Countries: the IMF's own list (not its groups), with the site's two-letter code for the flag.
-  const imfCountries = json(IMF + "countries", "imf-countries.json").countries;
-  const wb = json("https://api.worldbank.org/v2/country?format=json&per_page=400", "wb-countries.json")[1];
-  const iso2 = Object.fromEntries(wb.map((c) => [c.id, c.iso2Code]));
-  // Named as the rest of the site names them ("China", not "China, People's
-  // Republic of"); an economy the site has no record of keeps the IMF's name.
+  // Countries: the World Bank's own list, and Taiwan, named as the rest of the site names them.
   const siteName = Object.fromEntries(loadCountries().map((c) => [c.code, c.name]));
   const countries = [];
-  for (const [iso3, c] of Object.entries(imfCountries)) {
-    const gdp = series("gdp", iso3, COUNTRY_FROM);
-    if (!gdp.length || !c.label) continue;
-    const e = { iso3, code: iso2[iso3] ?? null, name: siteName[iso2[iso3]] ?? c.label, gdp };
-    for (const k of ["growth", "inflation", "debt", "unemployment"]) {
-      const s = series(k, iso3, COUNTRY_FROM);
-      if (s.length) e[k] = s;
+  for (const { iso2, iso3, name } of [...(await L.economies()), { iso2: "TW", iso3: "TWN", name: "Taiwan" }]) {
+    const e = { iso3, code: iso2, name: siteName[iso2] ?? name, by: {} };
+    for (const k of ["gdp", "growth", "inflation", "debt", "unemployment"]) {
+      const r = o.of(iso3, k);
+      const s = r ? tidy(k, [...r.past, ...r.next], COUNTRY_FROM) : [];
+      if (!s.length) continue;
+      e[k] = s;
+      if (r.by) e.by[k] = r.by;
     }
-    countries.push(e);
+    if (e.gdp?.length) countries.push(e);
   }
   countries.sort((a, b) => a.name.localeCompare(b.name));
-  if (countries.length < 150) throw new Error(`IMF: only ${countries.length} countries`);
+  if (countries.length < 150) throw new Error(`only ${countries.length} countries`);
   const us = countries.find((c) => c.iso3 === "USA");
   const usNow = us?.gdp.find(([y]) => y === firstProjected)?.[1];
-  if (!usNow || usNow < 20000 || usNow > 60000) throw new Error(`IMF: US GDP ${usNow} - wrong series?`);
+  if (!usNow || usNow < 20000 || usNow > 60000) throw new Error(`US GDP ${usNow} - wrong series?`);
 
   // ── UN World Population Prospects ──────────────────────────────────────
   let revision = 0;
+  let popFirstProjected;
+  let variants;
+  const regions = {};
+  // The UN's files are large and new only every two years: --economies keeps what the file already has of them.
+  if (process.argv.includes("--economies")) {
+    const was = L.siteData("src/data/projections.ts");
+    ({ revision, firstProjected: popFirstProjected } = was.PROJECTION_SOURCES.wpp);
+    for (const [id, name] of Object.entries(REGIONS)) regions[id] = was.POPULATION_OUTLOOK.find((r) => r.name === name);
+    variants = was.POPULATION_VARIANTS;
+  } else {
   for (let rev = THIS_YEAR; rev >= WPP_FIRST && !revision; rev--) {
     if (fetchTo(wppFile(rev, "Medium"), path.join(CACHE, `WPP${rev}_Medium.csv.gz`))) revision = rev;
   }
@@ -186,7 +187,6 @@ function gzRows(file, keep) {
   const H = medium.header;
   const c = { loc: col(H, "LocID"), variant: col(H, "Variant"), year: col(H, "Time"), pop: col(H, "TPopulation1July"), age: col(H, "MedianAgePop"), tfr: col(H, "TFR"), lex: col(H, "LEx") };
   const people = (v) => Math.round(Number(v) * 1000);
-  const regions = {};
   for (const r of medium.rows) {
     if (r[c.variant] !== "Medium") continue;
     const y = Number(r[c.year]);
@@ -208,7 +208,7 @@ function gzRows(file, keep) {
     for (const k of Object.keys(e)) e[k].sort((a, b) => a[0] - b[0]);
   }
   // The UN's estimates end the year before the revision; the rest is projection.
-  const popFirstProjected = revision;
+  popFirstProjected = revision;
 
   // The low and high variants, for the world: the UN's scenarios either side of the medium.
   const variantsAt = path.join(CACHE, `WPP${revision}_variants-world.json`);
@@ -228,7 +228,8 @@ function gzRows(file, keep) {
     if (!s.some(([y]) => y === 2100)) throw new Error(`WPP: no "${name}" variant to 2100 (have ${Object.keys(allVariants).join(", ")})`);
     return s;
   };
-  const variants = { low: variant("Low"), high: variant("High") };
+  variants = { low: variant("Low"), high: variant("High") };
+  }
   const at2100 = (s) => s.find(([y]) => y === 2100)[1];
   const med2100 = at2100(regions[900].population);
   if (!(at2100(variants.low) < med2100 && med2100 < at2100(variants.high))) throw new Error("WPP: the medium variant is not between the low and the high in 2100");
@@ -238,24 +239,33 @@ function gzRows(file, keep) {
   fs.writeFileSync(
     OUT,
     `/**
- * Published projections, for the Trends & Projections page: the IMF's World
- * Economic Outlook and the UN's World Population Prospects.
+ * Published projections, for the Trends & Projections page: the OECD's and the
+ * World Bank's outlooks for economies, and the UN's World Population Prospects.
  *
  * GENERATED by build-projections.cjs on ${today} — do not edit by hand;
  * change the script and re-run it.
  *
- * Every figure is the publisher's own. In each series the years before
- * \`firstProjected\` are its estimates of what happened and the years from it
- * on are its projections.
+ * In each series the years before \`firstProjected\` are what happened, as the
+ * World Bank has it, and the years from it on are the projections of the
+ * outlook named in the economy's \`by\`. An outlook is joined only where its own
+ * figure for the last year on record is close to the World Bank's; where none
+ * is, the series ends there. What is worked out is listed in the script.
  */
 export type Point = [year: number, value: number];
 
 export const PROJECTION_SOURCES = {
-  weo: {
-    label: "IMF — World Economic Outlook (${edition})",
-    url: "https://www.imf.org/external/datamapper/datasets/WEO",
-    edition: "${edition}",
-    /** The first year that is a projection: the year the edition was published. */
+  /** What happened: every economy's and the world's. */
+  past: ${J(o.sources.wdi)},
+  debt: ${J(o.sources.fiscal)},
+  /** What is projected, and by whom. */
+  oecd: ${J(o.sources.oecd)},
+  gep: ${J(o.sources.gep)},
+  mpo: ${J(o.sources.mpo)},
+  taiwan: ${J(o.sources.taiwan)},
+  /** Taiwan's prices and jobs. */
+  adb: ${J(o.sources.adb)},
+  outlook: {
+    /** The first year that is a projection, and the last. */
     firstProjected: ${firstProjected},
     lastYear: ${lastYear},
   },
@@ -277,27 +287,32 @@ export interface Outlook {
   inflation?: Point[];
   /** General government gross debt, % of GDP. */
   debt?: Point[];
-  /** Unemployment, % of the labour force. Published for countries only, and not for all. */
+  /** Unemployment, % of the labour force. For countries only, and not for all. */
   unemployment?: Point[];
 }
 
-/** The world, and the IMF's two halves of it. */
-export const WEO_GROUPS: Record<"world" | "advanced" | "emerging", Outlook> = {
+/** Who projects: a key of PROJECTION_SOURCES. */
+export type Outlooker = "oecd" | "gep" | "mpo" | "taiwan";
+
+/** The world, the OECD's members together, and every other economy together. Growth and the OECD's inflation run on into its projections; the rest end with the record. */
+export const OUTLOOK_GROUPS: Record<"world" | "oecd" | "others", Outlook> = {
   world: ${J(groups.world)},
-  advanced: ${J(groups.advanced)},
-  emerging: ${J(groups.emerging)},
+  oecd: ${J(groups.oecd)},
+  others: ${J(groups.others)},
 };
 
 export interface CountryOutlook extends Outlook {
   iso3: string;
-  /** ISO 3166-1 alpha-2, for the flag; null where the IMF's economy has none. */
+  /** ISO 3166-1 alpha-2, for the flag; null where it has none. */
   code: string | null;
   name: string;
   gdp: Point[];
+  /** Whose projection each measure runs on into; a measure not named ends with the record. */
+  by: Partial<Record<keyof Outlook, Outlooker>>;
 }
 
-/** Every economy the IMF covers, by name. */
-export const WEO_COUNTRIES: CountryOutlook[] = [
+/** Every economy the World Bank covers, and Taiwan, by name. */
+export const OUTLOOK_COUNTRIES: CountryOutlook[] = [
 ${countries.map((e) => `  ${J(e)},`).join("\n")}
 ];
 
@@ -330,8 +345,9 @@ export const POPULATION_VARIANTS: { low: Point[]; high: Point[] } = {
   const w = groups.world;
   const at = (s, y) => s.find(([yy]) => yy === y)?.[1];
   console.log(`wrote ${path.relative(__dirname, OUT)} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB)`);
-  console.log(`  IMF WEO ${edition}: projections ${firstProjected}-${lastYear}; ${countries.length} economies`);
-  console.log(`  world GDP ${at(w.gdp, firstProjected)}bn in ${firstProjected} -> ${at(w.gdp, lastYear)}bn in ${lastYear}; growth ${at(w.growth, firstProjected)}%; inflation ${at(w.inflation, firstProjected)}%; debt ${at(w.debt, firstProjected)}%`);
+  const n = (k) => countries.filter((c) => c.by[k]).length;
+  console.log(`  projections ${firstProjected}-${lastYear}: of ${countries.length} economies, GDP ${n("gdp")}, growth ${n("growth")}, inflation ${n("inflation")}, debt ${n("debt")}, unemployment ${n("unemployment")}`);
+  console.log(`  world: GDP ${at(w.gdp, firstProjected - 1)}bn in ${firstProjected - 1}; growth ${at(w.growth, firstProjected)}% in ${firstProjected}; inflation ${at(w.inflation, firstProjected - 1)}%; debt ${at(w.debt, firstProjected - 1)}%`);
   const wp = regions[900].population;
   const peak = wp.reduce((a, b) => (b[1] > a[1] ? b : a));
   console.log(`  UN WPP ${revision}: world ${at(wp, THIS_YEAR)} in ${THIS_YEAR}, peak ${peak[1]} in ${peak[0]}, ${med2100} in 2100 (low ${at2100(variants.low)}, high ${at2100(variants.high)})`);

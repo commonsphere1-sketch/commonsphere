@@ -61,8 +61,8 @@ export const PRODUCERS: Record<string, ResourceProducers> = {
 // ── Prices ─────────────────────────────────────────────────────────────────
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-08" as "Aug 2026". */
-export const fmtMonth = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+/** "2026-08" as "Aug 2026"; a year, where the price is a year's, as it is. */
+export const fmtMonth = (m: string) => (m.length === 4 ? m : `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`);
 /** A price as its publisher prints it: no more decimals than it gave. */
 export const fmtPrice = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
@@ -98,15 +98,16 @@ export function priceFacts(name: string): PriceFacts | null {
     price,
     month,
     value,
-    onMonth: change(s[s.length - 2]),
+    onMonth: price.yearly ? null : change(s[s.length - 2]),
     onYear: change(s.find(([m]) => m === yearBefore)),
     high: s.reduce((a, b) => (b[1] > a[1] ? b : a)),
     low: s.reduce((a, b) => (b[1] < a[1] ? b : a)),
   };
 }
 
-/** The newest month any commodity's price is for. */
+/** The newest month any commodity's price is for, of those priced by the month. */
 export const LATEST_PRICE_MONTH = Object.values(COMMODITY_PRICES)
+  .filter((p) => !p.yearly)
   .map((p) => p.series[p.series.length - 1]?.[0] ?? "")
   .sort()
   .pop() as string;
@@ -338,18 +339,19 @@ function PriceHistory({ facts, color, unitNote }: { facts: PriceFacts; color: st
   const muted = isLight ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.66)";
   const ink = isLight ? "#0f172a" : "#f1f0ff";
   const data = price.series.map(([m, v]) => ({ m, v }));
-  const januaries = price.series.filter(([m]) => m.endsWith("-01")).map(([m]) => m);
+  const januaries = price.series.filter(([m]) => price.yearly || m.endsWith("-01")).map(([m]) => m);
+  const first = price.series[0][0];
   const source = COMMODITY_PRICE_SOURCES[price.source];
   const gradient = `price-fill-${price.source}-${color.replace("#", "")}`;
   return (
     <>
       <Label>
-        Price · monthly average, {fmtMonth(price.series[0][0])} to {fmtMonth(month)}
+        Price · {price.yearly ? "average of the year" : "monthly average"}, {fmtMonth(price.series[0][0])} to {fmtMonth(month)}
       </Label>
       <div className="modal-tile rounded-xl p-3">
         <div>
           <ResponsiveContainer width="100%" height={170}>
-            <AreaChart aria-label={`${price.benchmark}: ${fmtPrice(value)} ${price.unit} in ${fmtMonth(month)}; over ten years between ${fmtPrice(low[1])} in ${fmtMonth(low[0])} and ${fmtPrice(high[1])} in ${fmtMonth(high[0])}.`} data={data} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+            <AreaChart aria-label={`${price.benchmark}: ${fmtPrice(value)} ${price.unit} in ${fmtMonth(month)}; since ${fmtMonth(first)} between ${fmtPrice(low[1])} in ${fmtMonth(low[0])} and ${fmtPrice(high[1])} in ${fmtMonth(high[0])}.`} data={data} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={color} stopOpacity={0.3} />
@@ -357,7 +359,7 @@ function PriceHistory({ facts, color, unitNote }: { facts: PriceFacts; color: st
                 </linearGradient>
               </defs>
               <CartesianGrid stroke={isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.1)"} strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="m" name="Month" ticks={januaries} tickFormatter={(m: string) => m.slice(0, 4)} tick={{ fontSize: 9, fill: muted, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="m" name={price.yearly ? "Year" : "Month"} ticks={januaries} tickFormatter={(m: string) => m.slice(0, 4)} tick={{ fontSize: 9, fill: muted, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
               <YAxis width={46} tick={{ fontSize: 9, fill: muted, fontFamily: "monospace" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : fmtPrice(v))} domain={[0, "auto"]} />
               <Tooltip
                 contentStyle={{ background: isLight ? "#ffffff" : "#15151a", border: isLight ? "1px solid rgba(0,0,0,0.1)" : "1px solid rgba(255,255,255,0.14)", borderRadius: 10, fontSize: 11, fontFamily: "monospace", color: ink }}
@@ -371,8 +373,8 @@ function PriceHistory({ facts, color, unitNote }: { facts: PriceFacts; color: st
         </div>
         <div className="grid grid-cols-3 gap-2 mt-2">
           {[
-            { label: "Ten-year high", v: high[1], m: high[0] },
-            { label: "Ten-year low", v: low[1], m: low[0] },
+            { label: price.yearly ? `Highest since ${first}` : "Ten-year high", v: high[1], m: high[0] },
+            { label: price.yearly ? `Lowest since ${first}` : "Ten-year low", v: low[1], m: low[0] },
             ...(onYear ? [{ label: "A year before", v: onYear.was, m: onYear.from }] : []),
           ].map((t) => (
             <div key={t.label} className="rounded-lg border border-border/50 px-2.5 py-1.5 min-w-0">
@@ -398,7 +400,7 @@ function PriceHistory({ facts, color, unitNote }: { facts: PriceFacts; color: st
           </p>
         )}
         <p className="text-[9px] font-sans text-muted-foreground mt-2 leading-snug">
-          Monthly averages in nominal US dollars, as published; the percentage changes are worked out here from the two months each names.
+          {price.yearly ? "Averages of the year in US dollars, as published; the percentage changes are worked out here from the two years each names." : "Monthly averages in nominal US dollars, as published; the percentage changes are worked out here from the two months each names."}
           {"updated" in source && ` The World Bank's file was updated ${source.updated}.`}
         </p>
         <SourceLink sources={source} className="mt-1" />

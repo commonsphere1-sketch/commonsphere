@@ -17,33 +17,39 @@
  * every country at the same time - but now the page can say which, instead of
  * implying they match.
  *
- * Nothing is estimated. Where the World Bank reports nothing, two other
- * publishers are tried, and each figure records which one it came from:
+ * Nothing is estimated. Where those series hold nothing, other publishers
+ * whose terms let a commercial site show their figures are tried in turn, and
+ * each figure records which one it came from:
  *
- *   IMF World Economic Outlook  GDP, GDP per capita, growth, inflation and
- *                               unemployment. The current year and later are
- *                               projections and are skipped; the latest year
- *                               kept may still be an IMF estimate.
+ *   World Bank, national        unemployment as a country itself measures it,
+ *     estimates                 where the modelled series has none
+ *   World Bank Macro Poverty    GDP, real growth and inflation of the few
+ *     Outlook                   economies its main series have gaps for; the
+ *                               last two are its index's yearly change
+ *   Taiwan's DGBAS, and the     Taiwan, which the World Bank has no figures
+ *     ADB Key Indicators        of; and the ADB's for the Pacific states and
+ *                               the other members it covers
  *   UN World Population Prospects 2024 (via Our World in Data)
  *                               population, as the sum of the UN's five-year
  *                               age groups for its latest estimate year, and
  *                               life expectancy at birth.
- *   Pacific Community (SPC)     GDP, GDP per capita, real growth (ADB Key
- *                               Indicators) and inflation, as the Pacific
- *                               statistics offices publish them (see spcFigures).
  *   CIA World Factbook          GDP at the official exchange rate, real growth
  *                               and inflation, for the few places no
  *                               statistical agency covers (see FACTBOOK).
  *
- * Where none of the three publishes a figure, there is no entry and
+ * Where none of them publishes a figure, there is no entry and
  * countriesData blanks the field rather than keep a hand-written number.
  *
  *   node build-country-indicators.cjs
+ *   node build-country-indicators.cjs --gaps   keeps the World Bank's figures as the file has them, and fills its gaps anew
  */
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execSync } = require("child_process");
+
+const L = require("./open-figures-lib.cjs");
+const ONLY_GAPS = process.argv.includes("--gaps");
 
 const OUT = path.join(__dirname, "src/data/countryIndicators.ts");
 const UA = "commonsphere-data-build/1.0 (+https://github.com/commonsphere1-sketch/commonsphere)";
@@ -72,35 +78,49 @@ const FIELDS = {
   density: { code: "EN.POP.DNST", conv: (v) => round(v) },
 };
 
-/** The site's field → IMF WEO datamapper indicator, and unit conversion. */
-const IMF = {
-  gdp: { code: "NGDPD", conv: (v) => v }, // already US$ billions
-  gdpPerCapita: { code: "NGDPDPC", conv: (v) => v },
-  gdpGrowth: { code: "NGDP_RPCH", conv: (v) => v },
-  inflationRate: { code: "PCPIPCH", conv: (v) => v },
-  unemploymentRate: { code: "LUR", conv: (v) => v },
-};
+/** The oldest year a filler's figure may be for: an older one is history, not how a place stands. */
+const OLDEST = new Date().getFullYear() - 7;
+/** The ADB's code for a place it covers that the World Bank leaves something out for. */
+const UN_ACCOUNTS = { label: "UN Statistics Division — National Accounts Main Aggregates", url: "https://unstats.un.org/unsd/snaama/" };
+const ADB_CODE = { TW: "TAP", CK: "COO", NU: "NIU", TV: "TUV", MH: "RMI", TM: "TKM", NP: "NEP" };
+const ADB_SERIES = [
+  ["gdp", "DF_NA_CURR_USD", "NY_GDP_MKTP_CD", 1e-9],
+  ["gdpPerCapita", "DF_NA_CURR_USD", "NY_GDP_PCAP_CD", 1],
+  ["gdpGrowth", "DF_NA_CONST", "NGDP_R_PTX_PS", 1],
+  ["inflationRate", "DF_PRI", "PCPI_PC_PP_PT", 1],
+  ["unemploymentRate", "DF_LFE", "LUR_PT", 1],
+];
 
-/** iso3 → { v, year } for the latest year before the current one. */
-async function imf(code) {
-  const at = path.join(CACHE, "imf-" + code + ".json");
-  if (!fs.existsSync(at)) {
-    const res = await fetch("https://www.imf.org/external/datamapper/api/v1/" + code, { headers: { "User-Agent": UA } });
-    if (!res.ok) throw new Error(`IMF ${code}: HTTP ${res.status}`);
-    fs.writeFileSync(at, await res.text());
-  }
-  const series = JSON.parse(fs.readFileSync(at, "utf8"))?.values?.[code] ?? {};
-  const thisYear = new Date().getFullYear();
+/** iso2 → { field → { v, year, s } }: the fillers in the order they are trusted in, the first to have a figure taken. */
+async function openFillers(iso3, missing) {
+  const first = new Date(Date.now() - 31 * 864e5).getFullYear();
+  const [O, national, tw] = [await L.outlook(), await L.worldBank("SL.UEM.TOTL.NE.ZS", OLDEST), await L.taiwan()];
   const out = {};
-  for (const [iso, years] of Object.entries(series)) {
-    let best = null;
-    for (const [y, v] of Object.entries(years)) {
-      if (v === null || !Number.isFinite(v) || +y >= thisYear || +y < thisYear - 10) continue;
-      if (!best || +y > +best.year) best = { v, year: y };
-    }
-    if (best) out[iso] = best;
+  const keep = (iso2, field, series, s, times = 1) => {
+    if (out[iso2]?.[field] || !missing(iso2, field)) return;
+    const y = Object.keys(series ?? {}).map(Number).filter((y) => y < first && y >= OLDEST && Number.isFinite(series[y])).sort((a, b) => b - a)[0];
+    if (y) (out[iso2] ??= {})[field] = { v: series[y] * times, year: String(y), s };
+  };
+  // The places whose economy the Economies page has from the UN Statistics Division, so that both pages give the same figure.
+  // (The ADB's growth for the Cook Islands in 2024, -7.9%, goes against the UN's 7.2% and a rise of 14% in dollars.)
+  const small = Object.values(L.siteData("src/data/economiesRemaining.ts")).find(Array.isArray);
+  for (const e of small.filter((x) => x.dataSources?.[0].url === UN_ACCOUNTS.url))
+    for (const [field, from, times] of [["gdp", "gdpTrillions", 1000], ["gdpPerCapita", "gdpPerCapita", 1], ["gdpGrowth", "gdpGrowthRate", 1]])
+      if (Number.isFinite(e[from])) keep(e.iso2, field, { [e.figureYears[from]]: e[from] }, "un", times);
+  for (const [iso2, i3] of Object.entries(iso3)) {
+    keep(iso2, "unemploymentRate", national[i3], "national");
+    keep(iso2, "gdp", O.mpo.gdp[i3], "mpo", 1e-9);
+    keep(iso2, "gdpGrowth", O.mpo.growth[i3], "mpo");
+    keep(iso2, "inflationRate", O.mpo.inflation[i3], "mpo");
   }
-  return out;
+  const of = (k) => Object.fromEntries(Object.entries(tw).map(([y, r]) => [y, r[k]]));
+  keep("TW", "gdp", of("gdp"), "taiwan", 1e-9);
+  keep("TW", "gdpPerCapita", of("perPerson"), "taiwan");
+  keep("TW", "gdpGrowth", of("growth"), "taiwan");
+  for (const [iso2, code] of Object.entries(ADB_CODE))
+    for (const [field, flow, id, times] of ADB_SERIES)
+      if (!out[iso2]?.[field] && missing(iso2, field)) keep(iso2, field, (await L.adb(flow, code))[id], "adb", times);
+  return { figures: out, sources: O.sources };
 }
 
 /** UN WPP 2024 total population, iso3 → { v, year }, summed from age groups. */
@@ -147,90 +167,6 @@ async function wppLifeExpectancy() {
 }
 
 /**
- * The Pacific Community's Pacific Data Hub (SPC .Stat), for Pacific island
- * states the World Bank and the IMF leave out - Niue, the Cook Islands.
- *
- * These are the national statistics offices' own figures, collected by SPC,
- * so they rank above the Factbook's estimates. Only series that measure the
- * same thing as the site's field are taken:
- *   gdp, gdpPerCapita  DF_NATIONAL_ACCOUNTS GDPC / GDPCPC in current US$.
- *   gdpGrowth          ADB Key Indicators NGDP_R_PTX_PS, "at constant prices,
- *                      growth of output" - real growth, as the World Bank's
- *                      series is. SPC's own GDPCVR is the change in
- *                      current-price GDP, i.e. nominal, and in US$ it also
- *                      moves with the exchange rate, so it is not used.
- *   inflationRate      DF_CPI annual inflation, all items.
- * The current year and later are skipped, as for the IMF.
- */
-const SPC_BASE = "https://stats-sdmx-disseminate.pacificdata.org/rest/data/SPC,";
-
-function parseCsv(text) {
-  const rows = [];
-  for (const line of text.trim().split(/\r?\n/)) {
-    const cells = [];
-    let cur = "", quoted = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (quoted) {
-        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-        else if (ch === '"') quoted = false;
-        else cur += ch;
-      } else if (ch === '"') quoted = true;
-      else if (ch === ",") { cells.push(cur); cur = ""; }
-      else cur += ch;
-    }
-    cells.push(cur);
-    rows.push(cells);
-  }
-  const head = rows.shift();
-  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
-}
-
-async function spcDataset(flow) {
-  const at = path.join(CACHE, `spc-${flow}.csv`);
-  if (!fs.existsSync(at)) {
-    const res = await fetch(`${SPC_BASE}${flow},/all`, {
-      /* Node's fetch sends "Accept-Language: *" unless told otherwise, and
-         the hub answers that with HTTP 500. A named language is accepted. */
-      headers: {
-        "User-Agent": UA,
-        Accept: "application/vnd.sdmx.data+csv;version=1.0.0",
-        "Accept-Language": "en",
-      },
-    });
-    if (!res.ok) throw new Error(`SPC ${flow}: HTTP ${res.status}`);
-    fs.writeFileSync(at, await res.text());
-  }
-  return parseCsv(fs.readFileSync(at, "utf8"));
-}
-
-/** iso2 → { field → { v, year, s } } from the Pacific Data Hub. */
-async function spcFigures() {
-  const thisYear = new Date().getFullYear();
-  const out = {};
-  const keep = (iso2, field, v, year, s) => {
-    if (!Number.isFinite(v) || !/^\d{4}$/.test(year) || +year >= thisYear || +year < thisYear - 10) return;
-    const cur = (out[iso2] ||= {})[field];
-    if (!cur || +year > +cur.year) out[iso2][field] = { v, year, s };
-  };
-  for (const r of await spcDataset("DF_NATIONAL_ACCOUNTS")) {
-    if (r.CURRENCY !== "USD") continue;
-    const scale = 10 ** Number(r.UNIT_MULT || 0);
-    const v = Number(r.OBS_VALUE) * scale;
-    if (r.INDICATOR === "GDPC") keep(r.GEO_PICT, "gdp", v / 1e9, r.TIME_PERIOD, "spc");
-    if (r.INDICATOR === "GDPCPC") keep(r.GEO_PICT, "gdpPerCapita", v, r.TIME_PERIOD, "spc");
-  }
-  for (const r of await spcDataset("DF_ADBKI")) {
-    if (r.INDICATOR === "NGDP_R_PTX_PS") keep(r.GEO_PICT, "gdpGrowth", Number(r.OBS_VALUE), r.TIME_PERIOD, "adb");
-  }
-  for (const r of await spcDataset("DF_CPI")) {
-    if (r.FREQ === "A" && r.INDICATOR === "INF" && r.COMMODITY === "_T")
-      keep(r.GEO_PICT, "inflationRate", Number(r.OBS_VALUE), r.TIME_PERIOD, "spc");
-  }
-  return out;
-}
-
-/**
  * The CIA World Factbook, for the few places no statistical agency covers.
  *
  * The Factbook is public domain and is already this site's source for
@@ -262,6 +198,14 @@ const FACTBOOK = {
   PN: { path: "australia-oceania/pc", name: "Pitcairn Islands" },
   TK: { path: "australia-oceania/tl", name: "Tokelau" },
   WF: { path: "australia-oceania/wf", name: "Wallis and Futuna" },
+  // And those the World Bank has most figures for, but not all.
+  AD: { path: "europe/an", name: "Andorra" },
+  ER: { path: "africa/er", name: "Eritrea" },
+  LI: { path: "europe/ls", name: "Liechtenstein" },
+  NC: { path: "australia-oceania/nc", name: "New Caledonia" },
+  PF: { path: "australia-oceania/fp", name: "French Polynesia" },
+  PR: { path: "central-america-n-caribbean/rq", name: "Puerto Rico" },
+  CD: { path: "africa/cg", name: "DRC" },
   PM: { path: "north-america/sb", name: "Saint Pierre and Miquelon" },
   BL: { path: "central-america-n-caribbean/tb", name: "Saint Barthelemy" },
   SJ: { path: "europe/sv", name: "Svalbard (sometimes referred to as Spitsbergen, the largest island in the archipelago)" },
@@ -315,6 +259,8 @@ async function factbookFigures() {
       const text = latestSub(node);
       if (!text) return null;
       const v = parse(text), y = yearOf(text);
+      // Growth and prices of years ago say nothing of now; a size, or a count of people, still does.
+      if (parse === pct && Number(y) < OLDEST) return null;
       return v !== null && y ? { v, year: y } : null;
     };
     const P = j["People and Society"] || {};
@@ -363,7 +309,7 @@ async function wikidataPopulation(codes) {
   return out;
 }
 
-/** Codes the World Bank's country list does not carry, as the IMF and UN write them. */
+/** Codes the World Bank's country list does not carry, as the UN writes them. */
 const EXTRA_ISO3 = {
   TW: "TWN", EH: "ESH", CK: "COK", NU: "NIU", JE: "JEY", GG: "GGY", VA: "VAT",
   AI: "AIA", MS: "MSR", FK: "FLK", SH: "SHN", PN: "PCN", TK: "TKL", WF: "WLF", PM: "SPM", BL: "BLM",
@@ -410,13 +356,15 @@ async function latest(code) {
 
 (async () => {
   const countries = loadCountries();
+  const held = ONLY_GAPS ? L.siteData("src/data/countryIndicators.ts") : null;
   const series = {};
-  for (const [field, spec] of Object.entries(FIELDS)) series[field] = await latest(spec.code);
-  const imfSeries = {};
-  for (const [field, spec] of Object.entries(IMF)) imfSeries[field] = await imf(spec.code);
+  for (const [field, spec] of Object.entries(FIELDS)) {
+    series[field] = held ? {} : await latest(spec.code);
+    // Kept as they are in the file: already in the site's units, and the World Bank's own where no other source is named.
+    if (held) for (const [code, c] of Object.entries(held.COUNTRY_INDICATORS)) if (c[field] && !c[field].s) series[field][code] = { v: c[field].v, year: c[field].y, done: true };
+  }
   const wpp = await wppPopulation();
   const wppLife = await wppLifeExpectancy();
-  const spc = await spcFigures();
   const factbook = await factbookFigures();
   const wikidataPop = await wikidataPopulation(Object.keys(EXTRA_ISO3));
   const iso3 = { ...EXTRA_ISO3 };
@@ -428,8 +376,8 @@ async function latest(code) {
     }
     for (const c of JSON.parse(fs.readFileSync(at, "utf8"))[1]) iso3[c.iso2Code] = c.id;
   }
-  // The IMF writes Kosovo as UVK where the World Bank writes XKX.
-  const imfCode = (i3) => (i3 === "XKX" ? "UVK" : i3);
+  const wanted = new Set(countries.map((c) => c.code));
+  const open = await openFillers(Object.fromEntries(Object.entries(iso3).filter(([c]) => wanted.has(c))), (c, field) => !series[field][c]);
   const fallbacks = [];
 
   const rows = [];
@@ -443,7 +391,7 @@ async function latest(code) {
     for (const [field, spec] of Object.entries(FIELDS)) {
       const hit = series[field][c.code];
       if (!hit) continue;
-      const value = spec.conv(hit.v);
+      const value = hit.done ? hit.v : spec.conv(hit.v);
       if (!Number.isFinite(value)) continue;
       parts.push(`${field}: { v: ${value}, y: "${hit.year}" }`);
       coverage[field] = (coverage[field] || 0) + 1;
@@ -462,14 +410,12 @@ async function latest(code) {
     // Fallbacks where the World Bank has nothing.
     const i3 = iso3[c.code];
     const has = (f) => parts.some((p) => p.startsWith(f + ":"));
+    for (const [field, hit] of Object.entries(open.figures[c.code] || {})) {
+      if (has(field)) continue;
+      parts.push(`${field}: { v: ${round(hit.v)}, y: "${hit.year}", s: "${hit.s}" }`);
+      fallbacks.push(`${c.code} ${field} ${hit.s} ${hit.year} = ${round(hit.v)}`);
+    }
     if (i3) {
-      for (const [field, spec] of Object.entries(IMF)) {
-        if (has(field)) continue;
-        const hit = imfSeries[field][imfCode(i3)];
-        if (!hit) continue;
-        parts.push(`${field}: { v: ${round(spec.conv(hit.v))}, y: "${hit.year}", s: "imf" }`);
-        fallbacks.push(`${c.code} ${field} IMF ${hit.year}`);
-      }
       if (!has("population") && wpp[i3]) {
         parts.push(`population: { v: ${Math.round(wpp[i3].v)}, y: "${wpp[i3].year}", s: "wpp" }`);
         fallbacks.push(`${c.code} population WPP ${wpp[i3].year}`);
@@ -479,17 +425,11 @@ async function latest(code) {
         fallbacks.push(`${c.code} lifeExpectancy WPP ${wppLife[i3].year}`);
       }
     }
-    /* National statistics offices via the Pacific Community, before the Factbook. */
-    for (const [field, hit] of Object.entries(spc[c.code] || {})) {
-      if (has(field)) continue;
-      parts.push(`${field}: { v: ${round(hit.v)}, y: "${hit.year}", s: "${hit.s}" }`);
-      fallbacks.push(`${c.code} ${field} ${hit.s.toUpperCase()} ${hit.year}`);
-    }
     /* Last resort, and only for the handful in FACTBOOK. */
     for (const [field, hit] of Object.entries(factbook[c.code] || {})) {
       if (has(field)) continue;
       parts.push(`${field}: { v: ${round(hit.v)}, y: "${hit.year}", s: "factbook" }`);
-      fallbacks.push(`${c.code} ${field} Factbook ${hit.year}`);
+      fallbacks.push(`${c.code} ${field} Factbook ${hit.year} = ${round(hit.v)}`);
     }
     /* Population only, for a place none of the above covers (Åland is part of
        Finland to the UN and has no Factbook entry): the latest dated figure
@@ -535,10 +475,13 @@ ${Object.entries(FIELDS)
  */
 /** Where a figure has an "s" field, it came from here rather than the World Bank. */
 export const COUNTRY_INDICATOR_FALLBACKS = {
-  imf: { label: "IMF — World Economic Outlook", url: "https://www.imf.org/external/datamapper/" },
+  national: { label: "World Bank — World Development Indicators, unemployment, national estimate", url: "https://data.worldbank.org/indicator/SL.UEM.TOTL.NE.ZS" },
+  mpo: ${JSON.stringify(open.sources.mpo)},
+  taiwan: ${JSON.stringify(open.sources.taiwan)},
   wpp: { label: "UN — World Population Prospects 2024 (via Our World in Data)", url: "https://population.un.org/wpp/" },
-  spc: { label: "Pacific Community (SPC) — Pacific Data Hub", url: "https://stats.pacificdata.org/" },
-  adb: { label: "Asian Development Bank — Key Indicators (via Pacific Data Hub)", url: "https://kidb.adb.org/" },
+  adb: ${JSON.stringify(open.sources.adb)},
+  /** The UN's accounts, for the small places the World Bank has none for. */
+  un: ${JSON.stringify(UN_ACCOUNTS)},
   factbook: { label: "CIA World Factbook, final edition (January 2026; public domain)", url: "https://github.com/factbook/factbook.json" },
   wikidata: { label: "Wikidata (CC0), from the statistics office it cites", url: "https://www.wikidata.org/" },
 };
@@ -546,11 +489,11 @@ export const COUNTRY_INDICATOR_FALLBACKS = {
 export const COUNTRY_INDICATORS_SOURCE = {
   label: "World Bank — World Development Indicators",
   url: "https://data.worldbank.org/",
-  retrieved: "${today}",
+  retrieved: "${held ? held.COUNTRY_INDICATORS_SOURCE.retrieved : today}",
 };
 
 /** A figure and the year it is for. */
-export type Measured = { v: number; y: string; s?: "imf" | "wpp" | "spc" | "adb" | "factbook" | "wikidata" };
+export type Measured = { v: number; y: string; s?: "national" | "mpo" | "taiwan" | "wpp" | "un" | "adb" | "factbook" | "wikidata" };
 
 export type CountryIndicators = Partial<{
 ${Object.keys(FIELDS)
@@ -568,7 +511,7 @@ ${rows.join("\n")}
   console.log("  coverage: " + Object.entries(coverage).map(([f, n]) => `${f} ${n}`).join(", "));
   console.log("  years across all figures: " + years.slice(0, 8).map(([y, n]) => `${y}=${n}`).join("  "));
   console.log(`  unchanged (within 0.5%): ${same}; refreshed: ${changed}`);
-  console.log(`  filled from IMF / UN where the World Bank has nothing (${fallbacks.length}):\n    ` + fallbacks.join("\n    "));
+  console.log(`  filled where the World Bank has nothing (${fallbacks.length}):\n    ` + fallbacks.join("\n    "));
   if (bigMoves.length) {
     bigMoves.sort((a, b) => b.rel - a.rel);
     console.log(`\n  figures that move by more than half — worth an eye:`);
